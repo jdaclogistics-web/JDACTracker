@@ -2,7 +2,7 @@
 'use strict';
 /* =================== helpers =================== */
 const h=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const inr=n=>'₹'+Math.round(+n||0).toLocaleString('en-IN');
+const inr=n=>{const v=Math.round(+n||0);return (v<0?'−₹':'₹')+Math.abs(v).toLocaleString('en-IN')};
 const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const TODAY=iso(new Date());
 const addD=(s,n)=>{const d=new Date(s+'T12:00:00');d.setDate(d.getDate()+n);return iso(d)};

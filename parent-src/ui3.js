@@ -23,7 +23,7 @@ const PLAT={Instagram:'ig',Facebook:'fb',YouTube:'yt',LinkedIn:'li',Website:'web
 const CST=['Script','Shoot','Edit','Posted'];
 const BOOKS={gb:'GovaaBazaar',log:'JDAC Logistics',jup:'Jupiter Pune (JDAC side)',hr:'JDAC HR Consultancy',studios:'JDAC Studios'};
 const TEAMS=['CSE','Ops','Warehouse','GovaaBazaar','Marketing','HR','Accounts','Admin'];
-const nmF=k=>{const f=nm(k),a=f.split(' ')[0];if(k==='omparvate'||k==='omadsul')return f;return Object.keys(P).some(x=>x!==k&&P[x]&&P[x].n&&P[x].n.split(' ')[0]===a)?f:a};
+const nmF=k=>{if(!k)return '';const f=String(nm(k)||k),a=f.split(' ')[0];if(k==='omparvate'||k==='omadsul')return f;return Object.keys(P).some(x=>x!==k&&P[x]&&P[x].n&&P[x].n.split(' ')[0]===a)?f:a};
 if(!P.nayan)P.nayan={n:'Nayan',r:'Genmak · jdac.in IT partner',team:'Partner',kind:'partner',work:['meet']};
 
 /* ---------- data migration (adds everything v3 needs) ---------- */
@@ -149,8 +149,8 @@ const V={};
 
 /* =================== HOME =================== */
 function needs(){return [
- ['tasks',D.tasks.filter(t=>t.st==='Review').length,'tasks finished — approve them','c1',()=>{S.tf='approve'}],
- ['tasks',D.tasks.filter(t=>t.st!=='Done'&&t.due<TODAY).length,'tasks running late','c2',()=>{S.tf='late'}],
+ ['tasks',D.tasks.filter(t=>t.st==='Review').length,'finished · waiting for your approval','c1',()=>{S.tf='approve'}],
+ ['tasks',D.tasks.filter(t=>t.st!=='Done'&&t.due<TODAY).length,'running late','c2',()=>{S.tf='late'}],
  ['co',D.ship.filter(s=>s.st==='Booked'&&s.day>=2).length,'pickups stuck 2+ days','c3',()=>{S.co='log';S.tab='pick'}],
  ['money',D.vch.filter(v=>v.st==='To verify'||v.st==='Split needed').length,'entries to verify in Accounts','c4',()=>{S.mtab='verify'}],
  ['people',D.leave.filter(l=>l.st==='Pending').length,'leave requests','c5',()=>{S.ptab='leave'}]]}
@@ -181,7 +181,7 @@ function searchResults(q){const R=[];
  (allowed('contacts')?myContacts().filter(c=>(c.n+' '+c.org+' '+telOf(c.ph)+' '+c.area).toLowerCase().includes(q)).slice(0,8).forEach(c=>R.push([`<b>${h(c.n)} · ${h(c.org)}</b><div class="m">Contact · ${h(c.ph)}</div>`,`data-a="cOpen" data-id="${c.id}"`])):0);D.posts.filter(p=>p.t.toLowerCase().includes(q)).forEach(p=>R.push([`<b>${h(p.t)}</b><div class="m">Content · ${BR[p.co].n} · ${fmt(p.date)}</div>`,`data-a="go" data-v="content"`]));
  return `<div class="list">${R.slice(0,25).map(r=>`<button class="li" ${r[1]}><div class="tx">${r[0]}</div>${ic('right')}</button>`).join('')||empty('No results','Try another word')}</div>`}
 function milestone(){const left=daysTo('2026-11-30'),can=['darshan','nameera'].includes(S.me);
- return `${st('Milestone 1',`<span class="pill o">${left>=0?left+' days left':'Ended'}</span>${can?`<button class="lnk" data-a="tEdit">Edit</button>`:''}`)}
+ return `${st('Milestone 1',`<span class="pill o">${left>=0?left+(left===1?' day left':' days left'):'Ended'}</span>${can?`<button class="lnk" data-a="tEdit">Edit</button>`:''}`)}
  <div class="list">${D.targets.map(t=>{const p=pct(t.v,t.goal);return `<div class="ms">${ring(p)}<div class="tx"><b>${h(t.l)}</b><div class="xs mut">${coShort(t.co)} · ${h(nmF(t.who))} · per ${t.per}</div></div><div class="step"><button data-a="tStep" data-id="${t.id}" data-n="-1" aria-label="Less">−</button><span>${t.unit==='₹'?(t.v/1000).toFixed(1)+'k':t.v}/${t.unit==='₹'?(t.goal/1000)+'k':t.goal}</span><button data-a="tStep" data-id="${t.id}" data-n="1" aria-label="More">+</button></div></div>`}).join('')}</div>
  <div class="xs mut" style="margin:-6px 4px 0">Owners update by 7 pm · weekly targets are split into a daily milestone · only Darshan & Nameera edit targets</div>`}
 function goalCards(){return D.goals.map(g=>{const T=D.tasks.filter(t=>t.g===g.id),dn=T.filter(t=>t.st==='Done').length,now=T.find(t=>t.st!=='Done'&&!blocked(t));

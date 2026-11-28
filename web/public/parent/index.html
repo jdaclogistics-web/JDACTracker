@@ -911,7 +911,7 @@ html.in-frame #vbar{display:none!important}
 'use strict';
 /* =================== helpers =================== */
 const h=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const inr=n=>'₹'+Math.round(+n||0).toLocaleString('en-IN');
+const inr=n=>{const v=Math.round(+n||0);return (v<0?'−₹':'₹')+Math.abs(v).toLocaleString('en-IN')};
 const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const TODAY=iso(new Date());
 const addD=(s,n)=>{const d=new Date(s+'T12:00:00');d.setDate(d.getDate()+n);return iso(d)};
@@ -1168,7 +1168,7 @@ const PLAT={Instagram:'ig',Facebook:'fb',YouTube:'yt',LinkedIn:'li',Website:'web
 const CST=['Script','Shoot','Edit','Posted'];
 const BOOKS={gb:'GovaaBazaar',log:'JDAC Logistics',jup:'Jupiter Pune (JDAC side)',hr:'JDAC HR Consultancy',studios:'JDAC Studios'};
 const TEAMS=['CSE','Ops','Warehouse','GovaaBazaar','Marketing','HR','Accounts','Admin'];
-const nmF=k=>{const f=nm(k),a=f.split(' ')[0];if(k==='omparvate'||k==='omadsul')return f;return Object.keys(P).some(x=>x!==k&&P[x]&&P[x].n&&P[x].n.split(' ')[0]===a)?f:a};
+const nmF=k=>{if(!k)return '';const f=String(nm(k)||k),a=f.split(' ')[0];if(k==='omparvate'||k==='omadsul')return f;return Object.keys(P).some(x=>x!==k&&P[x]&&P[x].n&&P[x].n.split(' ')[0]===a)?f:a};
 if(!P.nayan)P.nayan={n:'Nayan',r:'Genmak · jdac.in IT partner',team:'Partner',kind:'partner',work:['meet']};
 
 /* ---------- data migration (adds everything v3 needs) ---------- */
@@ -1294,8 +1294,8 @@ const V={};
 
 /* =================== HOME =================== */
 function needs(){return [
- ['tasks',D.tasks.filter(t=>t.st==='Review').length,'tasks finished — approve them','c1',()=>{S.tf='approve'}],
- ['tasks',D.tasks.filter(t=>t.st!=='Done'&&t.due<TODAY).length,'tasks running late','c2',()=>{S.tf='late'}],
+ ['tasks',D.tasks.filter(t=>t.st==='Review').length,'finished · waiting for your approval','c1',()=>{S.tf='approve'}],
+ ['tasks',D.tasks.filter(t=>t.st!=='Done'&&t.due<TODAY).length,'running late','c2',()=>{S.tf='late'}],
  ['co',D.ship.filter(s=>s.st==='Booked'&&s.day>=2).length,'pickups stuck 2+ days','c3',()=>{S.co='log';S.tab='pick'}],
  ['money',D.vch.filter(v=>v.st==='To verify'||v.st==='Split needed').length,'entries to verify in Accounts','c4',()=>{S.mtab='verify'}],
  ['people',D.leave.filter(l=>l.st==='Pending').length,'leave requests','c5',()=>{S.ptab='leave'}]]}
@@ -1326,7 +1326,7 @@ function searchResults(q){const R=[];
  (allowed('contacts')?myContacts().filter(c=>(c.n+' '+c.org+' '+telOf(c.ph)+' '+c.area).toLowerCase().includes(q)).slice(0,8).forEach(c=>R.push([`<b>${h(c.n)} · ${h(c.org)}</b><div class="m">Contact · ${h(c.ph)}</div>`,`data-a="cOpen" data-id="${c.id}"`])):0);D.posts.filter(p=>p.t.toLowerCase().includes(q)).forEach(p=>R.push([`<b>${h(p.t)}</b><div class="m">Content · ${BR[p.co].n} · ${fmt(p.date)}</div>`,`data-a="go" data-v="content"`]));
  return `<div class="list">${R.slice(0,25).map(r=>`<button class="li" ${r[1]}><div class="tx">${r[0]}</div>${ic('right')}</button>`).join('')||empty('No results','Try another word')}</div>`}
 function milestone(){const left=daysTo('2026-11-30'),can=['darshan','nameera'].includes(S.me);
- return `${st('Milestone 1',`<span class="pill o">${left>=0?left+' days left':'Ended'}</span>${can?`<button class="lnk" data-a="tEdit">Edit</button>`:''}`)}
+ return `${st('Milestone 1',`<span class="pill o">${left>=0?left+(left===1?' day left':' days left'):'Ended'}</span>${can?`<button class="lnk" data-a="tEdit">Edit</button>`:''}`)}
  <div class="list">${D.targets.map(t=>{const p=pct(t.v,t.goal);return `<div class="ms">${ring(p)}<div class="tx"><b>${h(t.l)}</b><div class="xs mut">${coShort(t.co)} · ${h(nmF(t.who))} · per ${t.per}</div></div><div class="step"><button data-a="tStep" data-id="${t.id}" data-n="-1" aria-label="Less">−</button><span>${t.unit==='₹'?(t.v/1000).toFixed(1)+'k':t.v}/${t.unit==='₹'?(t.goal/1000)+'k':t.goal}</span><button data-a="tStep" data-id="${t.id}" data-n="1" aria-label="More">+</button></div></div>`}).join('')}</div>
  <div class="xs mut" style="margin:-6px 4px 0">Owners update by 7 pm · weekly targets are split into a daily milestone · only Darshan & Nameera edit targets</div>`}
 function goalCards(){return D.goals.map(g=>{const T=D.tasks.filter(t=>t.g===g.id),dn=T.filter(t=>t.st==='Done').length,now=T.find(t=>t.st!=='Done'&&!blocked(t));
@@ -2959,7 +2959,7 @@ A.grpSave2=()=>{const n=val('gn2');if(!n)return toast('Name the group');const id
 if(!D.coPct)D.coPct={gb:0,log:0,hr:0,jup:0,studios:0};
 const MSCO=[['log','Logistics'],['hr','HR Consultancy'],['gb','GovaaBazaar'],['jup','Jupiter'],['studios','JDAC Studios']];
 milestone=function(){const left=daysTo('2026-11-30'),can=isAdm(),T=D.targets,hits=T.filter(t=>pct(t.v,t.goal)>=100).length,overall=T.length?Math.round(T.reduce((a,t)=>a+Math.min(100,pct(t.v,t.goal)),0)/T.length):0;
- return `<div class="mspanel"><div class="msl"><div class="row nw"><h2 style="flex:1">Milestones</h2><span class="pill">Milestone 1 · ${left>=0?left+' days left':'ended'}</span>${can?`<button class="lnk" data-a="tEdit">Edit</button>`:''}</div>
+ return `<div class="mspanel"><div class="msl"><div class="row nw"><h2 style="flex:1">Milestones</h2><span class="pill">Milestone 1 · ${left>=0?left+(left===1?' day left':' days left'):'ended'}</span>${can?`<button class="lnk" data-a="tEdit">Edit</button>`:''}</div>
  <div class="msscore"><div><b>${hits}<small>/${T.length}</small></b><span>targets hit today</span></div><div><b>${overall}%</b><span>of today's milestone overall</span></div></div>
  <div class="mslist">${T.map(t=>{const p=Math.min(100,pct(t.v,t.goal));return `<div class="msr"><div class="tx"><b>${h(t.l)}</b><span>${coShort(t.co)} · ${h(nmF(t.who))} · per ${t.per}</span><div class="msbar"><i style="width:${p}%;background:${p>=100?'var(--g)':p>=50?'#24408E':'#E8A33D'}"></i></div></div><div class="step"><button data-a="tStep" data-id="${t.id}" data-n="-1" aria-label="Less">−</button><span>${t.unit==='₹'?(t.v/1000).toFixed(1)+'k':t.v}/${t.unit==='₹'?(t.goal/1000)+'k':t.goal}</span><button data-a="tStep" data-id="${t.id}" data-n="1" aria-label="More">+</button></div></div>`}).join('')}</div></div>
  <div class="msr2"><b class="msh">Company progress</b>${MSCO.map(([k,n])=>{const v=+D.coPct[k]||0;return `<div class="mco"><div class="row nw"><span class="cdot" style="background:${(CO[k]||{}).c||'#999'}"></span><b style="flex:1">${n}</b>${can?`<input class="mcin" type="number" min="0" max="100" value="${v}" data-ch="coPct" data-k="${k}" aria-label="${n} progress %">%`:`<b>${v}%</b>`}</div><div class="msbar"><i style="width:${v}%;background:${(CO[k]||{}).c||'#24408E'}"></i></div></div>`}).join('')}<div class="xs mut" style="margin-top:6px">${can?'Type a % — the bar updates instantly.':'Updated by Darshan sir & Nameera.'}</div></div></div>`};
@@ -9258,4 +9258,84 @@ body.axmob #mwho{display:none!important}
 .axmhint{font-size:12.5px;color:#475569;background:#fff;border-radius:12px;padding:10px 12px;margin:0 0 12px}
 .axmok{width:auto!important;height:36px!important;padding:0 14px;border-radius:999px!important;background:#16A34A!important;color:#fff!important;font:700 13px Inter}
 </style>`);
+/* =====================================================================
+   PHONE POLISH (audit 29 Nov) — applies to every login on screens ≤820px
+   · profile button moved into More (no floating bubble over content)
+   · tab rows fit the screen, shorter HR labels
+   · KPI rows wrap into a grid instead of being cut
+   · wide tables turn into readable cards with labels
+   · scroll rows fade at the edge so it's clear there is more
+   ===================================================================== */
+const MP_SHORT={'Attendance & Leave':'Attendance','Employee Master':'Employees','Payroll & Rewards':'Payroll','Attendance sheet':'Sheet','Leave requests':'Leaves','Hikes & appraisals':'Hikes','Login credentials':'Logins','Performance marketing':'Ads','Purchases & expenses':'Purchases'};
+function mpCardTables(){document.querySelectorAll('#main .xsheet table, #ov .xsheet table').forEach(t=>{if(t.dataset.mp)return;t.dataset.mp=1;
+ const box=t.closest('.xsheet');if(!box||box.classList.contains('master')||t.closest('.wawrap'))return;
+ const H=[...t.querySelectorAll('thead th')].map(x=>x.innerText.trim().replace(/\s+/g,' '));if(H.length<3)return;
+ if(H.some(x=>/^(MON|TUE|WED|THU|FRI|SAT|SUN)\b/i.test(x)))return;const r0=t.querySelector('tbody tr');if(!r0||getComputedStyle(r0).display!=='table-row'||getComputedStyle(t.querySelector('thead')||t).display==='none')return;
+ t.classList.add('mpc');box.classList.add('mpcbox');
+ t.querySelectorAll('tbody tr, tfoot tr').forEach(tr=>{let i=0;[...tr.children].forEach(td=>{const span=+td.getAttribute('colspan')||1;const l=H[i]||'';if(l&&!td.dataset.l)td.dataset.l=l;if(!l||!td.innerText.trim())td.classList.add('mpn');if(td.querySelectorAll('button').length>1)td.classList.add('mpb');i+=span})})})}
+function mpShorten(){if(!isMob())return;document.querySelectorAll('#main .hrg button, #main .hrsub button, #main .chips[role=tablist] button, #main .hrcard b').forEach(b=>{const n=[...b.childNodes].find(x=>x.nodeType===3&&MP_SHORT[x.textContent.trim()]);if(n)n.textContent=MP_SHORT[n.textContent.trim()]});
+ const q=document.querySelector('#main .dsearch input#q');if(q)q.placeholder='Search anything…'}
+const _renderMP=render;render=function(){const r=_renderMP.apply(this,arguments);try{if(isMob()){mpShorten();mpCardTables()}}catch(e){console.warn(e)}return r};
+/* profile + switch / log out lives at the top of More instead of a floating bubble */
+const _mobMoreMP=A.mobMore;A.mobMore=e=>{_mobMoreMP(e);const sh=document.querySelector('#ov .sheet');if(!sh||sh.querySelector('.mpme'))return;const me=P[S.me]||{};
+ const row=document.createElement('button');row.className='mpme';row.dataset.a='whoSheet';row.innerHTML=`${av(nm(S.me))}<span><b>${h(nm(S.me))}</b><small>${h(me.r||me.team||'')}</small></span><em>Profile · switch · log out ›</em>`;
+ const x=sh.querySelector('.x');sh.insertBefore(row,x?x.nextSibling:sh.firstChild)};
+document.head.insertAdjacentHTML('beforeend',`<style>
+html.mob .mwho{display:none!important}
+.mpme{display:flex;align-items:center;gap:12px;width:100%;border:0;background:linear-gradient(135deg,#EEF2FF,#F8FAFF);border-radius:16px;padding:12px;margin:0 0 12px;text-align:left;font:inherit;cursor:pointer}
+.mpme .av{width:44px;height:44px;font-size:15px;flex:none}.mpme span{flex:1;min-width:0}.mpme b{display:block;font-size:15.5px}.mpme small{font-size:12px;color:var(--mut)}.mpme em{font-style:normal;font-size:11.5px;font-weight:700;color:#1E3A8A;text-align:right;max-width:110px}
+/* tab rows that should fit */
+html.mob .mtt{display:flex;justify-content:space-between;gap:0!important;overflow:hidden!important}
+html.mob .mtt>*{flex:1 1 auto;min-width:0;padding-left:4px!important;padding-right:4px!important;font-size:13.5px!important;white-space:nowrap;text-align:center}
+html.mob #main .hrg:not(:has(.chips)){display:grid!important;grid-template-columns:repeat(3,1fr);gap:6px!important;overflow:visible!important}
+html.mob #main .hrg:not(:has(.chips)) button{min-width:0;padding:9px 4px!important;font-size:13px!important;justify-content:center;white-space:nowrap}
+html.mob #main .hrsub{display:grid!important;grid-template-columns:repeat(auto-fit,minmax(70px,1fr));gap:6px!important;overflow:visible!important}
+html.mob #main .hrsub button{min-width:0;padding:7px 4px!important;font-size:12.5px!important;justify-content:center;white-space:nowrap}
+/* KPI rows wrap instead of being cut */
+html.mob #main .stats{display:grid!important;grid-template-columns:repeat(auto-fit,minmax(98px,1fr));gap:8px!important;overflow:visible!important;margin-left:0!important;margin-right:0!important;padding:0!important}
+html.mob #main .stats>*{min-width:0!important;width:auto!important;padding:10px 10px!important}
+html.mob #main .stats>* b{font-size:20px!important}html.mob #main .stats>* span{font-size:11.5px!important;white-space:normal!important}
+html.mob #main .ckpi{display:grid!important;grid-template-columns:repeat(3,1fr);gap:6px!important;overflow:visible!important}html.mob #main .ckpi>*{min-width:0!important}
+/* scroll rows: soft fade at the right edge shows there is more */
+html.mob #main .car,html.mob #main .kchips,html.mob #main .chips[role=tablist],html.mob #main .cmppl,html.mob .wa4f,html.mob #main .axmchips{-webkit-mask-image:linear-gradient(90deg,#000 88%,transparent);mask-image:linear-gradient(90deg,#000 88%,transparent);padding-right:24px}
+/* wide tables → cards */
+html.mob .mpcbox{overflow:visible!important;height:auto!important;max-height:none!important;border:0!important;background:none!important;box-shadow:none!important;padding:0!important}
+html.mob table.mpc,html.mob table.mpc tbody,html.mob table.mpc tfoot{display:block;width:100%!important;min-width:0!important}
+html.mob table.mpc thead{display:none}
+html.mob table.mpc tr{display:grid;grid-template-columns:1fr 1fr;gap:6px 12px;background:#fff;border:1px solid #E6EAF2;border-radius:14px;padding:12px;margin-bottom:8px;box-shadow:0 2px 6px rgba(15,23,42,.04)}
+html.mob table.mpc tfoot tr{background:#F1F5F9}
+html.mob table.mpc td{display:block;border:0!important;padding:0!important;min-width:0!important;width:auto!important;text-align:left!important;white-space:normal!important;font-size:13.5px;background:none!important;position:static!important}
+html.mob table.mpc td::before{content:attr(data-l);display:block;font:700 10.5px Inter,sans-serif;letter-spacing:.05em;text-transform:uppercase;color:#94A3B8;margin-bottom:2px}
+html.mob table.mpc td:first-child{grid-column:1/-1;font-size:15px;font-weight:700;padding-bottom:6px!important;border-bottom:1px solid #F1F4F8!important}
+html.mob table.mpc td:first-child::before{display:none}
+html.mob table.mpc td.mpn::before{display:none}html.mob table.mpc td.mpn:empty{display:none}
+html.mob table.mpc td:last-child.mpn{grid-column:1/-1;text-align:right!important}
+html.mob table.mpc td .av{display:inline-grid}
+html.mob table.mpc td.mpb{grid-column:1/-1;display:flex!important;flex-wrap:wrap;gap:6px;align-items:center}html.mob table.mpc td.mpb::before{width:100%}html.mob table.mpc td.mpb button{flex:1 1 auto;min-width:0;white-space:nowrap}
+/* HR Consultancy section groups: label on top, chips wrap */
+html.mob #main .hrtabs .hrg{display:block!important;margin-bottom:8px}
+html.mob #main .hrtabs .hrg>*:not(.chips){display:block;margin:0 0 4px!important;width:auto!important;text-align:left!important;padding:0!important;position:static!important;transform:none!important}
+html.mob #main .hrtabs .chips{flex-wrap:wrap!important;overflow:visible!important;-webkit-mask-image:none!important;mask-image:none!important;padding-right:0!important;gap:6px!important}
+/* company money header: title on its own line, buttons small underneath */
+html.mob .ldsec{flex-wrap:wrap;gap:6px!important}html.mob .ldsec>b{flex:1 1 100%}html.mob .ldsec>.sp{display:none}html.mob .ldsec .btn.sm{height:32px;padding:0 12px!important;font-size:12.5px!important}
+/* small things */
+html.mob body.jdwm #main::before{opacity:.03!important}
+html.mob #main .car{scroll-snap-type:x mandatory}html.mob #main .car>*{scroll-snap-align:start}
+</style>`);
+/* Work access on phone: each person is one card with a short per-company summary; tap opens their access editor */
+function mpWacc(){const w=document.querySelector('#main .wawrap');if(!w||w.dataset.mp)return;w.dataset.mp=1;const t=w.querySelector('table');if(!t)return;
+ const H=[...t.querySelectorAll('thead th')].map(x=>x.innerText.trim());const box=document.createElement('div');box.className='mpwa';
+ t.querySelectorAll('tbody tr').forEach(tr=>{const td=[...tr.children],chips=[];td.slice(1,H.length-1).forEach((c,i)=>{const e=c.querySelectorAll('.wk.edit').length,v=c.querySelectorAll('.wk.view').length,names=[...c.querySelectorAll('.wk')].map(x=>x.textContent.trim()).filter(Boolean),txt=c.innerText.trim();
+   if(txt&&txt!=='—')chips.push(`<span><b>${h(coShort(['log','hr','gb','jup','studios'][i]||'')||H[i+1])}</b>${h(names.length?names.slice(0,3).join(', ')+(names.length>3?' +'+(names.length-3):''):txt.replace(/\s+/g,' '))}</span>`)});
+  const b=document.createElement('button');b.className='mpwr';b.dataset.a=tr.dataset.a;b.dataset.k=tr.dataset.k;b.innerHTML=`${td[0].innerHTML}<div class="mpwc">${chips.join('')||'<em>Only the basics · Dashboard, Tasks, CRM, Chat, Tools</em>'}</div><i>›</i>`;box.appendChild(b)});
+ w.replaceWith(box)}
+const _renderMPW=render;render=function(){const r=_renderMPW.apply(this,arguments);try{if(isMob())mpWacc()}catch(e){console.warn(e)}return r};
+document.head.insertAdjacentHTML('beforeend',`<style>
+.mpwa{display:flex;flex-direction:column;gap:8px}
+.mpwr{display:grid;grid-template-columns:auto 1fr auto;grid-template-rows:auto auto;align-items:center;column-gap:10px;row-gap:6px;width:100%;background:#fff;border:1px solid #E6EAF2;border-radius:14px;padding:11px 12px;text-align:left;font:inherit;cursor:pointer}
+.mpwr>.av{grid-row:1;width:34px;height:34px}.mpwr>b{grid-row:1;font-size:14.5px}.mpwr>i{grid-row:1;grid-column:3;font-style:normal;color:#94A3B8;font-size:20px}
+.mpwc{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:5px}.mpwc span{background:#EEF8F6;border-radius:8px;padding:3px 8px;font-size:12px;color:#0B5E58}.mpwc span b{margin-right:4px}.mpwc em{font-style:normal;font-size:12px;color:#94A3B8}
+html.mob #main .hrtabs .hrg.hrmis{margin-left:0!important}
+</style>`);
+document.head.insertAdjacentHTML('beforeend',`<style>html.mob #main .hrtabs .hrg>span{margin-left:0!important;padding-left:1px!important;clip-path:none!important;overflow:visible!important;text-indent:0!important}</style>`);
 </script></body></html>
