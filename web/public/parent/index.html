@@ -11403,4 +11403,14 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 .cmsen{font-size:12.5px;font-weight:700;color:#475467;text-align:center;background:#F2F4F7;border-radius:8px;padding:8px 0}
 @media(max-width:820px){.cmhrow{display:flex;gap:8px;align-items:stretch}.cmhrow>.ccdd{flex:1;min-width:0}.cmhrow .cmhb{width:54px;height:auto;min-height:52px;background:#fff;border:1px solid var(--line);color:#1B2A6B}.cmhrow .cmhb i{border-color:#fff}}
 </style>`);
+/* stages / automation sheets: compact rows + Save always visible at the bottom */
+document.head.insertAdjacentHTML('beforeend',`<style>
+.tkse .tkse-r{margin-bottom:4px}.tkse .tkse-r input,.tkse .tkse-r select{min-height:36px!important;height:36px;font-size:13.5px!important;padding-top:0!important;padding-bottom:0!important}
+.tkse .tkse-r input[type=color]{width:36px!important;height:36px!important}.tkse .tkse-r .ib{height:36px;width:32px}.tkse .cmsen{padding:7px 0}
+.tkse .tkse-h,.tkse .tkse-r{grid-template-columns:36px minmax(0,1fr) 112px 32px 32px}
+.tkse>.btn.sec.w{min-height:38px;padding:6px}.tkse .tkappr{padding:8px 12px;margin-top:8px}
+.tkse>.row:last-child{position:sticky;bottom:-1px;background:#fff;margin:10px -2px 0!important;padding:10px 2px 2px;z-index:2;box-shadow:0 -8px 12px -8px rgba(16,24,40,.15)}
+.tkse>.row:last-child .btn{min-height:44px}
+.tkse #tkapprb{display:none}
+</style>`);
 </script></body></html>
