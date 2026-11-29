@@ -85,7 +85,7 @@ A.tkSetGo=()=>{closeM();setTimeout(A.tkSet,60)};
  if(isAdm())o=o.replace('<div class="tkhs">',`<button class="tkhg" data-a="tkMenu" title="Settings">⚙</button><div class="tkhs">`);
  return o}}
 {const _v=V.tasks;V.tasks=function(){const o=_v.apply(this,arguments);if(isMob())return o;const v=tkView();if(v!=='board'&&v!=='list')return o;
- const i=o.indexOf('<div class="tkrow">');if(i<0)return o;const j=o.indexOf('</div>',o.indexOf('tkrec',i));const head=o.slice(0,j+6);return head+(v==='board'?tkBoard():tkList())}}
+ const t=document.createElement('template');t.innerHTML=o;const row=t.content.querySelector('.tkrow');if(!row)return o;while(row.nextSibling)row.nextSibling.remove();return t.innerHTML+(v==='board'?tkBoard():tkList())}}
 
 document.head.insertAdjacentHTML('beforeend',`<style>
 .tkb{display:flex!important;gap:12px;overflow-x:auto;align-items:flex-start;padding-bottom:8px}.tkb .kcol{flex:1 0 166px;min-width:0;max-width:300px}.tkb .kc b{font-size:13.5px}.tkb .kd{flex-wrap:wrap;row-gap:4px}
