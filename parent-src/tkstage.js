@@ -88,7 +88,7 @@ A.tkSetGo=()=>{closeM();setTimeout(A.tkSet,60)};
  const i=o.indexOf('<div class="tkrow">');if(i<0)return o;const j=o.indexOf('</div>',o.indexOf('tkrec',i));const head=o.slice(0,j+6);return head+(v==='board'?tkBoard():tkList())}}
 
 document.head.insertAdjacentHTML('beforeend',`<style>
-.tkb{display:flex!important;gap:12px;overflow-x:auto;align-items:flex-start;padding-bottom:8px}.tkb .kcol{flex:1 0 178px;min-width:0;max-width:300px}.tkb .kc b{font-size:13.5px}.tkb .kd{flex-wrap:wrap;row-gap:4px}
+.tkb{display:flex!important;gap:12px;overflow-x:auto;align-items:flex-start;padding-bottom:8px}.tkb .kcol{flex:1 0 166px;min-width:0;max-width:300px}.tkb .kc b{font-size:13.5px}.tkb .kd{flex-wrap:wrap;row-gap:4px}
 .tkaddst{flex:0 0 150px;min-height:120px;border:2px dashed #D0D5DD;border-radius:16px;background:none;color:#667085;font:inherit;font-weight:700;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;cursor:pointer}.tkaddst:hover{border-color:#24408E;color:#24408E}.tkaddst svg{width:20px;height:20px}
 .tkhg{width:48px;height:48px;border-radius:14px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.08);color:#fff;font-size:18px;cursor:pointer;flex:none}.tkhg:hover{background:rgba(255,255,255,.16)}
 .tkpnew{display:flex;gap:8px;margin-top:12px;border-top:1px solid var(--line);padding-top:12px}.tkpnew .btn{flex:1}
