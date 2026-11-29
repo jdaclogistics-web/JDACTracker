@@ -24,6 +24,26 @@ export function registerTeamTasks(on, X) {
   const rows = async (env, tbl) => (await env.DB.prepare('SELECT legacy_id, data FROM legacy_records WHERE tbl = ?').bind(tbl).all()).results.map((r) => ({ ...JSON.parse(r.data), _rid: r.legacy_id }))
   const d10 = (s) => String(s || '').slice(0, 10)
 
+  // Shared Tasks settings (projects inside teams, team stages + automation, goals) — everyone reads, admins write.
+  on('GET', '/api/team/settings', async (env, req) => {
+    const w = await who(env, req); if (w.partner) return json({ settings: {} })
+    const r = await env.DB.prepare("SELECT data FROM legacy_records WHERE tbl = 'team_settings' AND legacy_id = 'main'").first()
+    return json({ settings: r ? JSON.parse(r.data) : {} })
+  })
+  on('POST', '/api/team/settings', async (env, req) => {
+    const w = await who(env, req); if (!w.admin) throw new HttpError(403, 'Only admins change task settings')
+    const b = await body(req); const inp = b && b.settings
+    if (!inp || typeof inp !== 'object' || Array.isArray(inp)) throw bad('settings?')
+    const KEYS = ['tkProj', 'tkCfg', 'goals', 'tkAppr']
+    const r = await env.DB.prepare("SELECT data FROM legacy_records WHERE tbl = 'team_settings' AND legacy_id = 'main'").first()
+    const cur = r ? JSON.parse(r.data) : {}
+    for (const k of KEYS) if (k in inp) cur[k] = inp[k]
+    cur.updatedAt = nowIso(); cur.updatedBy = w.name
+    const t = JSON.stringify(cur); if (t.length > 400000) throw bad('Settings too large')
+    if (r) await env.DB.prepare("UPDATE legacy_records SET data = ? WHERE tbl = 'team_settings' AND legacy_id = 'main'").bind(t).run()
+    else await env.DB.prepare("INSERT INTO legacy_records (tbl, legacy_id, data) VALUES ('team_settings', 'main', ?)").bind(t).run()
+    return json({ ok: true, updatedAt: cur.updatedAt })
+  })
   on('GET', '/api/team/tasks', async (env, req) => {
     const w = await who(env, req)
     const [tasks, checks, projects, members] = await Promise.all([rows(env, 'tasks'), rows(env, 'task_checklist'), rows(env, 'projects'), rows(env, 'project_members')])
