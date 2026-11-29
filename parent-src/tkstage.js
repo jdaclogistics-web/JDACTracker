@@ -74,7 +74,7 @@ A.tkSeSave=()=>{tkSeRead();const S2=TKSE.stages.map(s=>({...s,n:(s.n||'').trim()
  D.tkCfg=D.tkCfg||{};D.tkCfg[TKSE.pid]={stages:S2,auto:TKSE.auto};save();closeM();render();toast('Stages saved')};
 
 /* ---- team picker: + New team, ⚙ settings ---- */
-{const _p=A.tkPick2;A.tkPick2=function(){_p.apply(this,arguments);const m=document.querySelector('.tkpl');if(m&&isAdm()&&!document.querySelector('.tkpnew')){m.insertAdjacentHTML('afterend',`<div class="tkpnew"><button class="btn sec" data-a="projNew">${ic('plus')}New team</button>${S.kp&&S.kp!=='all'?`<button class="btn sec" data-a="tkSetGo">⚙ Stages & automation</button>`:`<button class="btn sec" data-a="tkSetGo">⚙ Default stages</button>`}</div>`)}}}
+{const _p=A.tkPick2;A.tkPick2=function(){_p.apply(this,arguments);const m=document.querySelector('.tkpl');if(m&&isAdm()&&!document.querySelector('.tkpnew')){m.insertAdjacentHTML('afterend',`<div class="tkpnew"><button class="btn sec" data-a="projNew">${ic('plus')}New team</button>${S.kp&&S.kp!=='all'?`<button class="btn sec" data-a="tkSetGo">⚙ Automation</button>`:`<button class="btn sec" data-a="tkSetGo">⚙ Automation</button>`}</div>`)}}}
 A.tkSetGo=()=>{closeM();setTimeout(A.tkSet,60)};
 {const _pn=A.projNew;A.projNew=function(){_pn.apply(this,arguments);const m=document.querySelector('.sheet h2,.modal h2,#m h2');document.querySelectorAll('h2').forEach(x=>{if(x.textContent==='New project')x.textContent='New team'});document.querySelectorAll('label[for="pj-n"]').forEach(x=>x.textContent='Team name');const i=document.getElementById('pj-n');if(i)i.placeholder='e.g. Christmas campaign team';document.querySelectorAll('[data-a="projSave"]').forEach(b=>b.textContent='Create team')}}
 

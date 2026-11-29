@@ -26,7 +26,7 @@ const tkPjMemUI=(team,sel)=>{const L=tkTeamPeople(team).filter(k=>!['darshan','n
 /* one ⚙ settings menu */
 A.tkMenu=()=>{const team=S.kp&&S.kp!=='all'?S.kp:'',tn=team?projN(team):'';const it=(a,i,t,s,extra='')=>`<button class="tkmi" data-a="${a}" ${extra}><span class="tkmic">${i}</span><span><b>${t}</b><small>${s}</small></span></button>`;
  sheet(`<h2>⚙ Task settings${tn?' · '+h(tn):''}</h2><div class="tkml">
- ${isAdm()?it('tkMGo','🧩','Stages & automation',team?'Stages of '+h(tn)+' and what happens when a task moves':'Default stages for all teams','data-t="tkSet"'):''}
+ ${isAdm()?it('tkMGo','🧩','Automation',team?'Stages of '+h(tn)+' and what happens when a task moves':'Default stages for all teams','data-t="tkSet"'):''}
  ${it('tkMGo','📁','Projects',team?'Projects in '+h(tn)+', who is in each, company':'All projects','data-t="tkPj"')}
  ${isAdm()&&team?it('tkMGo','👥','Team members','Who is in the '+h(tn)+' team','data-t="projMem" data-id="'+team+'"'):''}
  ${it('tkMGo','📝','Task forms','Form that turns into a task','data-t="tkForms"')}
