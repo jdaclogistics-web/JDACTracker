@@ -82,7 +82,7 @@ A.tkSetGo=()=>{closeM();setTimeout(A.tkSet,60)};
 {const _h=tkHeadHTML;tkHeadHTML=function(sel){let o=_h.apply(this,arguments);const on=!!tkdRange(),n=on?tkScope().length:0;
  const b=`<button class="btn sm sec cmdb ${on?'on':''}" data-a="tkDt">📅 ${h(tkdLabel())}${on?` <em>${n}</em>`:''} ▾</button>${on?'<button class="cmdx" data-a="tkDtClear" aria-label="Show all time">✕</button>':''}`;
  o=o.replace('<span class="sp"></span>','<span class="sp"></span>'+b);
- if(isAdm())o=o.replace('<div class="tkhs">',`<button class="tkhg" data-a="tkSet" title="Stages & automation">⚙</button><div class="tkhs">`);
+ if(isAdm())o=o.replace('<div class="tkhs">',`<button class="tkhg" data-a="tkMenu" title="Settings">⚙</button><div class="tkhs">`);
  return o}}
 {const _v=V.tasks;V.tasks=function(){const o=_v.apply(this,arguments);if(isMob())return o;const v=tkView();if(v!=='board'&&v!=='list')return o;
  const i=o.indexOf('<div class="tkrow">');if(i<0)return o;const j=o.indexOf('</div>',o.indexOf('tkrec',i));const head=o.slice(0,j+6);return head+(v==='board'?tkBoard():tkList())}}

@@ -22,14 +22,14 @@ function tkPjInfo(p){if(!p)return '<span class="xs mut">Pick a project — team 
  o=o.replace(/<div class="tkft">[\s\S]*?<\/select><\/div>/,'').replace(/<label for="npj">Team<\/label><select id="npj"[\s\S]*?<\/select>/,'').replace(/<div id="tkfpj">[\s\S]*?<\/div>(?=<label>Who\?)/,'');
  // company comes from the project
  o=o.replace(/<div><label for="nc">Company<\/label><select id="nc">([\s\S]*?)<\/select><\/div>/,(m,opts)=>`<select id="nc" hidden>${opts.replace(/ selected/g,'')}</select>`);
- const [who,o1]=tkWhoChips(p?p.team:'',d.o);
+ const [who,o1]=tkWhoPj(p,d.o);
  const block=`<label for="npp">Project</label><select id="npp" data-ch="tkfpj2">${cur?'':'<option value="" selected disabled>Pick a project</option>'}${tkPjOptions(team&&!d.pickTeam?team:'',cur)}</select>
  <div class="tkpib" id="tkpib">${tkPjInfo(p)}${team?`<button type="button" class="lnk" data-a="tkfAllPj">Other team</button>`:''}</div><select id="npj" hidden>${(D.projects||[]).map(x=>`<option value="${x.id}" ${p&&x.id===p.team?'selected':''}>${h(x.n)}</option>`).join('')}</select>`;
  o=o.replace(/<label>Who\?<\/label><div id="tkfwho">[\s\S]*?<\/div><input type="hidden" id="no" value="[^"]*">/,`${block}<label>Who?</label><div id="tkfwho">${p?who:'<div class="xs mut">Pick a project first</div>'}</div><input type="hidden" id="no" value="${p?o1:''}">`);
  if(p)o=o.replace(new RegExp(`(<select id="nc" hidden>[\\s\\S]*?<option value="${p.co}")`),'$1 selected');
  return o}}
 const tkfApply=pid=>{const p=tkPj(pid);if(!p)return;const s=document.getElementById('npj'),c=document.getElementById('nc'),w=document.getElementById('tkfwho'),no=document.getElementById('no'),i=document.getElementById('tkpib');
- if(s)s.value=p.team;if(c&&p.co)c.value=p.co;if(w){const [ch,o]=tkWhoChips(p.team,no&&no.value);w.innerHTML=ch;if(no)no.value=o}if(i){const btn=i.querySelector('[data-a=tkfAllPj]');i.innerHTML=tkPjInfo(p)+(btn?btn.outerHTML:'')}};
+ if(s)s.value=p.team;if(c&&p.co)c.value=p.co;if(w){const [ch,o]=tkWhoPj(p,no&&no.value);w.innerHTML=ch;if(no)no.value=o}if(i){const btn=i.querySelector('[data-a=tkfAllPj]');i.innerHTML=tkPjInfo(p)+(btn?btn.outerHTML:'')}};
 document.addEventListener('change',e=>{if(e.target&&e.target.id==='npp'&&e.target.dataset.ch==='tkfpj2')tkfApply(e.target.value)});
 A.tkfAllPj=()=>{const s=document.getElementById('npp');if(!s)return;const cur=s.value;s.innerHTML=tkPjOptions('',cur);s.value=cur;const b=document.querySelector('[data-a=tkfAllPj]');if(b)b.remove();s.focus()};
 {const _c=A.tCreate;A.tCreate=function(e){const s=document.getElementById('npp');if(s&&!s.value)return toast('Pick a project');const n=D.tasks.length;const r=_c.apply(this,arguments);if(D.tasks.length>n){const t=D.tasks[D.tasks.length-1],p=tkPj(t.pj);if(p&&p.co){t.co=p.co;save()}}return r}}
