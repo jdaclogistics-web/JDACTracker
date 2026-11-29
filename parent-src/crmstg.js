@@ -35,7 +35,7 @@ A.cmMenu=()=>{const co=cmCo(),fk=cmFk(),nm2=(CM_FUN[fk]||{}).n||'',it=(a,i,t,s,x
  ${it('cmStgEdit','🧩','Stages & colours','Add, rename, recolour or reorder the stages')}
  ${it('crmSet','🔀','Lead routing & automation','Who gets new leads, absent staff, booking → Mohin, campaign → people')}
  ${it('cmhTeam','👥','Team','Who works in this CRM')}
- ${it('cmhConn','🔌','Connections','WhatsApp API, calling, Meta, Google, JustDial, IndiaMART, email')}
+ ${it('cmhConn','🔌','Connections','WhatsApp API, calling, Meta, Google, IndiaMART, email')}
  ${typeof A.wcCodes==='function'?it('wcCodes','🏷️','WhatsApp campaign codes','Pre-filled message codes to track ads → leads',`data-co="${co}"`):''}
  ${typeof A.cdSet==='function'?it('cdSet','🎯','Dashboard targets & managers','Monthly targets, who sees which cards'):''}
  ${typeof A.cmAddCo==='function'?it('cmAddCo','➕','Add company / CRM','New WhatsApp number or department CRM'):''}
