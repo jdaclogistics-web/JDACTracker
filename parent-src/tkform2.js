@@ -13,11 +13,11 @@ const tkCoN=k=>(CO[k]||{}).n||'';
 
 /* ---- the form ---- */
 function tkPjOptions(team,cur){const PR=myProjects(),teams=team?PR.filter(p=>p.id===team):PR;
- return teams.map(tm=>{const L=(D.tkProj||[]).filter(p=>p.team===tm.id).sort((a,b)=>(b.gen||0)-(a.gen||0));if(!L.length)L.push(tkGenFor(tm.id));
+ return teams.map(tm=>{const L=(D.tkProj||[]).filter(p=>tkPjIn(p,tm.id)).sort((a,b)=>(b.gen||0)-(a.gen||0));if(!L.length)L.push(tkGenFor(tm.id));
   return `<optgroup label="${h(tm.n)}">${L.map(p=>`<option value="${p.id}" ${p.id===cur?'selected':''}>${h(p.n)}${p.co?' · '+h(tkCoN(p.co)):''}</option>`).join('')}</optgroup>`}).join('')}
-function tkPjInfo(p){if(!p)return '<span class="xs mut">Pick a project — team and company fill in by themselves</span>';return `<span class="tkpi" style="--pc:${projCol(p.team)}"><i></i>${h(projN(p.team))} team</span>${p.co?`<span class="tkpi co">🏢 ${h(tkCoN(p.co))}</span>`:''}`}
+function tkPjInfo(p){if(!p)return '<span class="xs mut">Pick a project — team and company fill in by themselves</span>';return `<span class="tkpi" style="--pc:${projCol(p.team)}"><i></i>${h(tkPjTeamsN(p))} ${tkPjTeams(p).length>1?'teams':'team'}</span>${p.co?`<span class="tkpi co">🏢 ${h(tkCoN(p.co))}</span>`:''}`}
 {const _tf=taskForm;taskForm=function(d){d=d||{};let o=_tf.apply(this,arguments);
- const team=d.proj||(S.kp&&S.kp!=='all'?S.kp:''),cur=d.pj||(S.tkpj&&tkPj(S.tkpj)&&(!team||tkPj(S.tkpj).team===team)?S.tkpj:(team?tkGenFor(team).id:'')),p=tkPj(cur);
+ const team=d.proj||(S.kp&&S.kp!=='all'?S.kp:''),cur=d.pj||(S.tkpj&&tkPj(S.tkpj)&&(!team||tkPjIn(tkPj(S.tkpj),team))?S.tkpj:(team?tkGenFor(team).id:'')),p=tkPj(cur);
  // remove the team block + old project select from the earlier version
  o=o.replace(/<div class="tkft">[\s\S]*?<\/select><\/div>/,'').replace(/<label for="npj">Team<\/label><select id="npj"[\s\S]*?<\/select>/,'').replace(/<div id="tkfpj">[\s\S]*?<\/div>(?=<label>Who\?)/,'');
  // company comes from the project
@@ -42,7 +42,7 @@ const tkCoSel=(cur)=>`<label for="tpj-c">Company this project is for</label><sel
 {const _d=A.tkPjDel;A.tkPjDel=function(e){const p=tkPj(e.dataset.id);if(p&&p.gen)return toast('General project stays — every team needs one');const r=_d.apply(this,arguments);(D.tasks||[]).forEach(t=>{if(t.proj&&!t.pj)t.pj=tkGenFor(t.proj).id});save();return r}}
 document.addEventListener('change',e=>{const d=e.target&&e.target.dataset;if(!d)return;if(d.ch==='tkwP'||d.ch==='tkwT'){const t=D.tasks.find(y=>y.id===d.id);if(!t)return;setTimeout(()=>{if(!t.pj&&t.proj)t.pj=tkGenFor(t.proj).id;const p=tkPj(t.pj);if(p&&p.co)t.co=p.co;save();try{tkRe(t)}catch(_){}},0)}});
 /* task window: no "— None —" (General instead), company shown on the project */
-{const _w=tkWin;tkWin=function(t){let o=_w.apply(this,arguments);return o.replace(/<option value="">— None —<\/option>/,'').replace(/(<select data-ch="tkwP"[^>]*>)([\s\S]*?)(<\/select>)/,(m,a,b,c)=>a+(D.tkProj||[]).filter(p=>p.team===t.proj).sort((x,y)=>(y.gen||0)-(x.gen||0)).map(p=>`<option value="${p.id}" ${p.id===t.pj?'selected':''}>${h(p.n)}${p.co?' · '+h(tkCoN(p.co)):''}</option>`).join('')+c)}}
+{const _w=tkWin;tkWin=function(t){let o=_w.apply(this,arguments);return o.replace(/<option value="">— None —<\/option>/,'').replace(/(<select data-ch="tkwP"[^>]*>)([\s\S]*?)(<\/select>)/,(m,a,b,c)=>a+(D.tkProj||[]).filter(p=>tkPjIn(p,t.proj)).sort((x,y)=>(y.gen||0)-(x.gen||0)).map(p=>`<option value="${p.id}" ${p.id===t.pj?'selected':''}>${h(p.n)}${p.co?' · '+h(tkCoN(p.co)):''}</option>`).join('')+c)}}
 /* cards: hide "General", show company on others */
 {const _kc=kCard;kCard=function(t){let o=_kc.apply(this,arguments);const p=tkPj(t.pj);if(p&&p.gen)o=o.replace(/<div class="kpj">[\s\S]*?<\/div>/,'');else if(p&&p.co)o=o.replace(/(<div class="kpj">📁 [^<]*)/,`$1 · ${h(tkCoN(p.co))}`);return o}}
 /* projects picker + dashboard: company; General only when it has tasks */

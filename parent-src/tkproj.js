@@ -9,7 +9,10 @@ D.tkProj=D.tkProj||[];
 if(!D.tkProjV1){D.tkProjV1=1;const add=(team,n,due,re)=>{const id=nid('pj');D.tkProj.push({id,team,n,due,by:'darshan',at:TODAY});(D.tasks||[]).forEach(t=>{if(!t.pj&&t.proj===team&&re.test(t.t))t.pj=id})};
  add('smm','Christmas campaign',addD(TODAY,20),/christmas|meta campaign|reels|parivaar/i);add('acc','Goa reconciliation',addD(TODAY,10),/goa|grn|reconcil/i);try{save()}catch(x){}}
 const tkPj=id=>(D.tkProj||[]).find(p=>p.id===id);
-const tkPjOf=team=>(D.tkProj||[]).filter(p=>!team||team==='all'||p.team===team);
+const tkPjIn=(p,team)=>!!p&&(p.team===team||(p.teams||[]).includes(team));
+const tkPjTeams=p=>p?(p.teams&&p.teams.length?p.teams:[p.team]):[];
+const tkPjTeamsN=p=>tkPjTeams(p).map(projN).join(' + ');
+const tkPjOf=team=>(D.tkProj||[]).filter(p=>!team||team==='all'||tkPjIn(p,team));
 
 /* ---- 1 · no approval ---- */
 {const _ca=canApprove;canApprove=function(t){return D.tkAppr?_ca.apply(this,arguments):true}}
@@ -35,7 +38,7 @@ if(typeof staffHome==='function'){const _sh=staffHome;staffHome=function(){setTi
 {const _kp=A.kp;A.kp=function(e){S.tkpj=null;return _kp.apply(this,arguments)}}
 const tkPjStat=p=>{const T=(D.tasks||[]).filter(t=>t.pj===p.id),dn=T.filter(t=>t.st==='Done').length,late=T.filter(t=>t.st!=='Done'&&t.due&&t.due<TODAY).length;return {n:T.length,dn,late,open:T.length-dn,pc:T.length?Math.round(dn/T.length*100):0}};
 A.tkPj=()=>{const team=S.kp&&S.kp!=='all'?S.kp:'all',L=tkPjOf(team);
- sheet(`<h2>Projects${team!=='all'?' · '+h(projN(team)):''}</h2><div class="tkpl"><button class="${!S.tkpj?'on':''}" data-a="tkPjGo" data-t=""><i style="background:#98A2B3"></i><b>All projects</b></button>${L.map(p=>{const s=tkPjStat(p);return `<button class="${S.tkpj===p.id?'on':''}" data-a="tkPjGo" data-t="${p.id}" style="--pc:${projCol(p.team)}"><i></i><b>${h(p.n)}${team==='all'?`<small> · ${h(projN(p.team))}</small>`:''}</b><small>${s.dn}/${s.n} done${s.late?` · <span style="color:#C0392B">${s.late} late</span>`:''}</small><em>${s.pc}%</em></button>`}).join('')||'<div class="xs mut" style="padding:10px">No projects yet</div>'}</div>
+ sheet(`<h2>Projects${team!=='all'?' · '+h(projN(team)):''}</h2><div class="tkpl"><button class="${!S.tkpj?'on':''}" data-a="tkPjGo" data-t=""><i style="background:#98A2B3"></i><b>All projects</b></button>${L.map(p=>{const s=tkPjStat(p);return `<button class="${S.tkpj===p.id?'on':''}" data-a="tkPjGo" data-t="${p.id}" style="--pc:${projCol(p.team)}"><i></i><b>${h(p.n)}${team==='all'?`<small> · ${h(tkPjTeamsN(p))}</small>`:''}</b><small>${s.dn}/${s.n} done${s.late?` · <span style="color:#C0392B">${s.late} late</span>`:''}</small><em>${s.pc}%</em></button>`}).join('')||'<div class="xs mut" style="padding:10px">No projects yet</div>'}</div>
  <div class="tkpnew"><button class="btn sec" data-a="tkPjNew">${ic('plus')}New project</button>${S.tkpj&&isAdm()?`<button class="btn sec" data-a="tkPjEdit" data-id="${S.tkpj}">✎ Edit project</button>`:''}</div>`)};
 A.tkPjGo=e=>{S.tkpj=e.dataset.t||null;const p=tkPj(S.tkpj);if(p&&(!S.kp||S.kp==='all'))S.kp=p.team;closeM();render()};
 A.tkPjNew=()=>{const team=S.kp&&S.kp!=='all'?S.kp:'',PR=myProjects();
@@ -59,7 +62,7 @@ document.addEventListener('contextmenu',e=>{const c=e.target.closest&&e.target.c
 {const _kq=A.kqSave;A.kqSave=function(e){const pp=document.getElementById('kq-pp'),v=pp?pp.value:null,t=D.tasks.find(x=>x.id===e.dataset.id);_kq.apply(this,arguments);if(t&&v!==null){if(v){const p=tkPj(v);t.pj=v;if(p)t.proj=p.team}else delete t.pj;save();render()}}}
 /* dashboard: projects card */
 {const _d=tkDash;tkDash=function(){const o=_d.apply(this,arguments),team=S.kp&&S.kp!=='all'?S.kp:'all',L=tkPjOf(team).filter(p=>!S.tkpj||p.id===S.tkpj);if(!L.length)return o;
- const rows=L.map(p=>{const s=tkPjStat(p),lateP=p.due&&p.due<TODAY&&s.open;return `<tr><td><button class="lnk" data-a="tkPjGo" data-t="${p.id}"><i class="tkdot" style="background:${projCol(p.team)}"></i>${h(p.n)}</button></td>${team==='all'?`<td>${h(projN(p.team))}</td>`:''}<td>${s.open}</td><td class="${s.late?'bad':''}">${s.late}</td><td>${s.dn}/${s.n}</td><td class="${lateP?'bad':''}">${p.due?fmt(p.due):'—'}</td><td><div class="tkpg"><i style="width:${s.pc}%"></i></div></td><td><b>${s.pc}%</b></td></tr>`}).join('');
+ const rows=L.map(p=>{const s=tkPjStat(p),lateP=p.due&&p.due<TODAY&&s.open;return `<tr><td><button class="lnk" data-a="tkPjGo" data-t="${p.id}"><i class="tkdot" style="background:${projCol(p.team)}"></i>${h(p.n)}</button></td>${team==='all'?`<td>${h(tkPjTeamsN(p))}</td>`:''}<td>${s.open}</td><td class="${s.late?'bad':''}">${s.late}</td><td>${s.dn}/${s.n}</td><td class="${lateP?'bad':''}">${p.due?fmt(p.due):'—'}</td><td><div class="tkpg"><i style="width:${s.pc}%"></i></div></td><td><b>${s.pc}%</b></td></tr>`}).join('');
  const card=`<div class="cdc team"><div class="cdh"><b>Projects</b><button class="lnk" data-a="tkPjNew" style="margin-left:auto">+ New project</button></div><div class="cdtw"><table class="cdtt"><thead><tr><th>Project</th>${team==='all'?'<th>Team</th>':''}<th>Open</th><th>Late</th><th>Done</th><th>Target</th><th>Progress</th><th></th></tr></thead><tbody>${rows}</tbody></table></div></div>`;
  const i=o.indexOf('<div class="cdc attn">');return i<0?o:o.slice(0,i)+card+o.slice(i)}}
 

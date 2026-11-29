@@ -10685,7 +10685,7 @@ A.tkV=e=>{const v=e.dataset.t;S.tkview=v;if(v==='board'){S.ttab='proj';S.kv='kan
 {const _m=myTasks;myTasks=function(){const L=_m.apply(this,arguments),q=(S.v==='tasks'&&!isMob()&&S.tkq||'').trim().toLowerCase();if(!q)return L;return L.filter(t=>[t.t,t.desc,(t.tags||[]).join(' '),t.o&&nmF(t.o),t.by&&nmF(t.by),((D.projects||[]).find(p=>p.id===t.proj)||{}).n].join(' ').toLowerCase().includes(q))}}
 document.addEventListener('input',e=>{if(e.target.id==='tkq'){S.tkq=e.target.value;const p=e.target.selectionStart;render();const i=document.getElementById('tkq');if(i){i.focus();i.setSelectionRange(p,p)}}});
 const tkDone=t=>t.st==='Done',tkOpenL=L=>L.filter(t=>!tkDone(t));
-const tkScope=()=>{let L=myTasks();if(S.kp&&S.kp!=='all')L=L.filter(t=>t.proj===S.kp);if(S.kw&&S.kw!=='all')L=L.filter(t=>t.o===S.kw||(t.with||[]).includes(S.kw));return L};
+const tkScope=()=>{let L=myTasks();if(S.kp&&S.kp!=='all'&&!S.tkpj)L=L.filter(t=>t.proj===S.kp);if(S.kw&&S.kw!=='all')L=L.filter(t=>t.o===S.kw||(t.with||[]).includes(S.kw));return L};
 /* header + view row */
 function tkHeadHTML(selHTML){const PR=typeof myProjects==='function'?myProjects():(D.projects||[]),cur=PR.find(p=>p.id===S.kp),all=myTasks(),
  open=tkOpenL(all.filter(t=>!cur||t.proj===cur.id)).length,mem=cur?(cur.m||cur.mem||[]).length:0,col=projCol(cur?cur.id:'all'),v=tkView();
@@ -10870,7 +10870,10 @@ D.tkProj=D.tkProj||[];
 if(!D.tkProjV1){D.tkProjV1=1;const add=(team,n,due,re)=>{const id=nid('pj');D.tkProj.push({id,team,n,due,by:'darshan',at:TODAY});(D.tasks||[]).forEach(t=>{if(!t.pj&&t.proj===team&&re.test(t.t))t.pj=id})};
  add('smm','Christmas campaign',addD(TODAY,20),/christmas|meta campaign|reels|parivaar/i);add('acc','Goa reconciliation',addD(TODAY,10),/goa|grn|reconcil/i);try{save()}catch(x){}}
 const tkPj=id=>(D.tkProj||[]).find(p=>p.id===id);
-const tkPjOf=team=>(D.tkProj||[]).filter(p=>!team||team==='all'||p.team===team);
+const tkPjIn=(p,team)=>!!p&&(p.team===team||(p.teams||[]).includes(team));
+const tkPjTeams=p=>p?(p.teams&&p.teams.length?p.teams:[p.team]):[];
+const tkPjTeamsN=p=>tkPjTeams(p).map(projN).join(' + ');
+const tkPjOf=team=>(D.tkProj||[]).filter(p=>!team||team==='all'||tkPjIn(p,team));
 
 /* ---- 1 · no approval ---- */
 {const _ca=canApprove;canApprove=function(t){return D.tkAppr?_ca.apply(this,arguments):true}}
@@ -10896,7 +10899,7 @@ if(typeof staffHome==='function'){const _sh=staffHome;staffHome=function(){setTi
 {const _kp=A.kp;A.kp=function(e){S.tkpj=null;return _kp.apply(this,arguments)}}
 const tkPjStat=p=>{const T=(D.tasks||[]).filter(t=>t.pj===p.id),dn=T.filter(t=>t.st==='Done').length,late=T.filter(t=>t.st!=='Done'&&t.due&&t.due<TODAY).length;return {n:T.length,dn,late,open:T.length-dn,pc:T.length?Math.round(dn/T.length*100):0}};
 A.tkPj=()=>{const team=S.kp&&S.kp!=='all'?S.kp:'all',L=tkPjOf(team);
- sheet(`<h2>Projects${team!=='all'?' · '+h(projN(team)):''}</h2><div class="tkpl"><button class="${!S.tkpj?'on':''}" data-a="tkPjGo" data-t=""><i style="background:#98A2B3"></i><b>All projects</b></button>${L.map(p=>{const s=tkPjStat(p);return `<button class="${S.tkpj===p.id?'on':''}" data-a="tkPjGo" data-t="${p.id}" style="--pc:${projCol(p.team)}"><i></i><b>${h(p.n)}${team==='all'?`<small> · ${h(projN(p.team))}</small>`:''}</b><small>${s.dn}/${s.n} done${s.late?` · <span style="color:#C0392B">${s.late} late</span>`:''}</small><em>${s.pc}%</em></button>`}).join('')||'<div class="xs mut" style="padding:10px">No projects yet</div>'}</div>
+ sheet(`<h2>Projects${team!=='all'?' · '+h(projN(team)):''}</h2><div class="tkpl"><button class="${!S.tkpj?'on':''}" data-a="tkPjGo" data-t=""><i style="background:#98A2B3"></i><b>All projects</b></button>${L.map(p=>{const s=tkPjStat(p);return `<button class="${S.tkpj===p.id?'on':''}" data-a="tkPjGo" data-t="${p.id}" style="--pc:${projCol(p.team)}"><i></i><b>${h(p.n)}${team==='all'?`<small> · ${h(tkPjTeamsN(p))}</small>`:''}</b><small>${s.dn}/${s.n} done${s.late?` · <span style="color:#C0392B">${s.late} late</span>`:''}</small><em>${s.pc}%</em></button>`}).join('')||'<div class="xs mut" style="padding:10px">No projects yet</div>'}</div>
  <div class="tkpnew"><button class="btn sec" data-a="tkPjNew">${ic('plus')}New project</button>${S.tkpj&&isAdm()?`<button class="btn sec" data-a="tkPjEdit" data-id="${S.tkpj}">✎ Edit project</button>`:''}</div>`)};
 A.tkPjGo=e=>{S.tkpj=e.dataset.t||null;const p=tkPj(S.tkpj);if(p&&(!S.kp||S.kp==='all'))S.kp=p.team;closeM();render()};
 A.tkPjNew=()=>{const team=S.kp&&S.kp!=='all'?S.kp:'',PR=myProjects();
@@ -10920,7 +10923,7 @@ document.addEventListener('contextmenu',e=>{const c=e.target.closest&&e.target.c
 {const _kq=A.kqSave;A.kqSave=function(e){const pp=document.getElementById('kq-pp'),v=pp?pp.value:null,t=D.tasks.find(x=>x.id===e.dataset.id);_kq.apply(this,arguments);if(t&&v!==null){if(v){const p=tkPj(v);t.pj=v;if(p)t.proj=p.team}else delete t.pj;save();render()}}}
 /* dashboard: projects card */
 {const _d=tkDash;tkDash=function(){const o=_d.apply(this,arguments),team=S.kp&&S.kp!=='all'?S.kp:'all',L=tkPjOf(team).filter(p=>!S.tkpj||p.id===S.tkpj);if(!L.length)return o;
- const rows=L.map(p=>{const s=tkPjStat(p),lateP=p.due&&p.due<TODAY&&s.open;return `<tr><td><button class="lnk" data-a="tkPjGo" data-t="${p.id}"><i class="tkdot" style="background:${projCol(p.team)}"></i>${h(p.n)}</button></td>${team==='all'?`<td>${h(projN(p.team))}</td>`:''}<td>${s.open}</td><td class="${s.late?'bad':''}">${s.late}</td><td>${s.dn}/${s.n}</td><td class="${lateP?'bad':''}">${p.due?fmt(p.due):'—'}</td><td><div class="tkpg"><i style="width:${s.pc}%"></i></div></td><td><b>${s.pc}%</b></td></tr>`}).join('');
+ const rows=L.map(p=>{const s=tkPjStat(p),lateP=p.due&&p.due<TODAY&&s.open;return `<tr><td><button class="lnk" data-a="tkPjGo" data-t="${p.id}"><i class="tkdot" style="background:${projCol(p.team)}"></i>${h(p.n)}</button></td>${team==='all'?`<td>${h(tkPjTeamsN(p))}</td>`:''}<td>${s.open}</td><td class="${s.late?'bad':''}">${s.late}</td><td>${s.dn}/${s.n}</td><td class="${lateP?'bad':''}">${p.due?fmt(p.due):'—'}</td><td><div class="tkpg"><i style="width:${s.pc}%"></i></div></td><td><b>${s.pc}%</b></td></tr>`}).join('');
  const card=`<div class="cdc team"><div class="cdh"><b>Projects</b><button class="lnk" data-a="tkPjNew" style="margin-left:auto">+ New project</button></div><div class="cdtw"><table class="cdtt"><thead><tr><th>Project</th>${team==='all'?'<th>Team</th>':''}<th>Open</th><th>Late</th><th>Done</th><th>Target</th><th>Progress</th><th></th></tr></thead><tbody>${rows}</tbody></table></div></div>`;
  const i=o.indexOf('<div class="cdc attn">');return i<0?o:o.slice(0,i)+card+o.slice(i)}}
 
@@ -11004,14 +11007,14 @@ const tkWhoChips=(pid,cur)=>{const L=tkTeamPeople(pid),o=L.includes(cur)?cur:(L.
 {const _tf=taskForm;taskForm=function(d){d=d||{};let o=_tf.apply(this,arguments);const PR=myProjects(),pj=d.pj&&tkPj(d.pj),team=(pj&&pj.team)||d.proj||(S.kp&&S.kp!=='all'?S.kp:''),fixed=!!team&&!d.pickTeam;
  // drop the old Team / Project selects that sat lower in the form
  o=o.replace(/<label for="npj">[^<]*<\/label><select id="npj">[\s\S]*?<\/select>/,'').replace(/<label for="npp">[^<]*<\/label><select id="npp">[\s\S]*?<\/select>/,'');
- const tp=team||'',PJ=tkPjOf(tp||'all').filter(p=>!tp||p.team===tp),curPj=d.pj||(S.tkpj&&tkPj(S.tkpj)&&tkPj(S.tkpj).team===tp?S.tkpj:'');
+ const tp=team||'',PJ=tkPjOf(tp||'all').filter(p=>!tp||tkPjIn(p,tp)),curPj=d.pj||(S.tkpj&&tkPj(S.tkpj)&&tkPj(S.tkpj).team===tp?S.tkpj:'');
  const teamUI=fixed?`<div class="tkft"><span class="tkftc" style="--pc:${projCol(tp)}"><i></i>${h(projN(tp))}</span><span class="xs mut">Goes to this team</span><button type="button" class="lnk" data-a="tkfTeam">Change</button><select id="npj" hidden>${PR.map(p=>`<option value="${p.id}" ${p.id===tp?'selected':''}>${h(p.n)}</option>`).join('')}</select></div>`
   :`<label for="npj">Team</label><select id="npj" data-ch="tkfteam"><option value="" disabled ${tp?'':'selected'}>Pick a team</option>${PR.map(p=>`<option value="${p.id}" ${p.id===tp?'selected':''}>${h(p.n)}</option>`).join('')}</select>`;
  const pjUI=`<div id="tkfpj">${tkfPjSel(tp,curPj)}</div>`;
  const [who,o1]=tkWhoChips(tp,d.o);
  o=o.replace(/<label>Who\?<\/label><div class="chips wrap2" id="nwho"[\s\S]*?<\/div><input type="hidden" id="no" value="[^"]*">/,`${teamUI}${pjUI}<label>Who?</label><div id="tkfwho">${who}</div><input type="hidden" id="no" value="${o1}">`);
  return o}}
-function tkfPjSel(tp,cur){const L=tkPjOf(tp||'all').filter(p=>!tp||p.team===tp);if(!L.length)return '';return `<label for="npp">Project <span class="xs mut">(optional)</span></label><select id="npp"><option value="">— No project —</option>${L.map(p=>`<option value="${p.id}" ${cur===p.id?'selected':''}>${tp?'':h(projN(p.team))+' · '}${h(p.n)}</option>`).join('')}</select>`}
+function tkfPjSel(tp,cur){const L=tkPjOf(tp||'all').filter(p=>!tp||tkPjIn(p,tp));if(!L.length)return '';return `<label for="npp">Project <span class="xs mut">(optional)</span></label><select id="npp"><option value="">— No project —</option>${L.map(p=>`<option value="${p.id}" ${cur===p.id?'selected':''}>${tp?'':h(projN(p.team))+' · '}${h(p.n)}</option>`).join('')}</select>`}
 A.tkfTeam=()=>{const s=document.getElementById('npj'),box=document.querySelector('.tkft');if(!s||!box)return;s.hidden=false;s.dataset.ch='tkfteam';box.replaceWith(Object.assign(document.createElement('div'),{innerHTML:'<label for="npj">Team</label>'}).firstChild);const l=document.querySelector('label[for="npj"]');l&&l.after(s)};
 document.addEventListener('change',e=>{if(e.target&&e.target.dataset&&e.target.dataset.ch==='tkfteam'){const tp=e.target.value,w=document.getElementById('tkfwho'),pj=document.getElementById('tkfpj'),no=document.getElementById('no');if(w){const [c,o]=tkWhoChips(tp,no&&no.value);w.innerHTML=c;if(no)no.value=o}if(pj)pj.innerHTML=tkfPjSel(tp,'')}});
 {const _c=A.tCreate;A.tCreate=function(e){const s=document.getElementById('npj');if(s&&!s.value)return toast('Pick a team');return _c.apply(this,arguments)}}
@@ -11053,11 +11056,11 @@ const tkCoN=k=>(CO[k]||{}).n||'';
 
 /* ---- the form ---- */
 function tkPjOptions(team,cur){const PR=myProjects(),teams=team?PR.filter(p=>p.id===team):PR;
- return teams.map(tm=>{const L=(D.tkProj||[]).filter(p=>p.team===tm.id).sort((a,b)=>(b.gen||0)-(a.gen||0));if(!L.length)L.push(tkGenFor(tm.id));
+ return teams.map(tm=>{const L=(D.tkProj||[]).filter(p=>tkPjIn(p,tm.id)).sort((a,b)=>(b.gen||0)-(a.gen||0));if(!L.length)L.push(tkGenFor(tm.id));
   return `<optgroup label="${h(tm.n)}">${L.map(p=>`<option value="${p.id}" ${p.id===cur?'selected':''}>${h(p.n)}${p.co?' · '+h(tkCoN(p.co)):''}</option>`).join('')}</optgroup>`}).join('')}
-function tkPjInfo(p){if(!p)return '<span class="xs mut">Pick a project — team and company fill in by themselves</span>';return `<span class="tkpi" style="--pc:${projCol(p.team)}"><i></i>${h(projN(p.team))} team</span>${p.co?`<span class="tkpi co">🏢 ${h(tkCoN(p.co))}</span>`:''}`}
+function tkPjInfo(p){if(!p)return '<span class="xs mut">Pick a project — team and company fill in by themselves</span>';return `<span class="tkpi" style="--pc:${projCol(p.team)}"><i></i>${h(tkPjTeamsN(p))} ${tkPjTeams(p).length>1?'teams':'team'}</span>${p.co?`<span class="tkpi co">🏢 ${h(tkCoN(p.co))}</span>`:''}`}
 {const _tf=taskForm;taskForm=function(d){d=d||{};let o=_tf.apply(this,arguments);
- const team=d.proj||(S.kp&&S.kp!=='all'?S.kp:''),cur=d.pj||(S.tkpj&&tkPj(S.tkpj)&&(!team||tkPj(S.tkpj).team===team)?S.tkpj:(team?tkGenFor(team).id:'')),p=tkPj(cur);
+ const team=d.proj||(S.kp&&S.kp!=='all'?S.kp:''),cur=d.pj||(S.tkpj&&tkPj(S.tkpj)&&(!team||tkPjIn(tkPj(S.tkpj),team))?S.tkpj:(team?tkGenFor(team).id:'')),p=tkPj(cur);
  // remove the team block + old project select from the earlier version
  o=o.replace(/<div class="tkft">[\s\S]*?<\/select><\/div>/,'').replace(/<label for="npj">Team<\/label><select id="npj"[\s\S]*?<\/select>/,'').replace(/<div id="tkfpj">[\s\S]*?<\/div>(?=<label>Who\?)/,'');
  // company comes from the project
@@ -11082,7 +11085,7 @@ const tkCoSel=(cur)=>`<label for="tpj-c">Company this project is for</label><sel
 {const _d=A.tkPjDel;A.tkPjDel=function(e){const p=tkPj(e.dataset.id);if(p&&p.gen)return toast('General project stays — every team needs one');const r=_d.apply(this,arguments);(D.tasks||[]).forEach(t=>{if(t.proj&&!t.pj)t.pj=tkGenFor(t.proj).id});save();return r}}
 document.addEventListener('change',e=>{const d=e.target&&e.target.dataset;if(!d)return;if(d.ch==='tkwP'||d.ch==='tkwT'){const t=D.tasks.find(y=>y.id===d.id);if(!t)return;setTimeout(()=>{if(!t.pj&&t.proj)t.pj=tkGenFor(t.proj).id;const p=tkPj(t.pj);if(p&&p.co)t.co=p.co;save();try{tkRe(t)}catch(_){}},0)}});
 /* task window: no "— None —" (General instead), company shown on the project */
-{const _w=tkWin;tkWin=function(t){let o=_w.apply(this,arguments);return o.replace(/<option value="">— None —<\/option>/,'').replace(/(<select data-ch="tkwP"[^>]*>)([\s\S]*?)(<\/select>)/,(m,a,b,c)=>a+(D.tkProj||[]).filter(p=>p.team===t.proj).sort((x,y)=>(y.gen||0)-(x.gen||0)).map(p=>`<option value="${p.id}" ${p.id===t.pj?'selected':''}>${h(p.n)}${p.co?' · '+h(tkCoN(p.co)):''}</option>`).join('')+c)}}
+{const _w=tkWin;tkWin=function(t){let o=_w.apply(this,arguments);return o.replace(/<option value="">— None —<\/option>/,'').replace(/(<select data-ch="tkwP"[^>]*>)([\s\S]*?)(<\/select>)/,(m,a,b,c)=>a+(D.tkProj||[]).filter(p=>tkPjIn(p,t.proj)).sort((x,y)=>(y.gen||0)-(x.gen||0)).map(p=>`<option value="${p.id}" ${p.id===t.pj?'selected':''}>${h(p.n)}${p.co?' · '+h(tkCoN(p.co)):''}</option>`).join('')+c)}}
 /* cards: hide "General", show company on others */
 {const _kc=kCard;kCard=function(t){let o=_kc.apply(this,arguments);const p=tkPj(t.pj);if(p&&p.gen)o=o.replace(/<div class="kpj">[\s\S]*?<\/div>/,'');else if(p&&p.co)o=o.replace(/(<div class="kpj">📁 [^<]*)/,`$1 · ${h(tkCoN(p.co))}`);return o}}
 /* projects picker + dashboard: company; General only when it has tasks */
@@ -11170,5 +11173,30 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 .tkpm{max-height:240px}.tkpmn{display:inline;margin-left:6px;font-size:11px;color:var(--mut);font-weight:600}
 .tkml{display:flex;flex-direction:column;gap:6px;margin-top:10px}.tkmi{display:flex;align-items:center;gap:12px;width:100%;border:1px solid var(--line);background:#fff;border-radius:14px;padding:12px;font:inherit;text-align:left;cursor:pointer}.tkmi:hover{border-color:#24408E;background:#F5F8FF}
 .tkmic{width:38px;height:38px;border-radius:11px;background:#F2F4F7;display:grid;place-items:center;font-size:18px;flex:none}.tkmi b{display:block;font-size:14.5px}.tkmi small{color:var(--mut);font-size:12.5px}
+</style>`);
+/* ===================== Tasks · a project can span several teams (departments) =====================
+   e.g. "Goa launch" for GovaaBazaar with SMM + Accounts + HR + CSE. One company per project.
+   • New / edit project: tick the teams → "Who is in this project?" lists people of all ticked teams.
+   • The project shows inside each of its teams. Picking the project shows all its tasks, whatever team.
+   • A task in such a project lands on the board of the department of the person doing it. */
+const tkPjPeople=p=>{const L=[];tkPjTeams(p).forEach(tm=>tkTeamPeople(tm).forEach(k=>{if(!L.includes(k))L.push(k)}));const m=tkPjMem(p);return m?L.filter(k=>m.includes(k)||['darshan','nameera'].includes(k)):L};
+tkWhoPj=function(p,cur){if(!p)return tkWhoChips('',cur);const L=tkPjPeople(p),o=L.includes(cur)?cur:(L.find(k=>!['darshan','nameera'].includes(k))||L[0]);
+ return [`<div class="chips wrap2" id="nwho" data-multi="1">${L.map(k=>`<button type="button" data-a="pick" data-k="${k}" class="${k===o?'on':''}" aria-pressed="${k===o}">${h(nmF(k))}${tkPjTeams(p).length>1&&!['darshan','nameera'].includes(k)?`<small class="tkwt">${h(projN(tkHomeTeam(k,p)))}</small>`:''}</button>`).join('')}</div>`,o]};
+const tkHomeTeam=(k,p)=>{const T=tkPjTeams(p);return T.find(tm=>((D.projects||[]).find(x=>x.id===tm)||{m:[]}).m.includes(k)&&!['darshan','nameera'].includes(k))||T[0]};
+const tkTeamsUI=sel=>`<label>Teams in this project <span class="xs mut" style="font-weight:500">tick all departments that work on it</span></label><div class="tkts" id="tpj-ts">${myProjects().map(p=>`<label class="${sel.includes(p.id)?'on':''}" style="--pc:${projCol(p.id)}"><input type="checkbox" value="${p.id}" ${sel.includes(p.id)?'checked':''}><i></i>${h(p.n)}</label>`).join('')}</div>`;
+const tkMemUI2=(teams,sel,off)=>{const seen=new Set(),all=!sel||!sel.length;off=off||new Set();const grp=teams.map(tm=>{const L=tkTeamPeople(tm).filter(k=>!['darshan','nameera'].includes(k)&&!seen.has(k));L.forEach(k=>seen.add(k));return L.length?`<div class="tkpmg">${h(projN(tm))}</div>${L.map(k=>`<label><input type="checkbox" value="${k}" ${(all||sel.includes(k))&&!off.has(k)?'checked':''}> ${av(nm(k),'s')} ${h(nmF(k))} <span class="xs mut">${h(((P[k]||{}).r||'').split('·')[0].trim())}</span></label>`).join('')}`:''}).join('');
+ return grp?`<label>Who is in this project? <span class="xs mut" style="font-weight:500">people not ticked won't see it</span></label><div class="pickl tkpm" id="tpj-m">${grp}</div>`:''};
+function tkTeamsWire(sel,mem){const box=document.getElementById('tpj-ts');if(!box)return;const redo=()=>{const T=[...box.querySelectorAll('input:checked')].map(x=>x.value);box.querySelectorAll('label').forEach(l=>l.classList.toggle('on',l.querySelector('input').checked));const t=document.getElementById('tpj-t');if(t&&T[0]&&!T.includes(t.value))t.value=T[0];
+ const cur=document.getElementById('tpj-m'),off=cur?new Set([...cur.querySelectorAll('input:not(:checked)')].map(x=>x.value)):new Set();const w=document.getElementById('tkpmw');if(w)w.innerHTML=tkMemUI2(T,cur?null:mem,off)};box.addEventListener('change',redo);redo()}
+{const _n=A.tkPjNew;A.tkPjNew=function(){_n.apply(this,arguments);const t=document.getElementById('tpj-t');if(!t)return;const lab=document.querySelector('label[for="tpj-t"]');t.style.display='none';if(lab)lab.style.display='none';t.insertAdjacentHTML('afterend',tkTeamsUI([t.value]));tkTeamsWire([t.value],null)}}
+{const _n=A.tkPjEdit;A.tkPjEdit=function(e){_n.apply(this,arguments);const p=tkPj(e.dataset.id);if(!p||p.gen)return;const w=document.getElementById('tkpmw');if(!w)return;w.insertAdjacentHTML('beforebegin',tkTeamsUI(tkPjTeams(p)));tkTeamsWire(tkPjTeams(p),p.m)}}
+{const _s=A.tkPjSave;A.tkPjSave=function(e){const box=document.getElementById('tpj-ts'),T=box?[...box.querySelectorAll('input:checked')].map(x=>x.value):null;if(box&&!T.length)return toast('Tick at least one team');
+ const id=e.dataset.id,n=(D.tkProj||[]).length;const r=_s.apply(this,arguments);const p=id?tkPj(id):(D.tkProj.length>n?D.tkProj[D.tkProj.length-1]:null);if(p&&!p.gen&&T){p.team=T.includes(p.team)?p.team:T[0];if(T.length>1)p.teams=[p.team,...T.filter(x=>x!==p.team)];else delete p.teams;save();render()}return r}}
+/* task lands in the assignee's department */
+{const _c=A.tCreate;A.tCreate=function(){const n=D.tasks.length;const r=_c.apply(this,arguments);if(D.tasks.length>n){const t=D.tasks[D.tasks.length-1],p=tkPj(t.pj);if(p&&tkPjTeams(p).length>1){t.proj=tkHomeTeam(t.o,p);save();render()}}return r}}
+document.head.insertAdjacentHTML('beforeend',`<style>
+.tkts{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 6px}.tkts label{display:inline-flex;align-items:center;gap:7px;margin:0;border:1px solid var(--line);border-radius:999px;padding:7px 12px;font-weight:700;font-size:13px;color:#344054;cursor:pointer;background:#fff}.tkts label i{width:9px;height:9px;border-radius:50%;background:var(--pc)}.tkts input{position:absolute;opacity:0;pointer-events:none}.tkts label.on{background:#EEF3FF;border-color:#24408E;color:#1B2A6B}
+.tkpmg{font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.04em;color:#667085;padding:8px 4px 2px}
+#nwho button .tkwt{display:block;font-size:10px;font-weight:600;opacity:.7;line-height:1}
 </style>`);
 </script></body></html>

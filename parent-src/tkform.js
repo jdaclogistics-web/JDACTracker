@@ -9,14 +9,14 @@ const tkWhoChips=(pid,cur)=>{const L=tkTeamPeople(pid),o=L.includes(cur)?cur:(L.
 {const _tf=taskForm;taskForm=function(d){d=d||{};let o=_tf.apply(this,arguments);const PR=myProjects(),pj=d.pj&&tkPj(d.pj),team=(pj&&pj.team)||d.proj||(S.kp&&S.kp!=='all'?S.kp:''),fixed=!!team&&!d.pickTeam;
  // drop the old Team / Project selects that sat lower in the form
  o=o.replace(/<label for="npj">[^<]*<\/label><select id="npj">[\s\S]*?<\/select>/,'').replace(/<label for="npp">[^<]*<\/label><select id="npp">[\s\S]*?<\/select>/,'');
- const tp=team||'',PJ=tkPjOf(tp||'all').filter(p=>!tp||p.team===tp),curPj=d.pj||(S.tkpj&&tkPj(S.tkpj)&&tkPj(S.tkpj).team===tp?S.tkpj:'');
+ const tp=team||'',PJ=tkPjOf(tp||'all').filter(p=>!tp||tkPjIn(p,tp)),curPj=d.pj||(S.tkpj&&tkPj(S.tkpj)&&tkPj(S.tkpj).team===tp?S.tkpj:'');
  const teamUI=fixed?`<div class="tkft"><span class="tkftc" style="--pc:${projCol(tp)}"><i></i>${h(projN(tp))}</span><span class="xs mut">Goes to this team</span><button type="button" class="lnk" data-a="tkfTeam">Change</button><select id="npj" hidden>${PR.map(p=>`<option value="${p.id}" ${p.id===tp?'selected':''}>${h(p.n)}</option>`).join('')}</select></div>`
   :`<label for="npj">Team</label><select id="npj" data-ch="tkfteam"><option value="" disabled ${tp?'':'selected'}>Pick a team</option>${PR.map(p=>`<option value="${p.id}" ${p.id===tp?'selected':''}>${h(p.n)}</option>`).join('')}</select>`;
  const pjUI=`<div id="tkfpj">${tkfPjSel(tp,curPj)}</div>`;
  const [who,o1]=tkWhoChips(tp,d.o);
  o=o.replace(/<label>Who\?<\/label><div class="chips wrap2" id="nwho"[\s\S]*?<\/div><input type="hidden" id="no" value="[^"]*">/,`${teamUI}${pjUI}<label>Who?</label><div id="tkfwho">${who}</div><input type="hidden" id="no" value="${o1}">`);
  return o}}
-function tkfPjSel(tp,cur){const L=tkPjOf(tp||'all').filter(p=>!tp||p.team===tp);if(!L.length)return '';return `<label for="npp">Project <span class="xs mut">(optional)</span></label><select id="npp"><option value="">— No project —</option>${L.map(p=>`<option value="${p.id}" ${cur===p.id?'selected':''}>${tp?'':h(projN(p.team))+' · '}${h(p.n)}</option>`).join('')}</select>`}
+function tkfPjSel(tp,cur){const L=tkPjOf(tp||'all').filter(p=>!tp||tkPjIn(p,tp));if(!L.length)return '';return `<label for="npp">Project <span class="xs mut">(optional)</span></label><select id="npp"><option value="">— No project —</option>${L.map(p=>`<option value="${p.id}" ${cur===p.id?'selected':''}>${tp?'':h(projN(p.team))+' · '}${h(p.n)}</option>`).join('')}</select>`}
 A.tkfTeam=()=>{const s=document.getElementById('npj'),box=document.querySelector('.tkft');if(!s||!box)return;s.hidden=false;s.dataset.ch='tkfteam';box.replaceWith(Object.assign(document.createElement('div'),{innerHTML:'<label for="npj">Team</label>'}).firstChild);const l=document.querySelector('label[for="npj"]');l&&l.after(s)};
 document.addEventListener('change',e=>{if(e.target&&e.target.dataset&&e.target.dataset.ch==='tkfteam'){const tp=e.target.value,w=document.getElementById('tkfwho'),pj=document.getElementById('tkfpj'),no=document.getElementById('no');if(w){const [c,o]=tkWhoChips(tp,no&&no.value);w.innerHTML=c;if(no)no.value=o}if(pj)pj.innerHTML=tkfPjSel(tp,'')}});
 {const _c=A.tCreate;A.tCreate=function(e){const s=document.getElementById('npj');if(s&&!s.value)return toast('Pick a team');return _c.apply(this,arguments)}}
