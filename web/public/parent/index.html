@@ -9668,15 +9668,13 @@ A.crmSetSave=e=>{const fk=e.dataset.fk,cfg=crmCfgOf(fk),q=s=>document.querySelec
  cfg.cols={};document.querySelectorAll('.crs-tr').forEach(r=>{const to=r.querySelector('.crsTo').value,own=r.querySelector('.crsOwn').checked,task=r.querySelector('.crsTask').checked,days=+r.querySelector('.crsDays').value||0;if(to||days)cfg.cols[r.dataset.col]={to,own:own&&!!to,task:task&&!!to,days}});
  save();closeM();render();toast('CRM settings saved')};
 document.addEventListener('change',e=>{if(e.target.name==='crsA'||e.target.name==='crsR'){document.querySelectorAll(`input[name="${e.target.name}"]`).forEach(i=>i.closest('.crs-r').classList.toggle('on',i.checked))}});
-/* settings button in the CRM toolbar (web + phone), admins only */
-{const _vc=V.crm;V.crm=()=>{const o=_vc();if(!isAdm())return o;const b=`<button class="btn sm sec" data-a="crmSet">⚙ Settings</button>`;
- return o.replace('<button class="btn sm sec" data-a="cmPad">',b+'<button class="btn sm sec" data-a="cmPad">').replace('<button data-a="cmPad" aria-label="Dialer">','<button data-a="crmSet" aria-label="CRM settings">⚙</button><button data-a="cmPad" aria-label="Dialer">')}}
+/* CRM settings open from the company picker (⚙ Settings) — no extra toolbar button */
 /* Owner lists: only the people of that CRM */
-function crmOwnerFix(root){(root||document).querySelectorAll('select[data-ch="waTo"]').forEach(sel=>{const c=D.wa.find(x=>x.id===sel.dataset.id);if(!c)return;const T=crmTeamOf(crmFkOf(c)),L=[...T];if(c.to&&!L.includes(c.to))L.push(c.to);
- const first=sel.options[0]?sel.options[0].textContent:'Unassigned';sel.innerHTML=`<option value="">${h(first)}</option>`+L.map(k=>`<option value="${k}" ${c.to===k?'selected':''}>${h(nmF(k))}${T.includes(k)?'':' (not in this CRM)'}</option>`).join('')})}
+function crmOwnerFix(root){(root||document).querySelectorAll('select[data-ch="waTo"]').forEach(sel=>{const c=D.wa.find(x=>x.id===sel.dataset.id);if(!c)return;const T=crmTeamOf(crmFkOf(c)),L=[...T];if(!T.length)return;if(c.to&&!L.includes(c.to))L.push(c.to);
+ const first=sel.options[0]?sel.options[0].textContent:'Unassigned';sel.innerHTML=`<option value="">${h(first)}</option>`+L.map(k=>`<option value="${k}" ${c.to===k?'selected':''}>${h(nmF(k))}${T.includes(k)?'':CRM_ADM.includes(k)?' (admin)':' (not in this CRM)'}</option>`).join('')})}
 const _rOWN=render;render=function(){const r=_rOWN.apply(this,arguments);try{crmOwnerFix()}catch(x){}return r};
 {const _sh=sheet;sheet=function(){const r=_sh.apply(this,arguments);try{crmOwnerFix()}catch(x){}return r}}
-document.addEventListener('change',e=>{const t=e.target;if(!t.dataset||t.dataset.ch!=='waTo'||!t.value)return;const c=D.wa.find(x=>x.id===t.dataset.id);if(!c)return;if(!crmTeamOf(crmFkOf(c)).includes(t.value)&&t.value!==c.to){e.stopImmediatePropagation();t.value=c.to||'';toast('Only people in this CRM can own its leads')}},true);
+document.addEventListener('change',e=>{const t=e.target;if(!t.dataset||t.dataset.ch!=='waTo'||!t.value)return;const c=D.wa.find(x=>x.id===t.dataset.id);if(!c)return;if(crmTeamOf(crmFkOf(c)).length&&!crmTeamOf(crmFkOf(c)).includes(t.value)&&t.value!==c.to){e.stopImmediatePropagation();t.value=c.to||'';toast('Only people in this CRM can own its leads')}},true);
 /* lead card: show who it was handed to */
 document.head.insertAdjacentHTML('beforeend',`<style>
 .sheet:has(.crs){max-width:760px!important;width:min(760px,96vw)!important}
@@ -10174,13 +10172,22 @@ function lpDetails(c){const ci=coOfTeam(c.team),n=cmNum(WACO[c.team]||'log'),f=(
  <div class="cmsum">${[['Mobile','+91 '+h(c.ph)],['Company',h(ci[1])],['Number used',h(n.wa||n.vn||'to be added')],['Customer since',fmt(c.created||c.at)]].map(x=>`<div><span>${x[0]}</span><div>${x[1]}</div></div>`).join('')}</div>
  <div class="cmdl">Tags</div><div class="sftg">${(c.tags||[]).map(waTag).join('')}<button class="sfmt" data-a="waTags" data-id="${c.id}">${sfi('tag',13)}Manage tags</button></div>`}
 /* ---------- the panel ---------- */
-cmDrawer=function(c){const ci=coOfTeam(c.team);const tab=S.cmtab||'sum';const tabs=[['sum','Overview'],['chat','WhatsApp'],['notes','Notes'],['calls','Calls'],['time','Timeline'],['info','Details']];
+cmDrawer=function(c){const ci=coOfTeam(c.team);if(S.cmtab==='notes')S.cmtab='sum';const tab=S.cmtab||'sum';const tabs=[['sum','Overview'],['chat','WhatsApp'],['calls','Calls'],['time','Timeline'],['info','Details']];
  const nN=lpNotes(c).length,nC=(typeof cmCallsOf==='function'?cmCallsOf(c).length:0),un=c.unread||0,col=CM_COL.find(x=>x[0]===cmColOf(c))||CM_COL[0];
  let body='';if(tab==='sum')body=lpOverview(c);if(tab==='chat')body=lpChatTab(c);if(tab==='notes')body=lpNotesTab(c);if(tab==='calls')body=lpCallsTab(c);if(tab==='time')body=cmTimeline(c);if(tab==='info')body=lpDetails(c);
  return `<aside class="cmd lp" aria-label="Customer" data-lid="${c.id}"><div class="cmdh"><span class="sfav big">${sfIni(c.n)}</span><div style="flex:1;min-width:0"><b>${h(c.n)}</b><div class="xs mut">+91 ${h(c.ph)} · <span style="color:${ci[4]};font-weight:700">${h(ci[1])}</span></div><div class="lphs"><span class="lpstg" style="--c:${col[3]}">${h(c.stg==='Open'?'New lead':c.stg)}</span>${c.to&&P[c.to]?`<span class="lpown">👤 ${h(nmF(c.to))}</span>`:'<span class="lpown no">Not assigned</span>'}${c.src?`<span class="lpown">${h(c.src)}</span>`:''}</div></div><button class="ib" data-a="cmX" aria-label="Close">✕</button></div>
-  <div class="cmda lpa"><button class="lpcall" data-a="lpCall" data-id="${c.id}">${ic('phone')}Call</button><button class="lpwa" data-a="cmTab" data-t="chat">${ic('chat')}WhatsApp${un?` <em>${un}</em>`:''}</button><button class="lpnb" data-a="cmTab" data-t="notes">📝 Note</button></div>
+  <div class="cmda lpa"><a class="lpcall" href="tel:+91${h(telN(c.ph).slice(-10))}" data-call="${c.id}">${ic('phone')}Call</a><button class="lpwa" data-a="cmTab" data-t="chat">${ic('chat')}WhatsApp${un?` <em>${un}</em>`:''}</button></div>
   <div class="cmdg">${cmStgSel(c)}${cmOwnSel(c)}<label>Source<select data-ch="lpSrc" data-id="${c.id}">${[...new Set([c.src||'WhatsApp',...LP_SRC])].map(s=>`<option ${(c.src||'WhatsApp')===s?'selected':''}>${h(s)}</option>`).join('')}</select></label></div>
+  ${lpNoteBar(c)}
   <div class="cmdt lpt" role="tablist">${tabs.map(([k,l])=>`<button class="${tab===k?'on':''}" data-a="cmTab" data-t="${k}">${l}${k==='notes'&&nN?` <i>${nN}</i>`:k==='calls'&&nC?` <i>${nC}</i>`:k==='chat'&&un?` <i class="g">${un}</i>`:''}</button>`).join('')}</div><div class="lpbody">${body}</div></aside>`};
+function lpNoteBar(c){const N=lpNotes(c),l=N[0];return `<div class="lpnb2"><div class="lpnin"><textarea id="lpq2" rows="1" placeholder="📝 Note — what you discussed, what they need…" data-id="${c.id}"></textarea><button data-a="lpNoteQ2" data-id="${c.id}">Save</button></div>${l?`<div class="lpnl"><span>${l.pin?'📌':'📝'} ${h(String(l.t||'').slice(0,120))}</span><em>${h(l.by&&P[l.by]?nmF(l.by):'')} · ${h(lpAgo(l.d||TODAY))}</em>${N.length>1?`<button class="lnk" data-a="lpAllNotes">All ${N.length} notes</button>`:''}</div>`:''}</div>`}
+A.lpNoteQ2=e=>{const c=D.wa.find(x=>x.id===e.dataset.id),t=val('lpq2').trim();if(!c)return;if(!t)return toast('Write the note');lpAddNote(c,t,'gen',0);render();toast('Note saved')};
+A.lpAllNotes=()=>{S.cmtab='sum';render();setTimeout(()=>{const b=[...document.querySelectorAll('.cmd.lp .lph')].find(x=>/^Notes/.test(x.textContent));if(b)b.scrollIntoView({block:'start'})},40)};
+/* Call = call straight away (phone dialer / desktop calling app); the call is noted for the log */
+document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('a[data-call]');if(!a)return;const c=D.wa.find(x=>x.id===a.dataset.call);if(!c)return;
+ D.callLog.push({id:nid('cl'),k:S.me,co:WACO[c.team]||'log',to:c.n,ph:c.ph,dir:'out',at:nowT(),d:TODAY,dur:'—',st:'Calling'});waLog(c,'Called by '+nmF(S.me));if(!c.to)c.to=S.me;save();setTimeout(()=>{render();toast('Calling '+c.n+' · after the call, note the result in Calls')},300)},true);
+document.addEventListener('keydown',e=>{if(e.target.id==='lpq2'&&e.key==='Enter'&&!e.shiftKey){e.preventDefault();A.lpNoteQ2({dataset:{id:e.target.dataset.id}})}});
+document.addEventListener('input',e=>{if(e.target.id==='lpq2'){e.target.style.height='auto';e.target.style.height=Math.min(120,e.target.scrollHeight)+'px'}});
 /* actions */
 A.lpCall=e=>{const c=D.wa.find(x=>x.id===e.dataset.id);if(!c)return;S.cmtab='calls';cmDoCall(WACO[c.team]||'log',c.n,c.ph,c);if(isMob())try{location.href='tel:+91'+telN(c.ph).slice(-10)}catch(x){}};
 A.lpJump=e=>{S.cmtab='chat';const c=D.wa.find(x=>x.id===e.dataset.id),m=c&&c.ms[+e.dataset.i];render();setTimeout(()=>{const th=document.getElementById('cmthr');if(!th||!m)return;const key=String(m.t||'').slice(0,30);const el=[...th.querySelectorAll('*')].reverse().find(x=>x.children.length<=3&&x.textContent.includes(key)&&x.closest('#cmthr')===th&&x!==th);const b=el&&(el.closest('.cmbb,.bub,.wab,div')||el);if(b){b.scrollIntoView({block:'center'});b.classList.add('lphl');setTimeout(()=>b.classList.remove('lphl'),2200)}},60)};
@@ -10200,6 +10207,10 @@ let LP_LAST=null,LP_TOP0=0;
 {const _t=A.cmTab;A.cmTab=function(e){LP_TOP0=0;const r=_t.apply(this,arguments);const p=document.querySelector('.cmd.lp');if(p&&!['chat'].includes(S.cmtab)){const t=p.querySelector('.cmdt');if(t&&p.scrollTop>t.offsetTop)p.scrollTop=t.offsetTop-10}return r}}
 document.head.insertAdjacentHTML('beforeend',`<style>
 .cmbar .hide-m{white-space:nowrap}@media(max-width:1700px){.cmbar .hide-m{display:none}}
+.lpa{grid-template-columns:1fr 1fr!important}.lpa a.lpcall{display:inline-flex;align-items:center;justify-content:center;gap:7px;border-radius:14px;padding:11px;font-weight:800;font-size:14px;text-decoration:none;color:#fff!important}
+.lpnb2{background:#FFFBF0;border:1px solid #F5DDA6;border-radius:14px;padding:8px 10px;margin-top:10px}.lpnin{display:flex;gap:8px;align-items:flex-end}.lpnin textarea{flex:1;margin:0;min-height:38px;resize:none;border:0;background:transparent;box-shadow:none;padding:8px 2px;font-size:14px}.lpnin button{border:0;background:#B45309;color:#fff;border-radius:10px;padding:8px 14px;font:inherit;font-weight:800;cursor:pointer}
+.lpnl{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;border-top:1px dashed #F5DDA6;margin-top:4px;padding-top:6px;font-size:12.5px}.lpnl span{flex:1 1 100%;color:#344054}.lpnl em{font-style:normal;color:var(--mut);font-size:11.5px}.lpnl .lnk{font-size:12px}
+.lptop.bar{display:flex;align-items:center;gap:8px;margin:14px 0 10px!important;padding:8px 10px!important;background:#F5F8FF;border:1px solid #DCE3F2;border-radius:12px;overflow-x:auto;flex-wrap:nowrap;position:relative;z-index:1}.lptop.bar>span{font-size:12.5px!important;color:#24408E!important;font-weight:800!important}.lptop.bar button{font-size:13px!important;padding:6px 12px!important;background:#fff!important}
 .cmd.noanim,.cmbk.noanim{animation:none!important}
 .lphs{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}.lpstg{background:rgba(255,255,255,.95);color:var(--c);border-radius:999px;padding:1px 9px;font-size:11px;font-weight:800}.lpown{background:rgba(255,255,255,.16);color:#fff;border-radius:999px;padding:1px 9px;font-size:11px;font-weight:700}.lpown.no{background:#FDECEC;color:#B42318}
 .lpa{display:grid!important;grid-template-columns:1.2fr 1.2fr .8fr;gap:8px}.lpa button{display:inline-flex;align-items:center;justify-content:center;gap:7px;border-radius:14px;padding:11px;font:inherit;font-weight:800;font-size:14px;cursor:pointer;border:1px solid transparent}.lpa svg{width:17px;height:17px}
@@ -10347,4 +10358,56 @@ html.mob .mtabs{display:flex!important;grid-template-columns:none!important;flex
 @media(max-width:1200px){.cdk{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media(max-width:820px){.cdgrid{grid-template-columns:1fr}.cdk{grid-template-columns:repeat(2,minmax(0,1fr))}.cdtg{grid-template-columns:1fr}.cda{grid-template-columns:repeat(2,minmax(0,1fr))}.cdm,.cdc.cost .cdm{grid-template-columns:repeat(2,minmax(0,1fr))}.cdfs{grid-template-columns:78px 1fr 34px 38px}.cdsrr{grid-template-columns:80px 1fr 28px 92px}}
 </style>`);
+/* ===================== CRM polish (round 2) =====================
+   • Every Call button dials straight away (phone dialer on mobile, calling app on desktop) and notes the call.
+   • Person filter (👤 Everyone ▾) next to the date filter, on every view incl. Dashboard (admins & managers).
+   • Company picker: "⚙ Settings" opens the settings of the CRM you are in (profile, team, connections, automation, dashboard). */
+function crmDial(c,ph,co){ph=telN(ph||(c&&c.ph)||'').slice(-10);if(ph.length<10)return toast('No valid number');
+ D.callLog.push({id:nid('cl'),k:S.me,co:co||(c?WACO[c.team]:'')||'log',to:c?c.n:ph,ph,dir:'out',at:nowT(),d:TODAY,dur:'—',st:'Calling'});if(c){waLog(c,'Called by '+nmF(S.me));if(!c.to)c.to=S.me}save();
+ try{const a=document.createElement('a');a.href='tel:+91'+ph;document.body.appendChild(a);a.click();a.remove()}catch(x){}setTimeout(()=>{render();toast('Calling '+(c?c.n:ph)+' · note the result in Calls')},300)}
+A.cmCall=e=>{const c=D.wa.find(x=>x.id===e.dataset.id);if(c)crmDial(c)};
+A.kcCall=e=>{const c=D.wa.find(x=>x.id===e.dataset.id);if(!c)return;if(typeof kcKeep==='function')kcKeep();crmDial(c)};
+A.cmCallNo=e=>{const c=D.wa.find(x=>telN(x.ph)===telN(e.dataset.ph));crmDial(c,e.dataset.ph,e.dataset.co)};
+/* ---------- person filter ---------- */
+const cfPeople=()=>{const save0=S.cmw;S.cmw='all';const L=cmList();S.cmw=save0;const ppl=[...new Set([...(typeof crmTeamOf==='function'?crmTeamOf(cmFk()):[]),...L.map(c=>c.to).filter(Boolean)])].filter(k=>P[k]);return {L,ppl}};
+const cfCan=()=>isAdm()||(typeof cdMgr==='function'&&cdMgr(cmFk()))||!cmJunior();
+{const _cl=cmList;cmList=function(){const L=_cl.apply(this,arguments),w=S.cmw||'all';if(w==='all'||!cfCan())return L;return w==='un'?L.filter(c=>!c.to):L.filter(c=>c.to===w)}}
+const cfLabel=()=>{const w=S.cmw||'all';return w==='all'?'Everyone':w==='un'?'Not assigned':nmF(w)};
+A.cfPick=()=>{const {L,ppl}=cfPeople(),w=S.cmw||'all',n=k=>k==='all'?L.length:k==='un'?L.filter(c=>!c.to).length:L.filter(c=>c.to===k).length;
+ sheet(`<h2>Show leads of</h2><div class="cfl">${[['all','Everyone','👥'],['un','Not assigned','❓'],...ppl.map(k=>[k,nm(k),''])].map(([k,l,i])=>`<button class="${w===k?'on':''}" data-a="cfSet" data-k="${k}">${i?`<span class="cfi">${i}</span>`:av(l,'xs')}<b>${h(l)}</b><em>${n(k)}</em></button>`).join('')}</div>`)};
+A.cfSet=e=>{S.cmw=e.dataset.k;try{saveS()}catch(x){}closeM();render()};
+A.cfClear=()=>{S.cmw='all';render()};
+{const _vc=V.crm;V.crm=()=>{let o=_vc();if(!cfCan())return o;const on=(S.cmw||'all')!=='all';
+ o=o.replace(/<div class="mown">[\s\S]*?<\/select><\/div>/,'').replace(/<select class="t4sel" data-ch="cmw"[\s\S]*?<\/select>/,'');
+ const b=`<button class="btn sm sec cfb ${on?'on':''}" data-a="cfPick">👤 ${h(cfLabel())} ▾</button>${on?'<button class="cmdx" data-a="cfClear" aria-label="Everyone">✕</button>':''}`,m=`<button class="cmdm ${on?'on':''}" data-a="cfPick" aria-label="Person">👤${on?'<i></i>':''}</button>`;
+ if(o.includes('class="btn sm sec cmdb'))o=o.replace('<button class="btn sm sec cmdb',b+'<button class="btn sm sec cmdb');
+ if(o.includes('<button class="cmdm'))o=o.replace('<button class="cmdm',m+'<button class="cmdm');
+ if(on&&isMob())o=o.replace(/(<div class="mcrh">[\s\S]*?<\/div><\/div>)/,`$1<div class="cmdbar">👤 ${h(cfLabel())} <button data-a="cfClear">Everyone</button></div>`);
+ return o}}
+/* dashboard: the person filter also narrows calls */
+{const _d=cdData;cdData=function(demo){const X=_d.apply(this,arguments),w=S.cmw||'all';if(demo||w==='all'||w==='un'||!cfCan())return X;X.calls=X.calls.filter(x=>x.k===w);return X}}
+/* ---------- company picker: ⚙ Settings → this CRM's settings ---------- */
+{const _ch=chatHead;chatHead=function(){const o=_ch.apply(this,arguments);return o.replace('data-a="cmHub">⚙ Manage CRMs</button>','data-a="cmSetCur">⚙ Settings</button>')}}
+A.cmSetCur=()=>{S.cmdd=false;if(!isAdm())return toast('Only Darshan and Nameera can change CRM settings');S.cmhK=cmCo();S.cmhT=S.cmhT&&['prof','team','conn','auto'].includes(S.cmhT)?S.cmhT:'auto';S.cmhO=null;sheet(cmhEdit(S.cmhK));if(typeof cmhPullKeys==='function')cmhPullKeys()};
+{const _e=cmhEdit;cmhEdit=function(co){let o=_e.apply(this,arguments);o=o.replace(/<button class="crmback" data-a="cmHub">[\s\S]*?<\/button>/,'<div class="cfallr"><span class="xs mut">CRM settings</span><button class="lnk" data-a="cmHub">All CRMs ›</button></div>');
+ if((S.cmhT||'conn')==='auto'){const fk=cmhFks(co);const extra=`<div class="cmhbox"><b>Dashboard</b><p class="xs mut">Managers, who sees each card, daily targets and cost rates for ${h(cmInfo(co)[1])}.</p><button class="btn sm sec" data-a="cfDash" data-k="${co}">Open dashboard settings</button></div>`;o=o.replace(/<\/div>$/,extra+'</div>')}return o}}
+A.cfDash=e=>{if(S.cmco!==e.dataset.k){S.cmco=e.dataset.k;try{cmFunApply(cmFk())}catch(x){}}closeM();A.cdSet()};
+document.head.insertAdjacentHTML('beforeend',`<style>
+.cfb{white-space:nowrap}.cfb.on{background:#EEF3FF!important;border-color:#24408E!important;color:#24408E!important;font-weight:700}
+.cfl{display:flex;flex-direction:column;gap:2px;max-height:65vh;overflow-y:auto;margin-top:8px}.cfl button{display:flex;align-items:center;gap:10px;border:0;background:none;border-radius:12px;padding:9px 10px;font:inherit;text-align:left;cursor:pointer}.cfl button:hover{background:#F2F4F7}.cfl button.on{background:#EEF3FF}.cfl b{flex:1;font-size:14px}.cfl em{font-style:normal;color:var(--mut);font-weight:700}.cfi{width:24px;text-align:center}
+.cfallr{display:flex;align-items:center;gap:12px;margin:0 44px 4px 0}.cfallr .lnk{margin-left:auto}
+</style>`);
+
+/* ---------- audit fixes ---------- */
+/* 1. "Whoever replies first": staff also see new unassigned leads of their CRM, so they can pick them up */
+{const _cl=cmList;cmList=function(){const L=_cl.apply(this,arguments);if(isAdm()||!cmJunior()||(S.cmw&&S.cmw!=='all'))return L;const fk=cmFk(),cfg=(D.crmCfg||{})[fk]||{};if((cfg.assign||'pickup')!=='pickup')return L;
+ const co=cmCo(),ids=new Set(L.map(c=>c.id)),r=typeof cmdRange==='function'?cmdRange():null;
+ return L.concat(D.wa.filter(c=>!c.to&&!ids.has(c.id)&&cmTeams(co).includes(c.team)&&(!cmSegs(co)||cmSegOf(c)===cmSeg())&&(!r||(String(c.created||c.at||'').slice(0,10)>=r[0]&&String(c.created||c.at||'').slice(0,10)<=r[1]))))}}
+/* 2. new companies / CRMs start with their visible staff as the team */
+{const _g=A.cmAddCoGo;A.cmAddCoGo=function(){const before=new Set(CM_CO.map(x=>x[0]));const r=_g.apply(this,arguments);CM_CO.filter(x=>!before.has(x[0])).forEach(x=>{const l=(D.cmLines||[]).find(y=>y.k===x[0])||{};const st=(l.staff||[]).filter(k=>P[k]);(typeof cmhFks==='function'?cmhFks(x[0]):[[x[0]]]).forEach(([fk])=>{const c=crmCfgOf(fk);if(!c.team||!c.team.length)c.team=st})});save();return r}}
+/* 3. which stage counts as a booking — set per CRM (custom CRMs have their own stages) */
+function cfBookSync(){Object.entries(D.crmDash||{}).forEach(([fk,c])=>{if(c.book&&typeof WC_BOOK!=='undefined')WC_BOOK[fk]=c.book})}cfBookSync();
+{const _s=A.cdSet;A.cdSet=function(){const r=_s.apply(this,arguments);const fk=cmFk(),c=cdCfg(fk),cols=crmColsOf(fk).filter(x=>x[0]!=='lost'),cur=c.book||cdBookCol(fk);const box=document.querySelector('.cds .crs-s:nth-of-type(3)');
+ if(box)box.insertAdjacentHTML('afterend',`<div class="crs-s"><div class="crs-h">What counts as a booking / order</div><p class="xs mut" style="margin:0 0 6px">Leads at this stage or later count as bookings (and the owner is asked for the amount).</p><select id="cdbk">${cols.map(x=>`<option value="${x[0]}" ${cur===x[0]?'selected':''}>${h(x[1])}</option>`).join('')}</select></div>`);return r}}
+{const _v=A.cdSetSave;A.cdSetSave=function(){const b=(document.getElementById('cdbk')||{}).value;const r=_v.apply(this,arguments);if(b){cdCfg(cmFk()).book=b;cfBookSync();save();render()}return r}}
 </script></body></html>

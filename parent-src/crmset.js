@@ -71,15 +71,13 @@ A.crmSetSave=e=>{const fk=e.dataset.fk,cfg=crmCfgOf(fk),q=s=>document.querySelec
  cfg.cols={};document.querySelectorAll('.crs-tr').forEach(r=>{const to=r.querySelector('.crsTo').value,own=r.querySelector('.crsOwn').checked,task=r.querySelector('.crsTask').checked,days=+r.querySelector('.crsDays').value||0;if(to||days)cfg.cols[r.dataset.col]={to,own:own&&!!to,task:task&&!!to,days}});
  save();closeM();render();toast('CRM settings saved')};
 document.addEventListener('change',e=>{if(e.target.name==='crsA'||e.target.name==='crsR'){document.querySelectorAll(`input[name="${e.target.name}"]`).forEach(i=>i.closest('.crs-r').classList.toggle('on',i.checked))}});
-/* settings button in the CRM toolbar (web + phone), admins only */
-{const _vc=V.crm;V.crm=()=>{const o=_vc();if(!isAdm())return o;const b=`<button class="btn sm sec" data-a="crmSet">⚙ Settings</button>`;
- return o.replace('<button class="btn sm sec" data-a="cmPad">',b+'<button class="btn sm sec" data-a="cmPad">').replace('<button data-a="cmPad" aria-label="Dialer">','<button data-a="crmSet" aria-label="CRM settings">⚙</button><button data-a="cmPad" aria-label="Dialer">')}}
+/* CRM settings open from the company picker (⚙ Settings) — no extra toolbar button */
 /* Owner lists: only the people of that CRM */
-function crmOwnerFix(root){(root||document).querySelectorAll('select[data-ch="waTo"]').forEach(sel=>{const c=D.wa.find(x=>x.id===sel.dataset.id);if(!c)return;const T=crmTeamOf(crmFkOf(c)),L=[...T];if(c.to&&!L.includes(c.to))L.push(c.to);
- const first=sel.options[0]?sel.options[0].textContent:'Unassigned';sel.innerHTML=`<option value="">${h(first)}</option>`+L.map(k=>`<option value="${k}" ${c.to===k?'selected':''}>${h(nmF(k))}${T.includes(k)?'':' (not in this CRM)'}</option>`).join('')})}
+function crmOwnerFix(root){(root||document).querySelectorAll('select[data-ch="waTo"]').forEach(sel=>{const c=D.wa.find(x=>x.id===sel.dataset.id);if(!c)return;const T=crmTeamOf(crmFkOf(c)),L=[...T];if(!T.length)return;if(c.to&&!L.includes(c.to))L.push(c.to);
+ const first=sel.options[0]?sel.options[0].textContent:'Unassigned';sel.innerHTML=`<option value="">${h(first)}</option>`+L.map(k=>`<option value="${k}" ${c.to===k?'selected':''}>${h(nmF(k))}${T.includes(k)?'':CRM_ADM.includes(k)?' (admin)':' (not in this CRM)'}</option>`).join('')})}
 const _rOWN=render;render=function(){const r=_rOWN.apply(this,arguments);try{crmOwnerFix()}catch(x){}return r};
 {const _sh=sheet;sheet=function(){const r=_sh.apply(this,arguments);try{crmOwnerFix()}catch(x){}return r}}
-document.addEventListener('change',e=>{const t=e.target;if(!t.dataset||t.dataset.ch!=='waTo'||!t.value)return;const c=D.wa.find(x=>x.id===t.dataset.id);if(!c)return;if(!crmTeamOf(crmFkOf(c)).includes(t.value)&&t.value!==c.to){e.stopImmediatePropagation();t.value=c.to||'';toast('Only people in this CRM can own its leads')}},true);
+document.addEventListener('change',e=>{const t=e.target;if(!t.dataset||t.dataset.ch!=='waTo'||!t.value)return;const c=D.wa.find(x=>x.id===t.dataset.id);if(!c)return;if(crmTeamOf(crmFkOf(c)).length&&!crmTeamOf(crmFkOf(c)).includes(t.value)&&t.value!==c.to){e.stopImmediatePropagation();t.value=c.to||'';toast('Only people in this CRM can own its leads')}},true);
 /* lead card: show who it was handed to */
 document.head.insertAdjacentHTML('beforeend',`<style>
 .sheet:has(.crs){max-width:760px!important;width:min(760px,96vw)!important}
