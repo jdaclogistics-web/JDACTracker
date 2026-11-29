@@ -30,7 +30,7 @@ document.addEventListener('change',e=>{if(e.target&&e.target.dataset&&e.target.d
 document.addEventListener('change',e=>{const x=e.target,d=x&&x.dataset;if(!d||!['tkwT','tkwP','tkwS'].includes(d.ch))return;const t=D.tasks.find(y=>y.id===d.id);if(!t)return;
  const re=()=>{try{tkRe(t)}catch(_){}};
  if(d.ch==='tkwT'){const from=projN(t.proj);t.proj=x.value;if(t.pj&&(tkPj(t.pj)||{}).team!==t.proj)delete t.pj;try{tkLog(t,{k:'ev',e:'own',t:'Moved from '+from+' to '+projN(t.proj)})}catch(_){}save();re();render();toast('Moved to '+projN(t.proj))}
- else if(d.ch==='tkwP'){if(x.value)t.pj=x.value;else delete t.pj;save();re();render();toast(x.value?'Added to '+tkPj(x.value).n:'Removed from project')}
+ else if(d.ch==='tkwP'){const fp=t.pj&&tkPj(t.pj);if(x.value)t.pj=x.value;else delete t.pj;try{tkLog(t,{k:'ev',e:'own',t:'Project: '+(fp?fp.n:'—')+' → '+(tkPj(t.pj)?tkPj(t.pj).n:'—')})}catch(_){}save();re();render();toast(x.value?'Added to '+tkPj(x.value).n:'Removed from project')}
  else{const keepOpen=t.id;tkMoveTo(t.id,x.value);const w=document.querySelector('.tkw');if(w)re()}});
 
 /* slim + stage */
