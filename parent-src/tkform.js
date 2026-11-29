@@ -5,7 +5,7 @@
    Board: "Add stage" is a slim + strip at the end of the columns, not a whole column. */
 const tkTeamPeople=pid=>{const p=(D.projects||[]).find(x=>x.id===pid);if(!p)return typeof assignable==='function'?assignable():STAFF;
  let L=[...new Set(p.m||[])].filter(k=>P[k]);if(!isAdm()&&typeof assignable==='function'){const a=assignable();L=L.filter(k=>a.includes(k)||k===S.me)}return L.length?L:[S.me]};
-const tkWhoChips=(pid,cur)=>{const L=tkTeamPeople(pid),o=L.includes(cur)?cur:(L.find(k=>!['darshan','nameera'].includes(k))||L[0]);return [`<div class="chips wrap2" id="nwho" data-multi="0">${L.map(k=>`<button type="button" data-a="pick" data-k="${k}" class="${k===o?'on':''}" aria-pressed="${k===o}">${h(nmF(k))}</button>`).join('')}</div>`,o]};
+const tkWhoChips=(pid,cur)=>{const L=tkTeamPeople(pid),o=L.includes(cur)?cur:(L.find(k=>!['darshan','nameera'].includes(k))||L[0]);return [`<div class="chips wrap2" id="nwho" data-multi="1">${L.map(k=>`<button type="button" data-a="pick" data-k="${k}" class="${k===o?'on':''}" aria-pressed="${k===o}">${h(nmF(k))}</button>`).join('')}</div>`,o]};
 {const _tf=taskForm;taskForm=function(d){d=d||{};let o=_tf.apply(this,arguments);const PR=myProjects(),pj=d.pj&&tkPj(d.pj),team=(pj&&pj.team)||d.proj||(S.kp&&S.kp!=='all'?S.kp:''),fixed=!!team&&!d.pickTeam;
  // drop the old Team / Project selects that sat lower in the form
  o=o.replace(/<label for="npj">[^<]*<\/label><select id="npj">[\s\S]*?<\/select>/,'').replace(/<label for="npp">[^<]*<\/label><select id="npp">[\s\S]*?<\/select>/,'');

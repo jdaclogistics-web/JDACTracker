@@ -12,7 +12,7 @@ A.tkV=e=>{const v=e.dataset.t;S.tkview=v;if(v==='board'){S.ttab='proj';S.kv='kan
 {const _m=myTasks;myTasks=function(){const L=_m.apply(this,arguments),q=(S.v==='tasks'&&!isMob()&&S.tkq||'').trim().toLowerCase();if(!q)return L;return L.filter(t=>[t.t,t.desc,(t.tags||[]).join(' '),t.o&&nmF(t.o),t.by&&nmF(t.by),((D.projects||[]).find(p=>p.id===t.proj)||{}).n].join(' ').toLowerCase().includes(q))}}
 document.addEventListener('input',e=>{if(e.target.id==='tkq'){S.tkq=e.target.value;const p=e.target.selectionStart;render();const i=document.getElementById('tkq');if(i){i.focus();i.setSelectionRange(p,p)}}});
 const tkDone=t=>t.st==='Done',tkOpenL=L=>L.filter(t=>!tkDone(t));
-const tkScope=()=>{let L=myTasks();if(S.kp&&S.kp!=='all')L=L.filter(t=>t.proj===S.kp);if(S.kw&&S.kw!=='all')L=L.filter(t=>t.o===S.kw);return L};
+const tkScope=()=>{let L=myTasks();if(S.kp&&S.kp!=='all')L=L.filter(t=>t.proj===S.kp);if(S.kw&&S.kw!=='all')L=L.filter(t=>t.o===S.kw||(t.with||[]).includes(S.kw));return L};
 /* header + view row */
 function tkHeadHTML(selHTML){const PR=typeof myProjects==='function'?myProjects():(D.projects||[]),cur=PR.find(p=>p.id===S.kp),all=myTasks(),
  open=tkOpenL(all.filter(t=>!cur||t.proj===cur.id)).length,mem=cur?(cur.m||cur.mem||[]).length:0,col=projCol(cur?cur.id:'all'),v=tkView();
