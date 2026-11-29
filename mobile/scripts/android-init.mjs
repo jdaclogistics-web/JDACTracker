@@ -26,6 +26,8 @@ const perms = [
   'android.permission.FOREGROUND_SERVICE_LOCATION',
   'android.permission.POST_NOTIFICATIONS',
   'android.permission.WAKE_LOCK',
+  'android.permission.SCHEDULE_EXACT_ALARM',
+  'android.permission.RECEIVE_BOOT_COMPLETED',
   'android.permission.CAMERA',
   'android.permission.INTERNET',
   'android.permission.ACCESS_NETWORK_STATE',

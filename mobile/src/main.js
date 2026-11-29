@@ -7,6 +7,7 @@ import { currentPosition, takeSelfie, deviceId, isNative, openAppSettings, askPe
 import { startTracking, stopTracking, setFieldMode, trackingState, onTracking } from './tracking.js'
 import { homeBlocks, bindHome, loadMyHome, myHomeData, renderTasks, renderChat, renderDesk, mountPunch, renderOrdersPage } from './work.js'
 import { flush, queueSize, onQueueChange, lastSyncAt } from './queue.js'
+import { onReminderTap } from './reminders.js'
 
 const app = document.getElementById('app')
 let me = null, session = null, tab = 'home', tabArg = null, tabArg2 = null, tabArg3 = null, busy = false, tick = null, pending = 0
@@ -14,6 +15,13 @@ let me = null, session = null, tab = 'home', tabArg = null, tabArg2 = null, tabA
 window.addEventListener('jdac-logout', () => { stopTracking(); me = null; renderLogin('Session ended — please log in again') })
 onQueueChange((n) => { pending = n; refreshSync() })
 onTracking((s) => { if (s?.error === 'denied') toast('Location permission is off — Allow it in Settings', 'bad'); refreshSync() })
+// task reminders: tap opens Tasks; re-plan every 10 min while the app runs (also during duty tracking in background)
+onReminderTap((t) => { if (me) go(t) })
+let remAt = 0
+const remRefresh = () => { if (!me || Date.now() - remAt < 10 * 60_000) return; remAt = Date.now(); loadMyHome() }
+setInterval(remRefresh, 60_000)
+onTracking(() => remRefresh())
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { remAt = 0; remRefresh() } })
 window.addEventListener('online', () => flush())
 
 // ── Boot ────────────────────────────────────────────────────────────────

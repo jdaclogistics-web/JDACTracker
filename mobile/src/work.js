@@ -1,10 +1,11 @@
+import { syncReminders } from './reminders.js'
 // Employee: home blocks (progress, work in order, desks, up next, projects), Tasks, Chat, Cargo Sales desk
 import { get, post, patch } from '@shared/api.js'
 import { esc, ic, toast, fmtDate, istDate } from '@shared/util.js'
 
 const inr = (n) => '₹' + Math.round(n || 0).toLocaleString('en-IN')
 export let myHomeData = null
-export async function loadMyHome() { try { myHomeData = await get('/api/my/home') } catch { /* offline */ } return myHomeData }
+export async function loadMyHome() { try { myHomeData = await get('/api/my/home'); syncReminders(myHomeData && myHomeData.up_next).catch(() => {}) } catch { /* offline */ } return myHomeData }
 
 function sheet(html, onReady) {
   const el = document.createElement('div')
