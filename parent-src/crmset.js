@@ -19,9 +19,10 @@ let CRM_BUSY=0;
 function crmAuto(){if(CRM_BUSY||!Array.isArray(D.wa))return;CRM_BUSY=1;let ch=0;const first=!D.crmAutoInit;
  try{D.wa.forEach(c=>{const fk=crmFkOf(c),cols=crmColsOf(fk),col=crmColOfLead(c,cols),cfg=D.crmCfg[fk];
   if(c._ac===undefined){c._ac=col;c._ml=(c.ms||[]).length;c.colAt=c.colAt||TODAY;ch=1;
-   if(!first&&cfg&&!c.to){let k='';if(cfg.assign==='fixed')k=cfg.fixed;else if(cfg.assign==='rr'&&(cfg.pool||[]).length){const i=(cfg.pool.indexOf(cfg.lastRR)+1)%cfg.pool.length;k=cfg.pool[i];cfg.lastRR=k}
-    if(k&&P[k]){c.to=k;waLog(c,'Auto-assigned to '+nmF(k)+(cfg.assign==='rr'?' (taking turns)':''))}}
+   if(!first&&cfg&&!c.to&&['rr','fixed'].includes(cfg.assign))c._rrWait=1;
    return}
+  /* auto-routing: only people who are at work today (attendance + leave), campaign → CSE mapping first */
+  if(c._rrWait&&!c.to&&cfg&&typeof crmRoute==='function'){const k=crmRoute(c,cfg,fk);if(k){c.to=k;c._rrWait=0;ch=1}}
   if(!cfg)return;
   /* returning customer → person who chatted last */
   const ml=(c.ms||[]).length;if(c._ml===undefined){c._ml=ml;ch=1}else if(ml>c._ml){const nw=(c.ms||[]).slice(c._ml);c._ml=ml;ch=1;
@@ -89,4 +90,29 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 .crs-tr select{margin:0;padding:6px 8px;font-size:13px}.crs-ck{display:flex!important;justify-content:center}.crs-ck input{width:18px;height:18px}.crs-d{display:flex;align-items:center;gap:4px;font-size:12px;color:var(--mut)}.crs-d input{width:52px;margin:0;padding:6px}
 .crs-st{display:flex;align-items:center;gap:7px;font-size:13px;font-weight:600}.crs-st i{width:9px;height:9px;border-radius:50%;background:var(--c);flex:none}
 @media(max-width:700px){.crs-th{display:none}.crs-tr{grid-template-columns:1fr 1fr;border-bottom:1px solid var(--line);padding-bottom:8px}.crs-st{grid-column:1/-1}.crs-ck:before{content:attr(data-l)}}
+</style>`);
+
+/* ===================== Routing: who is at work today + campaign → CSE ===================== */
+function crmAvail(k){const a=(D.att||[]).find(x=>x.k===k),lv=(D.leave||[]).some(l=>l.k===k&&/approved/i.test(l.st||'')&&l.from<=TODAY&&(l.to||l.from)>=TODAY);
+ if(lv)return ['leave','On leave'];if(!a)return ['unknown','No attendance yet'];if(a.st==='Leave')return ['leave','On leave'];if(a.st==='Week off')return ['off','Week off'];
+ if(a.out)return ['out','Clocked out '+a.out];if(a.st==='In'||a.st==='Late')return ['in','At work since '+(a.in||'')];return ['absent','Not clocked in']}
+const crmCanRoute=fk=>isAdm()||(typeof cdCfg==='function'&&cdCfg(fk).mgr.includes(S.me));
+function crmRoute(c,cfg,fk){if(!crmCanRoute(fk))return '';const skip=cfg.skipAbsent!==false;
+ const cm=c.camp&&(cfg.campMap||{})[c.camp],base=(cm&&cm.length?cm:cfg.assign==='fixed'?[cfg.fixed]:(cfg.pool||[])).filter(k=>P[k]);if(!base.length)return '';
+ const ok=skip?base.filter(k=>crmAvail(k)[0]==='in'):base;if(!ok.length)return '';
+ let k;if(cfg.assign==='fixed'&&!(cm&&cm.length))k=ok[0];else{const key=cm&&cm.length?'rr_'+c.camp:'lastRR',order=base,start=order.indexOf(cfg[key]);for(let i=1;i<=order.length;i++){const x=order[(start+i)%order.length];if(ok.includes(x)){k=x;break}}cfg[key]=k}
+ if(k)waLog(c,'Auto-assigned to '+nmF(k)+(cm&&cm.length?' (campaign '+((D.waCode||{})[c.camp]||{}).code+')':cfg.assign==='rr'?' (taking turns, at work today)':''));return k}
+/* settings: who is available today + skip-absent switch + campaign → CSE mapping */
+{const _h=crmSetHTML;crmSetHTML=function(fk){let o=_h.apply(this,arguments);const cfg=crmCfgOf(fk),T=crmTeamOf(fk),co=fk.split(':')[0];
+ const avail=`<div class="crs-s"><div class="crs-h">Today’s routing</div><label class="crs-r ${cfg.skipAbsent!==false?'on':''}" style="margin-bottom:8px"><input type="checkbox" id="crsSkip" ${cfg.skipAbsent!==false?'checked':''}><span><b>Only give leads to people at work today</b><small>Uses attendance and leave: absent, on leave, week off or clocked out → skipped. New leads wait until someone in the list clocks in.</small></span></label>
+  <div class="crav">${T.map(k=>{const a=crmAvail(k);return `<span class="crav1 ${a[0]}">${h(nmF(k))}<small>${h(a[1])}</small></span>`}).join('')||'<span class="xs mut">Add people to this CRM first</span>'}</div></div>`;
+ const camps=(typeof wcCampaigns==='function'?wcCampaigns(co):[]).filter(x=>(D.waCode||{})[x.id]&&D.waCode[x.id].code);const M=cfg.campMap||{};
+ const cmap=`<div class="crs-s"><div class="crs-h">Campaign → people</div><p class="xs mut" style="margin:0 0 6px">Leads from a campaign go only to the people ticked for it (taking turns, at work today). Leave a campaign empty to use the normal rule.</p>
+  ${camps.length?camps.map(x=>`<div class="crcm"><div><span class="wccode">${h(D.waCode[x.id].code)}</span>${h(x.n)}</div><div class="crs-pool">${T.map(k=>`<label><input type="checkbox" class="crsCm" data-c="${x.id}" value="${k}" ${(M[x.id]||[]).includes(k)?'checked':''}> ${h(nmF(k))}</label>`).join('')}</div></div>`).join(''):'<p class="xs mut">No WhatsApp campaign codes for this company yet (Ads Manager → Campaign codes).</p>'}</div>`;
+ return o.replace('<div class="crs-s"><div class="crs-h">2 ·',avail+cmap+'<div class="crs-s"><div class="crs-h">2 ·')}}
+{const _s=A.crmSetSave;A.crmSetSave=function(e){const fk=e.dataset.fk,cfg=crmCfgOf(fk),sk=document.getElementById('crsSkip');const M={};document.querySelectorAll('.crsCm:checked').forEach(x=>{(M[x.dataset.c]=M[x.dataset.c]||[]).push(x.value)});
+ const r=_s.apply(this,arguments);if(sk)cfg.skipAbsent=sk.checked;cfg.campMap=M;save();return r}}
+document.head.insertAdjacentHTML('beforeend',`<style>
+.crav{display:flex;flex-wrap:wrap;gap:6px}.crav1{display:inline-flex;flex-direction:column;border-radius:10px;padding:5px 10px;font-size:13px;font-weight:700;background:#F2F4F7;color:#475467}.crav1 small{font-size:10.5px;font-weight:600;opacity:.85}.crav1.in{background:#E8F7EE;color:#157F43}.crav1.leave,.crav1.off{background:#FFF4E5;color:#B45309}.crav1.absent,.crav1.out{background:#FDECEC;color:#B42318}
+.crcm{border-top:1px solid #F0F2F5;padding:8px 0}.crcm>div:first-child{font-size:13px;font-weight:700;margin-bottom:6px}
 </style>`);
