@@ -18,7 +18,7 @@ function tkHeadHTML(selHTML){const PR=typeof myProjects==='function'?myProjects(
  open=tkOpenL(all.filter(t=>!cur||t.proj===cur.id)).length,mem=cur?(cur.m||cur.mem||[]).length:0,col=projCol(cur?cur.id:'all'),v=tkView();
  return `<div class="tkxh"><button class="tkhp" data-a="tkPick2" style="--pc:${col}"><span class="tkht">${h((cur?cur.n:'All').slice(0,2).toUpperCase())}</span><span class="tkhn"><b>${h(cur?cur.n:'All teams')}</b><small>${cur?mem+' member'+(mem===1?'':'s')+' · ':''}${open} open task${open===1?'':'s'}</small></span><em>▾</em></button>
  <div class="tkhs">${ic('search')}<input id="tkq" placeholder="Search tasks — title, person, tag, team…" value="${h(S.tkq||'')}" autocomplete="off"></div></div>
- <div class="tkrow"><div class="tkvs" role="tablist">${TKV.filter(([k])=>k!=='forms'||!isZen()).map(([k,l,i])=>`<button class="${v===k?'on':''}" data-a="tkV" data-t="${k}" role="tab">${ic(i)||''}<span>${l}</span></button>`).join('')}</div><span class="sp"></span>
+ <div class="tkrow"><div class="tkvs" role="tablist">${TKV.filter(([k])=>k!=='forms'||!isZen()).map(([k,l,i])=>`<button class="${v===k?'on':''}" data-a="tkV" data-t="${k}" role="tab" title="${l}">${ic(i)||''}<span>${l}</span></button>`).join('')}</div><span class="sp"></span>
  ${selHTML||''}<button class="btn sm" data-a="tNew">${ic('plus')}Add task</button><button class="btn sm sec tkrec" data-a="tbOpen" title="Recovery">🗑</button></div>`}
 A.tkPick2=()=>{const PR=typeof myProjects==='function'?myProjects():(D.projects||[]),all=myTasks(),n=id=>tkOpenL(all.filter(t=>id==='all'||t.proj===id)).length;
  sheet(`<h2>Teams</h2><div class="tkpl">${[{id:'all',n:'All teams'},...PR].map(p=>`<button class="${(S.kp||'all')===p.id?'on':''}" data-a="tkPickGo2" data-t="${p.id}" style="--pc:${projCol(p.id)}"><i></i><b>${h(p.n)}</b><small>${p.id==='all'?'':(p.m||p.mem||[]).length+' members'}</small><em>${n(p.id)}</em></button>`).join('')}</div>
@@ -68,5 +68,6 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 .tkpg{height:8px;background:#F2F4F7;border-radius:6px;overflow:hidden;min-width:80px}.tkpg i{display:block;height:100%;background:#1F9D55}
 .tkdot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px}
 .tkdash .cdc.attn,.tkdash .cdc.up{min-height:120px}
-@media(max-width:1200px){.cdk.tk6{grid-template-columns:repeat(3,minmax(0,1fr))}.tkvs button span{display:none}.tkvs button.on span{display:inline}.tkrow .tkvs{flex:none}html body .tkrow select.ksel{max-width:124px!important;width:124px!important;min-width:0!important;flex:none!important}.tkrow>.sp{flex:1 1 0;min-width:0}.tkrow{flex-wrap:wrap;row-gap:8px}}
+@media(max-width:1600px){.tkrow .tkvs{flex:none}.tkvs button span{display:none}.tkvs button.on span{display:inline}.tkvs button{padding:8px 11px}}
+@media(max-width:1200px){.cdk.tk6{grid-template-columns:repeat(3,minmax(0,1fr))}.tkrow .tkvs{flex:none}html body .tkrow select.ksel{max-width:124px!important;width:124px!important;min-width:0!important;flex:none!important}.tkrow>.sp{flex:1 1 0;min-width:0}.tkrow{flex-wrap:wrap;row-gap:8px}}
 </style>`);
