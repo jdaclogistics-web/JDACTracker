@@ -787,6 +787,32 @@ on('POST', '/api/cm/lines', async (env, req) => {
   return json({ ok: true })
 })
 
+// ── CRM connections: API keys / tokens for WhatsApp, calling, Meta, Google Ads, JustDial, IndiaMART …
+// Admins write. Secrets are never sent back to the browser — reads return only which fields are filled (last 4 characters).
+const CM_KEY_TYPES = /^(wa|call|meta|igdm|gads|web|jd|im|mail)$/
+on('GET', '/api/cm/keys', async (env, req) => {
+  const me = await authUser(env, req); needAdmin(me)
+  const { results } = await env.DB.prepare("SELECT legacy_id, data FROM legacy_records WHERE tbl = 'cm_keys'").all()
+  const out = {}
+  results.forEach((r) => { const d = JSON.parse(r.data); out[r.legacy_id] = { at: d.at, by: d.by, f: Object.fromEntries(Object.entries(d.s || {}).filter(([, v]) => v).map(([k, v]) => [k, '••••' + String(v).slice(-4)])) } })
+  return json({ keys: out })
+})
+on('POST', '/api/cm/keys', async (env, req) => {
+  const me = await authUser(env, req); needAdmin(me)
+  const b = await body(req)
+  if (!/^[a-z0-9:_-]{2,40}$/i.test(b.co || '') || !CM_KEY_TYPES.test(b.type || '')) throw bad('co / type?')
+  const id = b.co + ':' + b.type
+  const old = await env.DB.prepare("SELECT data FROM legacy_records WHERE tbl = 'cm_keys' AND legacy_id = ?").bind(id).first()
+  const prev = old ? JSON.parse(old.data) : { s: {} }
+  const s = { ...(prev.s || {}) }
+  Object.entries(b.secrets || {}).forEach(([k, v]) => { if (/^[a-z0-9_]{1,30}$/i.test(k) && typeof v === 'string' && v.length <= 2000) { if (v === '') delete s[k]; else s[k] = v } })
+  const t = JSON.stringify({ s, at: nowIso(), by: me.name })
+  if (old) await env.DB.prepare("UPDATE legacy_records SET data = ? WHERE tbl = 'cm_keys' AND legacy_id = ?").bind(t, id).run()
+  else await env.DB.prepare("INSERT INTO legacy_records (tbl, legacy_id, data) VALUES ('cm_keys', ?, ?)").bind(id, t).run()
+  await audit(env, me.id, 'cm_keys_save', 'cm_keys', id, null, { fields: Object.keys(s) })
+  return json({ ok: true, fields: Object.keys(s) })
+})
+
 // ── JDAC Studios: creative library (crl), IT projects (itp), campaign plans (pmp) ──
 // everyone signed in reads; library = admins + Swapnil write; IT projects / campaign plans = admins + studios team write
 const ST_KINDS = { wacc: /^$/, crl: /^(swapnil|om parvate|himanshu)\b/i, itp: /^(swapnil|om parvate|himanshu)\b/i, pmp: /^(swapnil|om parvate|himanshu)\b/i }

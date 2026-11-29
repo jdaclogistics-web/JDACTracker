@@ -242,4 +242,9 @@ console.log('Forms v2')
   ok(L.answers === 1 && A[0].data.Skills === 'Excel, Tally', 'answer stored, checkboxes joined, unknown option dropped')
   ok((await call('PATCH', '/api/forms/' + L.id, { title: 'Joining form v2', fields: [{ label: 'Name', type: 'text' }] }, HR)).status === 200 && (await call('GET', '/api/public/form/' + c.data.slug)).data.title === 'Joining form v2', 'form edited')
   ok((await call('PATCH', '/api/forms/' + L.id, { status: 'closed' }, HR)).status === 200 && (await call('GET', '/api/public/form/' + c.data.slug)).status === 404, 'closed form is gone') }
+console.log('CRM connection keys')
+{ ok([401, 403].includes((await call('POST', '/api/cm/keys', { co: 'gb', type: 'wa', secrets: { token: 'x' } }, T)).status), 'staff cannot save CRM keys')
+  ok((await call('POST', '/api/cm/keys', { co: 'gb', type: 'wa', secrets: { token: 'EAAG-secret-1234', pnid: '1098' } }, DEV)).status === 200, 'admin saves CRM keys')
+  const g = await call('GET', '/api/cm/keys', null, DEV); ok(g.data.keys['gb:wa'].f.token === '••••1234' && !JSON.stringify(g.data).includes('EAAG'), 'keys come back masked, never in full')
+  ok((await call('POST', '/api/cm/keys', { co: 'gb', type: 'bad', secrets: {} }, DEV)).status === 400, 'unknown connection type rejected') }
 console.log(`\nALL ${pass} CHECKS PASSED`)
