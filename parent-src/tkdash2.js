@@ -13,7 +13,7 @@ if(!D.tkGvV1){D.tkGvV1=1;(D.tasks||[]).forEach(t=>{if(!t.gv){const g=String(t.cr
 /* replace the due-date filter from tkstage.js with given/due */
 const tkdBy=()=>(S.tkDt&&S.tkDt.by)||'given';
 // tkstage's wrapper filters by due; undo it by re-filtering from the unfiltered list when "given" is chosen
-{const _m=myTasks;myTasks=function(){if(S.v!=='tasks'||isMob()||tkdBy()==='due')return _m.apply(this,arguments);const keep=S.tkDt;S.tkDt={k:'all'};let L;try{L=_m.apply(this,arguments)}finally{S.tkDt=keep}const r=tkdRange();if(!r)return L;return L.filter(t=>{const g=tkGiven(t);return g&&g>=r[0]&&g<=r[1]})}}
+{const _m=myTasks;myTasks=function(){if(S.v!=='tasks'||tkdBy()==='due')return _m.apply(this,arguments);const keep=S.tkDt;S.tkDt={k:'all'};let L;try{L=_m.apply(this,arguments)}finally{S.tkDt=keep}const r=tkdRange();if(!r)return L;return L.filter(t=>{const g=tkGiven(t);return g&&g>=r[0]&&g<=r[1]})}}
 {const _o=A.tkDt;A.tkDt=function(){_o.apply(this,arguments);const h2=document.querySelector('.cmdtf h2');if(h2){h2.textContent='Show tasks';h2.insertAdjacentHTML('afterend',`<div class="tkdby"><button class="${tkdBy()==='given'?'on':''}" data-a="tkDtBy" data-t="given">By date given</button><button class="${tkdBy()==='due'?'on':''}" data-a="tkDtBy" data-t="due">By due date</button></div>`)}}}
 A.tkDtBy=e=>{S.tkDt={...(S.tkDt||{k:'all'}),by:e.dataset.t};document.querySelectorAll('.tkdby button').forEach(b=>b.classList.toggle('on',b.dataset.t===e.dataset.t));render()};
 {const _s=A.tkDtSet;A.tkDtSet=function(e){const by=tkdBy();_s.apply(this,arguments);S.tkDt.by=by;render()}}

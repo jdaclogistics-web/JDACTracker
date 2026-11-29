@@ -34,7 +34,7 @@ function tkRemAlert(){try{if(!S.me||typeof Notification==='undefined'||Notificat
 if(typeof staffHome==='function'){const _sh=staffHome;staffHome=function(){setTimeout(tkRemAlert,500);return tkRemBand()+_sh.apply(this,arguments)}}
 
 /* ---- 3 · projects inside teams ---- */
-{const _m=myTasks;myTasks=function(){const L=_m.apply(this,arguments);if(S.v!=='tasks'||isMob()||!S.tkpj)return L;return L.filter(t=>t.pj===S.tkpj)}}
+{const _m=myTasks;myTasks=function(){const L=_m.apply(this,arguments);if(S.v!=='tasks'||!S.tkpj)return L;return L.filter(t=>t.pj===S.tkpj)}}
 {const _kp=A.kp;A.kp=function(e){S.tkpj=null;return _kp.apply(this,arguments)}}
 const tkPjStat=p=>{const T=(D.tasks||[]).filter(t=>t.pj===p.id),dn=T.filter(t=>t.st==='Done').length,late=T.filter(t=>t.st!=='Done'&&t.due&&t.due<TODAY).length;return {n:T.length,dn,late,open:T.length-dn,pc:T.length?Math.round(dn/T.length*100):0}};
 A.tkPj=()=>{const team=S.kp&&S.kp!=='all'?S.kp:'all',L=tkPjOf(team);

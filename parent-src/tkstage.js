@@ -29,7 +29,7 @@ document.addEventListener('change',e=>{if(e.target&&e.target.dataset&&e.target.d
 /* ---- date filter (due date) ---- */
 const tkdRange=()=>{const o=S.cmDt;S.cmDt=S.tkDt||{k:'all'};let r=null;try{r=cmdRange()}catch(x){}S.cmDt=o;return r};
 const tkdLabel=()=>{const o=S.cmDt;S.cmDt=S.tkDt||{k:'all'};let r='All time';try{r=cmdLabel()}catch(x){}S.cmDt=o;return r};
-{const _m=myTasks;myTasks=function(){const L=_m.apply(this,arguments);if(S.v!=='tasks'||isMob())return L;const r=tkdRange();if(!r)return L;return L.filter(t=>t.due&&t.due>=r[0]&&t.due<=r[1])}}
+{const _m=myTasks;myTasks=function(){const L=_m.apply(this,arguments);if(S.v!=='tasks')return L;const r=tkdRange();if(!r)return L;return L.filter(t=>t.due&&t.due>=r[0]&&t.due<=r[1])}}
 A.tkDt=()=>{const x=S.tkDt||{k:'all'};sheet(`<div class="cmdtf"><h2>Show tasks due</h2><div class="cmdp">${CMD_P.filter(p=>p[0]!=='custom').map(([k,l])=>`<button class="${x.k===k?'on':''}" data-a="tkDtSet" data-k="${k}">${l}</button>`).join('')}</div>
  <div class="cmdc"><b>Custom dates</b><div class="row" style="gap:8px"><div style="flex:1"><label for="tkdF">From</label><input id="tkdF" type="date" value="${x.k==='custom'&&x.f||''}"></div><div style="flex:1"><label for="tkdT">To</label><input id="tkdT" type="date" value="${x.k==='custom'&&x.t||''}"></div></div><button class="btn w" style="margin-top:10px" data-a="tkDtCustom">Apply dates</button></div></div>`)};
 A.tkDtSet=e=>{S.tkDt={k:e.dataset.k};try{saveS()}catch(x){}closeM();render()};

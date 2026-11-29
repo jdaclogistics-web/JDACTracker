@@ -9,7 +9,7 @@ const tkView=()=>{if(S.tkview)return S.tkview;const t=S.ttab||'proj';return t===
 A.tkV=e=>{const v=e.dataset.t;S.tkview=v;if(v==='board'){S.ttab='proj';S.kv='kanban'}else if(v==='list'){S.ttab='proj';S.kv='list'}else if(v!=='dash')S.ttab=v;render();scrollTo(0,0)};
 {const _t=A.ttab;A.ttab=function(e){S.tkview=null;return _t.apply(this,arguments)}}{const _k=A.kv;A.kv=function(e){S.tkview=null;return _k.apply(this,arguments)}}
 /* search */
-{const _m=myTasks;myTasks=function(){const L=_m.apply(this,arguments),q=(S.v==='tasks'&&!isMob()&&S.tkq||'').trim().toLowerCase();if(!q)return L;return L.filter(t=>[t.t,t.desc,(t.tags||[]).join(' '),t.o&&nmF(t.o),t.by&&nmF(t.by),((D.projects||[]).find(p=>p.id===t.proj)||{}).n].join(' ').toLowerCase().includes(q))}}
+{const _m=myTasks;myTasks=function(){const L=_m.apply(this,arguments),q=(S.v==='tasks'&&S.tkq||'').trim().toLowerCase();if(!q)return L;return L.filter(t=>[t.t,t.desc,(t.tags||[]).join(' '),t.o&&nmF(t.o),t.by&&nmF(t.by),((D.projects||[]).find(p=>p.id===t.proj)||{}).n].join(' ').toLowerCase().includes(q))}}
 document.addEventListener('input',e=>{if(e.target.id==='tkq'){S.tkq=e.target.value;const p=e.target.selectionStart;render();const i=document.getElementById('tkq');if(i){i.focus();i.setSelectionRange(p,p)}}});
 const tkDone=t=>t.st==='Done',tkOpenL=L=>L.filter(t=>!tkDone(t));
 const tkScope=()=>{let L=myTasks();if(S.kp&&S.kp!=='all'&&!S.tkpj)L=L.filter(t=>t.proj===S.kp);if(S.kw&&S.kw!=='all')L=L.filter(t=>t.o===S.kw||(t.with||[]).includes(S.kw));return L};
