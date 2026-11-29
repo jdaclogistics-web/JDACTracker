@@ -43,3 +43,13 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 @media(max-width:480px){.tkwhere{grid-template-columns:1fr 1fr}.tkwhere label:first-child{grid-column:1/-1}}
 .tkaddst2{flex:0 0 36px;align-self:stretch;min-height:120px;border:1.5px dashed #D0D5DD;border-radius:12px;background:none;color:#98A2B3;display:grid;place-items:center;cursor:pointer;padding:0}.tkaddst2:hover{border-color:#24408E;color:#24408E;background:#F5F8FF}.tkaddst2 svg{width:16px;height:16px}
 </style>`);
+/* board: same coloured stage title bars as the CRM */
+{const _b=tkBoard;tkBoard=function(){return _b.apply(this,arguments).replace(/<div class="kcol" data-kcol="sg:([^"]+)"><div class="kh"><i style="background:([^"]+)"><\/i>/g,'<div class="kcol" data-kcol="sg:$1" style="--c:$2"><div class="kh"><i style="background:$2"></i>')}}
+document.head.insertAdjacentHTML('beforeend',`<style>
+.tkb .kcol{background:linear-gradient(180deg,color-mix(in srgb,var(--c) 7%,#fff),#F7F9FC 120px)!important;border:1px solid color-mix(in srgb,var(--c) 18%,#E5E9F2)!important;border-radius:16px!important;padding:8px!important}
+.tkb .kh{background:linear-gradient(135deg,var(--c),color-mix(in srgb,var(--c) 70%,#fff))!important;color:#fff!important;border-radius:12px!important;padding:10px 12px!important;margin:-2px -2px 10px!important;box-shadow:0 6px 14px color-mix(in srgb,var(--c) 28%,transparent);display:flex;align-items:center;gap:8px}
+.tkb .kh i{display:none!important}.tkb .kh b{color:#fff!important;font:800 13px Inter,sans-serif!important;letter-spacing:.02em;text-transform:uppercase;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tkb .kh span{background:rgba(255,255,255,.25)!important;color:#fff!important;font-weight:800!important;border-radius:999px!important;min-width:24px;text-align:center;padding:1px 8px!important}
+.tkb .kc{border-radius:14px!important;border:1px solid #E6EAF2!important;border-left:4px solid var(--kc)!important;box-shadow:0 2px 8px rgba(15,23,42,.05)!important;transition:transform .12s,box-shadow .12s}.tkb .kc:hover{transform:translateY(-1px);box-shadow:0 10px 20px rgba(15,23,42,.10)!important}
+.tkb .kempty{border:1.5px dashed color-mix(in srgb,var(--c) 35%,#D0D5DD);border-radius:12px;color:color-mix(in srgb,var(--c) 70%,#667085)}
+</style>`);

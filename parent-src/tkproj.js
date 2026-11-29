@@ -47,7 +47,7 @@ A.tkPjEdit=e=>{const p=tkPj(e.dataset.id);if(!p)return;sheet(`<h2>Edit project</
 A.tkPjSave=e=>{const n=val('tpj-n').trim();if(!n)return toast('Name the project');const id=e.dataset.id;if(id){const p=tkPj(id);p.n=n;p.due=val('tpj-d')||'';toast('Project saved')}else{const p={id:nid('pj'),team:val('tpj-t'),n,due:val('tpj-d')||'',by:S.me,at:TODAY};D.tkProj.push(p);S.kp=p.team;S.tkpj=p.id;toast('Project created · add tasks to it')}save();closeM();render()};
 A.tkPjDel=e=>{const id=e.dataset.id;D.tkProj=D.tkProj.filter(p=>p.id!==id);(D.tasks||[]).forEach(t=>{if(t.pj===id)delete t.pj});if(S.tkpj===id)S.tkpj=null;save();closeM();render();toast('Project removed · its tasks stay in the team')};
 /* toolbar button */
-{const _h=tkHeadHTML;tkHeadHTML=function(){let o=_h.apply(this,arguments);const p=tkPj(S.tkpj),n=tkPjOf(S.kp&&S.kp!=='all'?S.kp:'all').length;
+{const _h=tkHeadHTML;tkHeadHTML=function(){let o=_h.apply(this,arguments);const p=tkPj(S.tkpj),n=tkPjOf(S.kp&&S.kp!=='all'?S.kp:'all').filter(p=>!p.gen).length;
  const b=`<button class="btn sm sec cmdb ${p?'on':''}" data-a="tkPj">📁 ${p?h(p.n):'All projects'}${!p&&n?` <span class="mut">${n}</span>`:''} ▾</button>${p?'<button class="cmdx" data-a="tkPjGo" data-t="" aria-label="All projects">✕</button>':''}`;
  return o.replace('<span class="sp"></span>','<span class="sp"></span>'+b)}}
 /* project on cards */
