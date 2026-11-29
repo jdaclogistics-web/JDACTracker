@@ -123,3 +123,24 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 .wmeet{max-width:760px;margin:18px auto 0;padding:0 4px}.wmeet-n{max-width:none}
 @media(max-width:820px){.wmeet .gmgen,.nt .gmgen,.gmgen{flex-wrap:wrap;gap:8px}.gmgen>div:first-child{flex:1 1 100%!important}.gmpts .row{flex-wrap:wrap}.gmpts .row>.xs{flex:1 1 100%;order:3}.nthd{flex-wrap:wrap;gap:8px}.nthd>div{flex:1 1 calc(100% - 56px)!important}.mlst{grid-template-columns:repeat(2,1fr)}.mlan-g{grid-template-columns:repeat(3,1fr)}.mlbar{flex-direction:column}.mlbar select{max-width:none}}
 </style>`);
+
+/* ---------- Notetaker: start listening by itself + show clearly whether it is hearing the meeting ---------- */
+const mlListen=()=>{try{if(!GMREC&&(window.SpeechRecognition||window.webkitSpeechRecognition))A.gmMic()}catch(x){}};
+['gmNew','gmJoin','gmQuickGo','gmStart'].forEach(k=>{const f=A[k];if(f)A[k]=function(){const r=f.apply(this,arguments);mlListen();return r}});
+{const _mic=A.gmMic;A.gmMic=function(){const r=_mic.apply(this,arguments);if(GMREC&&!GMREC.mlErr){GMREC.mlErr=1;GMREC.addEventListener('error',ev=>{const msg={'audio-capture':'No microphone found — plug one in or check Windows sound settings','network':'Listening needs internet — retrying…','service-not-allowed':'Chrome blocked listening — use Google Chrome (not Edge/Brave) and allow the microphone'}[ev.error];if(msg)toast(msg)})}return r}}
+{const _mwH=mwHTML;mwHTML=function(m,pip){const o=_mwH(m,pip),n=(m.tr||[]).length,SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+ const btn=!SR?`<button class="mwlisten na" disabled>${ic('mic')}Use Chrome</button>`:GMREC?`<button data-a="gmMic" class="mwlisten on"><span class="mwpulse"></span>Listening <em class="mwlc">${n}</em></button>`:`<button data-a="gmMic" class="mwlisten off">${ic('mic')}Start listening</button>`;
+ const stat=!SR?`<div class="mwwarn">Live transcript only works in Google Chrome. You can still type notes.</div>`:GMREC?`<div class="mwheard"><small>Last heard</small><span class="mwlast1">${n?h(m.tr[n-1].t.slice(0,110)):'Waiting for someone to speak…'}</span></div>`:`<div class="mwwarn">⚠ Not taking down what is said. Tap <b>Start listening</b> and allow the microphone.</div>`;
+ return o.replace(/<button data-a="gmMic"[^>]*>[\s\S]*?<\/button>/,btn).replace('<div class="mwty">',stat+'<div class="mwty">').replace(/<div class="mwm">“[\s\S]*?”<\/div>/,'')}}
+setInterval(()=>{const m=typeof gmActive==='function'&&gmActive();if(!m||!GMREC)return;const n=(m.tr||[]).length,last=n?m.tr[n-1].t.slice(0,110):'';
+ [document,...(PIPW?[PIPW.document]:[])].forEach(d=>{try{d.querySelectorAll('.mwlc').forEach(e=>e.textContent=n);if(last)d.querySelectorAll('.mwlast1').forEach(e=>e.textContent=last)}catch(x){}})},1200);
+document.head.insertAdjacentHTML('beforeend',`<style>
+.mwlisten{display:inline-flex;align-items:center;justify-content:center;gap:5px;font-weight:700!important;white-space:nowrap;font-size:12.5px!important}.mwlisten em{font-style:normal;background:#1F9D55;color:#fff;border-radius:999px;padding:0 6px;font-size:11px}.mwlisten svg{width:15px;height:15px}
+.mwlisten.off{background:#FFF4E5!important;border-color:#F5B971!important;color:#B45309!important}
+.mwlisten.on{background:#E8F7EE!important;border-color:#7DD3A0!important;color:#157F43!important}
+.mwlisten.na{opacity:.6}
+.mwpulse{width:9px;height:9px;border-radius:50%;background:#1F9D55;box-shadow:0 0 0 0 rgba(31,157,85,.6);animation:mwp 1.4s infinite}
+@keyframes mwp{0%{box-shadow:0 0 0 0 rgba(31,157,85,.6)}70%{box-shadow:0 0 0 8px rgba(31,157,85,0)}100%{box-shadow:0 0 0 0 rgba(31,157,85,0)}}
+.mwwarn{background:#FFF4E5;color:#92400E;border-radius:10px;padding:7px 10px;font-size:12px;line-height:1.35;margin:8px 0}
+.mwheard{background:#F0FAF4;border-radius:10px;padding:7px 10px;margin:8px 0;font-size:12.5px;line-height:1.35}.mwheard small{display:block;font-size:10.5px;font-weight:700;color:#157F43;text-transform:uppercase;letter-spacing:.05em}
+</style>`);
