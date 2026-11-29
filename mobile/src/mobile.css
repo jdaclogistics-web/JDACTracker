@@ -105,3 +105,8 @@ form.stack{margin-top:0}
 .wk-ord{background:#F0FDF4;border-color:#BBF7D0}.wk-ord .sub{margin:2px 0 0}.wk-ord .sub b{color:#0F172A}
 
 .me-kv{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}.me-kv div{background:#F8FAFC;border-radius:10px;padding:8px 10px;min-width:0}.me-kv span{display:block;font-size:10.5px;color:#94A3B8;font-weight:800;text-transform:uppercase;letter-spacing:.05em}.me-kv b{font-size:13.5px;word-break:break-word}
+
+/* Tasks tab = website panel full-screen above the bottom bar */
+#pfr{position:fixed;left:0;right:0;top:0;bottom:calc(64px + env(safe-area-inset-bottom));width:100%;height:calc(100% - 64px - env(safe-area-inset-bottom));border:0;z-index:25;background:#F4F6FB;display:none}
+body.pmode .wk-bar{visibility:hidden}
+.pwait{padding:40vh 20px 0;text-align:center;color:#667085;visibility:hidden}

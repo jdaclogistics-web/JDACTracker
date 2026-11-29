@@ -17,3 +17,4 @@ employees*.csv
 logins*.csv
 !api/dist/
 !api/dist/worker.js
+mobile/public/panel.html

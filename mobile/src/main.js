@@ -50,6 +50,7 @@ async function syncTracking() {
 
 // ── Login ───────────────────────────────────────────────────────────────
 function renderLogin(err = '', user = '') {
+  if (pfr) { pfr.remove(); pfr = null; pready = false } document.body.classList.remove('pmode')
   clearInterval(tick)
   app.innerHTML = `
   <div class="login"><div class="lwrap">
@@ -105,8 +106,27 @@ function go(t, a = null, b = null, c = null) {
   if (t === 'desks') { document.getElementById('desks')?.scrollIntoView({ behavior: 'smooth' }); return }
   tab = t; tabArg = a; tabArg2 = b; tabArg3 = c; render(); window.scrollTo(0, 0)
 }
+// ── Tasks = the same JDAC Parent panel as the website (panel.html, bundled in the app; login shared) ──
+var pfr = null, pready = false
+function showPanel(v) {
+  document.body.classList.add('pmode')
+  if (!pfr) {
+    pfr = document.createElement('iframe'); pfr.id = 'pfr'; pfr.title = 'Tasks'; pfr.src = './panel.html?app=1'
+    pfr.setAttribute('allow', 'clipboard-write; fullscreen; autoplay')
+    document.body.appendChild(pfr)
+    window.addEventListener('message', (e) => { if (e.data && e.data.jdacPanel === 'ready') pready = true })
+  } else { try { pfr.contentWindow.postMessage({ jdacGo: 'tasks', jdacReload: 1 }, '*') } catch {} }
+  pfr.style.display = 'block'
+  v.innerHTML = `<div class="pwait">Opening tasks…<br><button class="lnk" id="pold">Simple list instead</button></div>`
+  const o = document.getElementById('pold'); if (o) o.onclick = () => go('tasklist')
+  setTimeout(() => { if (!pready && tab === 'tasks') { const w = document.querySelector('.pwait'); if (w) w.style.visibility = 'visible' } }, 4000)
+}
+function hidePanel() { document.body.classList.remove('pmode'); if (pfr) pfr.style.display = 'none' }
+window.addEventListener('jdac-logout', () => { if (pfr) { pfr.remove(); pfr = null; pready = false } document.body.classList.remove('pmode') })
+
 function render() {
   clearInterval(tick)
+  if (tab !== 'tasks') hidePanel()
   if (!me) return renderLogin()
   app.innerHTML = header() + '<main class="main" id="view"></main>' + nav()
   app.querySelectorAll('.nav button').forEach((b) => (b.onclick = () => go(b.dataset.tab)))
@@ -115,7 +135,8 @@ function render() {
   if (tab === 'leave') return renderLeave(v)
   if (tab === 'month') return renderMonth(v)
   if (tab === 'me') return renderMe(v)
-  if (tab === 'tasks') return renderTasks(v, go)
+  if (tab === 'tasks') return showPanel(v)
+  if (tab === 'tasklist') return renderTasks(v, go)
   if (tab === 'orders') return renderOrdersPage(v, go)
   if (tab === 'chat') return renderChat(v, tabArg || '')
   if (tab === 'desk') return renderDesk(v, go, tabArg, tabArg2, tabArg3)

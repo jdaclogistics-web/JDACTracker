@@ -10,14 +10,22 @@
 const TK_BASE=['To do','Planning','Working','Stuck','Review','Done'];
 const TK_DEF=[{k:'todo',n:'To do',c:'#8A93A3',st:'To do'},{k:'plan',n:'Planning',c:'#2F6BE0',st:'Planning'},{k:'work',n:'Working',c:'#0B8A8A',st:'Working'},{k:'stuck',n:'Stuck',c:'#E03A3E',st:'Stuck'},{k:'rev',n:'Review',c:'#7A2E8E',st:'Review'},{k:'done',n:'Completed',c:'#1F9D55',st:'Done'}];
 const tkCfg=pid=>{D.tkCfg=D.tkCfg||{};return D.tkCfg[pid&&pid!=='all'?pid:'_def']||null};
-const tkStages=pid=>{const c=tkCfg(pid)||tkCfg('_def');return (c&&c.stages&&c.stages.length?c.stages:TK_DEF)};
+const tkStages1=pid=>{const c=tkCfg(pid)||tkCfg('_def');return (c&&c.stages&&c.stages.length?c.stages:TK_DEF)};
+/* All teams: default stages + every team's own stages (e.g. SMM Shoot / Edit / Ads), grouped by the base status they count as */
+const tkStagesAll=()=>{const base=tkStages1('_def'),out=base.map((x,i)=>({...x,_o:TK_BASE.indexOf(x.st)*100+i}));const C=D.tkCfg||{};
+ Object.keys(C).filter(k=>k!=='_def'&&(D.projects||[]).some(p=>p.id===k)).forEach(k=>((C[k]||{}).stages||[]).forEach((x,i)=>{if(!out.some(y=>y.k===x.k&&y.st===x.st))out.push({...x,_o:TK_BASE.indexOf(x.st)*100+50+i})}));
+ return out.sort((a,b)=>a._o-b._o)};
+const tkStages=pid=>!pid||pid==='all'?tkStagesAll():tkStages1(pid);
 function tkStageOf(t,ST){ST=ST||tkStages(S.kp&&S.kp!=='all'?t.proj:'all');let s=t.stg&&ST.find(x=>x.k===t.stg&&x.st===t.st);if(s)return s;
  s=ST.find(x=>x.st===t.st);if(s)return s;const i=TK_BASE.indexOf(t.st);for(let j=i;j>=0;j--){s=ST.find(x=>x.st===TK_BASE[j]);if(s)return s}return ST[0]}
-function tkMoveTo(id,k){const t=D.tasks.find(x=>x.id===id);if(!t)return;const ST=tkStages(S.kp&&S.kp!=='all'?t.proj:'all'),s=ST.find(x=>x.k===k);if(!s)return;const from=tkStageOf(t,ST);if(from.k===s.k)return;
+function tkMoveTo(id,k){const t=D.tasks.find(x=>x.id===id);if(!t)return;const SV=tkStages(S.kp&&S.kp!=='all'?t.proj:'all');let s=SV.find(x=>x.k===k);if(!s)return;
+ /* always land on a stage of the task's OWN team (so its automation runs even from the All-teams board) */
+ const ST=tkStages(t.proj);if(!ST.some(x=>x.k===s.k&&x.st===s.st)){const m=ST.find(x=>x.st===s.st)||ST.find(x=>TK_BASE.indexOf(x.st)>=TK_BASE.indexOf(s.st))||ST[ST.length-1];if(m.k!==s.k)toast(s.n+' is not a '+(((D.projects||[]).find(p=>p.id===t.proj)||{}).n||'team')+' stage · moved to '+m.n);s=m}
+ const from=tkStageOf(t,ST);if(from.k===s.k&&from.st===s.st)return;
  let ns=s.st,stg=s.k;if(ns==='Done'&&typeof canApprove==='function'&&!canApprove(t)){ns='Review';const r=ST.find(x=>x.st==='Review');stg=r?r.k:s.k}
  t.st=ns;t.stg=stg;if(ns==='Done')t.doneAt=t.doneAt||TODAY;else delete t.doneAt;
  const lg=o=>{try{tkLog(t,o)}catch(x){}};lg({k:'ev',e:'st',t:from.n+' → '+(ST.find(x=>x.k===stg)||s).n});
- const cfg=tkCfg(S.kp&&S.kp!=='all'?t.proj:'all')||{},a=(cfg.auto||{})[stg]||{},did=[];
+ const cfg=tkCfg(t.proj)||tkCfg('_def')||{},a=(cfg.auto||{})[stg]||{},did=[];
  if(a.to&&a.to!==t.o&&P[a.to]){const old=t.o;t.o=a.to;lg({k:'ev',e:'own',t:'Handed over to '+nmF(a.to)+' (stage rule)'});did.push('handed to '+nmF(a.to));if(old)t.cc=[...new Set([...(t.cc||[]),old])]}
  if(+a.days>0){t.due=addD(TODAY,+a.days);did.push('due '+fmt(t.due))}
  if(a.msg){lg({k:'msg',t:a.msg,to:[]});did.push('note posted')}
@@ -53,7 +61,7 @@ function tkList(){const pid=S.kp&&S.kp!=='all'?S.kp:'all',ST=tkStages(pid),L=tkS
 
 /* ---- team settings: stages + automation ---- */
 let TKSE=null;
-A.tkSet=()=>{if(!isAdm())return toast('Only admins can change stages');const pid=S.kp&&S.kp!=='all'?S.kp:'_def',c=tkCfg(pid==='_def'?'all':pid)||{};TKSE={pid,stages:JSON.parse(JSON.stringify(tkStages(pid==='_def'?'all':pid))),auto:JSON.parse(JSON.stringify(c.auto||{})),tab:'st'};tkSetDraw()};
+A.tkSet=()=>{if(!isAdm())return toast('Only admins can change stages');const pid=S.kp&&S.kp!=='all'?S.kp:'_def',c=tkCfg(pid==='_def'?'all':pid)||{};TKSE={pid,stages:JSON.parse(JSON.stringify(tkStages1(pid))),auto:JSON.parse(JSON.stringify(c.auto||{})),tab:'st'};tkSetDraw()};
 function tkSetDraw(){const p=(D.projects||[]).find(x=>x.id===TKSE.pid),mem=p?[...new Set([...(p.m||[])])].filter(k=>P[k]):STAFF;
  const stRow=(s,i)=>`<div class="tkse-r" data-i="${i}"><input type="color" value="${s.c}" data-f="c" aria-label="Colour"><input value="${h(s.n)}" data-f="n" aria-label="Stage name"><select data-f="st" aria-label="Counts as">${TK_BASE.map(b=>`<option ${s.st===b?'selected':''}>${b}</option>`).join('')}</select><button class="ib" data-a="tkSeMv" data-i="${i}" title="Move up" ${i?'':'disabled'}>↑</button><button class="ib" data-a="tkSeDel" data-i="${i}" title="Remove">✕</button></div>`;
  const auRow=s=>{const a=TKSE.auto[s.k]||{};return `<div class="tkse-a" data-k="${s.k}"><div class="tkse-ah"><i style="background:${s.c}"></i><b>${h(s.n)}</b></div><div class="tkse-ag"><label>Hand over to<select aria-label="Hand over to" data-f="to"><option value="">Keep same person</option>${mem.map(k=>`<option value="${k}" ${a.to===k?'selected':''}>${h(nmF(k))}</option>`).join('')}</select></label><label>New due date<select data-f="days" aria-label="New due date"><option value="">Keep</option>${[1,2,3,5,7,14].map(d=>`<option value="${d}" ${+a.days===d?'selected':''}>+${d} day${d>1?'s':''}</option>`).join('')}</select></label><label class="w2">Note in task chat<input data-f="msg" aria-label="Note in task chat" value="${h(a.msg||'')}" placeholder="Optional note"></label></div></div>`};
