@@ -187,3 +187,28 @@ export async function setCseMembers(env, legacyPut, nowIso) {
     await legacyPut(env, 'project_members', { projectId: pid, personId: e.legacy_id ?? null, emp_id: e.id, role: 'Member', createdAt: nowIso() })
   return want.length > 0
 }
+
+// HR task (30 Nov 2026): Nameera sends Om Adsul the exit-process mail (notice period negotiation)
+export async function seedOmExitMail(env, legacyPut, nowIso) {
+  const cid = 'hr-om-adsul-exit-mail-2026-11-30'
+  if (await env.DB.prepare("SELECT 1 AS x FROM legacy_records WHERE tbl = 'tasks' AND json_extract(data, '$.cid') = ?").bind(cid).first()) return true
+  const nm = await env.DB.prepare("SELECT id, legacy_id FROM employees WHERE active = 1 AND (name LIKE 'Nameera%' OR name LIKE 'Namira%') ORDER BY id LIMIT 1").first()
+  if (!nm) return false
+  const { results: pr } = await env.DB.prepare("SELECT legacy_id, data FROM legacy_records WHERE tbl = 'projects'").all()
+  const hr = pr.map((r) => JSON.parse(r.data)).find((p) => /^hr\b|human resource/i.test(String(p.name || '').trim()) && !/consult/i.test(String(p.name || '')))
+  const pid = hr ? hr.id : await legacyPut(env, 'projects', { name: 'HR', status: 'Active', createdAt: nowIso(), createdBy_name: 'System' })
+  if (!hr) await legacyPut(env, 'project_members', { projectId: pid, personId: nm.legacy_id ?? null, emp_id: nm.id, role: 'Member', createdAt: nowIso() })
+  const notes = `Om Adsul (Operations, JDAC Logistics) has applied for resignation and is asking for only one week of notice. That is not acceptable.\n\nDraft and send Om an exit-process mail today:\n• His notice period as per the offer letter is not being served with one week.\n• Negotiated offer: he works until 15 December 2026, completes his handover, and then his full and final payment is released.\n• If he leaves before 15 December, pending salary is forfeited as per policy (unless Darshan sir approves otherwise).\n• List the handover he must finish before leaving (Logistics operations, pickups, NDR/RTO, GovaaBazaar online orders, carrier panel access).\n\nCC Darshan sir. Attach Om's reply / confirmation here as proof.`
+  const tid = await legacyPut(env, 'tasks', { title: 'Send exit-process mail to Om Adsul — notice period till 15 Dec 2026', status: 'To do', type: 'One-time', priority: 'High', due: '2026-11-30', start: '2026-11-30',
+    notes, projectId: pid, assigneeId: nm.legacy_id ?? null, assignee_emp: nm.id, tags: [{ n: 'Exit', c: '#C0392B' }], cid,
+    jp: { co: 'hr', by: 'darshan', tags: ['Exit', 'HR'], st: 'To do' }, createdAt: nowIso(), createdBy_name: 'Darshan Soni' })
+  const CK = [
+    'Check Om Adsul\'s resignation date and notice period in his offer letter',
+    'Draft the exit mail: one week not possible, work until 15 Dec 2026 for full payment',
+    'Add handover list (operations work, carrier panels, pending bookings, GovaaBazaar online orders)',
+    'Send the mail to Om (CC Darshan sir)',
+    'Record Om\'s reply / acceptance and attach it to this task',
+  ]
+  for (let k = 0; k < CK.length; k++) await legacyPut(env, 'task_checklist', { taskId: tid, title: CK[k], done: 0, pos: k, createdAt: nowIso() })
+  return true
+}
