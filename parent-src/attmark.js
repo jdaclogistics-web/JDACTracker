@@ -66,42 +66,72 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 .amth img{width:100%;height:100%;object-fit:cover;display:block}.amth img:not([src]){visibility:hidden}.amth small{position:absolute;left:0;right:0;bottom:0;background:rgba(0,0,0,.55);color:#fff;font-size:9px;font-weight:700;line-height:1.4}
 .ambig{position:fixed;inset:0;z-index:500;background:rgba(0,0,0,.9);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:16px}.ambig img{max-width:100%;max-height:82vh;border-radius:12px}.ambig p{color:#fff;font-weight:700;margin-top:10px;text-align:center}.ambig a{color:#9CC3FF;font-weight:700;margin-top:4px}.amaddr{font-weight:700;color:#1B2A6B;margin-top:6px!important}
 </style>`);
-/* Me page: today's attendance photo + big green PRESENT (or red NOT MARKED with a Mark button) */
-AM.me=null;AM.meAt=0;
-async function amMeFill(){const box=document.getElementById('amme');if(!box||!LIVE||!LV.me)return;
- if(!AM.me||Date.now()-AM.meAt>60000){const s=await amToday();if(s===undefined){box.innerHTML='<p class="mut">Could not load today\'s attendance (no internet)</p>';return}AM.me={s};AM.meAt=Date.now();
-  if(s){let u='';try{u=localStorage.getItem('jdac_sf_'+LV.me.id+'_'+TODAY+'_in')||''}catch(x){}if(!u&&s.start_photo){try{const r=await fetch(API+'/api/my/selfie?which=in',{headers:{Authorization:'Bearer '+LV.tok}});if(r.ok)u=URL.createObjectURL(await r.blob())}catch(x){}}AM.me.u=u}}
- const b2=document.getElementById('amme');if(!b2)return;const s=AM.me.s,tm=x=>new Date(x).toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit',hour12:true,timeZone:'Asia/Kolkata'}).toUpperCase();
- b2.className='ammecard '+(s?'on':'off');
- b2.innerHTML=s?`${AM.me.u?`<button class="ammeph" data-a="amMeBig"><img alt="Today's attendance photo" src="${AM.me.u}"></button>`:''}<div><div class="ammest">✅ PRESENT</div><p><b>In ${tm(s.start_at)}</b>${s.end_at?` · Out ${tm(s.end_at)}`:' · day open'}</p><p class="mut sm">Today · ${new Date().toLocaleDateString('en-IN',{weekday:'long',day:'numeric',month:'short',timeZone:'Asia/Kolkata'})}</p>${s.end_at?'':`<button class="btn sm sec" data-a="amGo">Close day (selfie)</button>`}</div>`
-  :`<div><div class="ammest">NOT MARKED YET</div><p class="mut sm">You have not marked attendance today</p><button class="btn" data-a="amGo">📸 Mark attendance</button></div>`}
-A.amMeBig=()=>{const u=AM.me&&AM.me.u;if(!u)return;document.body.insertAdjacentHTML('beforeend',`<div class="ambig"><img alt="Selfie" src="${u}"></div>`);const g=document.querySelector('.ambig');g.onclick=()=>g.remove()};
-/* Me page order: today's attendance → this month's attendance → late notice → leave / week-off / more → salary slip last */
-function amMeHead(C){const hd=C.querySelector('.mehead');if(!hd)return;const av=hd.querySelector('.av'),h1=hd.querySelector('h1'),sub=hd.querySelector('.mewho .mut'),chip=hd.querySelector('.latechip');
- const d=new Date(TODAY+'T12:00:00'),n=document.createElement('div');n.className='mehd2';
- n.innerHTML=`${av?av.outerHTML:''}<div class="mhn"><b>${h1?h1.textContent:''}</b><span>${sub?sub.textContent:''}</span></div><div class="mhd"><b>${d.toLocaleDateString('en-IN',{weekday:'short'})}</b><span>${d.toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'})}</span></div>`;
- hd.replaceWith(n);if(chip)AM.lateTxt=[chip.dataset.t,chip.dataset.d]}
-function amMeOrder(o){try{const t=document.createElement('template');t.innerHTML=o;const C=t.content;AM.lateTxt=null;amMeHead(C);const g=C.querySelector('.grid.g2');if(!g)return t.innerHTML;
- const cards=[...g.querySelectorAll(':scope > div > .card, :scope > .card, :scope > div > details.card')];if(!cards.length)return o;
- const txt=c=>(c.textContent||'');const today=cards.find(c=>/^\s*TODAY/i.test(txt(c))),slip=cards.find(c=>c.classList.contains('meslip')),month=cards.find(c=>c!==today&&c!==slip&&/Present/.test(txt(c))&&/20\d\d/.test(txt(c))&&c.querySelector('.ac,table,.cal,.mcal,[class*="cal"]'))||cards.find(c=>c!==today&&c!==slip&&/\d+\s*Present/.test(txt(c)));
- const live=LIVE&&LV.me;const rest=cards.filter(c=>![today,slip,month].includes(c)),col=document.createElement('div');col.className='mestack';[live?null:today,month,...rest,slip].filter(Boolean).forEach(c=>col.appendChild(c));
- let note=C.querySelector('.latenote');if(!note&&AM.lateTxt&&AM.lateTxt[0]){note=document.createElement('div');note.className='latenote soft';note.innerHTML=`<b>${h(AM.lateTxt[0])}</b><div class="sm">${h(AM.lateTxt[1]||'')}</div>`}if(note&&month)month.after(note);g.replaceWith(col);return t.innerHTML}catch(x){return o}}
-{const _me=V.me;V.me=function(){const o=amMeOrder(_me.apply(this,arguments));return LIVE&&LV.me?`<div class="ammecard" id="amme"><p class="mut">Loading today's attendance…</p></div>`+o:o}}
 /* the old in-page camera (no retake, no details) → the full attendance camera */
-{const _c=A.clock;A.clock=function(){if(LIVE&&LV.me)return A.amGo();return _c.apply(this,arguments)}}
-document.head.insertAdjacentHTML('beforeend','<style>.mehd2{display:flex;align-items:center;gap:12px;margin:0 0 14px}.mehd2 .av{flex:none}.mhn{flex:1;min-width:0}.mhn b{display:block;font-size:20px;line-height:1.2}.mhn span{display:block;font-size:13px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.mhd{flex:none;text-align:right;line-height:1.25}.mhd b{display:block;font-size:13px;color:var(--navy)}.mhd span{font-size:12.5px;color:var(--mut);white-space:nowrap}.mestack{display:flex;flex-direction:column;gap:14px;max-width:760px}.mestack>.card{margin:0}</style>');
+{const _c=A.clock;A.clock=function(){if(LIVE&&LV.me)return A.amGo();return _c.apply(this,arguments)}}/* ===================== Me page (live): one premium layout =====================
+   1. Profile card: photo, name, ID · designation, date (with year) on the right — the only date on the page
+   2. Today's attendance inside the same card: selfie + bold green PRESENT / red NOT MARKED, In → Out times, hours
+   3. This month: compact numbers (Present · Half day · Leave · Absent · Late) + calendar folded (tap to open)
+   4. Leave, week-off swap, more, salary slip last */
+AM.me=null;AM.meAt=0;
+const amTm=x=>new Date(x).toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit',hour12:true,timeZone:'Asia/Kolkata'}).toUpperCase();
+const amDur=(a,b)=>{const m=Math.max(0,Math.round(((b?new Date(b):new Date())-new Date(a))/6e4));return Math.floor(m/60)+'h '+String(m%60).padStart(2,'0')+'m'};
+async function amMeFill(){const box=document.getElementById('amme');if(!box||!LIVE||!LV.me)return;
+ if(!AM.me||Date.now()-AM.meAt>60000){const s=await amToday();if(s===undefined){box.innerHTML='<p class="mpoff">Could not load today\'s attendance — check internet and pull down to refresh</p>';return}AM.me={s};AM.meAt=Date.now();
+  if(s){let u='';try{u=localStorage.getItem('jdac_sf_'+LV.me.id+'_'+TODAY+'_in')||''}catch(x){}if(!u&&s.start_photo){try{const r=await fetch(API+'/api/my/selfie?which=in',{headers:{Authorization:'Bearer '+LV.tok}});if(r.ok)u=URL.createObjectURL(await r.blob())}catch(x){}}AM.me.u=u}}
+ const b=document.getElementById('amme');if(!b)return;const s=AM.me.s;b.className='mpatt '+(s?'on':'off');
+ b.innerHTML=s?`<button class="mpph" data-a="amMeBig" aria-label="View attendance photo">${AM.me.u?`<img alt="" src="${AM.me.u}" onerror="this.outerHTML='<span>📷</span>'">`:'<span>📷</span>'}</button>
+  <div class="mpinfo"><span class="mpbadge">PRESENT</span>
+   <div class="mptimes"><div><small>IN</small><b>${amTm(s.start_at)}</b></div><i aria-hidden="true"></i><div><small>OUT</small><b>${s.end_at?amTm(s.end_at):'—'}</b></div></div>
+   <small class="mpdur">${s.end_at?'Worked '+amDur(s.start_at,s.end_at):'Day open · '+amDur(s.start_at)+' so far'}</small>
+   ${s.end_at?'':'<button class="mpbtn" data-a="amGo">Close day · selfie</button>'}</div>`
+  :`<div class="mpph none"><span>📷</span></div><div class="mpinfo"><span class="mpbadge">NOT MARKED</span><small class="mpdur">You have not marked attendance today</small><button class="mpbtn pri" data-a="amGo">📸 Mark attendance</button></div>`}
+A.amMeBig=()=>{const u=AM.me&&AM.me.u;if(!u)return;document.body.insertAdjacentHTML('beforeend',`<div class="ambig"><img alt="Selfie" src="${u}"></div>`);const g=document.querySelector('.ambig');g.onclick=()=>g.remove()};
+function amMePage(o){try{if(!(LIVE&&LV.me))return o;const t=document.createElement('template');t.innerHTML=o;const C=t.content;
+ const hd=C.querySelector('.mehead'),av=hd&&hd.querySelector('.av'),h1=hd&&hd.querySelector('h1'),sub=hd&&hd.querySelector('.mewho .mut');
+ const cards=[...C.querySelectorAll('.card')],txt=c=>c.textContent||'';
+ const month=cards.find(c=>c.querySelector('[data-a="myMon"]')),slip=C.querySelector('.meslip'),today=cards.find(c=>/^\s*TODAY/i.test(txt(c)));
+ const others=cards.filter(c=>c!==month&&c!==slip&&c!==today&&!c.closest('.memore .meinner')&&!c.classList.contains('meinner')&&!(month&&month.contains(c)));
+ const d=new Date(TODAY+'T12:00:00'),dt=d.toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'}),wd=d.toLocaleDateString('en-IN',{weekday:'long'});
+ let monthHTML='';if(month){const title=(month.querySelector('b[style*="flex:1"]')||{}).textContent||'';const st=[...month.querySelectorAll('.stats > div')].map(x=>[(x.querySelector('b')||{}).textContent||'0',(x.querySelector('span')||{}).textContent||'']);
+  let late=0;try{const e=empOf(S.me);if(e&&typeof lateInfo==='function')late=lateInfo(e,S.mym||monStart(TODAY)).L.length}catch(x){}
+  const col=['g','o','b','r'],lbl=['Present','Half day','Leave','Absent'];const cal=month.querySelector('.mycal'),leg=cal&&cal.nextElementSibling;
+  monthHTML=`<section class="mpcard"><div class="mpmh"><button data-a="myMon" data-n="-1" aria-label="Previous month">‹</button><b>${h(title)}</b><button data-a="myMon" data-n="1" aria-label="Next month">›</button></div>
+   <div class="mpst">${st.slice(0,4).map((x,i)=>`<div class="${col[i]}"><b>${h(x[0])}</b><span>${lbl[i]}</span></div>`).join('')}<div class="${late?'o':'m'}"><b>${late}</b><span>Late</span></div></div>
+   ${late?`<p class="mplate">${late%3===0?'Every 3rd late in a month counts as a half day':`${3-late%3} more late mark${3-late%3>1?'s':''} this month = 1 half day`}</p>`:''}
+   <details class="mpcal" ${S.mpCal?'open':''}><summary><span>📅 View calendar</span><i>⌄</i></summary>${cal?cal.outerHTML:''}${leg&&leg.classList.contains('row')?leg.outerHTML:''}</details></section>`}
+ const head=`<section class="mphero"><div class="mptop">${av?av.outerHTML:''}<div class="mpname"><b>${h(h1?h1.textContent:LV.me.name)}</b><span>${h((sub?sub.textContent:'').replace(/\s*·\s*\d{1,2}:\d\d\s*[–-]\s*\d{1,2}:\d\d.*$/,''))}</span></div><div class="mpdate"><b>${h(wd)}</b><span>${h(dt)}</span></div></div><div id="amme" class="mpatt"><p class="mpoff">Loading today's attendance…</p></div></section>`;
+ const wrap=document.createElement('div');wrap.className='mp';wrap.innerHTML=head+monthHTML;others.forEach(c=>{c.classList.add('mpother');wrap.appendChild(c)});if(slip)wrap.appendChild(slip);
+ C.querySelectorAll('.latenote,.latechip').forEach(x=>x.remove());
+ const main=C.querySelector('.mehead')?C.querySelector('.mehead').parentNode:null;const out=document.createElement('template');out.content.appendChild(wrap);return out.innerHTML}catch(x){return o}}
+{const _me=V.me;V.me=function(){return amMePage(_me.apply(this,arguments))}}
+document.addEventListener('toggle',e=>{if(e.target&&e.target.classList&&e.target.classList.contains('mpcal'))S.mpCal=e.target.open},true);
 {const _r=render;render=function(){const o=_r.apply(this,arguments);if(S.v==='me')setTimeout(amMeFill,0);return o}}
 {const _g=A.amGo;A.amGo=async function(){await _g.apply(this,arguments);AM.me=null;if(S.v==='me')amMeFill()}}
 document.head.insertAdjacentHTML('beforeend',`<style>
-.ammecard{display:flex;gap:14px;align-items:center;padding:14px;border-radius:18px;margin:0 0 14px;background:#fff;border:1px solid var(--line)}
-.ammecard.on{background:#ECFDF3;border-color:#ABEFC6}.ammecard.off{background:#FEF3F2;border-color:#FECDCA}
-.ammest{font-size:24px;font-weight:900;letter-spacing:.5px}.ammecard.on .ammest{color:#079455}.ammecard.off .ammest{color:#D92D20}
-.ammecard p{margin:2px 0}.ammecard .btn{margin-top:8px}
-.ammeph{flex:none;width:84px;height:108px;border:0;padding:0;border-radius:12px;overflow:hidden;cursor:pointer;background:#0B1220}.ammeph img{width:100%;height:100%;object-fit:cover;display:block}
+.mp{display:flex;flex-direction:column;gap:14px;max-width:640px;margin:0 auto}
+.mphero{border-radius:22px;overflow:hidden;background:#fff;box-shadow:0 10px 30px rgba(16,24,40,.10);border:1px solid #E7EAF0}
+.mptop{display:flex;align-items:center;gap:12px;padding:16px;background:linear-gradient(135deg,#1B2A6B 0%,#24408E 60%,#2E56B8 100%);color:#fff}
+.mptop .av{flex:none;width:52px!important;height:52px!important;font-size:20px!important;box-shadow:0 0 0 3px rgba(255,255,255,.25)}
+.mpname{flex:1;min-width:0}.mpname b{display:block;font-size:19px;line-height:1.2;letter-spacing:.2px}.mpname span{display:block;font-size:12.5px;opacity:.85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
+.mpdate{flex:none;text-align:right;line-height:1.25;background:rgba(255,255,255,.12);border-radius:12px;padding:6px 10px}.mpdate b{display:block;font-size:12px;font-weight:700;opacity:.9}.mpdate span{font-size:13px;font-weight:800;white-space:nowrap}
+.mpatt{display:flex;gap:14px;align-items:center;padding:16px}.mpoff{margin:0;color:var(--mut);font-size:13.5px}
+.mpph{flex:none;width:92px;height:118px;border-radius:16px;overflow:hidden;border:0;padding:0;background:#EEF1F6;display:grid;place-items:center;cursor:pointer;box-shadow:0 4px 12px rgba(16,24,40,.12)}
+.mpph img{width:100%;height:100%;object-fit:cover;display:block}.mpph span{font-size:28px;opacity:.5}.mpph.none{cursor:default;box-shadow:none;border:2px dashed #D0D5DD;background:#F9FAFB}
+.mpinfo{flex:1;min-width:0;display:flex;flex-direction:column;gap:8px}
+.mpbadge{align-self:flex-start;font-weight:900;font-size:20px;letter-spacing:1.5px;padding:6px 14px;border-radius:999px}
+.mpatt.on .mpbadge{color:#fff;background:linear-gradient(135deg,#12B76A,#079455);box-shadow:0 4px 12px rgba(7,148,85,.3)}.mpatt.on .mpbadge:before{content:'✓ '}
+.mpatt.off .mpbadge{color:#B42318;background:#FEE4E2}
+.mptimes{display:flex;align-items:center;gap:10px}.mptimes div{display:flex;flex-direction:column}.mptimes small{font-size:10.5px;font-weight:800;letter-spacing:1px;color:var(--mut)}.mptimes b{font-size:16px;font-weight:800;color:#101828;white-space:nowrap}
+.mptimes i{flex:1;max-width:40px;height:2px;background:linear-gradient(90deg,#12B76A,#D0D5DD);border-radius:2px}
+.mpdur{font-size:12.5px;color:var(--mut)}
+.mpbtn{align-self:flex-start;border:1px solid #D0D5DD;background:#fff;color:#1B2A6B;font:700 13.5px Inter,system-ui,sans-serif;border-radius:10px;padding:9px 14px;cursor:pointer}.mpbtn.pri{background:#1B2A6B;color:#fff;border-color:#1B2A6B}
+.mpcard{background:#fff;border:1px solid #E7EAF0;border-radius:20px;padding:14px 14px 10px;box-shadow:0 4px 14px rgba(16,24,40,.05)}
+.mpmh{display:flex;align-items:center;gap:8px;margin-bottom:12px}.mpmh b{flex:1;text-align:center;font-size:16px}.mpmh button{width:36px;height:36px;border-radius:10px;border:1px solid #E4E7EC;background:#fff;font-size:20px;line-height:1;cursor:pointer;color:#1B2A6B}
+.mpst{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}.mpst div{border-radius:12px;padding:8px 4px;text-align:center;background:#F9FAFB}.mpst b{display:block;font-size:20px;line-height:1.1}.mpst span{font-size:10.5px;color:var(--mut);font-weight:600}
+.mpst .g b{color:#079455}.mpst .o b{color:#DC6803}.mpst .b b{color:#1570EF}.mpst .r b{color:#D92D20}.mpst .m b{color:#98A2B3}
+.mpst .g{background:#ECFDF3}.mpst .o{background:#FFFAEB}.mpst .b{background:#EFF8FF}.mpst .r{background:#FEF3F2}
+.mplate{margin:8px 2px 0;font-size:12px;color:#B54708}
+.mpcal{margin-top:10px;border-top:1px solid #F2F4F7}.mpcal summary{display:flex;align-items:center;justify-content:space-between;padding:10px 2px 4px;cursor:pointer;list-style:none;font-weight:700;color:#1B2A6B;font-size:14px}.mpcal summary::-webkit-details-marker{display:none}
+.mpcal summary i{font-style:normal;font-size:18px;transition:transform .2s}.mpcal[open] summary i{transform:rotate(180deg)}.mpcal .mycal{margin-top:8px}
+.mp .mpother{margin:0;border-radius:18px;padding:14px}.mp .mpother .empty{padding:10px 0!important;min-height:0!important}.mp .mpother .list{margin-top:6px!important}.mp .meslip{margin:0;border-radius:18px}
 </style>`);
-
-/* Me page: the "Late … times" notice can be closed (stays closed for that month) */
-function amLateX(){if(S.v!=='me')return;const mk='jdac_latex_'+(S.mym||monStart(TODAY));let off=false;try{off=!!localStorage.getItem(mk)}catch(x){}
- document.querySelectorAll('#main .latenote:not(button)').forEach(n=>{if(off){n.remove();return}if(n.querySelector('.lnx'))return;n.style.position='relative';n.style.paddingRight='40px';n.insertAdjacentHTML('beforeend','<button class="lnx" aria-label="Close">✕</button>');n.querySelector('.lnx').onclick=()=>{try{localStorage.setItem(mk,1)}catch(x){}n.remove()}})}
-{const _r=render;render=function(){const o=_r.apply(this,arguments);try{amLateX()}catch(x){}return o}}
-document.head.insertAdjacentHTML('beforeend','<style>.lnx{position:absolute;right:8px;top:8px;width:28px;height:28px;border-radius:50%;border:0;background:rgba(0,0,0,.08);cursor:pointer;font-size:13px}</style>');
