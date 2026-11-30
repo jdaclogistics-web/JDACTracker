@@ -367,6 +367,16 @@ on('GET', '/api/admin/trail', async (env, req, url) => {
   return json({ emp: pub(e), session: s, pings: pings.results })
 })
 
+// own attendance selfie (in / out) for today or ?date= — shown on the phone after marking attendance
+on('GET', '/api/my/selfie', async (env, req, url) => {
+  const me = await authUser(env, req)
+  const date = /^\d{4}-\d{2}-\d{2}$/.test(url.searchParams.get('date') || '') ? url.searchParams.get('date') : istDate()
+  const s = await env.DB.prepare('SELECT start_photo, end_photo FROM day_sessions WHERE emp_id = ? AND date = ?').bind(me.id, date).first()
+  const ref = s && (url.searchParams.get('which') === 'out' ? s.end_photo : s.start_photo)
+  const p = ref ? await readPhoto(env, ref) : null
+  if (!p) throw new HttpError(404, 'No selfie')
+  return new Response(p.body, { headers: { 'Content-Type': p.mime, 'Cache-Control': 'private, max-age=3600' } })
+})
 on('GET', '/api/admin/photo', async (env, req, url) => {
   const me = await authUser(env, req); needAdmin(me)
   const p = await readPhoto(env, url.searchParams.get('ref'))

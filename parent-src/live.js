@@ -26,7 +26,7 @@ async function lvLoad(){LV.busy=true;LV.err='';render();try{
   em.employees.forEach(lvKey);const E=em.employees.filter(e=>!['developer','boss'].includes(e.role)).map(lvEmp);D.emp=E;D.attx={};
   rp.forEach(r=>lvFill(E,r.month,r.sessions,r.marks,r.leaves));
   D.att=td.rows.map(r=>{const e=E.find(x=>x.rid===r.emp.id);if(!e)return null;const s=r.session;const st=r.status==='leave'?'Leave':r.status==='off'?'Week off':r.status==='marked'?({Present:'In','Half Day':'In',Absent:'Not in',Leave:'Leave','Week Off':'Week off'}[r.mark.status]||'Not in'):s?(r.late?'Late':'In'):'Not in';
-   return {k:e.k,in:s?istHM(s.start_at):'',out:s&&s.end_at?istHM(s.end_at):'',st,gps:r.last?(r.status==='no_signal'?'No signal '+r.last_min+' min':'Live · '+(r.last_min!=null?r.last_min+' min ago':'')):(s?(e.city||''):''),rid:r.emp.id,sid:s?s.id:null}}).filter(Boolean);
+   return {k:e.k,in:s?istHM(s.start_at):'',out:s&&s.end_at?istHM(s.end_at):'',st,gps:r.last?(r.status==='no_signal'?'No signal '+r.last_min+' min':'Live · '+(r.last_min!=null?r.last_min+' min ago':'')):(s?(e.city||''):''),rid:r.emp.id,sid:s?s.id:null,ph:s&&s.start_photo||'',ph2:s&&s.end_photo||''}}).filter(Boolean);
   const kOf=id=>{const x=em.employees.find(z=>z.id===id);return x?lvKey(x):'u'+id};
   D.leave=lr.leaves.map(l=>({id:'R'+l.id,rid:l.id,k:kOf(l.emp_id),from:l.date,to:l.date,why:l.reason||'—',type:l.kind||'Full day',st:l.status,at:String(l.created_at||l.date).slice(0,10)}));
   D.autoOut=[];D.attReq=(D.attReq||[]).filter(r=>r.live);

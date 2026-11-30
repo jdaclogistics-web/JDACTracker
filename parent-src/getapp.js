@@ -12,5 +12,5 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 .gabar{position:fixed;left:10px;right:10px;bottom:calc(76px + env(safe-area-inset-bottom));z-index:90;display:flex;align-items:center;gap:8px;background:#1B2A6B;color:#fff;border-radius:14px;padding:10px 10px 10px 14px;box-shadow:0 8px 24px rgba(0,0,0,.25);font-size:13px}
 .gabar span{flex:1;min-width:0}.gabtn{background:#F47A20;color:#fff!important;font-weight:800;border-radius:10px;padding:9px 12px;text-decoration:none;white-space:nowrap}
 .gax{border:0;background:transparent;color:#fff;font-size:15px;padding:4px 6px;cursor:pointer}
-.lvcard .gabar{position:static;margin-top:16px;box-shadow:none}
+.lvcard .gabar{position:static;margin-top:16px;box-shadow:none}body:has(.sheet) .gabar,body:has(.amc) .gabar{display:none}
 </style>`);

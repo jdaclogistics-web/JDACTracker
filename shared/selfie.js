@@ -2,7 +2,7 @@
 // Works in the phone app (WebView) and in browsers. Returns JPEG base64 (no "data:" prefix).
 const CSS = `
 .sfc{position:fixed;inset:0;z-index:300;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center}
-.sfc video,.sfc img{width:100%;height:100%;object-fit:cover}.sfc video{transform:scaleX(-1)}
+.sfc video{width:100%;height:100%;object-fit:cover}.sfc img{width:100%;height:100%;object-fit:contain;background:#000}.sfc video{transform:scaleX(-1)}
 .sfc .ring{position:absolute;top:42%;left:50%;width:62vmin;height:78vmin;max-width:300px;max-height:380px;transform:translate(-50%,-50%);border:3px dashed rgba(255,255,255,.75);border-radius:50%;pointer-events:none}
 .sfc .stamp{position:absolute;left:12px;right:12px;bottom:118px;background:rgba(0,0,0,.55);color:#fff;border-radius:12px;padding:8px 12px;font:600 13px/1.45 system-ui,sans-serif}
 .sfc .bar{position:absolute;bottom:0;left:0;right:0;display:flex;align-items:center;justify-content:space-around;padding:18px 16px 28px;background:linear-gradient(transparent,rgba(0,0,0,.7))}
@@ -11,18 +11,32 @@ const CSS = `
 .sfc .x{background:rgba(255,255,255,.18);color:#fff}.sfc .ok{background:#16A34A;color:#fff}.sfc .re{background:#fff;color:#0B1220}
 .sfc .tip{position:absolute;top:18px;left:0;right:0;text-align:center;color:#fff;font:600 14px system-ui,sans-serif;text-shadow:0 1px 3px #000}`
 let cssOn = false
+// place name for the stamp (area, city) — free reverse lookup, falls back to coordinates
+export async function placeName(pos) {
+  if (!pos || !Number.isFinite(pos.lat)) return ''
+  try {
+    const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 3500)
+    const r = await fetch(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${pos.lat}&longitude=${pos.lng}&localityLanguage=en`, { signal: ctl.signal })
+    clearTimeout(t); if (!r.ok) return ''
+    const j = await r.json()
+    const adm = (j.localityInfo?.administrative || []).map((a) => a.name).filter(Boolean)
+    const parts = [j.locality, adm[adm.length - 1] !== j.locality ? adm[adm.length - 1] : '', j.city, j.principalSubdivision].filter(Boolean)
+    return [...new Set(parts)].slice(0, 3).join(', ')
+  } catch { return '' }
+}
 const stampLines = (pos, who) => {
   const d = new Date(Date.now() + 330 * 60000) // IST
   const day = d.toLocaleDateString('en-IN', { weekday: 'long', timeZone: 'UTC' })
   const date = d.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'UTC' })
   const time = d.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true, timeZone: 'UTC' })
   const loc = pos && Number.isFinite(pos.lat) ? `📍 ${pos.lat.toFixed(5)}, ${pos.lng.toFixed(5)}${pos.accuracy ? ` (±${Math.round(pos.accuracy)} m)` : ''}` : '📍 location not available'
-  return [`${who ? who + ' · ' : ''}${day}`, `${date} · ${time} IST`, loc]
+  return [`${who ? who + ' · ' : ''}${day}`, `${date} · ${time} IST`, ...(pos && pos.place ? [`📍 ${pos.place}`] : []), loc]
 }
 /** opts: { pos: {lat,lng,accuracy}, who: 'Name', maxW: 480 } */
 export async function stampedSelfie(opts = {}) {
   if (!navigator.mediaDevices?.getUserMedia) throw new Error('no camera api')
   if (!cssOn) { const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st); cssOn = true }
+  if (opts.pos && Number.isFinite(opts.pos.lat) && !opts.pos.place) { opts.pos = { ...opts.pos }; opts.pos.place = await placeName(opts.pos) }
   const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'user' }, width: { ideal: 960 }, height: { ideal: 1280 } }, audio: false })
   return new Promise((resolve, reject) => {
     const ov = document.createElement('div'); ov.className = 'sfc'
@@ -46,14 +60,14 @@ export async function stampedSelfie(opts = {}) {
         const bh = pad * 2 + lh * L.length
         g.fillStyle = 'rgba(0,0,0,.55)'; g.fillRect(0, c.height - bh, c.width, bh)
         g.fillStyle = '#fff'; g.font = `600 ${fs}px system-ui, sans-serif`; g.textBaseline = 'top'
-        L.forEach((t, i) => g.fillText(t, pad, c.height - bh + pad + i * lh))
+        L.forEach((t, i) => g.fillText(t, pad, c.height - bh + pad + i * lh, c.width - pad * 2))
         const url = c.toDataURL('image/jpeg', 0.62)
         review(url)
       }
     }
     const review = (url) => {
-      ov.innerHTML = `<img alt="Your selfie" src="${url}"><p class="tip">Check your photo</p>
-        <div class="bar"><button class="re">↺ Retake</button><button class="ok">✓ Use photo</button></div>`
+      ov.innerHTML = `<img alt="Your selfie" src="${url}"><p class="tip">Check your photo — time and place are printed on it</p>
+        <div class="bar"><button class="re">↺ Retake</button><button class="ok">✓ Upload</button></div>`
       ov.querySelector('.re').onclick = live
       ov.querySelector('.ok').onclick = () => { stop(); ov.remove(); resolve(url.split(',')[1]) }
     }

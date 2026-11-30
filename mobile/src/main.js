@@ -1,6 +1,6 @@
 import '@shared/theme.css'
 import './mobile.css'
-import { auth, login, logout, get, post, ApiError } from '@shared/api.js'
+import { auth, login, logout, get, post, ApiError, API_URL } from '@shared/api.js'
 import { esc, istDate, istShift, fmtTime, fmtDate, duration, agoText, toast, ic, initials, uuid } from '@shared/util.js'
 import { liveUpdate, BUILD } from './liveupdate.js'
 import { currentPosition, takeSelfie, deviceId, isNative, openAppSettings, askPermissionsOnce } from './native.js'
@@ -89,9 +89,14 @@ function header() {
   return `<header class="bar wk-bar"><img class="blogo" src="./jdac-logo.png" alt="JDAC">
     <div class="bt"><b>${esc((me?.name || '').split(' ')[0])}</b><span>${fmtDate(istDate(), { day: 'numeric', month: 'short', year: 'numeric' })}</span></div>
     <div class="wk-hc"><b>${h ? `${h.tasks_done}/${h.tasks_total}` : '–'}</b><span>tasks</span></div><div class="wk-hc"><b>${h ? h.entries : '–'}</b><span>entries</span></div>
-    <span class="wk-st ${open ? 'on' : ''}">${!session ? 'Not started' : open ? '● Open' : '✅ Closed'}</span>
+    ${!session ? `<button class="wk-st mark" id="hmark">📸 Mark in</button>` : `<span class="wk-st ${open ? 'on' : ''}">${open ? '● Open' : '✅ Closed'}</span>`}
     <button class="ibtn" id="hout" aria-label="Logout">${ic('logout', 18)}</button></header>`
 }
+// quick "Mark in" from the top bar (and from the Tasks screen) — opens the selfie camera straight away
+function quickMark() { if (session) return go('home'); if (tab !== 'home') { tab = 'home'; render() } setTimeout(() => document.getElementById('start')?.click(), 60) }
+function bindMark() { const b = document.getElementById('hmark'); if (b) b.onclick = quickMark }
+function tellPanelDay() { try { pfr?.contentWindow?.postMessage({ jdacDay: !session ? 'none' : session.end_at ? 'closed' : 'open' }, '*') } catch { /* */ } }
+window.addEventListener('message', (e) => { if (e.data?.jdacMark) quickMark(); if (e.data?.jdacPanel === 'ready') tellPanelDay() })
 function nav() {
   const t = (k, label, icn) => `<button data-tab="${k}" class="${tab === k || (k === 'home' && tab === 'desk') ? 'on' : ''}">${ic(icn, 22)}${label}</button>`
   return `<nav class="nav" aria-label="Main">${t('home', 'Home', 'home')}${t('tasks', 'Tasks', 'task')}${t('chat', 'Chat', 'chat')}${t('me', 'Me', 'user')}</nav>`
@@ -115,7 +120,7 @@ function showPanel(v) {
     pfr.setAttribute('allow', 'clipboard-write; fullscreen; autoplay')
     document.body.appendChild(pfr)
     window.addEventListener('message', (e) => { if (e.data && e.data.jdacPanel === 'ready') pready = true })
-  } else { try { pfr.contentWindow.postMessage({ jdacGo: 'tasks', jdacReload: 1 }, '*') } catch {} }
+  } else { try { pfr.contentWindow.postMessage({ jdacGo: 'tasks', jdacReload: 1 }, '*') } catch {} tellPanelDay() }
   pfr.style.display = 'block'
   v.innerHTML = `<div class="pwait">Opening tasks…<br><button class="lnk" id="pold">Simple list instead</button></div>`
   const o = document.getElementById('pold'); if (o) o.onclick = () => go('tasklist')
@@ -131,6 +136,7 @@ function render() {
   app.innerHTML = header() + '<main class="main" id="view"></main>' + nav()
   app.querySelectorAll('.nav button').forEach((b) => (b.onclick = () => go(b.dataset.tab)))
   document.getElementById('hout').onclick = headerLogout
+  bindMark()
   const v = document.getElementById('view')
   if (tab === 'leave') return renderLeave(v)
   if (tab === 'month') return renderMonth(v)
@@ -146,7 +152,7 @@ function render() {
   const paint = () => { if (!document.body.contains(wk)) return; wk.innerHTML = homeBlocks(myHomeData, session, go); bindHome(wk, go)
     const slot = wk.querySelector('#punchslot'); if (slot) { slot.replaceWith(punchEl); if (!punchOn && myHomeData) { punchOn = true; mountPunch(punchEl, go) } } }
   paint()
-  loadMyHome().then(() => { paint(); const hb = document.querySelector('.wk-bar'); if (hb && myHomeData) { const x = document.createElement('div'); x.innerHTML = header(); hb.replaceWith(x.firstElementChild); document.getElementById('hout').onclick = headerLogout } })
+  loadMyHome().then(() => { paint(); const hb = document.querySelector('.wk-bar'); if (hb && myHomeData) { const x = document.createElement('div'); x.innerHTML = header(); hb.replaceWith(x.firstElementChild); document.getElementById("hout").onclick = headerLogout; bindMark() } })
   return renderHome(document.getElementById('day'))
 }
 
@@ -159,6 +165,23 @@ function syncLine() {
 }
 function refreshSync() { const el = document.getElementById('sync'); if (el) el.innerHTML = syncLine() }
 
+
+// ── Today's attendance selfies (shown on Home after marking) ──
+const SFK = (w) => `jdac_sf_${me?.id || ''}_${istDate()}_${w}`
+function keepSelfie(w, b64) { try { Object.keys(localStorage).filter((k) => k.startsWith('jdac_sf_') && !k.includes(istDate())).forEach((k) => localStorage.removeItem(k)); localStorage.setItem(SFK(w), 'data:image/jpeg;base64,' + b64) } catch { /* storage full */ } }
+function selfieStrip() {
+  const one = (w, label, at) => at ? `<button class="sfi" data-w="${w}"><img alt="${label} selfie" data-sf="${w}" src="${(() => { try { return localStorage.getItem(SFK(w)) || '' } catch { return '' } })()}"><span>${label} · ${fmtTime(at)}</span></button>` : ''
+  const h = one('in', 'In', session?.start_at) + one('out', 'Out', session?.end_at)
+  return h ? `<section class="card sfs"><b>Attendance photo${session?.end_at ? 's' : ''}</b><div class="sfrow">${h}</div></section>` : ''
+}
+async function fillSelfies(v) {
+  v.querySelectorAll('img[data-sf]').forEach(async (img) => {
+    if (!img.getAttribute('src')) {
+      try { const r = await fetch(API_URL + '/api/my/selfie?which=' + img.dataset.sf, { headers: { Authorization: 'Bearer ' + auth.token } }); if (r.ok) img.src = URL.createObjectURL(await r.blob()); else img.closest('.sfi')?.classList.add('none') } catch { /* offline */ }
+    }
+  })
+  v.querySelectorAll('.sfi').forEach((b) => { b.onclick = () => { const src = b.querySelector('img')?.src; if (!src) return; const o = document.createElement('div'); o.className = 'sfbig'; o.innerHTML = `<img alt="Selfie" src="${src}"><button aria-label="Close">✕</button>`; o.onclick = () => o.remove(); document.body.appendChild(o) } })
+}
 function renderHome(v) {
   const open = session && !session.end_at
   const t = trackingState()
@@ -181,7 +204,8 @@ function renderHome(v) {
       <div class="circ b">${ic('check', 30)}</div><h2>Day closed</h2>
       <div class="tiles t3"><div class="tile"><b>${fmtTime(session.start_at)}</b><span>In</span></div><div class="tile"><b>${fmtTime(session.end_at)}</b><span>Out</span></div><div class="tile"><b>${(session.total_km || 0).toFixed(1)}</b><span>KM</span></div></div>
       <p class="sub" style="text-align:center;margin-top:10px">Total ${duration(session.start_at, session.end_at)}</p>
-    </section><div class="sync" id="sync">${syncLine().replace(/^<div class="sync[^"]*">|<\/div>$/g, '')}</div>`
+    </section>${selfieStrip()}<div class="sync" id="sync">${syncLine().replace(/^<div class="sync[^"]*">|<\/div>$/g, '')}</div>`
+    fillSelfies(v)
     return
   }
   v.innerHTML = `
@@ -195,6 +219,7 @@ function renderHome(v) {
     </div>
     ${wh ? `<div id="sync" class="dsync">${syncLine()}</div>` : ''}
   </section>
+  ${selfieStrip()}
   ${wh ? `<section class="card ${t.field ? 'field-on' : ''}">
     <div class="row"><span class="fic">${ic('bike', 22)}</span><div class="nm"><b>${t.field ? 'Delivery mode is on' : 'Delivery / field mode'}</b><span>${t.field ? 'Route saved every 15 sec · office sees you live' : 'Going out for delivery or pickup? Turn on for full route'}</span></div>
     <button class="btn ${t.field ? 'dng' : 'pri'} sm" id="field">${t.field ? 'Stop' : 'Start'}</button></div></section>` : ''}
@@ -207,6 +232,7 @@ function renderHome(v) {
   ${!isNative() && wh ? `<p class="sub" style="text-align:center;margin:0;color:#B45309">Web version: GPS works only while this page is open and the screen is on. Use the Android app (APK) for full-day tracking.</p>` : ''}
   ${isNative() && wh ? `<button class="link" id="perm" style="align-self:center">${ic('battery', 16)} Tracking stops? Fix battery / location settings</button>` : ''}`
   v.querySelector('#end').onclick = doEnd
+  fillSelfies(v)
   v.querySelector('#perm')?.addEventListener('click', openAppSettings)
   v.querySelector('#field')?.addEventListener('click', async () => { await setFieldMode(!trackingState().field); render() })
   v.querySelector('#kmf').onsubmit = async (e) => {
@@ -232,6 +258,7 @@ async function doStart() {
     b.textContent = 'Saving…'
     const r = await post('/api/day/start', { ...pos, photo, client_id: uuid() })
     session = r.session
+    keepSelfie('in', photo)
     await syncTracking()
     toast('Day started 👍')
   } catch (e) { toast(e.message || 'Could not start — check internet & GPS', 'bad') }
@@ -258,6 +285,7 @@ async function doEnd() {
     await flush()
     const r = await post('/api/day/end', { ...pos, photo, client_id: uuid(), date: session.date })
     session = r.session
+    keepSelfie('out', photo)
     await syncTracking()
     toast('Day closed ✅')
   } catch (e) { toast(e.message || 'Could not close — check internet', 'bad') }
