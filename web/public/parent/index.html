@@ -907,7 +907,7 @@ html.in-frame #vbar{display:none!important}
 <body>
 <div id="app"></div>
 <script>
-const PANEL_BUILD='20261130114046';
+const PANEL_BUILD='20261130114343';
 
 'use strict';
 /* =================== helpers =================== */
@@ -6127,8 +6127,8 @@ const _meMP=V.me;V.me=()=>{const o=_meMP();if(!empOf(S.me))return o;
  if(col){more.forEach(c=>c.remove());
   if(more.length){const d=document.createElement('details');d.className='card memore';d.innerHTML=`<summary><b>More</b><span class="xs mut">Phone changed or lost · forgot to mark attendance</span><i>${ic('right')}</i></summary>`;more.forEach(c=>{c.classList.add('meinner');d.appendChild(c)});col.appendChild(d)}
   if(today){today.remove();col.appendChild(today)}
-  if(slip)col.insertAdjacentHTML('afterbegin',slip)}
- else if(slip)C.prepend(document.createRange().createContextualFragment(slip));
+  if(slip)col.insertAdjacentHTML('beforeend',slip)}
+ else if(slip)C.append(document.createRange().createContextualFragment(slip));
  return t.innerHTML};
 A.msOpen=()=>{const s=mySalary();if(!s)return toast('Salary not set yet');sheet(`<div class="mspop">${s}</div>`)};
 const _msMMP=A.msM;A.msM=e=>{const inPop=!!(e.closest&&e.closest('.mspop'));_msMMP(e);if(inPop)A.msOpen()};
@@ -12147,7 +12147,14 @@ async function amMeFill(){const box=document.getElementById('amme');if(!box||!LI
  b2.innerHTML=s?`${AM.me.u?`<button class="ammeph" data-a="amMeBig"><img alt="Today's attendance photo" src="${AM.me.u}"></button>`:''}<div><div class="ammest">✅ PRESENT</div><p><b>In ${tm(s.start_at)}</b>${s.end_at?` · Out ${tm(s.end_at)}`:' · day open'}</p><p class="mut sm">Today · ${new Date().toLocaleDateString('en-IN',{weekday:'long',day:'numeric',month:'short',timeZone:'Asia/Kolkata'})}</p>${s.end_at?'':`<button class="btn sm sec" data-a="amGo">Close day (selfie)</button>`}</div>`
   :`<div><div class="ammest">NOT MARKED YET</div><p class="mut sm">You have not marked attendance today</p><button class="btn" data-a="amGo">📸 Mark attendance</button></div>`}
 A.amMeBig=()=>{const u=AM.me&&AM.me.u;if(!u)return;document.body.insertAdjacentHTML('beforeend',`<div class="ambig"><img alt="Selfie" src="${u}"></div>`);const g=document.querySelector('.ambig');g.onclick=()=>g.remove()};
-{const _me=V.me;V.me=function(){const o=_me.apply(this,arguments);return LIVE&&LV.me?`<div class="ammecard" id="amme"><p class="mut">Loading today's attendance…</p></div>`+o:o}}
+/* Me page order: today's attendance → this month's attendance → late notice → leave / week-off / more → salary slip last */
+function amMeOrder(o){try{const t=document.createElement('template');t.innerHTML=o;const C=t.content,g=C.querySelector('.grid.g2');if(!g)return o;
+ const cards=[...g.querySelectorAll(':scope > div > .card, :scope > .card, :scope > div > details.card')];if(!cards.length)return o;
+ const txt=c=>(c.textContent||'');const today=cards.find(c=>/^\s*TODAY/i.test(txt(c))),slip=cards.find(c=>c.classList.contains('meslip')),month=cards.find(c=>c!==today&&c!==slip&&/Present/.test(txt(c))&&/20\d\d/.test(txt(c))&&c.querySelector('.ac,table,.cal,.mcal,[class*="cal"]'))||cards.find(c=>c!==today&&c!==slip&&/\d+\s*Present/.test(txt(c)));
+ const rest=cards.filter(c=>![today,slip,month].includes(c)),col=document.createElement('div');col.className='mestack';[today,month,...rest,slip].filter(Boolean).forEach(c=>col.appendChild(c));
+ const note=C.querySelector('.latenote');if(note&&month)month.after(note);g.replaceWith(col);return t.innerHTML}catch(x){return o}}
+{const _me=V.me;V.me=function(){const o=amMeOrder(_me.apply(this,arguments));return LIVE&&LV.me?`<div class="ammecard" id="amme"><p class="mut">Loading today's attendance…</p></div>`+o:o}}
+document.head.insertAdjacentHTML('beforeend','<style>.mestack{display:flex;flex-direction:column;gap:14px;max-width:760px}.mestack>.card{margin:0}</style>');
 {const _r=render;render=function(){const o=_r.apply(this,arguments);if(S.v==='me')setTimeout(amMeFill,0);return o}}
 {const _g=A.amGo;A.amGo=async function(){await _g.apply(this,arguments);AM.me=null;if(S.v==='me')amMeFill()}}
 document.head.insertAdjacentHTML('beforeend',`<style>
@@ -12157,6 +12164,12 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 .ammecard p{margin:2px 0}.ammecard .btn{margin-top:8px}
 .ammeph{flex:none;width:84px;height:108px;border:0;padding:0;border-radius:12px;overflow:hidden;cursor:pointer;background:#0B1220}.ammeph img{width:100%;height:100%;object-fit:cover;display:block}
 </style>`);
+
+/* Me page: the "Late … times" notice can be closed (stays closed for that month) */
+function amLateX(){if(S.v!=='me')return;const mk='jdac_latex_'+(S.mym||monStart(TODAY));let off=false;try{off=!!localStorage.getItem(mk)}catch(x){}
+ document.querySelectorAll('#main .latenote:not(button)').forEach(n=>{if(off){n.remove();return}if(n.querySelector('.lnx'))return;n.style.position='relative';n.style.paddingRight='40px';n.insertAdjacentHTML('beforeend','<button class="lnx" aria-label="Close">✕</button>');n.querySelector('.lnx').onclick=()=>{try{localStorage.setItem(mk,1)}catch(x){}n.remove()}})}
+{const _r=render;render=function(){const o=_r.apply(this,arguments);try{amLateX()}catch(x){}return o}}
+document.head.insertAdjacentHTML('beforeend','<style>.lnx{position:absolute;right:8px;top:8px;width:28px;height:28px;border-radius:50%;border:0;background:rgba(0,0,0,.08);cursor:pointer;font-size:13px}</style>');
 /* ===================== Always the newest version =====================
    The website checks for a newer build when opened, every 3 minutes and whenever the tab comes back.
    If there is one, it reloads by itself (or shows "Update ready" if something is being typed / a pop-up is open).

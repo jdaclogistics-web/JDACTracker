@@ -13,8 +13,8 @@ const _meMP=V.me;V.me=()=>{const o=_meMP();if(!empOf(S.me))return o;
  if(col){more.forEach(c=>c.remove());
   if(more.length){const d=document.createElement('details');d.className='card memore';d.innerHTML=`<summary><b>More</b><span class="xs mut">Phone changed or lost · forgot to mark attendance</span><i>${ic('right')}</i></summary>`;more.forEach(c=>{c.classList.add('meinner');d.appendChild(c)});col.appendChild(d)}
   if(today){today.remove();col.appendChild(today)}
-  if(slip)col.insertAdjacentHTML('afterbegin',slip)}
- else if(slip)C.prepend(document.createRange().createContextualFragment(slip));
+  if(slip)col.insertAdjacentHTML('beforeend',slip)}
+ else if(slip)C.append(document.createRange().createContextualFragment(slip));
  return t.innerHTML};
 A.msOpen=()=>{const s=mySalary();if(!s)return toast('Salary not set yet');sheet(`<div class="mspop">${s}</div>`)};
 const _msMMP=A.msM;A.msM=e=>{const inPop=!!(e.closest&&e.closest('.mspop'));_msMMP(e);if(inPop)A.msOpen()};
