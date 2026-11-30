@@ -10,6 +10,7 @@ import { homeBlocks, bindHome, loadMyHome, myHomeData, renderTasks, renderChat, 
 import { flush, queueSize, onQueueChange, lastSyncAt } from './queue.js'
 import { onReminderTap } from './reminders.js'
 import { startPush, onPushTap } from './push.js'
+import { needsApk, showApkPrompt } from './apkupdate.js'
 
 const app = document.getElementById('app')
 let me = null, session = null, tab = 'home', tabArg = null, tabArg2 = null, tabArg3 = null, busy = false, tick = null, pending = 0
@@ -33,6 +34,7 @@ const goAdmin = () => { if (me && ADMIN_HOME.includes(me.role) && !new URLSearch
 async function boot() {
   if (!auth.token) return renderLogin()
   me = auth.me
+  if (await needsApk()) await showApkPrompt()
   startPush()
   if (goAdmin()) return
   pending = await queueSize()
