@@ -26,7 +26,7 @@ window.addEventListener('online', () => flush())
 
 // ── Boot ────────────────────────────────────────────────────────────────
 const ADMIN_HOME = ['boss', 'hr']
-const goAdmin = () => { if (me && ADMIN_HOME.includes(me.role) && !new URLSearchParams(location.search).has('staff')) { location.replace('./panel.html?apk=1'); return true } return false }
+const goAdmin = () => { if (me && ADMIN_HOME.includes(me.role) && !new URLSearchParams(location.search).has('staff')) { Promise.race([liveUpdate(), new Promise((r) => setTimeout(r, 4000))]).finally(() => location.replace('./panel.html?apk=1')); return true } return false }
 async function boot() {
   if (!auth.token) return renderLogin()
   me = auth.me
