@@ -907,7 +907,7 @@ html.in-frame #vbar{display:none!important}
 <body>
 <div id="app"></div>
 <script>
-const PANEL_BUILD='20261130123548';
+const PANEL_BUILD='20261130124126';
 
 'use strict';
 /* =================== helpers =================== */
@@ -12220,6 +12220,23 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 .mpcal{margin-top:10px;border-top:1px solid #F2F4F7}.mpcal summary{display:flex;align-items:center;justify-content:space-between;padding:10px 2px 4px;cursor:pointer;list-style:none;font-weight:700;color:#1B2A6B;font-size:14px}.mpcal summary::-webkit-details-marker{display:none}
 .mpcal summary i{font-style:normal;font-size:18px;transition:transform .2s}.mpcal[open] summary i{transform:rotate(180deg)}.mpcal .mycal{margin-top:8px}
 .mp .mpother{margin:0;border-radius:18px;padding:14px}.mp .mpother .empty{padding:10px 0!important;min-height:0!important}.mp .mpother .list{margin-top:6px!important}.mp .meslip{margin:0;border-radius:18px}
+</style>`);
+/* ===================== Phone Home: greeting header (premium) =====================
+   Left: "GOOD EVENING" + "Hi, Nameera" in an elegant serif · Right top: the day's line, with the date under it */
+{const _h=V.home;V.home=function(){const o=_h.apply(this,arguments);if(!isMob())return o;try{const t=document.createElement('template');t.innerHTML=o;const m=t.content.querySelector('.mhero');if(!m)return o;
+ const gr=(m.querySelector('small')||{}).textContent||'',nmv=((m.querySelector('h1')||{}).textContent||'').replace(/^Hi,\s*/,'').replace(/\s*👋\s*$/,''),q=((m.querySelector('.mquote')||{}).textContent||'').replace(/^✦\s*/,'');
+ const d=new Date(TODAY+'T12:00:00');const n=document.createElement('div');n.className='mhero2';
+ n.innerHTML=`<div class="mh2l"><small>${h(gr)}</small><h1>Hi, <b>${h(nmv)}</b> <span aria-hidden="true">👋</span></h1></div><div class="mh2r">${q?`<em>“${h(q.replace(/\.$/,''))}”</em>`:''}<span><small>${h(d.toLocaleDateString('en-IN',{weekday:'long'}))}</small><b>${h(d.toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'}))}</b></span></div>`;
+ m.replaceWith(n);return t.innerHTML}catch(x){return o}}}
+document.head.insertAdjacentHTML('beforeend',`<style>
+.mhero2{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:6px 2px 16px}
+.mh2l{min-width:0}.mh2l small{display:block;font:800 11px Inter,system-ui,sans-serif;letter-spacing:2px;text-transform:uppercase;color:#C2410C;margin-bottom:4px}
+.mh2l h1{margin:0;font-family:'Playfair Display',Georgia,'Times New Roman',serif;font-weight:600;font-size:30px;line-height:1.1;color:#101828;letter-spacing:.2px}
+.mh2l h1 b{font-weight:700;color:#1B2A6B}.mh2l h1 span{font-size:24px}
+.mh2r{flex:none;max-width:46%;text-align:right;display:flex;flex-direction:column;align-items:flex-end;gap:8px;padding-top:2px}
+.mh2r em{font-family:'Playfair Display',Georgia,serif;font-style:italic;font-size:14px;line-height:1.3;color:#475467}
+.mh2r span{display:flex;flex-direction:column;align-items:flex-end;line-height:1.2;padding:6px 10px;border-radius:12px;background:#fff;border:1px solid #E7EAF0;box-shadow:0 2px 8px rgba(16,24,40,.05)}
+.mh2r span small{font:800 10px Inter,system-ui,sans-serif;letter-spacing:1.3px;text-transform:uppercase;color:#98A2B3}.mh2r span b{font:800 13.5px Inter,system-ui,sans-serif;color:#1B2A6B;white-space:nowrap}
 </style>`);
 /* ===================== Always the newest version =====================
    The website checks for a newer build when opened, every 3 minutes and whenever the tab comes back.
