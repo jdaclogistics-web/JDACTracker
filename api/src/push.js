@@ -1,3 +1,4 @@
+// Firebase key loaded from GitHub secret FCM_SERVICE_ACCOUNT on every API deploy (added 30 Nov 2026).
 // Instant phone alerts (Firebase Cloud Messaging, HTTP v1).
 // The phone app registers its FCM token → push_tokens. When someone is given a task, the server
 // sends "New task" straight to their phone: shows on the lock screen with sound + vibration even
