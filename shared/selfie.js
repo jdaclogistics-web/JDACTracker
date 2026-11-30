@@ -2,7 +2,7 @@
 // Works in the phone app (WebView) and in browsers. Returns JPEG base64 (no "data:" prefix).
 const CSS = `
 .sfc{position:fixed;inset:0;z-index:300;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center}
-.sfc video{width:100%;height:100%;object-fit:cover}.sfc img{width:100%;height:100%;object-fit:contain;background:#000}.sfc video{transform:scaleX(-1)}
+.sfc video{width:100%;height:100%;object-fit:contain;background:#000}.sfc img{width:100%;height:100%;object-fit:contain;background:#000}.sfc video{transform:scaleX(-1)}
 .sfc .ring{position:absolute;top:42%;left:50%;width:62vmin;height:78vmin;max-width:300px;max-height:380px;transform:translate(-50%,-50%);border:3px dashed rgba(255,255,255,.75);border-radius:50%;pointer-events:none}
 .sfc .stamp{position:absolute;left:12px;right:12px;bottom:118px;background:rgba(0,0,0,.55);color:#fff;border-radius:12px;padding:8px 12px;font:600 13px/1.45 system-ui,sans-serif}
 .sfc .bar{position:absolute;bottom:0;left:0;right:0;display:flex;align-items:center;justify-content:space-around;padding:18px 16px 28px;background:linear-gradient(transparent,rgba(0,0,0,.7))}
@@ -14,30 +14,35 @@ let cssOn = false
 // place name for the stamp (area, city) — free reverse lookup, falls back to coordinates
 export async function placeName(pos) {
   if (!pos || !Number.isFinite(pos.lat)) return ''
-  try {
-    const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 3500)
-    const r = await fetch(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${pos.lat}&longitude=${pos.lng}&localityLanguage=en`, { signal: ctl.signal })
-    clearTimeout(t); if (!r.ok) return ''
-    const j = await r.json()
-    const adm = (j.localityInfo?.administrative || []).map((a) => a.name).filter(Boolean)
-    const parts = [j.locality, adm[adm.length - 1] !== j.locality ? adm[adm.length - 1] : '', j.city, j.principalSubdivision].filter(Boolean)
-    return [...new Set(parts)].slice(0, 3).join(', ')
-  } catch { return '' }
+  const get = async (u) => { const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 4000); try { const r = await fetch(u, { signal: ctl.signal, headers: { 'Accept-Language': 'en' } }); return r.ok ? await r.json() : null } catch { return null } finally { clearTimeout(t) } }
+  // exact address (building / road / area / city / PIN) from OpenStreetMap
+  const n = await get(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=18&addressdetails=1&lat=${pos.lat}&lon=${pos.lng}`)
+  const a = n?.address
+  if (a) {
+    const first = [a.house_number, a.building || a.amenity || a.shop || a.office, a.road].filter(Boolean).join(' ')
+    const parts = [first, a.neighbourhood || a.quarter, a.suburb, a.city || a.town || a.village || a.county, a.postcode].filter(Boolean)
+    const out = [...new Set(parts)].join(', ')
+    if (out) return out
+  }
+  const j = await get(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${pos.lat}&longitude=${pos.lng}&localityLanguage=en`)
+  if (!j) return ''
+  return [...new Set([j.locality, j.city, j.postcode].filter(Boolean))].join(', ')
 }
+function wrapLines(g, L, W) { const fs = Math.max(12, Math.round(W / 30)); g.font = `600 ${fs}px system-ui, sans-serif`; const max = W - Math.round(fs * 1.4); const out = []; L.forEach((t) => { let cur = ''; String(t).split(' ').forEach((w) => { const nx = cur ? cur + ' ' + w : w; if (g.measureText(nx).width > max && cur) { out.push(cur); cur = '   ' + w } else cur = nx }); out.push(cur) }); return out }
 const stampLines = (pos, who) => {
   const d = new Date(Date.now() + 330 * 60000) // IST
   const day = d.toLocaleDateString('en-IN', { weekday: 'long', timeZone: 'UTC' })
   const date = d.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'UTC' })
-  const time = d.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true, timeZone: 'UTC' })
+  const time = d.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true, timeZone: 'UTC' }).toUpperCase()
   const loc = pos && Number.isFinite(pos.lat) ? `📍 ${pos.lat.toFixed(5)}, ${pos.lng.toFixed(5)}${pos.accuracy ? ` (±${Math.round(pos.accuracy)} m)` : ''}` : '📍 location not available'
-  return [`${who ? who + ' · ' : ''}${day}`, `${date} · ${time} IST`, ...(pos && pos.place ? [`📍 ${pos.place}`] : []), loc]
+  return [`${who ? who + ' · ' : ''}${day}`, `${date} · ${time}`, ...(pos && pos.place ? [`📍 ${pos.place}`] : []), loc]
 }
 /** opts: { pos: {lat,lng,accuracy}, who: 'Name', maxW: 480 } */
 export async function stampedSelfie(opts = {}) {
   if (!navigator.mediaDevices?.getUserMedia) throw new Error('no camera api')
   if (!cssOn) { const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st); cssOn = true }
   if (opts.pos && Number.isFinite(opts.pos.lat) && !opts.pos.place) { opts.pos = { ...opts.pos }; opts.pos.place = await placeName(opts.pos) }
-  const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'user' }, width: { ideal: 960 }, height: { ideal: 1280 } }, audio: false })
+  const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'user' }, width: { ideal: 1280 } }, audio: false })
   return new Promise((resolve, reject) => {
     const ov = document.createElement('div'); ov.className = 'sfc'
     document.body.appendChild(ov)
@@ -56,7 +61,7 @@ export async function stampedSelfie(opts = {}) {
         const g = c.getContext('2d')
         g.save(); g.translate(c.width, 0); g.scale(-1, 1); g.drawImage(video, 0, 0, c.width, c.height); g.restore()
         // stamp printed onto the photo: day, date, time, location
-        const L = stampLines(opts.pos, opts.who), fs = Math.max(12, Math.round(c.width / 30)), pad = Math.round(fs * 0.7), lh = Math.round(fs * 1.4)
+        const L = wrapLines(g, stampLines(opts.pos, opts.who), c.width), fs = Math.max(12, Math.round(c.width / 30)), pad = Math.round(fs * 0.7), lh = Math.round(fs * 1.4)
         const bh = pad * 2 + lh * L.length
         g.fillStyle = 'rgba(0,0,0,.55)'; g.fillRect(0, c.height - bh, c.width, bh)
         g.fillStyle = '#fff'; g.font = `600 ${fs}px system-ui, sans-serif`; g.textBaseline = 'top'

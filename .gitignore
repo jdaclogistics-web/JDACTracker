@@ -18,3 +18,4 @@ logins*.csv
 !api/dist/
 !api/dist/worker.js
 mobile/public/panel.html
+parent-src/_ver.js

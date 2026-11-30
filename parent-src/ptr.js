@@ -2,7 +2,7 @@
    At the top of any screen, drag a finger down → "Release to refresh" → page reloads with fresh data
    (login stays). A small ↻ button (bottom-left) does the same with one tap. Not while a pop-up is open. */
 const PTR={y0:0,x0:0,on:false,d:0};
-const ptrGo=()=>{const el=document.querySelector('.ptrb');el&&el.classList.add('spin');try{sessionStorage.setItem('jdac_ptr_v',S.v||'')}catch(x){}setTimeout(()=>location.reload(),150)};
+const ptrGo=()=>{const el=document.querySelector('.ptrb');el&&el.classList.add('spin');try{sessionStorage.setItem('jdac_ptr_v',S.v||'')}catch(x){}setTimeout(()=>{if(typeof window.ptrGoFresh==='function')window.ptrGoFresh();else location.reload()},150)};
 const ptrTop=t=>{for(let e=t;e&&e!==document.body;e=e.parentElement){const cs=getComputedStyle(e);if(/(auto|scroll)/.test(cs.overflowY)&&e.scrollHeight>e.clientHeight+2&&e.scrollTop>0)return false}return (document.scrollingElement||document.documentElement).scrollTop<=0};
 const ptrBlock=()=>document.querySelector('.sheet,.ov.on,.tmplay,.modal.on,dialog[open]')||document.documentElement.classList.contains('mconvon');
 document.addEventListener('touchstart',e=>{if(!isMob()||e.touches.length!==1||ptrBlock()||!ptrTop(e.target)){PTR.on=false;return}PTR.on=true;PTR.y0=e.touches[0].clientY;PTR.x0=e.touches[0].clientX;PTR.d=0},{passive:true});

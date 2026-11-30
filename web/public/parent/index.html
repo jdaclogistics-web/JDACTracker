@@ -907,6 +907,7 @@ html.in-frame #vbar{display:none!important}
 <body>
 <div id="app"></div>
 <script>
+const PANEL_BUILD='20261130113232';
 
 'use strict';
 /* =================== helpers =================== */
@@ -3804,7 +3805,7 @@ async function lvLoad(){LV.busy=true;LV.err='';render();try{
   em.employees.forEach(lvKey);const E=em.employees.filter(e=>!['developer','boss'].includes(e.role)).map(lvEmp);D.emp=E;D.attx={};
   rp.forEach(r=>lvFill(E,r.month,r.sessions,r.marks,r.leaves));
   D.att=td.rows.map(r=>{const e=E.find(x=>x.rid===r.emp.id);if(!e)return null;const s=r.session;const st=r.status==='leave'?'Leave':r.status==='off'?'Week off':r.status==='marked'?({Present:'In','Half Day':'In',Absent:'Not in',Leave:'Leave','Week Off':'Week off'}[r.mark.status]||'Not in'):s?(r.late?'Late':'In'):'Not in';
-   return {k:e.k,in:s?istHM(s.start_at):'',out:s&&s.end_at?istHM(s.end_at):'',st,gps:r.last?(r.status==='no_signal'?'No signal '+r.last_min+' min':'Live · '+(r.last_min!=null?r.last_min+' min ago':'')):(s?(e.city||''):''),rid:r.emp.id,sid:s?s.id:null,ph:s&&s.start_photo||'',ph2:s&&s.end_photo||''}}).filter(Boolean);
+   return {k:e.k,in:s?istHM(s.start_at):'',out:s&&s.end_at?istHM(s.end_at):'',st,gps:r.last?(r.status==='no_signal'?'No signal '+r.last_min+' min':'Live · '+(r.last_min!=null?r.last_min+' min ago':'')):(s?(e.city||''):''),rid:r.emp.id,sid:s?s.id:null,ph:s&&s.start_photo||'',ph2:s&&s.end_photo||'',la:s&&s.start_lat,lo:s&&s.start_lng,la2:s&&s.end_lat,lo2:s&&s.end_lng}}).filter(Boolean);
   const kOf=id=>{const x=em.employees.find(z=>z.id===id);return x?lvKey(x):'u'+id};
   D.leave=lr.leaves.map(l=>({id:'R'+l.id,rid:l.id,k:kOf(l.emp_id),from:l.date,to:l.date,why:l.reason||'—',type:l.kind||'Full day',st:l.status,at:String(l.created_at||l.date).slice(0,10)}));
   D.autoOut=[];D.attReq=(D.attReq||[]).filter(r=>r.live);
@@ -12030,7 +12031,7 @@ document.head.insertAdjacentHTML('beforeend',`<style>
    At the top of any screen, drag a finger down → "Release to refresh" → page reloads with fresh data
    (login stays). A small ↻ button (bottom-left) does the same with one tap. Not while a pop-up is open. */
 const PTR={y0:0,x0:0,on:false,d:0};
-const ptrGo=()=>{const el=document.querySelector('.ptrb');el&&el.classList.add('spin');try{sessionStorage.setItem('jdac_ptr_v',S.v||'')}catch(x){}setTimeout(()=>location.reload(),150)};
+const ptrGo=()=>{const el=document.querySelector('.ptrb');el&&el.classList.add('spin');try{sessionStorage.setItem('jdac_ptr_v',S.v||'')}catch(x){}setTimeout(()=>{if(typeof window.ptrGoFresh==='function')window.ptrGoFresh();else location.reload()},150)};
 const ptrTop=t=>{for(let e=t;e&&e!==document.body;e=e.parentElement){const cs=getComputedStyle(e);if(/(auto|scroll)/.test(cs.overflowY)&&e.scrollHeight>e.clientHeight+2&&e.scrollTop>0)return false}return (document.scrollingElement||document.documentElement).scrollTop<=0};
 const ptrBlock=()=>document.querySelector('.sheet,.ov.on,.tmplay,.modal.on,dialog[open]')||document.documentElement.classList.contains('mconvon');
 document.addEventListener('touchstart',e=>{if(!isMob()||e.touches.length!==1||ptrBlock()||!ptrTop(e.target)){PTR.on=false;return}PTR.on=true;PTR.y0=e.touches[0].clientY;PTR.x0=e.touches[0].clientX;PTR.d=0},{passive:true});
@@ -12064,20 +12065,24 @@ html.mob.mconvon .ptrb{display:none}body:has(.gabar) .ptrb{bottom:calc(150px + e
  setTimeout(chk,2500);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')chk()})})();
 /* ===================== Mark attendance from anywhere (website + app) =====================
    • "📸 Mark attendance" at the top of More (phone) — opens the front camera right away
-   • Photo is stamped with name, day, date, exact time (IST) and place (area, city + GPS), then Retake / Upload
+   • Photo is stamped with name, day, date, exact time and exact address (road, area, city, PIN + GPS), then Retake / Upload
    • After upload the photo is shown with time and place; HR's Today list shows everyone's selfies
    • Inside the employee app's Tasks screen: a "Mark in" bar when the day has not started */
 const AM={busy:false,urls:{}};
-const amIST=()=>{const d=new Date(Date.now()+330*6e4);return {day:d.toLocaleDateString('en-IN',{weekday:'long',timeZone:'UTC'}),date:d.toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric',timeZone:'UTC'}),time:d.toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit',hour12:true,timeZone:'UTC'})}};
+const amIST=()=>{const d=new Date(Date.now()+330*6e4);return {day:d.toLocaleDateString('en-IN',{weekday:'long',timeZone:'UTC'}),date:d.toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric',timeZone:'UTC'}),time:d.toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit',hour12:true,timeZone:'UTC'}).toUpperCase()}};
 const amPos=()=>new Promise((res,rej)=>{if(!navigator.geolocation)return rej(new Error('GPS not available on this device'));navigator.geolocation.getCurrentPosition(p=>res({lat:p.coords.latitude,lng:p.coords.longitude,accuracy:p.coords.accuracy}),()=>rej(new Error('Location is needed — turn on GPS and tap Allow')),{enableHighAccuracy:true,timeout:20000,maximumAge:30000})});
-async function amPlace(p){try{const c=new AbortController(),t=setTimeout(()=>c.abort(),3500);const r=await fetch(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${p.lat}&longitude=${p.lng}&localityLanguage=en`,{signal:c.signal});clearTimeout(t);if(!r.ok)return '';const j=await r.json();const adm=((j.localityInfo||{}).administrative||[]).map(a=>a.name).filter(Boolean);return [...new Set([j.locality,adm[adm.length-1],j.city,j.principalSubdivision].filter(Boolean))].slice(0,3).join(', ')}catch(x){return ''}}
-const amLines=(pos,who)=>{const t=amIST();return [`${who?who+' · ':''}${t.day}`,`${t.date} · ${t.time} IST`,...(pos.place?['📍 '+pos.place]:[]),`📍 ${pos.lat.toFixed(5)}, ${pos.lng.toFixed(5)}${pos.accuracy?` (±${Math.round(pos.accuracy)} m)`:''}`]};
-function amCamera(pos,who,title){return new Promise(async(resolve,reject)=>{let stream;try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'user'},width:{ideal:960},height:{ideal:1280}},audio:false})}catch(x){return reject(new Error('Camera blocked — allow camera for this app / site'))}
+async function amPlace(p){const get=async u=>{const c=new AbortController(),t=setTimeout(()=>c.abort(),4000);try{const r=await fetch(u,{signal:c.signal,headers:{'Accept-Language':'en'}});return r.ok?await r.json():null}catch(x){return null}finally{clearTimeout(t)}};
+ const n=await get(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=18&addressdetails=1&lat=${p.lat}&lon=${p.lng}`),a=n&&n.address;
+ if(a){const first=[a.house_number,a.building||a.amenity||a.shop||a.office,a.road].filter(Boolean).join(' ');const out=[...new Set([first,a.neighbourhood||a.quarter,a.suburb,a.city||a.town||a.village||a.county,a.postcode].filter(Boolean))].join(', ');if(out)return out}
+ const j=await get(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${p.lat}&longitude=${p.lng}&localityLanguage=en`);return j?[...new Set([j.locality,j.city,j.postcode].filter(Boolean))].join(', '):''}
+window.amPlace=amPlace;
+const amLines=(pos,who)=>{const t=amIST();return [`${who?who+' · ':''}${t.day}`,`${t.date} · ${t.time}`,...(pos.place?['📍 '+pos.place]:[]),`📍 ${pos.lat.toFixed(5)}, ${pos.lng.toFixed(5)}${pos.accuracy?` (±${Math.round(pos.accuracy)} m)`:''}`]};
+function amCamera(pos,who,title){return new Promise(async(resolve,reject)=>{let stream;try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'user'},width:{ideal:1280}},audio:false})}catch(x){return reject(new Error('Camera blocked — allow camera for this app / site'))}
  const ov=document.createElement('div');ov.className='amc';document.body.appendChild(ov);const stop=()=>stream.getTracks().forEach(t=>t.stop());
  const live=()=>{ov.innerHTML=`<video playsinline autoplay muted></video><div class="amring"></div><p class="amtip">${h(title)} — keep your face in the circle</p><div class="amst">${amLines(pos,who).map(l=>`<div>${h(l)}</div>`).join('')}</div><div class="ambar"><button class="amx">Cancel</button><button class="amshot" aria-label="Take photo"></button><span style="width:80px"></span></div>`;
   const v=ov.querySelector('video');v.srcObject=stream;ov.querySelector('.amx').onclick=()=>{stop();ov.remove();reject(Object.assign(new Error('cancelled'),{cancelled:true}))};
   ov.querySelector('.amshot').onclick=()=>{const w=v.videoWidth,hh=v.videoHeight;if(!w)return;const s=Math.min(1,560/w),c=document.createElement('canvas');c.width=Math.round(w*s);c.height=Math.round(hh*s);const g=c.getContext('2d');g.save();g.translate(c.width,0);g.scale(-1,1);g.drawImage(v,0,0,c.width,c.height);g.restore();
-   const L=amLines(pos,who),fs=Math.max(12,Math.round(c.width/30)),pad=Math.round(fs*.7),lh=Math.round(fs*1.4),bh=pad*2+lh*L.length;g.fillStyle='rgba(0,0,0,.58)';g.fillRect(0,c.height-bh,c.width,bh);g.fillStyle='#fff';g.font=`600 ${fs}px system-ui,sans-serif`;g.textBaseline='top';L.forEach((t,i)=>g.fillText(t,pad,c.height-bh+pad+i*lh,c.width-pad*2));review(c.toDataURL('image/jpeg',.62))}};
+   const fs0=Math.max(12,Math.round(c.width/30));g.font=`600 ${fs0}px system-ui,sans-serif`;const L=[];amLines(pos,who).forEach(t=>{let cur='';String(t).split(' ').forEach(w=>{const nx=cur?cur+' '+w:w;if(g.measureText(nx).width>c.width-fs0*1.4&&cur){L.push(cur);cur='   '+w}else cur=nx});L.push(cur)});const fs=fs0,pad=Math.round(fs*.7),lh=Math.round(fs*1.4),bh=pad*2+lh*L.length;g.fillStyle='rgba(0,0,0,.58)';g.fillRect(0,c.height-bh,c.width,bh);g.fillStyle='#fff';g.font=`600 ${fs}px system-ui,sans-serif`;g.textBaseline='top';L.forEach((t,i)=>g.fillText(t,pad,c.height-bh+pad+i*lh,c.width-pad*2));review(c.toDataURL('image/jpeg',.62))}};
  const review=u=>{ov.innerHTML=`<img alt="Your photo" src="${u}"><p class="amtip">Check your photo — time and place are printed on it</p><div class="ambar"><button class="amre">↺ Retake</button><button class="amok">✓ Upload</button></div>`;ov.querySelector('.amre').onclick=live;ov.querySelector('.amok').onclick=()=>{stop();ov.remove();resolve(u)}};
  live()})}
 async function amToday(){try{return (await lapi('GET','/api/day/today')).session||null}catch(x){return undefined}}
@@ -12087,7 +12092,7 @@ A.amGo=async()=>{if(AM.busy)return;if(!LIVE||!LV.me)return toast('Log in to mark
   const url=await amCamera(pos,LV.me.name,out?'Close day':'Mark in');const photo=url.split(',')[1];toast('Uploading…');
   const r=await lapi('POST',out?'/api/day/end':'/api/day/start',{...pos,photo,client_id:'pn-'+Date.now()+'-'+Math.random().toString(36).slice(2,8),...(out?{date:s.date}:{})});
   try{localStorage.setItem('jdac_sf_'+LV.me.id+'_'+TODAY+'_'+(out?'out':'in'),url)}catch(x){}
-  const t=amIST();sheet(`<div class="amdone"><img alt="Attendance photo" src="${url}"><h2>${out?'Day closed':'Attendance marked'} ✅</h2><p><b>${t.time} IST</b> · ${h(t.day)}, ${h(t.date)}</p><p class="mut">📍 ${h(pos.place||(pos.lat.toFixed(5)+', '+pos.lng.toFixed(5)))}</p><button class="btn w" data-a="closeM">Done</button></div>`);
+  const t=amIST();sheet(`<div class="amdone"><img alt="Attendance photo" src="${url}"><h2>${out?'Day closed':'Attendance marked'} ✅</h2><p><b>${t.time}</b> · ${h(t.day)}, ${h(t.date)}</p><p class="amaddr">📍 ${h(pos.place||'Address not found')}</p><p class="xs mut">GPS ${pos.lat.toFixed(5)}, ${pos.lng.toFixed(5)} · <a href="https://maps.google.com/?q=${pos.lat},${pos.lng}" target="_blank" rel="noopener">Open in Google Maps ↗</a></p><button class="btn w" data-a="closeM">Done</button></div>`);
   try{parent!==window&&parent.postMessage({jdacDayChanged:1},'*')}catch(x){}try{lvLoad&&LV.me&&['boss','hr','developer'].includes(LV.me.role)&&setTimeout(lvLoad,800)}catch(x){}
  }catch(e){if(!(e&&e.cancelled))toast(e.message||'Could not mark attendance')}finally{AM.busy=false}};
 A.closeM=()=>{try{closeM()}catch(x){}};
@@ -12098,13 +12103,13 @@ window.addEventListener('message',e=>{const d=e.data||{};if(!APPM||!d.jdacDay)re
 /* HR → Today: everyone's selfie next to their name */
 async function amImg(ref){if(!ref)return '';if(AM.urls[ref])return AM.urls[ref];try{const r=await fetch(API+'/api/admin/photo?ref='+encodeURIComponent(ref),{headers:{Authorization:'Bearer '+LV.tok}});if(!r.ok)return '';return AM.urls[ref]=URL.createObjectURL(await r.blob())}catch(x){return ''}}
 function amThumbs(){if(!LIVE||S.v!=='people')return;document.querySelectorAll('.tdacc .li').forEach(li=>{if(li.querySelector('.amth'))return;const b=li.querySelector('[data-a="empView"][data-id]');const e=b&&D.emp.find(x=>x.id===b.dataset.id);const a=e&&D.att.find(x=>x.k===e.k);if(!a||!a.ph)return;
- const w=document.createElement('span');w.className='amth';w.innerHTML=[['ph','In'],['ph2','Out']].filter(([k])=>a[k]).map(([k,l])=>`<button data-ref="${h(a[k])}" data-l="${l} · ${h(k==='ph'?a.in:a.out)}" aria-label="${l} selfie"><img alt=""><small>${l}</small></button>`).join('');li.insertBefore(w,b.nextSibling);
- w.querySelectorAll('button').forEach(async x=>{const u=await amImg(x.dataset.ref);if(u)x.querySelector('img').src=u;x.onclick=()=>{if(!u)return;document.body.insertAdjacentHTML('beforeend',`<div class="ambig"><img alt="Selfie" src="${u}"><p>${h(e.n)} · ${h(x.dataset.l)}</p></div>`);const g=document.querySelector('.ambig');g.onclick=()=>g.remove()}})})}
+ const w=document.createElement('span');w.className='amth';w.innerHTML=[['ph','In','la','lo'],['ph2','Out','la2','lo2']].filter(([k])=>a[k]).map(([k,l,la,lo])=>`<button data-ref="${h(a[k])}" data-l="${l} · ${h(k==='ph'?a.in:a.out)}" data-la="${a[la]||''}" data-lo="${a[lo]||''}" aria-label="${l} selfie"><img alt=""><small>${l}</small></button>`).join('');li.insertBefore(w,b.nextSibling);
+ w.querySelectorAll('button').forEach(async x=>{const u=await amImg(x.dataset.ref);if(u)x.querySelector('img').src=u;x.onclick=async()=>{if(!u)return;const la=+x.dataset.la,lo=+x.dataset.lo,has=la&&lo;document.body.insertAdjacentHTML('beforeend',`<div class="ambig"><img alt="Selfie" src="${u}"><p>${h(e.n)} · ${h(x.dataset.l)}</p>${has?`<p class="ambpl">📍 Finding address…</p><a href="https://maps.google.com/?q=${la},${lo}" target="_blank" rel="noopener" onclick="event.stopPropagation()">Open in Google Maps ↗</a>`:''}</div>`);const g=document.querySelector('.ambig');g.onclick=()=>g.remove();if(has){const pl=await amPlace({lat:la,lng:lo});const q=g.querySelector('.ambpl');if(q)q.textContent='📍 '+(pl||(la.toFixed(5)+', '+lo.toFixed(5)))}}})})}
 {const _r=render;render=function(){const o=_r.apply(this,arguments);try{setTimeout(amThumbs,0)}catch(x){}return o}}
 document.addEventListener('click',()=>setTimeout(amThumbs,50));
 document.head.insertAdjacentHTML('beforeend',`<style>
 .amc{position:fixed;inset:0;z-index:500;background:#000;display:flex;align-items:center;justify-content:center}
-.amc video{width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}.amc img{width:100%;height:100%;object-fit:contain}
+.amc video{width:100%;height:100%;object-fit:contain;background:#000;transform:scaleX(-1)}.amc img{width:100%;height:100%;object-fit:contain}
 .amring{position:absolute;top:42%;left:50%;width:62vmin;height:78vmin;max-width:300px;max-height:380px;transform:translate(-50%,-50%);border:3px dashed rgba(255,255,255,.75);border-radius:50%;pointer-events:none}
 .amtip{position:absolute;top:calc(14px + env(safe-area-inset-top));left:0;right:0;text-align:center;color:#fff;font:600 14px system-ui,sans-serif;text-shadow:0 1px 3px #000;margin:0}
 .amst{position:absolute;left:12px;right:12px;bottom:118px;background:rgba(0,0,0,.55);color:#fff;border-radius:12px;padding:8px 12px;font:600 13px/1.45 system-ui,sans-serif}
@@ -12117,6 +12122,20 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 .ammini{display:block;width:calc(100% - 24px);margin:10px 12px 0;padding:11px 14px;border:0;border-radius:12px;background:#FFF4EA;color:#9A4A0B;font:600 13.5px Inter,system-ui,sans-serif;text-align:left;cursor:pointer}.ammini b{color:#E2611A}
 .amth{display:flex;gap:4px;margin-left:auto;margin-right:8px}.amth button{position:relative;width:38px;height:48px;padding:0;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:#EEF1F6;cursor:pointer}
 .amth img{width:100%;height:100%;object-fit:cover;display:block}.amth img:not([src]){visibility:hidden}.amth small{position:absolute;left:0;right:0;bottom:0;background:rgba(0,0,0,.55);color:#fff;font-size:9px;font-weight:700;line-height:1.4}
-.ambig{position:fixed;inset:0;z-index:500;background:rgba(0,0,0,.9);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:16px}.ambig img{max-width:100%;max-height:82vh;border-radius:12px}.ambig p{color:#fff;font-weight:700;margin-top:10px}
+.ambig{position:fixed;inset:0;z-index:500;background:rgba(0,0,0,.9);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:16px}.ambig img{max-width:100%;max-height:82vh;border-radius:12px}.ambig p{color:#fff;font-weight:700;margin-top:10px;text-align:center}.ambig a{color:#9CC3FF;font-weight:700;margin-top:4px}.amaddr{font-weight:700;color:#1B2A6B;margin-top:6px!important}
 </style>`);
+/* ===================== Always the newest version =====================
+   The website checks for a newer build when opened, every 3 minutes and whenever the tab comes back.
+   If there is one, it reloads by itself (or shows "Update ready" if something is being typed / a pop-up is open).
+   Pull-to-refresh and ↻ always load the newest files (no stale browser copy). */
+const WV={shown:false};
+const wvFresh=()=>{const u=new URL(location.href);u.searchParams.set('r',Date.now().toString(36));return u.toString()};
+try{const u=new URL(location.href);if(u.searchParams.has('r')){u.searchParams.delete('r');history.replaceState(null,'',u.pathname+(u.search||'')+u.hash)}}catch(x){}
+const wvBusy=()=>document.querySelector('.sheet,.amc,.sfc,.tmplay')||(document.activeElement&&/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)&&document.activeElement.value);
+async function wvCheck(){if(!/^https:/.test(location.protocol)||window.Capacitor||typeof PANEL_BUILD==='undefined')return;try{const t=await (await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'})).text();const m=t.match(/PANEL_BUILD='(\w+)'/);if(!m||m[1]===PANEL_BUILD)return;
+ if(!wvBusy()){location.replace(wvFresh());return}if(WV.shown)return;WV.shown=true;document.body.insertAdjacentHTML('beforeend','<button class="wvbar">✨ New version ready — tap to update</button>');document.querySelector('.wvbar').onclick=()=>location.replace(wvFresh())}catch(x){}}
+setTimeout(wvCheck,4000);setInterval(()=>{if(document.visibilityState==='visible')wvCheck()},180000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')wvCheck()});
+/* pull-to-refresh / ↻ → newest files */
+try{if(typeof ptrGo==='function'){window.ptrGoFresh=()=>{try{sessionStorage.setItem('jdac_ptr_v',S.v||'')}catch(x){}location.replace(wvFresh())}}}catch(x){}
+document.head.insertAdjacentHTML('beforeend',`<style>.wvbar{position:fixed;left:50%;top:calc(10px + env(safe-area-inset-top));transform:translateX(-50%);z-index:600;border:0;border-radius:999px;background:#1B2A6B;color:#fff;font:700 13.5px Inter,system-ui,sans-serif;padding:10px 16px;box-shadow:0 8px 20px rgba(0,0,0,.25);cursor:pointer}</style>`);
 </script></body></html>

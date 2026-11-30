@@ -3,6 +3,7 @@ import './mobile.css'
 import { auth, login, logout, get, post, ApiError, API_URL } from '@shared/api.js'
 import { esc, istDate, istShift, fmtTime, fmtDate, duration, agoText, toast, ic, initials, uuid } from '@shared/util.js'
 import { liveUpdate, BUILD } from './liveupdate.js'
+import { placeName } from '@shared/selfie.js'
 import { currentPosition, takeSelfie, deviceId, isNative, openAppSettings, askPermissionsOnce } from './native.js'
 import { startTracking, stopTracking, setFieldMode, trackingState, onTracking } from './tracking.js'
 import { homeBlocks, bindHome, loadMyHome, myHomeData, renderTasks, renderChat, renderDesk, mountPunch, renderOrdersPage } from './work.js'
@@ -172,6 +173,14 @@ function refreshSync() { const el = document.getElementById('sync'); if (el) el.
 // ── Today's attendance selfies (shown on Home after marking) ──
 const SFK = (w) => `jdac_sf_${me?.id || ''}_${istDate()}_${w}`
 function keepSelfie(w, b64) { try { Object.keys(localStorage).filter((k) => k.startsWith('jdac_sf_') && !k.includes(istDate())).forEach((k) => localStorage.removeItem(k)); localStorage.setItem(SFK(w), 'data:image/jpeg;base64,' + b64) } catch { /* storage full */ } }
+function showMarked(title, photo, pos) {
+  const d = new Date(Date.now() + 330 * 60000)
+  const when = d.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true, timeZone: 'UTC' }).toUpperCase() + ' · ' + d.toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })
+  const gps = Number.isFinite(pos?.lat) ? `${pos.lat.toFixed(5)}, ${pos.lng.toFixed(5)}` : ''
+  const o = document.createElement('div'); o.className = 'mkd'
+  o.innerHTML = `<div class="mkdc"><img alt="Your photo" src="data:image/jpeg;base64,${photo}"><h2>${title} ✅</h2><p><b>${when}</b></p><p class="mkda">📍 ${esc(pos?.place || 'Address not found')}</p>${gps ? `<p class="sub">GPS ${gps} · <a href="https://maps.google.com/?q=${gps.replace(' ', '')}" target="_blank" rel="noopener">Open in Maps ↗</a></p>` : ''}<button class="btn pri">Done</button></div>`
+  o.querySelector('button').onclick = () => o.remove(); document.body.appendChild(o)
+}
 function selfieStrip() {
   const one = (w, label, at) => at ? `<button class="sfi" data-w="${w}"><img alt="${label} selfie" data-sf="${w}" src="${(() => { try { return localStorage.getItem(SFK(w)) || '' } catch { return '' } })()}"><span>${label} · ${fmtTime(at)}</span></button>` : ''
   const h = one('in', 'In', session?.start_at) + one('out', 'Out', session?.end_at)
@@ -256,12 +265,14 @@ async function doStart() {
   try {
     b.disabled = true; b.textContent = 'Getting location…'
     const pos = await currentPosition()
+    b.textContent = 'Finding address…'
+    pos.place = await placeName(pos)
     b.textContent = 'Take selfie…'
     const photo = await takeSelfie({ pos, who: me.name })
     b.textContent = 'Saving…'
     const r = await post('/api/day/start', { ...pos, photo, client_id: uuid() })
     session = r.session
-    keepSelfie('in', photo)
+    keepSelfie('in', photo); showMarked('Attendance marked', photo, pos)
     await syncTracking()
     toast('Day started 👍')
   } catch (e) { toast(e.message || 'Could not start — check internet & GPS', 'bad') }
@@ -282,13 +293,15 @@ async function doEnd() {
   try {
     b.disabled = true; b.textContent = 'Getting location…'
     const pos = await currentPosition().catch(() => ({}))
+    b.textContent = 'Finding address…'
+    pos.place = await placeName(pos)
     b.textContent = 'Take selfie…'
     const photo = await takeSelfie({ pos, who: me.name })
     b.textContent = 'Saving…'
     await flush()
     const r = await post('/api/day/end', { ...pos, photo, client_id: uuid(), date: session.date })
     session = r.session
-    keepSelfie('out', photo)
+    keepSelfie('out', photo); showMarked('Day closed', photo, pos)
     await syncTracking()
     toast('Day closed ✅')
   } catch (e) { toast(e.message || 'Could not close — check internet', 'bad') }
