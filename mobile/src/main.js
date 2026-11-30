@@ -365,3 +365,17 @@ document.addEventListener('visibilitychange', async () => {
 boot()
 liveUpdate({ onStatus: (t) => toast(t) })
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') liveUpdate({ onStatus: (t) => toast(t) }) })
+
+// ── Pull down to refresh (Home / Chat / Me) + ↻ button — Tasks has its own inside the panel ──
+{
+  const P = { y0: 0, x0: 0, on: false, d: 0 }
+  const box = () => { let el = document.querySelector('.ptri'); if (!el) { document.body.insertAdjacentHTML('beforeend', '<div class="ptri"><i>↻</i><span></span></div>'); el = document.querySelector('.ptri') } return el }
+  const show = (d, busy) => { const el = box(), h = Math.min(d, 110); el.style.transform = `translate(-50%,${h - 60}px)`; el.style.opacity = d > 8 ? 1 : 0; el.querySelector('i').style.transform = `rotate(${h * 3}deg)`; el.querySelector('span').textContent = busy ? 'Refreshing…' : d > 90 ? 'Release to refresh' : 'Pull to refresh'; el.classList.toggle('spin', !!busy) }
+  const refresh = () => { show(90, 1); try { if (me && tab) { go(tab, tabArg, tabArg2, tabArg3) } else location.reload() } catch { location.reload() } setTimeout(() => show(0), 900) }
+  const blocked = () => !me || tab === 'tasks' || document.querySelector('.sheet,.modal,.ov')
+  document.addEventListener('touchstart', (e) => { if (blocked() || e.touches.length !== 1 || (document.scrollingElement || document.documentElement).scrollTop > 0) { P.on = false; return } P.on = true; P.y0 = e.touches[0].clientY; P.x0 = e.touches[0].clientX; P.d = 0 }, { passive: true })
+  document.addEventListener('touchmove', (e) => { if (!P.on) return; const dy = e.touches[0].clientY - P.y0, dx = Math.abs(e.touches[0].clientX - P.x0); if (dy < 0 || dx > dy) { if (P.d) show(0); P.on = false; return } P.d = dy; show(dy) }, { passive: true })
+  document.addEventListener('touchend', () => { if (!P.on) return; P.on = false; if (P.d > 90) refresh(); else show(0) }, { passive: true })
+  const btn = () => { let b = document.querySelector('.ptrb'); if (!b) { document.body.insertAdjacentHTML('beforeend', '<button class="ptrb" aria-label="Refresh">↻</button>'); b = document.querySelector('.ptrb'); b.onclick = () => { b.classList.add('spin'); refresh(); setTimeout(() => b.classList.remove('spin'), 900) } } b.style.display = me && tab !== 'tasks' ? '' : 'none' }
+  setInterval(btn, 700)
+}
