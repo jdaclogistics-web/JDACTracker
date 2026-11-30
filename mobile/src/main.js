@@ -62,6 +62,7 @@ function renderLogin(err = '', user = '') {
     <div class="lcard">
       <h1>Login</h1>
       <p class="lead">Attendance, tracking and leave — in one app.</p>
+      ${/iPhone|iPad|iPod/i.test(navigator.userAgent) && !navigator.standalone ? `<div class="iosh"><b>📲 iPhone:</b> tap <b>Share ⬆︎</b> in Safari → <b>Add to Home Screen</b> → <b>Add</b>. Then open <b>JDAC</b> from your home screen.</div>` : ''}
       <form id="lf" class="lform">
         <label class="lf">User ID (Employee ID)<span class="lin">${ic('user', 18)}<input id="lm" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="e.g. JD1001" value="${esc(user)}" required></span></label>
         <label class="lf">Password<span class="lin">${ic('lock', 18)}<input id="lp" type="password" autocomplete="current-password" placeholder="JDAC####" required><button type="button" class="eye" id="le" aria-label="Show password">${ic('eye', 20)}</button></span></label>
