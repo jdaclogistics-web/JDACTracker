@@ -127,3 +127,7 @@ body.pmode .wk-bar{visibility:hidden}
 .mkd{position:fixed;inset:0;z-index:400;background:rgba(11,18,32,.6);display:flex;align-items:flex-end}
 .mkdc{background:#fff;width:100%;border-radius:22px 22px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom));text-align:center;max-height:92vh;overflow:auto}
 .mkdc img{width:min(260px,78%);border-radius:16px;display:block;margin:0 auto 10px}.mkdc h2{margin:0 0 4px;font-size:20px}.mkdc p{margin:3px 0}.mkda{font-weight:700;color:#1B2A6B}.mkdc .btn{width:100%;margin-top:12px}
+
+.meatt{display:flex;gap:14px;align-items:center}.meatt.on{background:#ECFDF3;border:1px solid #ABEFC6}.meatt.off{background:#FEF3F2;border:1px solid #FECDCA}
+.mest{font-size:24px;font-weight:900;letter-spacing:.5px}.meatt.on .mest{color:#079455}.meatt.off .mest{color:#D92D20}.meatt p{margin:2px 0}
+.sfi.meph{flex:none;width:84px;max-width:84px;height:108px;aspect-ratio:auto}

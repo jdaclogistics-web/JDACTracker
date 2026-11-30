@@ -371,7 +371,10 @@ async function renderMonth(v, month = istDate().slice(0, 7)) {
 // ── Me ──────────────────────────────────────────────────────────────────
 function renderMe(v) {
   const admin = ['hr', 'boss', 'developer'].includes(me.role)
-  v.innerHTML = `
+  const meAtt = session
+    ? `<section class="card meatt on"><button class="sfi meph" data-w="in"><img alt="Today's attendance photo" data-sf="in" src="${(() => { try { return localStorage.getItem(SFK('in')) || '' } catch { return '' } })()}"></button><div><div class="mest">✅ PRESENT</div><p><b>In ${fmtTime(session.start_at)}</b>${session.end_at ? ` · Out ${fmtTime(session.end_at)}` : ' · day open'}</p></div></section>`
+    : `<section class="card meatt off"><div><div class="mest">NOT MARKED YET</div><p class="sub" style="margin:2px 0 8px">You have not marked attendance today</p><button class="btn pri" id="memark">📸 Mark attendance</button></div></section>`
+  v.innerHTML = `${meAtt}
   <section class="card"><div class="row"><div class="av" style="background:#F59E0B;color:#0B1220;border-radius:50%;width:52px;height:52px;font-size:17px">${esc(initials(me.name))}</div>
     <div class="nm"><b style="font-size:17px">${esc(me.name)}</b><span>${esc(me.designation || '')}</span><span>${esc(me.team)} team${me.work_location ? ' · ' + esc(me.work_location) : ''}</span></div></div>
     <div class="tiles t3" style="margin-top:12px"><div class="tile"><b>${esc(me.shift_start)}</b><span>Shift in</span></div><div class="tile"><b>${esc(me.shift_end)}</b><span>Shift out</span></div><div class="tile"><b>${esc(me.emp_code || me.username || '')}</b><span>Employee ID</span></div></div></section>
@@ -393,6 +396,7 @@ function renderMe(v) {
   v.querySelector('#upd')?.addEventListener('click', async () => { toast('Checking for update…'); await liveUpdate({ onStatus: (t) => toast(t) }); toast('App is up to date') })
   v.querySelector('#perm')?.addEventListener('click', openAppSettings)
   v.querySelector('#gol').onclick = () => go('leave'); v.querySelector('#gom').onclick = () => go('month')
+  v.querySelector('#memark')?.addEventListener('click', quickMark); fillSelfies(v)
   v.querySelector('#sync2').onclick = async () => { await flush(); toast(pending ? `${pending} still waiting — no internet?` : 'All data sent'); render() }
   v.querySelector('#out').onclick = async () => {
     if (session && !session.end_at && !confirm('Day is still open — logout stops tracking. Continue?')) return
@@ -415,7 +419,8 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
   const P = { y0: 0, x0: 0, on: false, d: 0 }
   const box = () => { let el = document.querySelector('.ptri'); if (!el) { document.body.insertAdjacentHTML('beforeend', '<div class="ptri"><i>↻</i><span></span></div>'); el = document.querySelector('.ptri') } return el }
   const show = (d, busy) => { const el = box(), h = Math.min(d, 110); el.style.transform = `translate(-50%,${h - 60}px)`; el.style.opacity = d > 8 ? 1 : 0; el.querySelector('i').style.transform = `rotate(${h * 3}deg)`; el.querySelector('span').textContent = busy ? 'Refreshing…' : d > 90 ? 'Release to refresh' : 'Pull to refresh'; el.classList.toggle('spin', !!busy) }
-  const refresh = () => { show(90, 1); try { if (me && tab) { go(tab, tabArg, tabArg2, tabArg3) } else location.reload() } catch { location.reload() } setTimeout(() => show(0), 900) }
+  const refresh = async () => { show(90, 1); try { await Promise.race([liveUpdate({ onStatus: (t) => toast(t) }), new Promise((r) => setTimeout(r, 5000))]) } catch { /* */ } try { if (me && tab) { go(tab, tabArg, tabArg2, tabArg3) } else location.reload() } catch { location.reload() } setTimeout(() => show(0), 900) }
+  window.addEventListener('message', async (e) => { if (!e.data?.jdacRefresh) return; try { await Promise.race([liveUpdate({ onStatus: (t) => toast(t) }), new Promise((r) => setTimeout(r, 5000))]) } catch { /* */ } try { pfr && (pfr.src = './panel.html?app=1&r=' + Date.now()) } catch { /* */ } })
   const blocked = () => !me || tab === 'tasks' || document.querySelector('.sheet,.modal,.ov')
   document.addEventListener('touchstart', (e) => { if (blocked() || e.touches.length !== 1 || (document.scrollingElement || document.documentElement).scrollTop > 0) { P.on = false; return } P.on = true; P.y0 = e.touches[0].clientY; P.x0 = e.touches[0].clientX; P.d = 0 }, { passive: true })
   document.addEventListener('touchmove', (e) => { if (!P.on) return; const dy = e.touches[0].clientY - P.y0, dx = Math.abs(e.touches[0].clientX - P.x0); if (dy < 0 || dx > dy) { if (P.d) show(0); P.on = false; return } P.d = dy; show(dy) }, { passive: true })

@@ -12,13 +12,17 @@ async function amPlace(p){const get=async u=>{const c=new AbortController(),t=se
  const j=await get(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${p.lat}&longitude=${p.lng}&localityLanguage=en`);return j?[...new Set([j.locality,j.city,j.postcode].filter(Boolean))].join(', '):''}
 window.amPlace=amPlace;
 const amLines=(pos,who)=>{const t=amIST();return [`${who?who+' · ':''}${t.day}`,`${t.date} · ${t.time}`,...(pos.place?['📍 '+pos.place]:[]),`📍 ${pos.lat.toFixed(5)}, ${pos.lng.toFixed(5)}${pos.accuracy?` (±${Math.round(pos.accuracy)} m)`:''}`]};
-function amCamera(pos,who,title){return new Promise(async(resolve,reject)=>{let stream;try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'user'},width:{ideal:1280}},audio:false})}catch(x){return reject(new Error('Camera blocked — allow camera for this app / site'))}
+const amFit=(ov,w,hh)=>{const v=ov.querySelector('.amview'),f=ov.querySelector('.amframe');if(!v||!f||!w)return;const k=Math.min((v.clientWidth-24)/w,v.clientHeight/hh);f.style.width=Math.round(w*k)+'px';f.style.height=Math.round(hh*k)+'px'};
+function amCamera(pos,who,title){return new Promise(async(resolve,reject)=>{let stream;try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'user'},width:{ideal:960},height:{ideal:1280}},audio:false})}catch(x){return reject(new Error('Camera blocked — allow camera for this app / site'))}
  const ov=document.createElement('div');ov.className='amc';document.body.appendChild(ov);const stop=()=>stream.getTracks().forEach(t=>t.stop());
- const live=()=>{ov.innerHTML=`<video playsinline autoplay muted></video><div class="amring"></div><p class="amtip">${h(title)} — keep your face in the circle</p><div class="amst">${amLines(pos,who).map(l=>`<div>${h(l)}</div>`).join('')}</div><div class="ambar"><button class="amx">Cancel</button><button class="amshot" aria-label="Take photo"></button><span style="width:80px"></span></div>`;
-  const v=ov.querySelector('video');v.srcObject=stream;ov.querySelector('.amx').onclick=()=>{stop();ov.remove();reject(Object.assign(new Error('cancelled'),{cancelled:true}))};
-  ov.querySelector('.amshot').onclick=()=>{const w=v.videoWidth,hh=v.videoHeight;if(!w)return;const s=Math.min(1,560/w),c=document.createElement('canvas');c.width=Math.round(w*s);c.height=Math.round(hh*s);const g=c.getContext('2d');g.save();g.translate(c.width,0);g.scale(-1,1);g.drawImage(v,0,0,c.width,c.height);g.restore();
-   const fs0=Math.max(12,Math.round(c.width/30));g.font=`600 ${fs0}px system-ui,sans-serif`;const L=[];amLines(pos,who).forEach(t=>{let cur='';String(t).split(' ').forEach(w=>{const nx=cur?cur+' '+w:w;if(g.measureText(nx).width>c.width-fs0*1.4&&cur){L.push(cur);cur='   '+w}else cur=nx});L.push(cur)});const fs=fs0,pad=Math.round(fs*.7),lh=Math.round(fs*1.4),bh=pad*2+lh*L.length;g.fillStyle='rgba(0,0,0,.58)';g.fillRect(0,c.height-bh,c.width,bh);g.fillStyle='#fff';g.font=`600 ${fs}px system-ui,sans-serif`;g.textBaseline='top';L.forEach((t,i)=>g.fillText(t,pad,c.height-bh+pad+i*lh,c.width-pad*2));review(c.toDataURL('image/jpeg',.62))}};
- const review=u=>{ov.innerHTML=`<img alt="Your photo" src="${u}"><p class="amtip">Check your photo — time and place are printed on it</p><div class="ambar"><button class="amre">↺ Retake</button><button class="amok">✓ Upload</button></div>`;ov.querySelector('.amre').onclick=live;ov.querySelector('.amok').onclick=()=>{stop();ov.remove();resolve(u)}};
+ const info=()=>`<div class="aminfo">${amLines(pos,who).map(l=>`<div>${h(l)}</div>`).join('')}</div>`;
+ const live=()=>{ov.innerHTML=`<div class="amtop">📸 ${h(title)} — take your selfie</div><div class="amview"><div class="amframe"><video playsinline autoplay muted></video><div class="amring"></div></div></div>${info()}<div class="ambar"><button class="amx">Cancel</button><button class="amshot" aria-label="Take photo"></button><span class="amsp"></span></div>`;
+  const v=ov.querySelector('video');v.srcObject=stream;const fit=()=>{if(v.videoWidth)amFit(ov,v.videoWidth,v.videoHeight)};v.onloadedmetadata=fit;fit();
+  ov.querySelector('.amx').onclick=()=>{stop();ov.remove();reject(Object.assign(new Error('cancelled'),{cancelled:true}))};
+  ov.querySelector('.amshot').onclick=()=>{const w=v.videoWidth,hh=v.videoHeight;if(!w)return;const s=Math.min(1,640/w),c=document.createElement('canvas');c.width=Math.round(w*s);c.height=Math.round(hh*s);const g=c.getContext('2d');g.save();g.translate(c.width,0);g.scale(-1,1);g.drawImage(v,0,0,c.width,c.height);g.restore();
+   const fs0=Math.max(12,Math.round(c.width/30));g.font=`600 ${fs0}px system-ui,sans-serif`;const L=[];amLines(pos,who).forEach(t=>{let cur='';String(t).split(' ').forEach(w=>{const nx=cur?cur+' '+w:w;if(g.measureText(nx).width>c.width-fs0*1.4&&cur){L.push(cur);cur='   '+w}else cur=nx});L.push(cur)});const fs=fs0,pad=Math.round(fs*.7),lh=Math.round(fs*1.4),bh=pad*2+lh*L.length;
+   g.fillStyle='rgba(0,0,0,.58)';g.fillRect(0,c.height-bh,c.width,bh);g.fillStyle='#fff';g.font=`600 ${fs}px system-ui,sans-serif`;g.textBaseline='top';L.forEach((t,i)=>g.fillText(t,pad,c.height-bh+pad+i*lh,c.width-pad*2));review(c.toDataURL('image/jpeg',.66),c.width,c.height)}};
+ const review=(u,rw,rh)=>{ov.innerHTML=`<div class="amtop">Check your photo</div><div class="amview"><div class="amframe"><img alt="Your photo" src="${u}"></div></div>${info()}<div class="ambar"><button class="amre">↺ Retake</button><button class="amok">✓ Upload</button></div>`;amFit(ov,rw,rh);ov.querySelector('.amre').onclick=live;ov.querySelector('.amok').onclick=()=>{stop();ov.remove();resolve(u)}};
  live()})}
 async function amToday(){try{return (await lapi('GET','/api/day/today')).session||null}catch(x){return undefined}}
 A.amGo=async()=>{if(AM.busy)return;if(!LIVE||!LV.me)return toast('Log in to mark attendance');AM.busy=true;try{closeM&&closeM()}catch(x){}
@@ -43,14 +47,17 @@ function amThumbs(){if(!LIVE||S.v!=='people')return;document.querySelectorAll('.
 {const _r=render;render=function(){const o=_r.apply(this,arguments);try{setTimeout(amThumbs,0)}catch(x){}return o}}
 document.addEventListener('click',()=>setTimeout(amThumbs,50));
 document.head.insertAdjacentHTML('beforeend',`<style>
-.amc{position:fixed;inset:0;z-index:500;background:#000;display:flex;align-items:center;justify-content:center}
-.amc video{width:100%;height:100%;object-fit:contain;background:#000;transform:scaleX(-1)}.amc img{width:100%;height:100%;object-fit:contain}
-.amring{position:absolute;top:42%;left:50%;width:62vmin;height:78vmin;max-width:300px;max-height:380px;transform:translate(-50%,-50%);border:3px dashed rgba(255,255,255,.75);border-radius:50%;pointer-events:none}
-.amtip{position:absolute;top:calc(14px + env(safe-area-inset-top));left:0;right:0;text-align:center;color:#fff;font:600 14px system-ui,sans-serif;text-shadow:0 1px 3px #000;margin:0}
-.amst{position:absolute;left:12px;right:12px;bottom:118px;background:rgba(0,0,0,.55);color:#fff;border-radius:12px;padding:8px 12px;font:600 13px/1.45 system-ui,sans-serif}
-.ambar{position:absolute;bottom:0;left:0;right:0;display:flex;align-items:center;justify-content:space-around;padding:18px 16px calc(24px + env(safe-area-inset-bottom));background:linear-gradient(transparent,rgba(0,0,0,.7))}
-.ambar button{border:0;cursor:pointer;font:700 15px system-ui,sans-serif;border-radius:14px;padding:12px 18px}.amshot{width:72px;height:72px;border-radius:50%!important;background:#fff;box-shadow:0 0 0 5px rgba(255,255,255,.35);padding:0!important}
-.amx{background:rgba(255,255,255,.18);color:#fff}.amok{background:#16A34A;color:#fff}.amre{background:#fff;color:#0B1220}
+.amc{position:fixed;inset:0;z-index:500;background:#0B1220;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top)}
+.amtop{color:#fff;text-align:center;padding:14px 12px 10px;font:700 15px system-ui,sans-serif}
+.amview{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:0 12px}
+.amframe{position:relative;width:100%;height:100%;border-radius:18px;overflow:hidden;background:#000}
+.amframe video,.amframe img{width:100%;height:100%;object-fit:cover;display:block}.amframe video{transform:scaleX(-1)}
+.amring{position:absolute;top:46%;left:50%;width:62%;height:66%;transform:translate(-50%,-50%);border:3px dashed rgba(255,255,255,.7);border-radius:50%;pointer-events:none}
+.aminfo{color:#fff;margin:10px 12px 0;padding:10px 14px;border-radius:12px;background:rgba(255,255,255,.1);font:600 14px/1.5 system-ui,sans-serif}.aminfo div:first-child{font-weight:800}
+.ambar{display:flex;gap:12px;align-items:center;justify-content:center;padding:14px 16px calc(30px + env(safe-area-inset-bottom))}
+.ambar button{border:0;cursor:pointer;font:800 16px system-ui,sans-serif;border-radius:14px;padding:16px 10px;flex:1}
+.ambar .amshot{flex:none;width:76px;height:76px;border-radius:50%;background:#fff;box-shadow:0 0 0 6px rgba(255,255,255,.3);padding:0}.amsp{flex:1;max-width:110px}
+.amx{background:rgba(255,255,255,.16);color:#fff;max-width:110px}.amok{background:#16A34A;color:#fff}.amre{background:#fff;color:#0B1220}
 .ambtn{display:flex;align-items:center;gap:12px;width:100%;margin:10px 0 14px;padding:14px;border:0;border-radius:16px;background:linear-gradient(135deg,#F47A20,#E2611A);color:#fff;text-align:left;cursor:pointer;box-shadow:0 6px 16px rgba(244,122,32,.3)}
 .ambtn span{font-size:26px}.ambtn div{flex:1}.ambtn b{display:block;font-size:16px}.ambtn small{opacity:.9;font-size:12.5px}.ambtn i{font-style:normal;font-size:24px}
 .amdone{text-align:center}.amdone img{width:min(260px,80%);border-radius:16px;display:block;margin:4px auto 12px;box-shadow:0 6px 18px rgba(0,0,0,.18)}.amdone h2{margin:0 0 4px}.amdone p{margin:2px 0}.amdone .btn{margin-top:14px}
@@ -58,4 +65,24 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 .amth{display:flex;gap:4px;margin-left:auto;margin-right:8px}.amth button{position:relative;width:38px;height:48px;padding:0;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:#EEF1F6;cursor:pointer}
 .amth img{width:100%;height:100%;object-fit:cover;display:block}.amth img:not([src]){visibility:hidden}.amth small{position:absolute;left:0;right:0;bottom:0;background:rgba(0,0,0,.55);color:#fff;font-size:9px;font-weight:700;line-height:1.4}
 .ambig{position:fixed;inset:0;z-index:500;background:rgba(0,0,0,.9);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:16px}.ambig img{max-width:100%;max-height:82vh;border-radius:12px}.ambig p{color:#fff;font-weight:700;margin-top:10px;text-align:center}.ambig a{color:#9CC3FF;font-weight:700;margin-top:4px}.amaddr{font-weight:700;color:#1B2A6B;margin-top:6px!important}
+</style>`);
+/* Me page: today's attendance photo + big green PRESENT (or red NOT MARKED with a Mark button) */
+AM.me=null;AM.meAt=0;
+async function amMeFill(){const box=document.getElementById('amme');if(!box||!LIVE||!LV.me)return;
+ if(!AM.me||Date.now()-AM.meAt>60000){const s=await amToday();if(s===undefined){box.innerHTML='<p class="mut">Could not load today\'s attendance (no internet)</p>';return}AM.me={s};AM.meAt=Date.now();
+  if(s){let u='';try{u=localStorage.getItem('jdac_sf_'+LV.me.id+'_'+TODAY+'_in')||''}catch(x){}if(!u&&s.start_photo){try{const r=await fetch(API+'/api/my/selfie?which=in',{headers:{Authorization:'Bearer '+LV.tok}});if(r.ok)u=URL.createObjectURL(await r.blob())}catch(x){}}AM.me.u=u}}
+ const b2=document.getElementById('amme');if(!b2)return;const s=AM.me.s,tm=x=>new Date(x).toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit',hour12:true,timeZone:'Asia/Kolkata'}).toUpperCase();
+ b2.className='ammecard '+(s?'on':'off');
+ b2.innerHTML=s?`${AM.me.u?`<button class="ammeph" data-a="amMeBig"><img alt="Today's attendance photo" src="${AM.me.u}"></button>`:''}<div><div class="ammest">✅ PRESENT</div><p><b>In ${tm(s.start_at)}</b>${s.end_at?` · Out ${tm(s.end_at)}`:' · day open'}</p><p class="mut sm">Today · ${new Date().toLocaleDateString('en-IN',{weekday:'long',day:'numeric',month:'short',timeZone:'Asia/Kolkata'})}</p>${s.end_at?'':`<button class="btn sm sec" data-a="amGo">Close day (selfie)</button>`}</div>`
+  :`<div><div class="ammest">NOT MARKED YET</div><p class="mut sm">You have not marked attendance today</p><button class="btn" data-a="amGo">📸 Mark attendance</button></div>`}
+A.amMeBig=()=>{const u=AM.me&&AM.me.u;if(!u)return;document.body.insertAdjacentHTML('beforeend',`<div class="ambig"><img alt="Selfie" src="${u}"></div>`);const g=document.querySelector('.ambig');g.onclick=()=>g.remove()};
+{const _me=V.me;V.me=function(){const o=_me.apply(this,arguments);return LIVE&&LV.me?`<div class="ammecard" id="amme"><p class="mut">Loading today's attendance…</p></div>`+o:o}}
+{const _r=render;render=function(){const o=_r.apply(this,arguments);if(S.v==='me')setTimeout(amMeFill,0);return o}}
+{const _g=A.amGo;A.amGo=async function(){await _g.apply(this,arguments);AM.me=null;if(S.v==='me')amMeFill()}}
+document.head.insertAdjacentHTML('beforeend',`<style>
+.ammecard{display:flex;gap:14px;align-items:center;padding:14px;border-radius:18px;margin:0 0 14px;background:#fff;border:1px solid var(--line)}
+.ammecard.on{background:#ECFDF3;border-color:#ABEFC6}.ammecard.off{background:#FEF3F2;border-color:#FECDCA}
+.ammest{font-size:24px;font-weight:900;letter-spacing:.5px}.ammecard.on .ammest{color:#079455}.ammecard.off .ammest{color:#D92D20}
+.ammecard p{margin:2px 0}.ammecard .btn{margin-top:8px}
+.ammeph{flex:none;width:84px;height:108px;border:0;padding:0;border-radius:12px;overflow:hidden;cursor:pointer;background:#0B1220}.ammeph img{width:100%;height:100%;object-fit:cover;display:block}
 </style>`);

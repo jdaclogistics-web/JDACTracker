@@ -907,7 +907,7 @@ html.in-frame #vbar{display:none!important}
 <body>
 <div id="app"></div>
 <script>
-const PANEL_BUILD='20261130113232';
+const PANEL_BUILD='20261130114046';
 
 'use strict';
 /* =================== helpers =================== */
@@ -12031,7 +12031,12 @@ document.head.insertAdjacentHTML('beforeend',`<style>
    At the top of any screen, drag a finger down → "Release to refresh" → page reloads with fresh data
    (login stays). A small ↻ button (bottom-left) does the same with one tap. Not while a pop-up is open. */
 const PTR={y0:0,x0:0,on:false,d:0};
-const ptrGo=()=>{const el=document.querySelector('.ptrb');el&&el.classList.add('spin');try{sessionStorage.setItem('jdac_ptr_v',S.v||'')}catch(x){}setTimeout(()=>{if(typeof window.ptrGoFresh==='function')window.ptrGoFresh();else location.reload()},150)};
+const ptrGo=()=>{const el=document.querySelector('.ptrb');el&&el.classList.add('spin');try{sessionStorage.setItem('jdac_ptr_v',S.v||'')}catch(x){}setTimeout(async()=>{
+ /* inside the employee app's Tasks screen: the app itself checks for an update, then reloads this screen */
+ if(typeof APPM!=='undefined'&&APPM&&window.parent!==window){try{parent.postMessage({jdacRefresh:1},'*')}catch(x){}return}
+ /* phone app (admin screen): get the newest version first */
+ if(typeof window.apkUpdateNow==='function'){try{toast('Checking for updates…')}catch(x){}if(await window.apkUpdateNow())return}
+ if(typeof window.ptrGoFresh==='function')window.ptrGoFresh();else location.reload()},150)};
 const ptrTop=t=>{for(let e=t;e&&e!==document.body;e=e.parentElement){const cs=getComputedStyle(e);if(/(auto|scroll)/.test(cs.overflowY)&&e.scrollHeight>e.clientHeight+2&&e.scrollTop>0)return false}return (document.scrollingElement||document.documentElement).scrollTop<=0};
 const ptrBlock=()=>document.querySelector('.sheet,.ov.on,.tmplay,.modal.on,dialog[open]')||document.documentElement.classList.contains('mconvon');
 document.addEventListener('touchstart',e=>{if(!isMob()||e.touches.length!==1||ptrBlock()||!ptrTop(e.target)){PTR.on=false;return}PTR.on=true;PTR.y0=e.touches[0].clientY;PTR.x0=e.touches[0].clientX;PTR.d=0},{passive:true});
@@ -12040,8 +12045,8 @@ document.addEventListener('touchend',()=>{if(!PTR.on)return;PTR.on=false;if(PTR.
 function ptrShow(d,go){let el=document.querySelector('.ptri');if(!el){document.body.insertAdjacentHTML('beforeend','<div class="ptri"><i>↻</i><span></span></div>');el=document.querySelector('.ptri')}
  const h=Math.min(d,110);el.style.transform=`translate(-50%,${h-60}px)`;el.style.opacity=d>8?1:0;el.querySelector('i').style.transform=`rotate(${h*3}deg)`;el.querySelector('span').textContent=go?'Refreshing…':d>90?'Release to refresh':'Pull to refresh';el.classList.toggle('spin',!!go)}
 /* ↻ button */
-function ptrBtn(){if(!isMob()||document.querySelector('.ptrb'))return;document.body.insertAdjacentHTML('beforeend','<button class="ptrb" aria-label="Refresh" title="Refresh">↻</button>');document.querySelector('.ptrb').onclick=ptrGo}
-{const _r=render;render=function(){const o=_r.apply(this,arguments);try{ptrBtn();const b=document.querySelector('.ptrb');b&&(b.style.display=isMob()?'':'none')}catch(x){}return o}}
+function ptrBtn(){if(document.querySelector('.ptrb'))return;document.body.insertAdjacentHTML('beforeend','<button class="ptrb" aria-label="Refresh" title="Refresh">↻</button>');document.querySelector('.ptrb').onclick=ptrGo}
+{const _r=render;render=function(){const o=_r.apply(this,arguments);try{ptrBtn();const b=document.querySelector('.ptrb');b&&(b.classList.toggle('dsk',!isMob()))}catch(x){}return o}}
 /* after a refresh, come back to the same section */
 try{const v=sessionStorage.getItem('jdac_ptr_v');if(v){sessionStorage.removeItem('jdac_ptr_v');if(!APPM&&v!==S.v){S.v=v;setTimeout(()=>{try{render()}catch(x){}},50)}}}catch(x){}
 document.head.insertAdjacentHTML('beforeend',`<style>
@@ -12049,7 +12054,7 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 .ptri i{font-style:normal;font-size:18px;display:inline-block;width:20px;text-align:center}
 .ptri.spin i,.ptrb.spin{animation:ptrs .7s linear infinite}@keyframes ptrs{to{transform:rotate(360deg)}}
 .ptrb{position:fixed;left:12px;bottom:calc(80px + env(safe-area-inset-bottom));z-index:60;width:40px;height:40px;border-radius:50%;border:1px solid var(--line,#E4E7EC);background:rgba(255,255,255,.95);color:#1B2A6B;font-size:20px;line-height:1;box-shadow:0 4px 14px rgba(16,24,40,.14);cursor:pointer}
-html.inapp .ptrb{bottom:calc(14px + env(safe-area-inset-bottom))}
+html:not(.mob) .ptrb{bottom:18px;left:auto;right:18px}html.inapp .ptrb{bottom:calc(14px + env(safe-area-inset-bottom))}
 html.mob.mconvon .ptrb{display:none}body:has(.gabar) .ptrb{bottom:calc(150px + env(safe-area-inset-bottom))}
 </style>`);
 /* ===================== Inside the APK: keep the app updating itself =====================
@@ -12059,9 +12064,10 @@ html.mob.mconvon .ptrb{display:none}body:has(.gabar) .ptrb{bottom:calc(150px + e
  let U;try{U=C.registerPlugin?C.registerPlugin('CapacitorUpdater'):(C.Plugins||{}).CapacitorUpdater}catch(x){}if(!U)return;
  try{U.notifyAppReady()}catch(x){}
  const FEED='https://raw.githubusercontent.com/jdaclogistics-web/JDACTracker/live/version.json';let busy=false;
- async function chk(){if(busy)return;busy=true;try{const r=await fetch(FEED+'?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const v=await r.json();if(!v||!v.version||!v.url)return;
-  const cur=await U.current().catch(()=>null);if(cur&&cur.bundle&&cur.bundle.version===v.version)return;
-  try{toast('New update downloading…')}catch(x){}const b=await U.download({url:v.url,version:v.version});try{toast('Updated — app is restarting')}catch(x){}await U.set(b)}catch(e){console.warn('apk update',e)}finally{busy=false}}
+ async function chk(){if(busy)return false;busy=true;try{const r=await fetch(FEED+'?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const v=await r.json();if(!v||!v.version||!v.url)return;
+  const cur=await U.current().catch(()=>null);if(cur&&cur.bundle&&cur.bundle.version===v.version)return false;
+  try{toast('New update downloading…')}catch(x){}const b=await U.download({url:v.url,version:v.version});try{toast('Updated — app is restarting')}catch(x){}await U.set(b);return true}catch(e){console.warn('apk update',e);return false}finally{busy=false}}
+ window.apkUpdateNow=chk;
  setTimeout(chk,2500);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')chk()})})();
 /* ===================== Mark attendance from anywhere (website + app) =====================
    • "📸 Mark attendance" at the top of More (phone) — opens the front camera right away
@@ -12077,13 +12083,17 @@ async function amPlace(p){const get=async u=>{const c=new AbortController(),t=se
  const j=await get(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${p.lat}&longitude=${p.lng}&localityLanguage=en`);return j?[...new Set([j.locality,j.city,j.postcode].filter(Boolean))].join(', '):''}
 window.amPlace=amPlace;
 const amLines=(pos,who)=>{const t=amIST();return [`${who?who+' · ':''}${t.day}`,`${t.date} · ${t.time}`,...(pos.place?['📍 '+pos.place]:[]),`📍 ${pos.lat.toFixed(5)}, ${pos.lng.toFixed(5)}${pos.accuracy?` (±${Math.round(pos.accuracy)} m)`:''}`]};
-function amCamera(pos,who,title){return new Promise(async(resolve,reject)=>{let stream;try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'user'},width:{ideal:1280}},audio:false})}catch(x){return reject(new Error('Camera blocked — allow camera for this app / site'))}
+const amFit=(ov,w,hh)=>{const v=ov.querySelector('.amview'),f=ov.querySelector('.amframe');if(!v||!f||!w)return;const k=Math.min((v.clientWidth-24)/w,v.clientHeight/hh);f.style.width=Math.round(w*k)+'px';f.style.height=Math.round(hh*k)+'px'};
+function amCamera(pos,who,title){return new Promise(async(resolve,reject)=>{let stream;try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'user'},width:{ideal:960},height:{ideal:1280}},audio:false})}catch(x){return reject(new Error('Camera blocked — allow camera for this app / site'))}
  const ov=document.createElement('div');ov.className='amc';document.body.appendChild(ov);const stop=()=>stream.getTracks().forEach(t=>t.stop());
- const live=()=>{ov.innerHTML=`<video playsinline autoplay muted></video><div class="amring"></div><p class="amtip">${h(title)} — keep your face in the circle</p><div class="amst">${amLines(pos,who).map(l=>`<div>${h(l)}</div>`).join('')}</div><div class="ambar"><button class="amx">Cancel</button><button class="amshot" aria-label="Take photo"></button><span style="width:80px"></span></div>`;
-  const v=ov.querySelector('video');v.srcObject=stream;ov.querySelector('.amx').onclick=()=>{stop();ov.remove();reject(Object.assign(new Error('cancelled'),{cancelled:true}))};
-  ov.querySelector('.amshot').onclick=()=>{const w=v.videoWidth,hh=v.videoHeight;if(!w)return;const s=Math.min(1,560/w),c=document.createElement('canvas');c.width=Math.round(w*s);c.height=Math.round(hh*s);const g=c.getContext('2d');g.save();g.translate(c.width,0);g.scale(-1,1);g.drawImage(v,0,0,c.width,c.height);g.restore();
-   const fs0=Math.max(12,Math.round(c.width/30));g.font=`600 ${fs0}px system-ui,sans-serif`;const L=[];amLines(pos,who).forEach(t=>{let cur='';String(t).split(' ').forEach(w=>{const nx=cur?cur+' '+w:w;if(g.measureText(nx).width>c.width-fs0*1.4&&cur){L.push(cur);cur='   '+w}else cur=nx});L.push(cur)});const fs=fs0,pad=Math.round(fs*.7),lh=Math.round(fs*1.4),bh=pad*2+lh*L.length;g.fillStyle='rgba(0,0,0,.58)';g.fillRect(0,c.height-bh,c.width,bh);g.fillStyle='#fff';g.font=`600 ${fs}px system-ui,sans-serif`;g.textBaseline='top';L.forEach((t,i)=>g.fillText(t,pad,c.height-bh+pad+i*lh,c.width-pad*2));review(c.toDataURL('image/jpeg',.62))}};
- const review=u=>{ov.innerHTML=`<img alt="Your photo" src="${u}"><p class="amtip">Check your photo — time and place are printed on it</p><div class="ambar"><button class="amre">↺ Retake</button><button class="amok">✓ Upload</button></div>`;ov.querySelector('.amre').onclick=live;ov.querySelector('.amok').onclick=()=>{stop();ov.remove();resolve(u)}};
+ const info=()=>`<div class="aminfo">${amLines(pos,who).map(l=>`<div>${h(l)}</div>`).join('')}</div>`;
+ const live=()=>{ov.innerHTML=`<div class="amtop">📸 ${h(title)} — take your selfie</div><div class="amview"><div class="amframe"><video playsinline autoplay muted></video><div class="amring"></div></div></div>${info()}<div class="ambar"><button class="amx">Cancel</button><button class="amshot" aria-label="Take photo"></button><span class="amsp"></span></div>`;
+  const v=ov.querySelector('video');v.srcObject=stream;const fit=()=>{if(v.videoWidth)amFit(ov,v.videoWidth,v.videoHeight)};v.onloadedmetadata=fit;fit();
+  ov.querySelector('.amx').onclick=()=>{stop();ov.remove();reject(Object.assign(new Error('cancelled'),{cancelled:true}))};
+  ov.querySelector('.amshot').onclick=()=>{const w=v.videoWidth,hh=v.videoHeight;if(!w)return;const s=Math.min(1,640/w),c=document.createElement('canvas');c.width=Math.round(w*s);c.height=Math.round(hh*s);const g=c.getContext('2d');g.save();g.translate(c.width,0);g.scale(-1,1);g.drawImage(v,0,0,c.width,c.height);g.restore();
+   const fs0=Math.max(12,Math.round(c.width/30));g.font=`600 ${fs0}px system-ui,sans-serif`;const L=[];amLines(pos,who).forEach(t=>{let cur='';String(t).split(' ').forEach(w=>{const nx=cur?cur+' '+w:w;if(g.measureText(nx).width>c.width-fs0*1.4&&cur){L.push(cur);cur='   '+w}else cur=nx});L.push(cur)});const fs=fs0,pad=Math.round(fs*.7),lh=Math.round(fs*1.4),bh=pad*2+lh*L.length;
+   g.fillStyle='rgba(0,0,0,.58)';g.fillRect(0,c.height-bh,c.width,bh);g.fillStyle='#fff';g.font=`600 ${fs}px system-ui,sans-serif`;g.textBaseline='top';L.forEach((t,i)=>g.fillText(t,pad,c.height-bh+pad+i*lh,c.width-pad*2));review(c.toDataURL('image/jpeg',.66),c.width,c.height)}};
+ const review=(u,rw,rh)=>{ov.innerHTML=`<div class="amtop">Check your photo</div><div class="amview"><div class="amframe"><img alt="Your photo" src="${u}"></div></div>${info()}<div class="ambar"><button class="amre">↺ Retake</button><button class="amok">✓ Upload</button></div>`;amFit(ov,rw,rh);ov.querySelector('.amre').onclick=live;ov.querySelector('.amok').onclick=()=>{stop();ov.remove();resolve(u)}};
  live()})}
 async function amToday(){try{return (await lapi('GET','/api/day/today')).session||null}catch(x){return undefined}}
 A.amGo=async()=>{if(AM.busy)return;if(!LIVE||!LV.me)return toast('Log in to mark attendance');AM.busy=true;try{closeM&&closeM()}catch(x){}
@@ -12108,14 +12118,17 @@ function amThumbs(){if(!LIVE||S.v!=='people')return;document.querySelectorAll('.
 {const _r=render;render=function(){const o=_r.apply(this,arguments);try{setTimeout(amThumbs,0)}catch(x){}return o}}
 document.addEventListener('click',()=>setTimeout(amThumbs,50));
 document.head.insertAdjacentHTML('beforeend',`<style>
-.amc{position:fixed;inset:0;z-index:500;background:#000;display:flex;align-items:center;justify-content:center}
-.amc video{width:100%;height:100%;object-fit:contain;background:#000;transform:scaleX(-1)}.amc img{width:100%;height:100%;object-fit:contain}
-.amring{position:absolute;top:42%;left:50%;width:62vmin;height:78vmin;max-width:300px;max-height:380px;transform:translate(-50%,-50%);border:3px dashed rgba(255,255,255,.75);border-radius:50%;pointer-events:none}
-.amtip{position:absolute;top:calc(14px + env(safe-area-inset-top));left:0;right:0;text-align:center;color:#fff;font:600 14px system-ui,sans-serif;text-shadow:0 1px 3px #000;margin:0}
-.amst{position:absolute;left:12px;right:12px;bottom:118px;background:rgba(0,0,0,.55);color:#fff;border-radius:12px;padding:8px 12px;font:600 13px/1.45 system-ui,sans-serif}
-.ambar{position:absolute;bottom:0;left:0;right:0;display:flex;align-items:center;justify-content:space-around;padding:18px 16px calc(24px + env(safe-area-inset-bottom));background:linear-gradient(transparent,rgba(0,0,0,.7))}
-.ambar button{border:0;cursor:pointer;font:700 15px system-ui,sans-serif;border-radius:14px;padding:12px 18px}.amshot{width:72px;height:72px;border-radius:50%!important;background:#fff;box-shadow:0 0 0 5px rgba(255,255,255,.35);padding:0!important}
-.amx{background:rgba(255,255,255,.18);color:#fff}.amok{background:#16A34A;color:#fff}.amre{background:#fff;color:#0B1220}
+.amc{position:fixed;inset:0;z-index:500;background:#0B1220;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top)}
+.amtop{color:#fff;text-align:center;padding:14px 12px 10px;font:700 15px system-ui,sans-serif}
+.amview{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:0 12px}
+.amframe{position:relative;width:100%;height:100%;border-radius:18px;overflow:hidden;background:#000}
+.amframe video,.amframe img{width:100%;height:100%;object-fit:cover;display:block}.amframe video{transform:scaleX(-1)}
+.amring{position:absolute;top:46%;left:50%;width:62%;height:66%;transform:translate(-50%,-50%);border:3px dashed rgba(255,255,255,.7);border-radius:50%;pointer-events:none}
+.aminfo{color:#fff;margin:10px 12px 0;padding:10px 14px;border-radius:12px;background:rgba(255,255,255,.1);font:600 14px/1.5 system-ui,sans-serif}.aminfo div:first-child{font-weight:800}
+.ambar{display:flex;gap:12px;align-items:center;justify-content:center;padding:14px 16px calc(30px + env(safe-area-inset-bottom))}
+.ambar button{border:0;cursor:pointer;font:800 16px system-ui,sans-serif;border-radius:14px;padding:16px 10px;flex:1}
+.ambar .amshot{flex:none;width:76px;height:76px;border-radius:50%;background:#fff;box-shadow:0 0 0 6px rgba(255,255,255,.3);padding:0}.amsp{flex:1;max-width:110px}
+.amx{background:rgba(255,255,255,.16);color:#fff;max-width:110px}.amok{background:#16A34A;color:#fff}.amre{background:#fff;color:#0B1220}
 .ambtn{display:flex;align-items:center;gap:12px;width:100%;margin:10px 0 14px;padding:14px;border:0;border-radius:16px;background:linear-gradient(135deg,#F47A20,#E2611A);color:#fff;text-align:left;cursor:pointer;box-shadow:0 6px 16px rgba(244,122,32,.3)}
 .ambtn span{font-size:26px}.ambtn div{flex:1}.ambtn b{display:block;font-size:16px}.ambtn small{opacity:.9;font-size:12.5px}.ambtn i{font-style:normal;font-size:24px}
 .amdone{text-align:center}.amdone img{width:min(260px,80%);border-radius:16px;display:block;margin:4px auto 12px;box-shadow:0 6px 18px rgba(0,0,0,.18)}.amdone h2{margin:0 0 4px}.amdone p{margin:2px 0}.amdone .btn{margin-top:14px}
@@ -12123,6 +12136,26 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 .amth{display:flex;gap:4px;margin-left:auto;margin-right:8px}.amth button{position:relative;width:38px;height:48px;padding:0;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:#EEF1F6;cursor:pointer}
 .amth img{width:100%;height:100%;object-fit:cover;display:block}.amth img:not([src]){visibility:hidden}.amth small{position:absolute;left:0;right:0;bottom:0;background:rgba(0,0,0,.55);color:#fff;font-size:9px;font-weight:700;line-height:1.4}
 .ambig{position:fixed;inset:0;z-index:500;background:rgba(0,0,0,.9);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:16px}.ambig img{max-width:100%;max-height:82vh;border-radius:12px}.ambig p{color:#fff;font-weight:700;margin-top:10px;text-align:center}.ambig a{color:#9CC3FF;font-weight:700;margin-top:4px}.amaddr{font-weight:700;color:#1B2A6B;margin-top:6px!important}
+</style>`);
+/* Me page: today's attendance photo + big green PRESENT (or red NOT MARKED with a Mark button) */
+AM.me=null;AM.meAt=0;
+async function amMeFill(){const box=document.getElementById('amme');if(!box||!LIVE||!LV.me)return;
+ if(!AM.me||Date.now()-AM.meAt>60000){const s=await amToday();if(s===undefined){box.innerHTML='<p class="mut">Could not load today\'s attendance (no internet)</p>';return}AM.me={s};AM.meAt=Date.now();
+  if(s){let u='';try{u=localStorage.getItem('jdac_sf_'+LV.me.id+'_'+TODAY+'_in')||''}catch(x){}if(!u&&s.start_photo){try{const r=await fetch(API+'/api/my/selfie?which=in',{headers:{Authorization:'Bearer '+LV.tok}});if(r.ok)u=URL.createObjectURL(await r.blob())}catch(x){}}AM.me.u=u}}
+ const b2=document.getElementById('amme');if(!b2)return;const s=AM.me.s,tm=x=>new Date(x).toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit',hour12:true,timeZone:'Asia/Kolkata'}).toUpperCase();
+ b2.className='ammecard '+(s?'on':'off');
+ b2.innerHTML=s?`${AM.me.u?`<button class="ammeph" data-a="amMeBig"><img alt="Today's attendance photo" src="${AM.me.u}"></button>`:''}<div><div class="ammest">✅ PRESENT</div><p><b>In ${tm(s.start_at)}</b>${s.end_at?` · Out ${tm(s.end_at)}`:' · day open'}</p><p class="mut sm">Today · ${new Date().toLocaleDateString('en-IN',{weekday:'long',day:'numeric',month:'short',timeZone:'Asia/Kolkata'})}</p>${s.end_at?'':`<button class="btn sm sec" data-a="amGo">Close day (selfie)</button>`}</div>`
+  :`<div><div class="ammest">NOT MARKED YET</div><p class="mut sm">You have not marked attendance today</p><button class="btn" data-a="amGo">📸 Mark attendance</button></div>`}
+A.amMeBig=()=>{const u=AM.me&&AM.me.u;if(!u)return;document.body.insertAdjacentHTML('beforeend',`<div class="ambig"><img alt="Selfie" src="${u}"></div>`);const g=document.querySelector('.ambig');g.onclick=()=>g.remove()};
+{const _me=V.me;V.me=function(){const o=_me.apply(this,arguments);return LIVE&&LV.me?`<div class="ammecard" id="amme"><p class="mut">Loading today's attendance…</p></div>`+o:o}}
+{const _r=render;render=function(){const o=_r.apply(this,arguments);if(S.v==='me')setTimeout(amMeFill,0);return o}}
+{const _g=A.amGo;A.amGo=async function(){await _g.apply(this,arguments);AM.me=null;if(S.v==='me')amMeFill()}}
+document.head.insertAdjacentHTML('beforeend',`<style>
+.ammecard{display:flex;gap:14px;align-items:center;padding:14px;border-radius:18px;margin:0 0 14px;background:#fff;border:1px solid var(--line)}
+.ammecard.on{background:#ECFDF3;border-color:#ABEFC6}.ammecard.off{background:#FEF3F2;border-color:#FECDCA}
+.ammest{font-size:24px;font-weight:900;letter-spacing:.5px}.ammecard.on .ammest{color:#079455}.ammecard.off .ammest{color:#D92D20}
+.ammecard p{margin:2px 0}.ammecard .btn{margin-top:8px}
+.ammeph{flex:none;width:84px;height:108px;border:0;padding:0;border-radius:12px;overflow:hidden;cursor:pointer;background:#0B1220}.ammeph img{width:100%;height:100%;object-fit:cover;display:block}
 </style>`);
 /* ===================== Always the newest version =====================
    The website checks for a newer build when opened, every 3 minutes and whenever the tab comes back.
