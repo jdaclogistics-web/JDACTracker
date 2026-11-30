@@ -4,6 +4,7 @@ import { istDate, istMinutes, nowIso, hashPassword, verifyPassword, signToken, v
 import { loadAll, dropCache, homeSummary, companyPage, myHome, cargoDesk, COMPANIES, journeyOf } from './cc.js'
 import { DESK_TABLES, migrateDesks, registerDesks } from './desks.js'
 import { registerIt } from './it.js'
+import { savePushToken, pushToEmployees } from './push.js'
 import { registerTeamTasks, seedGoaRecon, setCseMembers, seedOmExitMail, monthlyPayrollTasks, addSnehalToHr } from './teamtasks.js'
 import { savePhoto, readPhoto, flushPendingPhotos, bytesToB64, saveFile, readFile, deleteFile } from './photos.js'
 
@@ -1012,6 +1013,18 @@ on('POST', '/api/my/cargo-order', async (env, req) => {
   if (b.leadId) { const l = await legacyGet(env, 'ad_leads', b.leadId); if (l) await legacySet(env, 'ad_leads', b.leadId, { ...l, stage: 'Booking', converted: 1, revenue: amount, lastActivityAt: nowLocal(), stageChangedAt: nowLocal() }) }
   await audit(env, me.id, 'cargo_order', 'cargo_orders', id, null, { amount, markupPct })
   return json({ ok: true, id, markupPct, pending: needApproval, min_price: Math.ceil(vendorCost * 1.4) })
+})
+// Phone app registers for instant alerts (Firebase). Test: POST /api/push/test sends one to yourself.
+on('POST', '/api/push/register', async (env, req) => {
+  const me = await authUser(env, req); const b = await body(req)
+  const token = String(b.token || '').trim(); if (token.length < 20 || token.length > 4096) throw bad('token?')
+  await savePushToken(env, me.id, token, String(b.platform || 'android').slice(0, 20))
+  return json({ ok: true, enabled: !!env.FCM_SERVICE_ACCOUNT })
+})
+on('POST', '/api/push/test', async (env, req) => {
+  const me = await authUser(env, req)
+  const sent = await pushToEmployees(env, [me.id], { title: 'JDAC Tracker', body: 'Alerts are working on this phone ✅' })
+  return json({ ok: true, sent, enabled: !!env.FCM_SERVICE_ACCOUNT })
 })
 // Employee adds a task for themself (shows in their Tasks and on the admin Kanban)
 on('POST', '/api/my/task', async (env, req) => {

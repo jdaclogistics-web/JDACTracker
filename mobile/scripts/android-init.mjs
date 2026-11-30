@@ -58,5 +58,13 @@ try {
   console.warn('⚠ icon generate नहीं हुआ — default icon रहेगा (APK पर असर नहीं)')
 }
 
+// ── Instant task alerts (Firebase): only when google-services.json is in mobile/ ──
+if (existsSync('google-services.json')) {
+  writeFileSync('android/app/google-services.json', readFileSync('google-services.json'))
+  const bg = 'android/app/build.gradle'; let g = readFileSync(bg, 'utf8')
+  if (!/versionName "[^"]*push/.test(g)) { g = g.replace(/versionName "([^"]*)"/, 'versionName "$1-push"'); writeFileSync(bg, g) }
+  console.log('✔ Firebase push on (google-services.json)')
+}
+
 run('npx cap sync android')
 console.log('\n✅ Android project तैयार: android/  →  Android Studio में खोलें या ./gradlew assembleDebug')

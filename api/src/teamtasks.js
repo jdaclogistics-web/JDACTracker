@@ -5,6 +5,7 @@
 const V1 = `CREATE TABLE IF NOT EXISTS team_tasks (id TEXT PRIMARY KEY, proj TEXT, data TEXT NOT NULL, deleted INTEGER NOT NULL DEFAULT 0, updated_at TEXT NOT NULL, updated_by TEXT)`
 const isXen = (p) => /xenmag|zenmeg/i.test(String(p && p.name || ''))
 const DONE = /done|closed|complete/i
+import { pushNewTask } from './push.js'
 
 export function registerTeamTasks(on, X) {
   const { json, body, bad, HttpError, ADMIN_ROLES, verifyToken, nowIso, legacyPut, dropCache, audit } = X
@@ -66,7 +67,8 @@ export function registerTeamTasks(on, X) {
     const list = Array.isArray(b.tasks) ? b.tasks.slice(0, 150) : []
     const projects = await rows(env, 'projects'); const xen = new Set(projects.filter(isXen).map((p) => String(p.id)))
     const all = await rows(env, 'tasks')
-    const out = {}
+    const out = {}, alerts = []
+    const myId = w.me ? w.me.id : null
     for (const it of list) {
       const d = it && it.data && typeof it.data === 'object' ? it.data : {}
       const cid = String(d.cid || '').slice(0, 40)
@@ -91,9 +93,11 @@ export function registerTeamTasks(on, X) {
         if (DONE.test(String(nd.status)) && !cur.closedAt) nd.closedAt = nowIso()
         if (!DONE.test(String(nd.status))) nd.closedAt = null
         await env.DB.prepare("UPDATE legacy_records SET data = ? WHERE tbl = 'tasks' AND legacy_id = ?").bind(JSON.stringify(nd), rid).run()
+        if (nd.assignee_emp != null && Number(nd.assignee_emp) !== Number(cur.assignee_emp) && Number(nd.assignee_emp) !== Number(myId) && !DONE.test(String(nd.status))) alerts.push(nd)
       } else {
         rid = await legacyPut(env, 'tasks', { ...clean, createdAt: nowIso(), createdBy_name: w.name, ...(DONE.test(String(clean.status)) ? { closedAt: nowIso() } : {}) }); tid = rid
         all.push({ ...clean, id: rid, _rid: rid })
+        if (clean.assignee_emp != null && Number(clean.assignee_emp) !== Number(myId) && !DONE.test(String(clean.status))) alerts.push({ ...clean, id: rid })
       }
       if (Array.isArray(it.checklist)) {
         await env.DB.prepare("DELETE FROM legacy_records WHERE tbl = 'task_checklist' AND json_extract(data, '$.taskId') = ?").bind(String(tid)).run()
@@ -102,6 +106,7 @@ export function registerTeamTasks(on, X) {
       out[cid || rid] = rid
     }
     dropCache()
+    for (const t of alerts.slice(0, 20)) await pushNewTask(env, t, w.name)
     return json({ ok: true, rids: out, now: nowIso() })
   })
 
@@ -230,6 +235,7 @@ export async function monthlyPayrollTasks(env, legacyPut, nowIso, today) {
   const put = async (t, ck) => {
     const tid = await legacyPut(env, 'tasks', { status: 'To do', type: 'One-time', priority: 'High', createdAt: nowIso(), createdBy_name: 'Darshan Soni', ...t })
     for (let k = 0; k < ck.length; k++) await legacyPut(env, 'task_checklist', { taskId: tid, title: ck[k], done: 0, pos: k, createdAt: nowIso() })
+    await pushNewTask(env, { ...t, id: tid }, 'Darshan sir')
   }
   // Which month: on the last day → this month. Check this month and last month for the Snehal hand-off.
   const keys = [[y, m], m === 1 ? [y - 1, 12] : [y, m - 1]]

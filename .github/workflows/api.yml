@@ -13,3 +13,7 @@ jobs:
       - run: node test/api.test.mjs
       - run: npx wrangler@4 deploy
         env: { CLOUDFLARE_API_TOKEN: '${{ secrets.CLOUDFLARE_API_TOKEN }}' }
+      # Instant task alerts: copy the Firebase key from GitHub secret FCM_SERVICE_ACCOUNT into the server (skipped until it exists)
+      - name: Firebase key → server
+        env: { CLOUDFLARE_API_TOKEN: '${{ secrets.CLOUDFLARE_API_TOKEN }}', FCM: '${{ secrets.FCM_SERVICE_ACCOUNT }}' }
+        run: if [ -n "$FCM" ]; then printf '%s' "$FCM" | npx wrangler@4 secret put FCM_SERVICE_ACCOUNT; else echo "FCM_SERVICE_ACCOUNT not set yet - instant alerts off"; fi

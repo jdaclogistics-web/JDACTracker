@@ -8,6 +8,7 @@ import { startTracking, stopTracking, setFieldMode, trackingState, onTracking } 
 import { homeBlocks, bindHome, loadMyHome, myHomeData, renderTasks, renderChat, renderDesk, mountPunch, renderOrdersPage } from './work.js'
 import { flush, queueSize, onQueueChange, lastSyncAt } from './queue.js'
 import { onReminderTap } from './reminders.js'
+import { startPush, onPushTap } from './push.js'
 
 const app = document.getElementById('app')
 let me = null, session = null, tab = 'home', tabArg = null, tabArg2 = null, tabArg3 = null, busy = false, tick = null, pending = 0
@@ -17,6 +18,7 @@ onQueueChange((n) => { pending = n; refreshSync() })
 onTracking((s) => { if (s?.error === 'denied') toast('Location permission is off — Allow it in Settings', 'bad'); refreshSync() })
 // task reminders: tap opens Tasks; re-plan every 10 min while the app runs (also during duty tracking in background)
 onReminderTap((t) => { if (me) go(t) })
+onPushTap((t) => { if (me && !ADMIN_HOME.includes(me.role)) go(t) })
 let remAt = 0
 const remRefresh = () => { if (!me || Date.now() - remAt < 10 * 60_000) return; remAt = Date.now(); loadMyHome() }
 setInterval(remRefresh, 60_000)
@@ -26,10 +28,11 @@ window.addEventListener('online', () => flush())
 
 // ── Boot ────────────────────────────────────────────────────────────────
 const ADMIN_HOME = ['boss', 'hr']
-const goAdmin = () => { if (me && ADMIN_HOME.includes(me.role) && !new URLSearchParams(location.search).has('staff')) { Promise.race([liveUpdate(), new Promise((r) => setTimeout(r, 4000))]).finally(() => location.replace('./panel.html?apk=1')); return true } return false }
+const goAdmin = () => { if (me && ADMIN_HOME.includes(me.role) && !new URLSearchParams(location.search).has('staff')) { Promise.race([Promise.all([liveUpdate(), startPush()]), new Promise((r) => setTimeout(r, 4000))]).finally(() => location.replace('./panel.html?apk=1')); return true } return false }
 async function boot() {
   if (!auth.token) return renderLogin()
   me = auth.me
+  startPush()
   if (goAdmin()) return
   pending = await queueSize()
   render() // cached profile से तुरंत screen
