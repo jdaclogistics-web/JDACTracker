@@ -18,7 +18,7 @@ jobs:
           mv dist old && mkdir dist && mv old dist/old
           mv dist/old/f dist/f
           mv dist/old/training dist/training
-          cp dist/old/parent/index.html dist/index.html && rm -rf dist/old/parent
+          cp dist/old/parent/index.html dist/index.html && mkdir -p dist/parent && printf '<!doctype html><meta charset=utf-8><meta http-equiv=refresh content="0;url=../"><script>location.replace("../"+location.search+location.hash)</script><a href="../">Open JDAC Parent</a>' > dist/parent/index.html && rm -rf dist/old/parent
           cp dist/old/*.png dist/ 2>/dev/null || true
       # Employee app का web version → /JDACTracker/app/ (APK जैसा ही, browser में)
       - run: cd mobile && (for i in 1 2 3 4; do npm install && exit 0; sleep 20; done; exit 1) && npx vite build --outDir ../web/dist/app --emptyOutDir false
