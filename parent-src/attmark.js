@@ -77,13 +77,19 @@ async function amMeFill(){const box=document.getElementById('amme');if(!box||!LI
   :`<div><div class="ammest">NOT MARKED YET</div><p class="mut sm">You have not marked attendance today</p><button class="btn" data-a="amGo">📸 Mark attendance</button></div>`}
 A.amMeBig=()=>{const u=AM.me&&AM.me.u;if(!u)return;document.body.insertAdjacentHTML('beforeend',`<div class="ambig"><img alt="Selfie" src="${u}"></div>`);const g=document.querySelector('.ambig');g.onclick=()=>g.remove()};
 /* Me page order: today's attendance → this month's attendance → late notice → leave / week-off / more → salary slip last */
-function amMeOrder(o){try{const t=document.createElement('template');t.innerHTML=o;const C=t.content,g=C.querySelector('.grid.g2');if(!g)return o;
+function amMeHead(C){const hd=C.querySelector('.mehead');if(!hd)return;const av=hd.querySelector('.av'),h1=hd.querySelector('h1'),sub=hd.querySelector('.mewho .mut'),chip=hd.querySelector('.latechip');
+ const d=new Date(TODAY+'T12:00:00'),n=document.createElement('div');n.className='mehd2';
+ n.innerHTML=`${av?av.outerHTML:''}<div class="mhn"><b>${h1?h1.textContent:''}</b><span>${sub?sub.textContent:''}</span></div><div class="mhd"><b>${d.toLocaleDateString('en-IN',{weekday:'short'})}</b><span>${d.toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'})}</span></div>`;
+ hd.replaceWith(n);if(chip)AM.lateTxt=[chip.dataset.t,chip.dataset.d]}
+function amMeOrder(o){try{const t=document.createElement('template');t.innerHTML=o;const C=t.content;AM.lateTxt=null;amMeHead(C);const g=C.querySelector('.grid.g2');if(!g)return t.innerHTML;
  const cards=[...g.querySelectorAll(':scope > div > .card, :scope > .card, :scope > div > details.card')];if(!cards.length)return o;
  const txt=c=>(c.textContent||'');const today=cards.find(c=>/^\s*TODAY/i.test(txt(c))),slip=cards.find(c=>c.classList.contains('meslip')),month=cards.find(c=>c!==today&&c!==slip&&/Present/.test(txt(c))&&/20\d\d/.test(txt(c))&&c.querySelector('.ac,table,.cal,.mcal,[class*="cal"]'))||cards.find(c=>c!==today&&c!==slip&&/\d+\s*Present/.test(txt(c)));
- const rest=cards.filter(c=>![today,slip,month].includes(c)),col=document.createElement('div');col.className='mestack';[today,month,...rest,slip].filter(Boolean).forEach(c=>col.appendChild(c));
- const note=C.querySelector('.latenote');if(note&&month)month.after(note);g.replaceWith(col);return t.innerHTML}catch(x){return o}}
+ const live=LIVE&&LV.me;const rest=cards.filter(c=>![today,slip,month].includes(c)),col=document.createElement('div');col.className='mestack';[live?null:today,month,...rest,slip].filter(Boolean).forEach(c=>col.appendChild(c));
+ let note=C.querySelector('.latenote');if(!note&&AM.lateTxt&&AM.lateTxt[0]){note=document.createElement('div');note.className='latenote soft';note.innerHTML=`<b>${h(AM.lateTxt[0])}</b><div class="sm">${h(AM.lateTxt[1]||'')}</div>`}if(note&&month)month.after(note);g.replaceWith(col);return t.innerHTML}catch(x){return o}}
 {const _me=V.me;V.me=function(){const o=amMeOrder(_me.apply(this,arguments));return LIVE&&LV.me?`<div class="ammecard" id="amme"><p class="mut">Loading today's attendance…</p></div>`+o:o}}
-document.head.insertAdjacentHTML('beforeend','<style>.mestack{display:flex;flex-direction:column;gap:14px;max-width:760px}.mestack>.card{margin:0}</style>');
+/* the old in-page camera (no retake, no details) → the full attendance camera */
+{const _c=A.clock;A.clock=function(){if(LIVE&&LV.me)return A.amGo();return _c.apply(this,arguments)}}
+document.head.insertAdjacentHTML('beforeend','<style>.mehd2{display:flex;align-items:center;gap:12px;margin:0 0 14px}.mehd2 .av{flex:none}.mhn{flex:1;min-width:0}.mhn b{display:block;font-size:20px;line-height:1.2}.mhn span{display:block;font-size:13px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.mhd{flex:none;text-align:right;line-height:1.25}.mhd b{display:block;font-size:13px;color:var(--navy)}.mhd span{font-size:12.5px;color:var(--mut);white-space:nowrap}.mestack{display:flex;flex-direction:column;gap:14px;max-width:760px}.mestack>.card{margin:0}</style>');
 {const _r=render;render=function(){const o=_r.apply(this,arguments);if(S.v==='me')setTimeout(amMeFill,0);return o}}
 {const _g=A.amGo;A.amGo=async function(){await _g.apply(this,arguments);AM.me=null;if(S.v==='me')amMeFill()}}
 document.head.insertAdjacentHTML('beforeend',`<style>
