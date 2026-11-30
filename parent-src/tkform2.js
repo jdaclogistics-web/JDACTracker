@@ -14,7 +14,7 @@ const tkCoN=k=>(CO[k]||{}).n||'';
 /* ---- the form ---- */
 function tkPjOptions(team,cur){const PR=myProjects(),teams=team?PR.filter(p=>p.id===team):PR;
  return teams.map(tm=>{const L=(D.tkProj||[]).filter(p=>tkPjIn(p,tm.id)).sort((a,b)=>(b.gen||0)-(a.gen||0));if(!L.length)L.push(tkGenFor(tm.id));
-  return `<optgroup label="${h(tm.n)}">${L.map(p=>`<option value="${p.id}" ${p.id===cur?'selected':''}>${h(p.n)}${p.co?' · '+h(tkCoN(p.co)):''}</option>`).join('')}</optgroup>`}).join('')}
+  return `<optgroup label="${h(tm.n)}">${L.map(p=>`<option value="${p.id}" ${p.id===cur?'selected':''}>${p.gen?'General · '+h(tm.n):h(p.n)}${p.co?' · '+h(tkCoN(p.co)):''}</option>`).join('')}</optgroup>`}).join('')}
 function tkPjInfo(p){if(!p)return '<span class="xs mut">Pick a project — team and company fill in by themselves</span>';return `<span class="tkpi" style="--pc:${projCol(p.team)}"><i></i>${h(tkPjTeamsN(p))} ${tkPjTeams(p).length>1?'teams':'team'}</span>${p.co?`<span class="tkpi co">🏢 ${h(tkCoN(p.co))}</span>`:''}`}
 {const _tf=taskForm;taskForm=function(d){d=d||{};let o=_tf.apply(this,arguments);
  const team=d.proj||(S.kp&&S.kp!=='all'?S.kp:''),cur=d.pj||(S.tkpj&&tkPj(S.tkpj)&&(!team||tkPjIn(tkPj(S.tkpj),team))?S.tkpj:(team?tkGenFor(team).id:'')),p=tkPj(cur);

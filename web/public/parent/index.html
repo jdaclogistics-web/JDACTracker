@@ -8667,7 +8667,7 @@ isGone=function(k){if(!k||k===S.me||k==='darshan'||k==='nameera'||(typeof TOP!==
  if(GONE3.includes(String(k).toLowerCase())||GONE3.includes(f))return true;
  if(f==='om'&&!['omadsul','omparvate'].includes(k))return true;
  return E.some(e=>e.st==='Exited'&&lvN(e.n)===pn)&&!E.some(e=>e.st==='Active'&&lvN(e.n)===pn)};
-const goneSweep=()=>{try{for(let i=STAFF.length-1;i>=0;i--)if(isGone(STAFF[i]))STAFF.splice(i,1);Object.keys(P).forEach(k=>{if(isGone(k))delete P[k]});(D.projects||[]).forEach(p=>{if(p.m)p.m=p.m.filter(k=>!isGone(k)&&(P[k]||k==='darshan'||k==='nameera'))});(D.groups||[]).forEach(g=>{if(g.m)g.m=g.m.filter(k=>!isGone(k)&&P[k])})}catch(e){}};
+const goneSweep=()=>{try{for(let i=STAFF.length-1;i>=0;i--)if(isGone(STAFF[i]))STAFF.splice(i,1);Object.keys(P).forEach(k=>{if(isGone(k))delete P[k]});(D.projects||[]).forEach(p=>{if(p.m)p.m=p.m.filter(k=>!isGone(k))});(D.groups||[]).forEach(g=>{if(g.m)g.m=g.m.filter(k=>!isGone(k))})}catch(e){}};
 const _myTasksG=myTasks;myTasks=function(){return _myTasksG().filter(t=>!t.o||P[t.o]||t.o===S.me)};
 const _renderG2=render;render=function(){goneSweep();return _renderG2.apply(this,arguments)};
 /* ===== CRM board: stage headings as coloured title bars, cleaner lead cards ===== */
@@ -8704,6 +8704,23 @@ document.addEventListener('change',e=>{if(e.target.id!=='ef-d')return;const v=e.
  const u=document.getElementById('ef-u');if(u)u.value=o.u;const c=document.getElementById('ef-c2');if(c)c.value=o.c;efSetChip('ef-t',SHIFT[o.t]);efSetChip('ef-loc',o.loc);efSetChip('ef-hol',o.hol);
  const n=document.querySelector('.pef .efauto-note');const msg=`Filled for ${v}: ${o.u} · ${o.c} · ${SHIFT[o.t]} · attendance ${o.loc.toLowerCase()} · ${/No public/.test(o.hol)?'no public holidays':'public holidays'} — change anything if needed`;if(n)n.textContent=msg;else e.target.closest('.pefs').insertAdjacentHTML('beforeend',`<p class="efauto-note">${h(msg)}</p>`)});
 document.head.insertAdjacentHTML('beforeend',`<style>.efauto-note{margin:10px 0 0;background:#ECFDF5;border:1px solid #A7F3D0;color:#065F46;border-radius:10px;padding:8px 10px;font-size:12.5px}</style>`);
+
+/* ===== Teams: Snehal B = HR recruiter (HR team) · Snehal Z = accountant (Accounts team) ===== */
+(function teamFix(){try{let ch=0;(D.projects||[]).forEach(p=>{if(!Array.isArray(p.m))return;const isHR=/^(hr|hrt)$/.test(p.id)||/^hr( team)?$/i.test((p.n||'').trim()),isAcc=/^(acc|acct|accounts?)$/i.test(p.id)||/^accounts?( team)?$/i.test((p.n||'').trim());
+  if(isHR){['darshan','nameera','snehalb'].forEach(k=>{if(!p.m.includes(k)){p.m.push(k);ch=1}});if(p.m.includes('snehalz')){p.m=p.m.filter(k=>k!=='snehalz');ch=1}}
+  if(isAcc){['darshan','nameera','snehalz'].forEach(k=>{if(!p.m.includes(k)){p.m.push(k);ch=1}})}});
+ if(P.snehalz&&!/account/i.test(P.snehalz.r||'')){P.snehalz.r='Accountant';ch=1}if(P.snehalb&&!/hr|recruit/i.test(P.snehalb.r||'')){P.snehalb.r='HR · Recruiter';ch=1}
+ if(ch)save()}catch(e){}})();
+/* ===== New task "Who?": always possible to pick anyone active, not only the team ===== */
+const tkOthers=()=>{const all=(typeof assignable==='function'?assignable():STAFF).filter(k=>P[k]&&!isGone(k));const shown=[...document.querySelectorAll('#nwho button[data-k]')].map(b=>b.dataset.k);return all.filter(k=>!shown.includes(k))};
+const tkOthersUI=()=>`<div class="tkox"><select id="tkox" aria-label="Assign to someone else"><option value="">＋ Someone else…</option></select></div>`;
+const tkOthersFill=()=>{const s=document.getElementById('tkox');if(!s)return;if(!document.getElementById('nwho')){s.parentElement.style.display='none';return}const L=tkOthers();s.innerHTML=`<option value="">＋ Someone else… (${L.length})</option>`+L.map(k=>`<option value="${k}">${h(nm(k))}${P[k].r?' · '+h(String(P[k].r).split('·')[0].trim()):''}</option>`).join('');s.parentElement.style.display=L.length?'':'none'};
+const _tNewO=A.tNew;A.tNew=e=>{_tNewO(e);setTimeout(tkOthersFill,0)};
+new MutationObserver(()=>{const w=document.getElementById('tkfwho');if(w&&!document.getElementById('tkox')){w.insertAdjacentHTML('afterend',tkOthersUI());tkOthersFill()}const b=document.getElementById('nwho'),s=document.getElementById('tkox');if(b&&s&&s.dataset.n!==String(b.children.length)){s.dataset.n=b.children.length;tkOthersFill()}}).observe(document.body,{childList:true,subtree:true});
+document.addEventListener('change',e=>{if(e.target.id==='tkfteam'||e.target.id==='npp'||(e.target.dataset&&e.target.dataset.ch==='tkfteam'))setTimeout(tkOthersFill,30);if(e.target.id!=='tkox'||!e.target.value)return;const k=e.target.value,box=document.getElementById('nwho');if(!box)return;
+ const b=document.createElement('button');b.type='button';b.dataset.a='pick';b.dataset.k=k;b.textContent=nmF(k);const multi=box.dataset.multi==='1';if(!multi)box.querySelectorAll('button').forEach(x=>{x.classList.remove('on');x.setAttribute('aria-pressed','false')});b.className='on';b.setAttribute('aria-pressed','true');box.appendChild(b);
+ const no=document.getElementById('no');if(no&&(!multi||!box.querySelector('button.on:not([data-k="'+k+'"])')))no.value=k;tkOthersFill()});
+document.head.insertAdjacentHTML('beforeend',`<style>.tkox{margin-top:8px}.tkox select{height:40px;border-radius:999px!important;border:1.5px dashed #94A3B8!important;background:#fff!important;color:#1E3A8A;font-weight:600;padding:0 14px!important;width:auto;max-width:100%}</style>`);
 /* =====================================================================
    ACCOUNTS v3 — one accounting tool for every company (Vyapar / Tally style)
    · Company switcher (All companies or one) · period filter
@@ -11075,7 +11092,7 @@ const tkCoN=k=>(CO[k]||{}).n||'';
 /* ---- the form ---- */
 function tkPjOptions(team,cur){const PR=myProjects(),teams=team?PR.filter(p=>p.id===team):PR;
  return teams.map(tm=>{const L=(D.tkProj||[]).filter(p=>tkPjIn(p,tm.id)).sort((a,b)=>(b.gen||0)-(a.gen||0));if(!L.length)L.push(tkGenFor(tm.id));
-  return `<optgroup label="${h(tm.n)}">${L.map(p=>`<option value="${p.id}" ${p.id===cur?'selected':''}>${h(p.n)}${p.co?' · '+h(tkCoN(p.co)):''}</option>`).join('')}</optgroup>`}).join('')}
+  return `<optgroup label="${h(tm.n)}">${L.map(p=>`<option value="${p.id}" ${p.id===cur?'selected':''}>${p.gen?'General · '+h(tm.n):h(p.n)}${p.co?' · '+h(tkCoN(p.co)):''}</option>`).join('')}</optgroup>`}).join('')}
 function tkPjInfo(p){if(!p)return '<span class="xs mut">Pick a project — team and company fill in by themselves</span>';return `<span class="tkpi" style="--pc:${projCol(p.team)}"><i></i>${h(tkPjTeamsN(p))} ${tkPjTeams(p).length>1?'teams':'team'}</span>${p.co?`<span class="tkpi co">🏢 ${h(tkCoN(p.co))}</span>`:''}`}
 {const _tf=taskForm;taskForm=function(d){d=d||{};let o=_tf.apply(this,arguments);
  const team=d.proj||(S.kp&&S.kp!=='all'?S.kp:''),cur=d.pj||(S.tkpj&&tkPj(S.tkpj)&&(!team||tkPjIn(tkPj(S.tkpj),team))?S.tkpj:(team?tkGenFor(team).id:'')),p=tkPj(cur);
