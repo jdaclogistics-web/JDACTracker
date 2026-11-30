@@ -212,3 +212,67 @@ export async function seedOmExitMail(env, legacyPut, nowIso) {
   for (let k = 0; k < CK.length; k++) await legacyPut(env, 'task_checklist', { taskId: tid, title: CK[k], done: 0, pos: k, createdAt: nowIso() })
   return true
 }
+
+// Monthly payroll close (Darshan, 30 Nov 2026). On the last day of every month (IST) Nameera gets two tasks:
+//   1) Close <Month> salaries  2) Submit <Month> billing MIS to Snehal Z (accounts)
+// Both need Darshan sir's approval. When both are Done, Snehal Z gets "Pay <Month> salaries" (due the 10th).
+const MON = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
+export async function monthlyPayrollTasks(env, legacyPut, nowIso, today) {
+  const [y, m, d] = today.split('-').map(Number)
+  const last = new Date(Date.UTC(y, m, 0)).getUTCDate()
+  const has = async (cid) => env.DB.prepare("SELECT data FROM legacy_records WHERE tbl = 'tasks' AND json_extract(data, '$.cid') = ?").bind(cid).first()
+  const emp = (q) => env.DB.prepare(`SELECT id, legacy_id FROM employees WHERE active = 1 AND (${q}) ORDER BY id LIMIT 1`).first()
+  const hrProject = async () => {
+    const { results: pr } = await env.DB.prepare("SELECT data FROM legacy_records WHERE tbl = 'projects'").all()
+    const hr = pr.map((r) => JSON.parse(r.data)).find((p) => /^hr\b|human resource/i.test(String(p.name || '').trim()) && !/consult/i.test(String(p.name || '')))
+    return hr ? hr.id : null
+  }
+  const put = async (t, ck) => {
+    const tid = await legacyPut(env, 'tasks', { status: 'To do', type: 'One-time', priority: 'High', createdAt: nowIso(), createdBy_name: 'Darshan Soni', ...t })
+    for (let k = 0; k < ck.length; k++) await legacyPut(env, 'task_checklist', { taskId: tid, title: ck[k], done: 0, pos: k, createdAt: nowIso() })
+  }
+  // Which month: on the last day → this month. Check this month and last month for the Snehal hand-off.
+  const keys = [[y, m], m === 1 ? [y - 1, 12] : [y, m - 1]]
+  // 1) create Nameera's tasks on the last day of the month
+  if (d === last) {
+    const ym = `${y}-${String(m).padStart(2, '0')}`, mon = `${MON[m - 1]} ${y}`
+    const nm = await emp("name LIKE 'Nameera%' OR name LIKE 'Namira%'")
+    const pid = await hrProject()
+    if (nm && pid) {
+      const base = { due: today, start: today, projectId: pid, assigneeId: nm.legacy_id ?? null, assignee_emp: nm.id, jp: { co: 'hr', by: 'darshan', tags: ['Payroll', 'Monthly'], st: 'To do' }, tags: [{ n: 'Payroll', c: '#1F6FB2' }] }
+      if (!(await has(`pay-sal-${ym}`))) await put({ ...base, cid: `pay-sal-${ym}`, title: `Close ${mon} salaries — calculate salary for all employees`,
+        notes: `Monthly task (auto, last day of every month).\nCalculate ${mon} salary for every employee from tracker attendance: per-day salary on 30 days, late marks (3 lates = half day), missed clock-outs, unapproved leaves, TA/DA, approved incentives, advances.\nThen take Darshan sir's approval. After approval the payment task goes to Snehal Z automatically.` },
+        ['Lock attendance for the month (fix missing punches / leaves)', 'Calculate salary per employee (30-day basis)', 'Add TA/DA and approved incentives, deduct advances', 'Send salary sheet to Darshan sir for approval', 'Darshan sir approved'])
+      if (!(await has(`pay-mis-${ym}`))) await put({ ...base, cid: `pay-mis-${ym}`, title: `Submit ${mon} billing MIS to Snehal Z (accounts)`,
+        notes: `Monthly task (auto, last day of every month).\nPrepare the ${mon} billing MIS, get Darshan sir's approval, then submit it to Snehal Z (accountant) so she can make the payments.` },
+        ['Prepare billing MIS for the month', 'Send to Darshan sir for approval', 'Darshan sir approved', 'Submit approved MIS to Snehal Z'])
+    }
+  }
+  // 2) both done (approved) → Snehal Z pays
+  for (const [yy, mm] of keys) {
+    const ym = `${yy}-${String(mm).padStart(2, '0')}`, mon = `${MON[mm - 1]} ${yy}`
+    const a = await has(`pay-sal-${ym}`), b = await has(`pay-mis-${ym}`)
+    if (!a || !b || await has(`pay-snehal-${ym}`)) continue
+    if (!DONE.test(String(JSON.parse(a.data).status || '')) || !DONE.test(String(JSON.parse(b.data).status || ''))) continue
+    const sz = await emp("name LIKE 'Snehal Z%' OR (name LIKE 'Snehal%' AND (department LIKE '%ccount%' OR designation LIKE '%ccount%'))")
+    const pid = await hrProject(); if (!sz || !pid) continue
+    const n = mm === 12 ? [yy + 1, 1] : [yy, mm + 1]
+    const due = `${n[0]}-${String(n[1]).padStart(2, '0')}-10`
+    await put({ cid: `pay-snehal-${ym}`, title: `Pay ${mon} salaries — approved MIS from Nameera`, due, start: today, projectId: pid, assigneeId: sz.legacy_id ?? null, assignee_emp: sz.id,
+      jp: { co: 'hr', by: 'darshan', tags: ['Payroll', 'Monthly'], st: 'To do' }, tags: [{ n: 'Payroll', c: '#1F6FB2' }],
+      notes: `Nameera has closed ${mon} salaries and the billing MIS, approved by Darshan sir. Make the salary payments between the 5th and 10th and mark each employee paid.` },
+      ['Check the approved salary sheet / MIS', 'Pay all employees', 'Mark payments done and share confirmation with Nameera'])
+  }
+}
+
+// One-time (30 Nov 2026): add Snehal Z to the HR team so the payroll hand-off shows for her
+export async function addSnehalToHr(env, legacyPut, nowIso) {
+  const { results: pr } = await env.DB.prepare("SELECT data FROM legacy_records WHERE tbl = 'projects'").all()
+  const hr = pr.map((r) => JSON.parse(r.data)).find((p) => /^hr\b|human resource/i.test(String(p.name || '').trim()) && !/consult/i.test(String(p.name || '')))
+  const sz = await env.DB.prepare("SELECT id, legacy_id FROM employees WHERE active = 1 AND (name LIKE 'Snehal Z%' OR (name LIKE 'Snehal%' AND (department LIKE '%ccount%' OR designation LIKE '%ccount%'))) ORDER BY id LIMIT 1").first()
+  if (!hr || !sz) return false
+  const { results: mem } = await env.DB.prepare("SELECT data FROM legacy_records WHERE tbl = 'project_members'").all()
+  if (!mem.some((r) => { const x = JSON.parse(r.data); return String(x.projectId) === String(hr.id) && Number(x.emp_id) === sz.id }))
+    await legacyPut(env, 'project_members', { projectId: hr.id, personId: sz.legacy_id ?? null, emp_id: sz.id, role: 'Member', createdAt: nowIso() })
+  return true
+}

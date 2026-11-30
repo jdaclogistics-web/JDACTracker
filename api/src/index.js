@@ -4,7 +4,7 @@ import { istDate, istMinutes, nowIso, hashPassword, verifyPassword, signToken, v
 import { loadAll, dropCache, homeSummary, companyPage, myHome, cargoDesk, COMPANIES, journeyOf } from './cc.js'
 import { DESK_TABLES, migrateDesks, registerDesks } from './desks.js'
 import { registerIt } from './it.js'
-import { registerTeamTasks, seedGoaRecon, setCseMembers, seedOmExitMail } from './teamtasks.js'
+import { registerTeamTasks, seedGoaRecon, setCseMembers, seedOmExitMail, monthlyPayrollTasks, addSnehalToHr } from './teamtasks.js'
 import { savePhoto, readPhoto, flushPendingPhotos, bytesToB64, saveFile, readFile, deleteFile } from './photos.js'
 
 const ADMIN_ROLES = ['hr', 'boss', 'developer']
@@ -1164,6 +1164,7 @@ on('GET', '/api/admin/alerts', async (env, req) => {
 // ── Cron: हर 5 मिनट ─────────────────────────────────────────────────────────
 export async function runCron(env) {
   const today = istDate()
+  try { await monthlyPayrollTasks(env, legacyPut, nowIso, today) } catch (e) { console.error('payroll tasks', e?.message) }
   const now = Date.now()
   const { results } = await env.DB.prepare(`SELECT s.emp_id, l.recorded_at FROM day_sessions s
       JOIN employees e ON e.id = s.emp_id AND (e.team = 'Warehouse' OR e.live_track = 1) AND e.active = 1
@@ -1343,6 +1344,7 @@ async function runMigrations(env) {
   if (!(await done('mig_cse_members_v1'))) { try { if (await setCseMembers(env, legacyPut, nowIso)) { await mark('mig_cse_members_v1'); dropCache() } } catch (e) { console.error('cse members', e?.message) } }
   if (!(await done('mig_goa_recon_v1'))) { try { if (await seedGoaRecon(env, legacyPut, nowIso)) { await mark('mig_goa_recon_v1'); dropCache() } } catch (e) { console.error('goa recon tasks', e?.message) } }
   if (!(await done('mig_hr_om_exit_v1'))) { try { if (await seedOmExitMail(env, legacyPut, nowIso)) { await mark('mig_hr_om_exit_v1'); dropCache() } } catch (e) { console.error('om exit task', e?.message) } }
+  if (!(await done('mig_hr_snehal_v1'))) { try { if (await addSnehalToHr(env, legacyPut, nowIso)) { await mark('mig_hr_snehal_v1'); dropCache() } } catch (e) { console.error('hr snehal', e?.message) } }
   if (!(await done('mig_desks_v1'))) { try { await migrateDesks(env, (await env.DB.prepare('SELECT id, legacy_id FROM employees').all()).results); await mark('mig_desks_v1') } catch (e) { console.error('desk migration', e?.message) } }
   await env.DB.prepare('CREATE TABLE IF NOT EXISTS usage_daily (day TEXT PRIMARY KEY, requests INTEGER NOT NULL DEFAULT 0)').run()
   await env.DB.prepare('CREATE TABLE IF NOT EXISTS legacy_records (tbl TEXT NOT NULL, legacy_id TEXT NOT NULL, data TEXT NOT NULL, PRIMARY KEY (tbl, legacy_id))').run()
