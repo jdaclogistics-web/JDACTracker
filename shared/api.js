@@ -1,7 +1,7 @@
 // JDAC Tracker — API client (mobile + web दोनों यही use करते हैं)
 // API_URL build के समय VITE_API_URL से आता है.
 // Live server (Cloudflare Worker). Local test के लिए VITE_API_URL=http://localhost:8787 रखें.
-export const LIVE_API = 'https://jdac-tracker-api.jdaclogistics.workers.dev'
+export const LIVE_API = 'https://jdactracker.das806490.workers.dev'
 export const API_URL = (import.meta.env?.VITE_API_URL || LIVE_API).replace(/\/$/, '')
 export const SERVER_SET = true
 
