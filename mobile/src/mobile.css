@@ -132,3 +132,11 @@ body.pmode .wk-bar{visibility:hidden}
 .mest{font-size:24px;font-weight:900;letter-spacing:.5px}.meatt.on .mest{color:#079455}.meatt.off .mest{color:#D92D20}.meatt p{margin:2px 0}
 .sfi.meph{flex:none;width:84px;max-width:84px;height:108px;aspect-ratio:auto}
 .iosh{background:#EEF4FF;color:#1B2A6B;border-radius:12px;padding:10px 12px;font-size:13.5px;line-height:1.45;margin:0 0 12px}
+
+button.iosh{display:block;width:100%;text-align:left;border:0;cursor:pointer}.iosh span{display:block;font-size:12.5px;color:#475467;margin-top:2px}
+.iosg{position:fixed;inset:0;z-index:500;background:rgba(11,18,32,.55);display:flex;align-items:flex-start;justify-content:center;padding:calc(16px + env(safe-area-inset-top)) 14px 0}
+.iosgc{position:relative;background:#fff;border-radius:20px;padding:18px 18px 14px;max-width:460px;width:100%;font-size:15px;line-height:1.5}.iosgc h2{margin:0 0 6px;font-size:20px}
+.iosgc ol{padding-left:22px;margin:6px 0}.iosgc li{margin:8px 0}.iosgc p{font-size:13px;color:#667085;margin:8px 0 0}
+.iosi{display:inline-grid;place-items:center;width:24px;height:24px;border:2px solid #0A84FF;color:#0A84FF;border-radius:6px;font-weight:900}
+.iosx{position:absolute;right:10px;top:10px;width:32px;height:32px;border-radius:50%;border:0;background:#F2F4F7}
+.iosar{position:fixed;left:50%;bottom:calc(10px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#F47A20;color:#fff;font-weight:800;padding:10px 16px;border-radius:12px;animation:iosb 1.1s ease-in-out infinite}@keyframes iosb{50%{transform:translate(-50%,-8px)}}

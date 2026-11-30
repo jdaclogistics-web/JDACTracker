@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Install JDAC app</title><meta name="theme-color" content="#1B2A6B"><link rel="apple-touch-icon" href="../app/apple-touch-icon.png">
+<style>
+:root{--n:#1B2A6B;--o:#F47A20;--mut:#667085}
+*{box-sizing:border-box}body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Inter,sans-serif;background:#F4F6FB;color:#101828}
+.w{max-width:520px;margin:0 auto;padding:24px 16px 40px}
+.hd{display:flex;align-items:center;gap:12px;margin-bottom:18px}.hd img{width:56px;height:56px;border-radius:14px}.hd b{font-size:20px;display:block}.hd span{color:var(--mut);font-size:14px}
+.card{background:#fff;border:1px solid #E4E7EC;border-radius:18px;padding:18px;margin-bottom:14px}
+h1{font-size:22px;margin:0 0 6px}p{margin:6px 0;line-height:1.5}.mut{color:var(--mut);font-size:14px}
+.big{display:block;width:100%;text-align:center;background:var(--o);color:#fff;font-weight:800;font-size:17px;padding:16px;border-radius:14px;text-decoration:none;border:0;cursor:pointer;margin-top:12px}
+.sec{background:var(--n)}
+ol{padding:0;margin:8px 0 0;list-style:none;counter-reset:s}ol li{counter-increment:s;display:flex;gap:12px;align-items:flex-start;padding:12px 0;border-top:1px solid #F2F4F7;line-height:1.45}ol li:first-child{border-top:0}
+ol li:before{content:counter(s);flex:none;width:30px;height:30px;border-radius:50%;background:var(--n);color:#fff;font-weight:800;display:grid;place-items:center}
+.ic{display:inline-grid;place-items:center;width:26px;height:26px;border:2px solid #0A84FF;color:#0A84FF;border-radius:7px;font-weight:900;vertical-align:middle}
+.mock{margin-top:8px;background:#F2F2F7;border-radius:12px;padding:10px 12px;font-size:15px;display:flex;align-items:center;gap:10px}.mock i{font-style:normal;font-size:20px}
+.warn{background:#FFF4EA;border-color:#FED7AA}.hide{display:none}
+.lnk{word-break:break-all;font-weight:700;color:var(--n)}
+.arrow{position:fixed;left:50%;bottom:calc(8px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--n);color:#fff;padding:10px 14px;border-radius:12px;font-weight:700;font-size:14px;box-shadow:0 8px 20px rgba(0,0,0,.25);animation:b 1.2s ease-in-out infinite}
+@keyframes b{50%{transform:translate(-50%,-6px)}}
+</style></head><body><div class="w">
+<div class="hd"><img src="../app/apple-touch-icon.png" alt=""><div><b>JDAC Team App</b><span>Attendance · Tasks · Chat</span></div></div>
+
+<div class="card hide" id="and"><h1>Android phone</h1><p>Download the app and install it.</p>
+<a class="big" href="https://github.com/jdaclogistics-web/JDACTracker/releases/download/apk-latest/JDAC-Tracker.apk">⬇ Download JDAC app</a>
+<ol><li><div>Open the downloaded file <b>JDAC-Tracker.apk</b></div></li><li><div>If Android asks, tap <b>Settings → Allow from this source</b>, then go back</div></li><li><div>Tap <b>Install</b>, then <b>Open</b> and log in with your <b>Employee ID</b> and <b>mobile number</b></div></li></ol></div>
+
+<div class="card warn hide" id="notsafari"><h1>Open this page in Safari</h1><p>On iPhone the app can only be added from <b>Safari</b> (the blue compass app).</p>
+<button class="big sec" id="copy">📋 Copy link</button><p class="mut">Then open <b>Safari</b>, tap the address bar, paste and open.</p><p class="lnk" id="url"></p></div>
+
+<div class="card hide" id="ios"><h1>iPhone — 3 taps</h1><p class="mut">Apple doesn't allow app downloads outside the App Store, so the JDAC app is added from Safari. It works like a normal app.</p>
+<ol>
+<li><div>Tap the <b>Share</b> button <span class="ic">⬆︎</span> at the bottom of Safari (on iPad: top right)</div></li>
+<li><div>Scroll down the list and tap<div class="mock"><i>⊞</i><b>Add to Home Screen</b></div></div></li>
+<li><div>Tap <b>Add</b> (top right). The <b>JDAC</b> icon appears on your home screen</div></li>
+<li><div>Open <b>JDAC</b> from the home screen, log in with your <b>Employee ID</b> and <b>mobile number</b>, and tap <b>Allow</b> for Camera and Location</div></li>
+</ol><p class="mut">Don't see "Add to Home Screen"? Scroll to the bottom of the Share list → <b>Edit Actions</b> → add it.</p></div>
+
+<div class="card hide" id="pc"><h1>On a computer?</h1><p>Open this page on your <b>phone</b>:</p><p class="lnk" id="url2"></p><a class="big sec" href="../">Open JDAC Parent on this computer</a></div>
+</div>
+<div class="arrow hide" id="arrow">Tap Share ⬆︎ below</div>
+<script>
+const ua=navigator.userAgent,ios=/iPhone|iPad|iPod/i.test(ua)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1),android=/Android/i.test(ua);
+const safari=ios&&/Safari/i.test(ua)&&!/CriOS|FxiOS|EdgiOS|OPiOS|GSA|Instagram|FBAN|FBAV|WhatsApp|Line/i.test(ua);
+const appUrl=location.href.replace(/install\/?(index\.html)?(\?.*)?$/,'app/');
+const show=id=>document.getElementById(id).classList.remove('hide');
+document.getElementById('url').textContent=location.href;document.getElementById('url2').textContent=location.href;
+if(android)show('and');else if(ios&&!safari)show('notsafari');else if(ios){
+ // the app's own page must be the one added to the home screen
+ if(!/\/app\/?$/.test(location.pathname)){location.replace(appUrl+'#install');}
+}else show('pc');
+document.getElementById('copy').onclick=async()=>{try{await navigator.clipboard.writeText(location.href);document.getElementById('copy').textContent='✓ Link copied — now open Safari'}catch(e){prompt('Copy this link',location.href)}};
+</script></body></html>

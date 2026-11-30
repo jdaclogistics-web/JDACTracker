@@ -53,16 +53,36 @@ async function syncTracking() {
 }
 
 // ── Login ───────────────────────────────────────────────────────────────
+// ── iPhone: no app download — the app is added from Safari (Share → Add to Home Screen) ──
+const IOS_WEB = (/iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)) && !navigator.standalone && !isNative()
+function iosGuide() {
+  if (document.querySelector('.iosg')) return
+  const safari = /Safari/i.test(navigator.userAgent) && !/CriOS|FxiOS|EdgiOS|OPiOS|GSA|Instagram|FBAN|FBAV|WhatsApp/i.test(navigator.userAgent)
+  const o = document.createElement('div'); o.className = 'iosg'
+  o.innerHTML = safari
+    ? `<div class="iosgc"><button class="iosx" aria-label="Close">✕</button><h2>Add JDAC to your iPhone</h2><ol>
+      <li>Tap the <b>Share</b> button <span class="iosi">⬆︎</span> at the bottom of Safari</li>
+      <li>Scroll down and tap <b>⊞ Add to Home Screen</b></li>
+      <li>Tap <b>Add</b> (top right)</li>
+      <li>Open <b>JDAC</b> from your home screen and log in · tap <b>Allow</b> for Camera and Location</li></ol>
+      <p>Don't see "Add to Home Screen"? At the bottom of the Share list tap <b>Edit Actions</b> and add it.</p></div><div class="iosar">Share ⬆︎ is here ↓</div>`
+    : `<div class="iosgc"><button class="iosx" aria-label="Close">✕</button><h2>Open in Safari</h2><p>On iPhone the JDAC app can only be added from <b>Safari</b> (blue compass icon).</p><button class="btn pri" id="ioscp" style="width:100%">📋 Copy link</button><p>Then open Safari, paste the link in the address bar and open it.</p></div>`
+  document.body.appendChild(o)
+  o.querySelector('.iosx').onclick = () => o.remove()
+  const cp = o.querySelector('#ioscp'); if (cp) cp.onclick = async () => { const u = location.href.split('#')[0]; try { await navigator.clipboard.writeText(u); cp.textContent = '✓ Copied — now open Safari' } catch { prompt('Copy this link', u) } }
+}
+if (IOS_WEB && location.hash === '#install') setTimeout(iosGuide, 600)
 function renderLogin(err = '', user = '') {
   if (pfr) { pfr.remove(); pfr = null; pready = false } document.body.classList.remove('pmode')
   clearInterval(tick)
+  setTimeout(() => { const g = document.getElementById('iosg'); if (g) g.onclick = iosGuide }, 0)
   app.innerHTML = `
   <div class="login"><div class="lwrap">
     <div class="lbrand"><img src="./jdac-logo.png" alt="JDAC — The Logistics Aggregator"><span>Team App</span></div>
     <div class="lcard">
       <h1>Login</h1>
       <p class="lead">Attendance, tracking and leave — in one app.</p>
-      ${/iPhone|iPad|iPod/i.test(navigator.userAgent) && !navigator.standalone ? `<div class="iosh"><b>📲 iPhone:</b> tap <b>Share ⬆︎</b> in Safari → <b>Add to Home Screen</b> → <b>Add</b>. Then open <b>JDAC</b> from your home screen.</div>` : ''}
+      ${IOS_WEB ? `<button type="button" class="iosh" id="iosg"><b>📲 Add JDAC to your iPhone home screen</b><span>Tap here for the 3 steps</span></button>` : ''}
       <form id="lf" class="lform">
         <label class="lf">User ID (Employee ID)<span class="lin">${ic('user', 18)}<input id="lm" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="e.g. JD1001" value="${esc(user)}" required></span></label>
         <label class="lf">Password<span class="lin">${ic('lock', 18)}<input id="lp" type="password" autocomplete="current-password" placeholder="JDAC####" required><button type="button" class="eye" id="le" aria-label="Show password">${ic('eye', 20)}</button></span></label>
