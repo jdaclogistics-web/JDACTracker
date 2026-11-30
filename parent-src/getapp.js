@@ -2,7 +2,7 @@
    Android: big button to download the JDAC app (APK). Also registers the website so Chrome can "Install" it. */
 const APK_URL='https://github.com/jdaclogistics-web/JDACTracker/releases/download/apk-latest/JDAC-Tracker.apk';
 try{if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(x){}
-const gaShow=()=>!APPM&&/Android/i.test(navigator.userAgent)&&!/[?&]app=1/.test(location.search)&&!matchMedia('(display-mode: standalone)').matches;
+const gaShow=()=>!APPM&&!/[?&]apk=1/.test(location.search)&&!window.Capacitor&&/Android/i.test(navigator.userAgent)&&!/[?&]app=1/.test(location.search)&&!matchMedia('(display-mode: standalone)').matches;
 function gaBar(){if(!gaShow()||document.querySelector('.gabar'))return;let off=0;try{off=+localStorage.getItem('jdac_ga_off')||0}catch(x){}if(Date.now()-off<3*864e5&&!document.querySelector('.lvwrap'))return;
  const box=document.querySelector('.lvcard')||document.body;const html=`<div class="gabar"><span>📲 <b>JDAC app</b> for attendance, tasks & chat</span><a class="gabtn" href="${APK_URL}" download>Download app</a>${box===document.body?'<button class="gax" aria-label="Close">✕</button>':''}</div>`;
  box===document.body?document.body.insertAdjacentHTML('beforeend',html):box.insertAdjacentHTML('beforeend',html);
