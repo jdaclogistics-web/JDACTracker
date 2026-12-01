@@ -3,7 +3,7 @@
    timeline still showed Accounts tasks. Now both follow the team picker, the person filter, project, search and
    date filter exactly like Board and List. The Timeline's own pickers drive the header filters. */
 {const _m=myTasks;myTasks=function(){const L=_m.apply(this,arguments);if(S.v!=='tasks'||isMob())return L;const v=tkView();if(v!=='cal'&&v!=='time')return L;
- let R=L;if(S.kp&&S.kp!=='all'&&!S.tkpj)R=R.filter(t=>t.proj===S.kp);if(S.kw&&S.kw!=='all')R=R.filter(t=>t.o===S.kw||(t.with||[]).includes(S.kw));return R}}
+ let R=L;if(S.kp&&S.kp!=='all'&&!S.tkpj)R=R.filter(t=>t.proj===S.kp);if(S.kw&&S.kw!=='all')R=R.filter(t=>tkWhoHas(t,S.kw));return R}}
 {const _v=V.tasks;V.tasks=function(){if(!isMob()&&tkView()==='time'){S.tlp='all';S.tlo='all'}return _v.apply(this,arguments)}}
 document.addEventListener('change',e=>{const k=e.target&&e.target.dataset&&e.target.dataset.ch;if(isMob()||S.v!=='tasks')return;
  if(k==='tlP'){S.kp=e.target.value;S.tkpj='';S.tlp='all';render()}if(k==='tlO'){S.kw=e.target.value;S.tlo='all';render()}});

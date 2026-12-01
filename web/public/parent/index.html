@@ -907,7 +907,7 @@ html.in-frame #vbar{display:none!important}
 <body>
 <div id="app"></div>
 <script>
-const PANEL_BUILD='20261201130642';
+const PANEL_BUILD='20261201131127';
 
 'use strict';
 /* =================== helpers =================== */
@@ -1144,6 +1144,9 @@ let D;try{D=JSON.parse(localStorage.getItem(KEY))}catch(e){}
 if(!D||!D.targets)D=seed();
 function save(){try{localStorage.setItem(KEY,JSON.stringify(D))}catch(e){}}
 
+
+/* person filter: owner, working with, cc, or has a subtask */
+function tkWhoHas(t,k){return !!t&&(t.o===k||(t.with||[]).includes(k)||(t.cc||[]).includes(k)||(t.check||[]).some(c=>c.o===k))}
 
 /* =================== v3 · audited rebuild =================== */
 Object.assign(I,{
@@ -3121,7 +3124,7 @@ const _vchat4=V.chat;V.chat=()=>{if(S.chm==='email')return chatHead()+mailView()
 const _ch3=chatHead;chatHead=function(){const n=mUnread(S.me);return _ch3().replace(/(data-t="email">[\s\S]*?Email)/,`$1${n?`<span class="n">${n}</span>`:''}`)};
 const _badges3=badges;badges=function(){const b=_badges3();const n=mUnread(S.me);if(n)b.chat=(+b.chat||0)+n;return b};
 /* Tasks: List / Kanban switch in Projects */
-function taskList(){S.kp=S.kp||'all';S.kw=S.kw||'all';const T=myTasks().filter(t=>(S.kp==='all'||t.proj===S.kp)&&(S.kw==='all'||t.o===S.kw));
+function taskList(){S.kp=S.kp||'all';S.kw=S.kw||'all';const T=myTasks().filter(t=>(S.kp==='all'||t.proj===S.kp)&&(S.kw==='all'||tkWhoHas(t,S.kw)));
  return `<div class="xsheet"><table><thead><tr><th class="stk">Task</th><th>Project</th><th>Assigned to</th><th>Given by</th><th>Due</th><th>Priority</th><th>Status</th></tr></thead><tbody>${KCOL.map(c=>{const L=T.filter(t=>colOf(t)===c[0]).sort((a,b)=>a.due.localeCompare(b.due));return L.length?`<tr><td colspan="7" style="background:#F4F6FA;font-weight:800;font-size:12px;color:${c[2]};letter-spacing:.03em">${c[1].toUpperCase()} · ${L.length}</td></tr>`+L.map(t=>{const late=t.st!=='Done'&&t.due<TODAY;return `<tr class="tap" data-a="tOpen" data-id="${t.id}" style="cursor:pointer"><td class="stk" style="border-left:3px solid ${c[2]}"><b>${h(t.t)}</b></td><td>${h(projN(t.proj))}</td><td>${h(nmF(t.o))}</td><td>${h(nmF(t.by||'darshan'))}</td><td style="${late?'color:var(--r);font-weight:700':''}">${fmt(t.due)}${late?' · late':''}</td><td>${t.pri==='High'?'<span class="kp">High</span>':'Normal'}</td><td>${t.st==='Review'?pill('Awaiting approval','a'):pill(c[1],c[0]==='done'?'g':c[0]==='stuck'?'r':c[0]==='plan'?'b':'')}</td></tr>`}).join(''):''}).join('')||`<tr><td colspan="7">${empty('No tasks')}</td></tr>`}</tbody></table></div>`}
 const _kb=kanban;kanban=function(){S.kv=S.kv||'kanban';const o=_kb(),sw=`<div class="vsw"><button class="${S.kv==='list'?'on':''}" data-a="kv" data-t="list">☰ List</button><button class="${S.kv==='kanban'?'on':''}" data-a="kv" data-t="kanban">▦ Kanban</button></div>`;
  const withSw=o.replace('<div class="ktool">','<div class="ktool">'+sw);if(S.kv==='list'){const i=withSw.indexOf('<div class="kb">');return withSw.slice(0,i)+taskList()}return withSw};
@@ -4026,7 +4029,7 @@ const dDiff=(a,b)=>Math.round((new Date(b+'T12:00:00')-new Date(a+'T12:00:00'))/
 function scopeTasks(){S.kp=S.kp||'all';return myTasks().filter(t=>S.kp==='all'||t.proj===S.kp)}
 
 /* People cards: who is doing what in the selected team */
-function peopleBar(){S.kw='all';return '';const T=scopeTasks(),ks=[...new Set(T.map(t=>t.o))].filter(Boolean);if(!ks.length)return '';S.kw=S.kw||'all';
+function peopleBar(){return '';const T=scopeTasks(),ks=[...new Set(T.map(t=>t.o))].filter(Boolean);if(!ks.length)return '';S.kw=S.kw||'all';
  const row=k=>{const L=T.filter(t=>t.o===k),open=L.filter(t=>t.st!=='Done'),td=L.filter(tActive),lt=L.filter(tLate),now=td.sort((a,b)=>a.due.localeCompare(b.due))[0]||open.sort((a,b)=>a.due.localeCompare(b.due))[0];
   return {k,open:open.length,td:td.length,lt:lt.length,now}};
  const R=ks.map(row).sort((a,b)=>b.lt-a.lt||b.td-a.td||b.open-a.open);
@@ -4038,7 +4041,7 @@ A.kwSet=e=>{S.kw=e.dataset.k;render()};
 /* Timeline */
 const GX={n:{'2w':14,'5w':35,'3m':91}};
 taskGantt=function(){S.gz=S.gz||'5w';const N=GX.n[S.gz];S.gs=S.gs||wkStart(addD(TODAY,-7));const s=S.gs,days=Array.from({length:N},(_,i)=>addD(s,i)),e=days[N-1];
- S.kw=S.kw||'all';const T=scopeTasks().filter(t=>S.kw==='all'||t.o===S.kw);
+ S.kw=S.kw||'all';const T=scopeTasks().filter(t=>S.kw==='all'||tkWhoHas(t,S.kw));
  const col=d=>dDiff(s,d);S.gc=S.gc||{};
  const cell=S.gz==='3m'?16:S.gz==='2w'?64:34;
  const head=`<div class="gx-tools"><div class="gx-nav"><button data-a="gxNav" data-n="-1" aria-label="Earlier">‹</button><button data-a="gxNav" data-n="0">Today</button><button data-a="gxNav" data-n="1" aria-label="Later">›</button></div><b class="gx-rng">${fmt(s)} – ${fmtY(e)}</b><span class="tsp"></span>
@@ -10759,7 +10762,7 @@ A.tkV=e=>{const v=e.dataset.t;S.tkview=v;if(v==='board'){S.ttab='proj';S.kv='kan
 {const _m=myTasks;myTasks=function(){const L=_m.apply(this,arguments),q=(S.v==='tasks'&&S.tkq||'').trim().toLowerCase();if(!q)return L;return L.filter(t=>[t.t,t.desc,(t.tags||[]).join(' '),t.o&&nmF(t.o),t.by&&nmF(t.by),((D.projects||[]).find(p=>p.id===t.proj)||{}).n].join(' ').toLowerCase().includes(q))}}
 document.addEventListener('input',e=>{if(e.target.id==='tkq'){S.tkq=e.target.value;const p=e.target.selectionStart;render();const i=document.getElementById('tkq');if(i){i.focus();i.setSelectionRange(p,p)}}});
 const tkDone=t=>t.st==='Done',tkOpenL=L=>L.filter(t=>!tkDone(t));
-const tkScope=()=>{let L=myTasks();if(S.kp&&S.kp!=='all'&&!S.tkpj)L=L.filter(t=>t.proj===S.kp);if(S.kw&&S.kw!=='all')L=L.filter(t=>t.o===S.kw||(t.with||[]).includes(S.kw));return L};
+const tkScope=()=>{let L=myTasks();if(S.kp&&S.kp!=='all'&&!S.tkpj)L=L.filter(t=>t.proj===S.kp);if(S.kw&&S.kw!=='all')L=L.filter(t=>tkWhoHas(t,S.kw));return L};
 /* header + view row */
 function tkHeadHTML(selHTML){const PR=typeof myProjects==='function'?myProjects():(D.projects||[]),cur=PR.find(p=>p.id===S.kp),all=myTasks(),
  open=tkOpenL(all.filter(t=>!cur||t.proj===cur.id)).length,mem=cur?(cur.m||cur.mem||[]).length:0,col=projCol(cur?cur.id:'all'),v=tkView(),myTn=!cur&&!isAdm()&&PR.length?(PR.length===1?PR[0].n:PR.map(p=>p.n).join(' · ')):'';
@@ -11312,8 +11315,8 @@ function mtkHead(){const PR=myProjects(),cur=PR.find(p=>p.id===S.kp),open=tkOpen
  ${`<div class="mtkf"><button class="${pj?'on':''}" data-a="tkPj">📁 ${pj?h(pj.n):'All projects'}</button>${pj?'<button class="x" data-a="tkPjGo" data-t="" aria-label="All projects">✕</button>':''}
  <button class="${dOn?'on':''}" data-a="tkDt">📅 ${h(tkdLabel())}</button>${dOn?'<button class="x" data-a="tkDtClear" aria-label="All time">✕</button>':''}
  ${isAdm()?`<button class="${who?'on':''}" data-a="mtkWho">👤 ${who?h(nmF(who)):'Everyone'}</button>${who?'<button class="x" data-a="mtkWhoGo" data-k="all" aria-label="Everyone">✕</button>':''}`:''}</div>`}`}
-A.mtkWho=()=>{const L=myTasks().filter(t=>(!S.kp||S.kp==='all'||t.proj===S.kp)),ppl=[...new Set([...(P.darshan?['darshan']:[]),...[...new Set([...STAFF.filter(k=>P[k]&&!['sameer','nayan'].includes(k)&&P[k].kind!=='partner'&&!(typeof isZen==='function'&&isZen(k))),...L.flatMap(t=>[t.o,...(t.with||[])])])].filter(k=>k&&P[k]&&k!=='darshan').sort((a,b)=>nmF(a).localeCompare(nmF(b)))])],n=k=>tkOpenL(L.filter(t=>t.o===k||(t.with||[]).includes(k))).length;
- sheet(`<h2>Whose tasks?</h2><div class="tkpl"><button class="${!S.kw||S.kw==='all'?'on':''}" data-a="mtkWhoGo" data-k="all"><i style="background:#24408E"></i><b>Everyone</b><em>${tkOpenL(L).length}</em></button>${ppl.map(k=>`<button class="${S.kw===k?'on':''}" data-a="mtkWhoGo" data-k="${k}"><span style="flex:none">${av(nm(k),'s')}</span><b>${h(nmF(k))}</b><small>${h(((P[k]||{}).r||'').split('·')[0].trim())}</small><em>${n(k)}</em></button>`).join('')}</div>`)};
+A.mtkWho=()=>{const L=myTasks().filter(t=>(!S.kp||S.kp==='all'||t.proj===S.kp)),ppl=[...new Set([...(P.darshan?['darshan']:[]),...[...new Set([...STAFF.filter(k=>P[k]&&!['sameer','nayan'].includes(k)&&P[k].kind!=='partner'&&!(typeof isZen==='function'&&isZen(k))),...L.flatMap(t=>[t.o,...(t.with||[])])])].filter(k=>k&&P[k]&&k!=='darshan').sort((a,b)=>nmF(a).localeCompare(nmF(b)))])],n=k=>tkOpenL(L.filter(t=>tkWhoHas(t,k))).length;
+ sheet(`<h2>Whose tasks?</h2><input class="tkpls" placeholder="Search a person…" oninput="const v=this.value.toLowerCase();this.nextElementSibling.querySelectorAll('button').forEach(b=>b.style.display=b.textContent.toLowerCase().includes(v)?'':'none')" style="width:100%;height:38px;border:1px solid #D0D5DD;border-radius:10px;padding:0 12px;margin:6px 0 8px;font-size:14px"><div class="tkpl"><button class="${!S.kw||S.kw==='all'?'on':''}" data-a="mtkWhoGo" data-k="all"><i style="background:#24408E"></i><b>Everyone</b><em>${tkOpenL(L).length}</em></button>${ppl.map(k=>`<button class="${S.kw===k?'on':''}" data-a="mtkWhoGo" data-k="${k}"><span style="flex:none">${av(nm(k),'s')}</span><b>${h(nmF(k))}</b><small>${h(((P[k]||{}).r||'').split('·')[0].trim())}</small><em>${n(k)}</em></button>`).join('')}</div>`)};
 A.mtkWhoGo=e=>{S.kw=e.dataset.k;closeM();render()};
 function mtkCard(t,ST){const s=tkStageOf(t,ST),late=t.st!=='Done'&&t.due&&t.due<TODAY,p=tkPj(t.pj),W=(t.with||[]).length;
  return `<button class="mtkc" data-a="tOpen" data-id="${t.id}" style="--c:${s.c}"><div class="mtkc1"><b>${h(t.t)}</b><span class="mtks">${h(s.n)}</span></div>
@@ -12045,7 +12048,7 @@ document.head.insertAdjacentHTML('beforeend',`<style>
    timeline still showed Accounts tasks. Now both follow the team picker, the person filter, project, search and
    date filter exactly like Board and List. The Timeline's own pickers drive the header filters. */
 {const _m=myTasks;myTasks=function(){const L=_m.apply(this,arguments);if(S.v!=='tasks'||isMob())return L;const v=tkView();if(v!=='cal'&&v!=='time')return L;
- let R=L;if(S.kp&&S.kp!=='all'&&!S.tkpj)R=R.filter(t=>t.proj===S.kp);if(S.kw&&S.kw!=='all')R=R.filter(t=>t.o===S.kw||(t.with||[]).includes(S.kw));return R}}
+ let R=L;if(S.kp&&S.kp!=='all'&&!S.tkpj)R=R.filter(t=>t.proj===S.kp);if(S.kw&&S.kw!=='all')R=R.filter(t=>tkWhoHas(t,S.kw));return R}}
 {const _v=V.tasks;V.tasks=function(){if(!isMob()&&tkView()==='time'){S.tlp='all';S.tlo='all'}return _v.apply(this,arguments)}}
 document.addEventListener('change',e=>{const k=e.target&&e.target.dataset&&e.target.dataset.ch;if(isMob()||S.v!=='tasks')return;
  if(k==='tlP'){S.kp=e.target.value;S.tkpj='';S.tlp='all';render()}if(k==='tlO'){S.kw=e.target.value;S.tlo='all';render()}});

@@ -234,3 +234,6 @@ let D;try{D=JSON.parse(localStorage.getItem(KEY))}catch(e){}
 if(!D||!D.targets)D=seed();
 function save(){try{localStorage.setItem(KEY,JSON.stringify(D))}catch(e){}}
 
+
+/* person filter: owner, working with, cc, or has a subtask */
+function tkWhoHas(t,k){return !!t&&(t.o===k||(t.with||[]).includes(k)||(t.cc||[]).includes(k)||(t.check||[]).some(c=>c.o===k))}

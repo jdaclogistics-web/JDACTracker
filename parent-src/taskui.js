@@ -79,7 +79,7 @@ const dDiff=(a,b)=>Math.round((new Date(b+'T12:00:00')-new Date(a+'T12:00:00'))/
 function scopeTasks(){S.kp=S.kp||'all';return myTasks().filter(t=>S.kp==='all'||t.proj===S.kp)}
 
 /* People cards: who is doing what in the selected team */
-function peopleBar(){S.kw='all';return '';const T=scopeTasks(),ks=[...new Set(T.map(t=>t.o))].filter(Boolean);if(!ks.length)return '';S.kw=S.kw||'all';
+function peopleBar(){return '';const T=scopeTasks(),ks=[...new Set(T.map(t=>t.o))].filter(Boolean);if(!ks.length)return '';S.kw=S.kw||'all';
  const row=k=>{const L=T.filter(t=>t.o===k),open=L.filter(t=>t.st!=='Done'),td=L.filter(tActive),lt=L.filter(tLate),now=td.sort((a,b)=>a.due.localeCompare(b.due))[0]||open.sort((a,b)=>a.due.localeCompare(b.due))[0];
   return {k,open:open.length,td:td.length,lt:lt.length,now}};
  const R=ks.map(row).sort((a,b)=>b.lt-a.lt||b.td-a.td||b.open-a.open);
@@ -91,7 +91,7 @@ A.kwSet=e=>{S.kw=e.dataset.k;render()};
 /* Timeline */
 const GX={n:{'2w':14,'5w':35,'3m':91}};
 taskGantt=function(){S.gz=S.gz||'5w';const N=GX.n[S.gz];S.gs=S.gs||wkStart(addD(TODAY,-7));const s=S.gs,days=Array.from({length:N},(_,i)=>addD(s,i)),e=days[N-1];
- S.kw=S.kw||'all';const T=scopeTasks().filter(t=>S.kw==='all'||t.o===S.kw);
+ S.kw=S.kw||'all';const T=scopeTasks().filter(t=>S.kw==='all'||tkWhoHas(t,S.kw));
  const col=d=>dDiff(s,d);S.gc=S.gc||{};
  const cell=S.gz==='3m'?16:S.gz==='2w'?64:34;
  const head=`<div class="gx-tools"><div class="gx-nav"><button data-a="gxNav" data-n="-1" aria-label="Earlier">‹</button><button data-a="gxNav" data-n="0">Today</button><button data-a="gxNav" data-n="1" aria-label="Later">›</button></div><b class="gx-rng">${fmt(s)} – ${fmtY(e)}</b><span class="tsp"></span>
