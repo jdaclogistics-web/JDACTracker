@@ -328,3 +328,33 @@ export const CHAT_TASKS_1DEC_B = [
     notes: 'Review and clear the 5 store artworks Himanshu is designing for the Jupiter Homeboard store.\n\n' + HB_SPECS.map((x, i) => (i + 1) + '. ' + x).join('\n'),
     checklist: ['Brief Himanshu on content for both entry pillars', 'Approve pillars (right + left)', 'Approve storage shelf', 'Approve outside logo and 48×36 logo', 'Send final files for printing'] },
 ]
+
+// 1 Dec (b2): Homeward store gets 7 pieces (+ visiting card, trifold booklet); Om exit mail updated + Darshan's copy
+export async function updateChatTasks1Dec(env, legacyPut, nowIso) {
+  const get = async (cid) => env.DB.prepare("SELECT legacy_id, data FROM legacy_records WHERE tbl = 'tasks' AND json_extract(data, '$.cid') = ?").bind(cid).first()
+  const set = (r, d) => env.DB.prepare("UPDATE legacy_records SET data = ? WHERE tbl = 'tasks' AND legacy_id = ?").bind(JSON.stringify(d), r.legacy_id).run()
+  const addCk = async (tid, items) => {
+    const { results } = await env.DB.prepare("SELECT data FROM legacy_records WHERE tbl = 'task_checklist' AND json_extract(data, '$.taskId') = ?").bind(tid).all()
+    const have = results.map((x) => JSON.parse(x.data)); let pos = have.reduce((m, x) => Math.max(m, Number(x.pos) || 0), -1) + 1
+    for (const t of items) if (!have.some((x) => x.title === t)) await legacyPut(env, 'task_checklist', { taskId: tid, title: t, done: 0, pos: pos++, createdAt: nowIso() })
+  }
+  const extra = ['Visiting card — design', 'Trifold booklet — design']
+  const hi = await get('himanshu-jupiter-homeboard-artwork-2026-12-01'), da = await get('darshan-jupiter-homeboard-artwork-2026-12-01')
+  if (!hi || !da) return false
+  for (const r of [hi, da]) {
+    const d = JSON.parse(r.data)
+    d.title = r === hi ? 'Jupiter Homeward store designing — artwork (7 pieces)' : 'Clear Jupiter Homeward store artwork (Himanshu designing, 7 pieces)'
+    d.notes = /6\. Visiting card/.test(String(d.notes)) ? String(d.notes) : String(d.notes || '').replace(/Homeboard/g, 'Homeward').replace(/\n5\. Logo[^\n]*/, (m) => m + '\n6. Visiting card — design\n7. Trifold booklet — design')
+    d.updatedAt = nowIso(); await set(r, d)
+  }
+  await addCk(hi.legacy_id, extra); await addCk(da.legacy_id, ['Approve visiting card and trifold booklet'])
+  // Om Adsul exit mail
+  const om = await get('hr-om-adsul-exit-mail-2026-11-30')
+  const omNote = `UPDATE 1 Dec 2026: Om says he will not be able to serve the notice period.\nMail to Om (Nameera + Darshan sir): you have been a part of this team for a long time, so you are required to complete your 30-day notice period. If you are unable to do that, [wording on what he must submit / what happens to final settlement — confirm with Darshan sir].\n\n`
+  if (om) { const d = JSON.parse(om.data); if (!String(d.notes || '').startsWith('UPDATE 1 Dec')) d.notes = omNote + (d.notes || ''); d.due = '2026-12-01'; d.priority = 'High'; d.updatedAt = nowIso(); await set(om, d) }
+  await seedChatTasks(env, legacyPut, nowIso, [{ cid: 'darshan-om-exit-mail-2026-12-01', who: 'Darshan', due: '2026-12-01', priority: 'High', co: 'hr', project: /^hr\b|human resource/i, tags: ['Exit', 'HR'],
+    title: 'Send exit mail to Om Adsul with Nameera — notice period',
+    notes: omNote + 'Nameera has the same task; send it together.',
+    checklist: ['Agree the wording with Nameera', 'Mail: long part of the team → complete 30-day notice', 'Mail: what happens if he cannot serve it', 'Send to Om and record his reply'] }])
+  return true
+}
