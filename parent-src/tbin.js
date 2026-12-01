@@ -5,10 +5,9 @@ const tbCan=t=>t&&(isAdm()||(t.st==='Done'&&(t.by===S.me||t.o===S.me)));
 const tbMine=()=>(D.trash||[]).filter(x=>isAdm()||x.delBy===S.me||x.t.o===S.me||x.t.by===S.me).sort((a,b)=>String(b.at).localeCompare(a.at));
 const tbBtn=t=>`<button class="tbdel" data-a="tbDel" data-id="${t.id}" title="Delete this task (goes to Recovery)" aria-label="Delete task">${ic('trash')}</button>`;
 /* web board: dustbin on Completed cards */
-const _kCardTB=kCard;kCard=function(t,c){const o=_kCardTB(t,c);if(!tbCan(t))return o;return o.replace(/<\/div>$/,tbBtn(t)+'</div>')};
+/* (no bin on the card front — delete is inside the task, or Select → Delete for several) */
 /* list / phone table rows: dustbin on Completed rows; Recovery button right after Add task */
 const _vTasksTB=V.tasks;V.tasks=()=>{let o=_vTasksTB();
- o=o.replace(/(<tr class="tap" data-a="tOpen" data-id="([^"]+)"[\s\S]*?)(<\/td><\/tr>)/g,(m,a,id,z)=>{const t=D.tasks.find(x=>x.id===id);return tbCan(t)?a+tbBtn(t)+z:m});
  const n=tbMine().length;
  o=o.replace(/(<button class="btn sm" data-a="tNew">[\s\S]*?Add task<\/button>)/,`$1<button class="btn sm tbrec" data-a="tbOpen" title="Deleted tasks">${ic('rbin')}Recovery${n?`<span>${n}</span>`:''}</button>`);
  return o};
@@ -43,7 +42,7 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 </style>`);
 document.head.insertAdjacentHTML('beforeend',`<style>html.mob .ktool .btn.sm{padding-left:10px!important;padding-right:10px!important;white-space:nowrap}html.mob .tbrec span{display:none}</style>`);
 /* admins: "Delete task" inside the opened task too (any status) */
-{const _o=A.tOpen;A.tOpen=function(e){_o.apply(this,arguments);const t=D.tasks.find(x=>x.id===(e&&e.dataset&&e.dataset.id));const sh=document.querySelector('#ov .sheet');if(!t||!sh||!isAdm()||sh.querySelector('.tbdelw'))return;
+{const _o=A.tOpen;A.tOpen=function(e){_o.apply(this,arguments);const t=D.tasks.find(x=>x.id===(e&&e.dataset&&e.dataset.id));const sh=document.querySelector('#ov .sheet');if(!t||!sh||!tbCan(t)||sh.querySelector('.tbdelw'))return;
  sh.insertAdjacentHTML('beforeend',`<button class="btn sec tbdelw" data-a="tbDelAsk" data-id="${t.id}" style="width:100%;margin-top:12px;color:#DC2626;border-color:#FECACA">${ic('trash')} Delete task</button>`)}}
 A.tbDelAsk=e=>{const t=D.tasks.find(x=>x.id===e.dataset.id);if(!t)return;sheet(`<h2>Delete this task?</h2><p class="mut" style="margin:6px 0 14px">${h(t.t)}<br><span class="xs">It goes to Recovery — you can restore it from there.</span></p><div class="tbf"><button class="btn sec" data-a="closeM">Cancel</button><button class="btn tbkill" data-a="tbDelGo" data-id="${t.id}">${ic('trash')}Delete</button></div>`)};
 A.tbDelGo=e=>{closeM();A.tbDel(e)};
