@@ -386,3 +386,10 @@ export const CHAT_TASKS_1DEC_D = [
     notes: 'Get access to the Jupiter panel made by Zenmeg. Update the full inventory there:\n1. Every unit in the Pune (Camp) warehouse\n2. Live inventory with customers in Pune — every rented unit, which customer has it\nUse serial numbers for every unit.',
     checklist: ['Get login / access to the Jupiter panel made by Zenmeg', 'Count every unit in the Pune Camp warehouse (with serial numbers)', 'Update warehouse stock on the panel', 'List every unit with customers in Pune (customer, serial number)', 'Update live "with customer" inventory on the panel', 'Tell Darshan sir it is done; note any mismatch (e.g. missing units)'] },
 ]
+
+export const CHAT_TASKS_1DEC_E = [
+  { cid: 'darshan-mohin-ops-handover-2026-12-01', who: 'Darshan', due: '2026-12-01', priority: 'High', co: 'logistics', tags: ['Operations', 'Handover'],
+    title: 'Discuss with Mohin — his full day in Operations; he takes over Om Adsul\'s work',
+    notes: 'Om Adsul is leaving, so Mohin takes over all Operations work. Sit with Mohin, understand his entire day, and make sure everything keeps running.',
+    checklist: ['Walk through Mohin\'s full day hour by hour', 'List Om Adsul\'s work Mohin must take over (pickups, carrier panels, NDR/RTO, weight disputes, GovaaBazaar online orders)', 'Get Om\'s logins / carrier POC contacts handed to Mohin', 'Agree Mohin\'s daily checklist and targets (pickup %)', 'Check after 2–3 days that operations run fine'] },
+]
