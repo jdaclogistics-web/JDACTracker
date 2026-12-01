@@ -1014,6 +1014,31 @@ on('POST', '/api/my/cargo-order', async (env, req) => {
   await audit(env, me.id, 'cargo_order', 'cargo_orders', id, null, { amount, markupPct })
   return json({ ok: true, id, markupPct, pending: needApproval, min_price: Math.ceil(vendorCost * 1.4) })
 })
+// App installs: every phone reports its model + app version on open; admins see who has which phone/app.
+const APPDEV = `CREATE TABLE IF NOT EXISTS app_devices (emp_id INTEGER NOT NULL, device_id TEXT NOT NULL, model TEXT, maker TEXT, os TEXT, os_ver TEXT, apk TEXT, build TEXT, push INTEGER, loc TEXT, first_seen TEXT NOT NULL, last_seen TEXT NOT NULL, PRIMARY KEY (emp_id, device_id))`
+on('POST', '/api/app/ping', async (env, req) => {
+  const me = await authUser(env, req); const b = await body(req); const c = (v, n = 60) => (v == null ? null : String(v).slice(0, n))
+  const dev = c(b.device_id, 100) || 'unknown'; const now = new Date().toISOString()
+  await env.DB.prepare(APPDEV).run()
+  await env.DB.prepare(`INSERT INTO app_devices (emp_id, device_id, model, maker, os, os_ver, apk, build, push, loc, first_seen, last_seen) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)
+    ON CONFLICT(emp_id, device_id) DO UPDATE SET model=excluded.model, maker=excluded.maker, os=excluded.os, os_ver=excluded.os_ver, apk=excluded.apk, build=excluded.build, push=excluded.push, loc=excluded.loc, last_seen=excluded.last_seen`)
+    .bind(me.id, dev, c(b.model), c(b.maker), c(b.os, 20), c(b.os_ver, 20), c(b.apk, 30), c(b.build, 40), b.push == null ? null : (b.push ? 1 : 0), c(b.loc, 20), now, now).run()
+  return json({ ok: true })
+})
+on('GET', '/api/admin/app-installs', async (env, req) => {
+  const me = await authUser(env, req); needAdmin(me)
+  await env.DB.prepare(APPDEV).run()
+  await env.DB.prepare(`CREATE TABLE IF NOT EXISTS push_tokens (token TEXT PRIMARY KEY, emp_id INTEGER NOT NULL, platform TEXT, updated_at TEXT NOT NULL)`).run()
+  const { results: emps } = await env.DB.prepare("SELECT id, name, emp_code, designation, department, device_id, app_login_at FROM employees WHERE active = 1 ORDER BY name").all()
+  const { results: devs } = await env.DB.prepare('SELECT * FROM app_devices ORDER BY last_seen DESC').all()
+  const { results: toks } = await env.DB.prepare('SELECT emp_id, COUNT(*) AS n FROM push_tokens GROUP BY emp_id').all()
+  const tk = Object.fromEntries(toks.map((t) => [t.emp_id, t.n]))
+  return json({ people: emps.map((e) => {
+    const d = devs.filter((x) => x.emp_id === e.id && !/^web-/.test(x.device_id))
+    return { id: e.id, name: e.name, code: e.emp_code, role: e.designation || e.department || '', linked: !!e.device_id && !/^web-/.test(e.device_id || ''), last_login: e.app_login_at, alerts: !!tk[e.id],
+      phones: d.map((x) => ({ model: [x.maker, x.model].filter(Boolean).join(' '), os: x.os_ver ? `Android ${x.os_ver}` : x.os, apk: x.apk, build: x.build, push: x.push, loc: x.loc, last_seen: x.last_seen, first_seen: x.first_seen })) }
+  }) })
+})
 // Phone app registers for instant alerts (Firebase). Test: POST /api/push/test sends one to yourself.
 on('POST', '/api/push/register', async (env, req) => {
   const me = await authUser(env, req); const b = await body(req)

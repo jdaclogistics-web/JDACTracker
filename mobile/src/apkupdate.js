@@ -28,3 +28,15 @@ export function showApkPrompt() {
     document.body.appendChild(d)
   })
 }
+
+/** Tell the server which phone and app version this is (shown to admins as "App installs"). */
+export async function reportDevice(deviceId, post, build) {
+  if (!Capacitor.isNativePlatform()) return
+  try {
+    const Device = registerPlugin('Device'), PN = registerPlugin('PushNotifications'), Geo = registerPlugin('Geolocation')
+    const [d, a] = await Promise.all([Device.getInfo().catch(() => ({})), App.getInfo().catch(() => ({}))])
+    const pushOn = /push/i.test(a.version || '') ? await PN.checkPermissions().then((p) => p.receive === 'granted').catch(() => null) : false
+    const loc = await Geo.checkPermissions().then((p) => p.location === 'granted' ? 'precise' : p.coarseLocation === 'granted' ? 'approx' : 'off').catch(() => null)
+    await post('/api/app/ping', { device_id: await deviceId(), model: d.model, maker: d.manufacturer, os: d.operatingSystem, os_ver: d.osVersion, apk: a.version, build, push: pushOn, loc })
+  } catch { /* never block */ }
+}

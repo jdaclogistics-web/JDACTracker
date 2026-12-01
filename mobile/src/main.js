@@ -10,7 +10,8 @@ import { homeBlocks, bindHome, loadMyHome, myHomeData, renderTasks, renderChat, 
 import { flush, queueSize, onQueueChange, lastSyncAt } from './queue.js'
 import { onReminderTap } from './reminders.js'
 import { startPush, onPushTap } from './push.js'
-import { needsApk, showApkPrompt } from './apkupdate.js'
+import { needsApk, showApkPrompt, reportDevice } from './apkupdate.js'
+let devPing = null
 
 const app = document.getElementById('app')
 let me = null, session = null, tab = 'home', tabArg = null, tabArg2 = null, tabArg3 = null, busy = false, tick = null, pending = 0
@@ -30,12 +31,13 @@ window.addEventListener('online', () => flush())
 
 // ── Boot ────────────────────────────────────────────────────────────────
 const ADMIN_HOME = ['boss', 'hr']
-const goAdmin = () => { if (me && ADMIN_HOME.includes(me.role) && !new URLSearchParams(location.search).has('staff')) { Promise.race([Promise.all([liveUpdate(), startPush()]), new Promise((r) => setTimeout(r, 4000))]).finally(() => location.replace('./panel.html?apk=1')); return true } return false }
+const goAdmin = () => { if (me && ADMIN_HOME.includes(me.role) && !new URLSearchParams(location.search).has('staff')) { Promise.race([Promise.all([liveUpdate(), startPush(), devPing]), new Promise((r) => setTimeout(r, 4000))]).finally(() => location.replace('./panel.html?apk=1')); return true } return false }
 async function boot() {
   if (!auth.token) return renderLogin()
   me = auth.me
   if (await needsApk()) await showApkPrompt()
   startPush()
+  devPing = reportDevice(deviceId, post, BUILD)
   if (goAdmin()) return
   pending = await queueSize()
   render() // cached profile से तुरंत screen
