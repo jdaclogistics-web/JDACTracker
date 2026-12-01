@@ -379,3 +379,10 @@ export async function adminTeamMove(env, legacyPut, nowIso) {
   }
   return true
 }
+
+export const CHAT_TASKS_1DEC_D = [
+  { cid: 'shubham-jupiter-inventory-2026-12-01', who: 'Shubham', due: '2026-12-02', start: '2026-12-01', priority: 'High', co: 'jupiter', project: /jupiter|warehouse|operation/i, tags: ['Jupiter', 'Inventory'],
+    title: 'Update Jupiter Pune inventory on the Zenmeg panel — warehouse + with customers',
+    notes: 'Get access to the Jupiter panel made by Zenmeg. Update the full inventory there:\n1. Every unit in the Pune (Camp) warehouse\n2. Live inventory with customers in Pune — every rented unit, which customer has it\nUse serial numbers for every unit.',
+    checklist: ['Get login / access to the Jupiter panel made by Zenmeg', 'Count every unit in the Pune Camp warehouse (with serial numbers)', 'Update warehouse stock on the panel', 'List every unit with customers in Pune (customer, serial number)', 'Update live "with customer" inventory on the panel', 'Tell Darshan sir it is done; note any mismatch (e.g. missing units)'] },
+]
