@@ -6,6 +6,7 @@
 //   • 10:00 am each day while late (3 days) → "Late by N days"
 //   • right away for a task that is new to this person → "New task"
 // Tapping a reminder opens the Tasks tab.
+import { permLock } from './native.js'
 import { Capacitor, registerPlugin } from '@capacitor/core'
 import { store } from './native.js'
 
@@ -22,7 +23,7 @@ const today = () => new Date(Date.now() + 5.5 * 3600_000).toISOString().slice(0,
 async function canNotify() {
   try {
     let p = await LN.checkPermissions()
-    if (p.display !== 'granted' && !asked) { asked = true; p = await LN.requestPermissions() }
+    if (p.display !== 'granted' && !asked) { asked = true; p = await permLock(() => LN.requestPermissions()) }
     return p.display === 'granted'
   } catch { return false }
 }

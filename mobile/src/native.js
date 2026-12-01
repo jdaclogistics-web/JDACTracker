@@ -7,6 +7,14 @@ import { Device } from '@capacitor/device'
 import { Preferences } from '@capacitor/preferences'
 
 export const isNative = () => Capacitor.isNativePlatform()
+
+/** Android shows only one permission popup at a time; a second request while one is open comes back
+ *  as "denied" at once. Every permission request in the app goes through this queue. */
+export function permLock(fn) {
+  const q = (window.__jdacPermQ || Promise.resolve()).then(fn, fn)
+  window.__jdacPermQ = q.catch(() => {})
+  return q
+}
 export const BackgroundGeolocation = registerPlugin('BackgroundGeolocation')
 
 /** Durable key-value storage (Android: SharedPreferences — ऐप बंद/restart के बाद भी रहता है) */
@@ -23,10 +31,17 @@ export const store = {
 
 export async function currentPosition() {
   if (isNative()) {
+    // "Approximate" (coarse) also counts as allowed; ask one popup at a time (see permLock)
+    const ok = (x) => x && (x.location === 'granted' || x.coarseLocation === 'granted')
     let perm = await Geolocation.checkPermissions().catch(() => null)
-    if (!perm || perm.location !== 'granted') perm = await Geolocation.requestPermissions().catch(() => null)
-    if (!perm || perm.location !== 'granted') throw new Error('Location permission not given — Allow it in Settings')
-    const p = await Geolocation.getCurrentPosition({ enableHighAccuracy: true, timeout: 20000, maximumAge: 30000 })
+    if (!ok(perm)) perm = await permLock(() => Geolocation.requestPermissions({ permissions: ['location', 'coarseLocation'] })).catch(() => null)
+    if (!ok(perm)) { const e = new Error('Location is not allowed for the JDAC app'); e.perm = true; throw e }
+    let p
+    try { p = await Geolocation.getCurrentPosition({ enableHighAccuracy: true, timeout: 20000, maximumAge: 30000 }) }
+    catch (err) {
+      if (/disabled|location services|not enabled/i.test(String(err && err.message))) { const e = new Error('Phone Location (GPS) is off — turn it on from the top bar'); e.gpsOff = true; throw e }
+      p = await Geolocation.getCurrentPosition({ enableHighAccuracy: false, timeout: 20000, maximumAge: 120000 })
+    }
     return { lat: p.coords.latitude, lng: p.coords.longitude, accuracy: p.coords.accuracy }
   }
   return new Promise((resolve, reject) => {
@@ -111,6 +126,6 @@ export async function askPermissionsOnce() {
   if (!isNative()) return
   if (await store.get('jdac_perm_asked')) return
   await store.set('jdac_perm_asked', '1')
-  try { await Geolocation.requestPermissions({ permissions: ['location'] }) } catch { /* user ने मना किया — Start day पर फिर पूछेंगे */ }
-  try { await Camera.requestPermissions({ permissions: ['camera'] }) } catch { /* */ }
+  try { await permLock(() => Geolocation.requestPermissions({ permissions: ['location', 'coarseLocation'] })) } catch { /* Start day पर फिर पूछेंगे */ }
+  try { await permLock(() => Camera.requestPermissions({ permissions: ['camera'] })) } catch { /* */ }
 }

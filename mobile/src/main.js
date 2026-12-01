@@ -298,8 +298,28 @@ async function doStart() {
     keepSelfie('in', photo); showMarked('Attendance marked', photo, pos)
     await syncTracking()
     toast('Day started 👍')
-  } catch (e) { toast(e.message || 'Could not start — check internet & GPS', 'bad') }
+  } catch (e) { if (e && (e.perm || e.gpsOff)) locHelp(e.gpsOff); else toast(e.message || 'Could not start — check internet & GPS', 'bad') }
   finally { busy = false; render() }
+}
+/** Location blocked → clear steps + a button straight to the app's Settings page */
+function locHelp(gpsOff) {
+  document.getElementById('lochelp')?.remove()
+  const d = document.createElement('div'); d.id = 'lochelp'
+  d.innerHTML = `<div style="position:fixed;inset:0;z-index:9999;background:rgba(15,23,42,.75);display:flex;align-items:flex-end;justify-content:center">
+    <div style="background:#fff;width:100%;max-width:480px;border-radius:20px 20px 0 0;padding:22px 20px 26px">
+      <div style="font-size:34px">📍</div>
+      <h3 style="margin:6px 0 8px;font-size:19px">${gpsOff ? 'Turn on your phone\'s Location' : 'Allow Location for JDAC'}</h3>
+      ${gpsOff ? '<p style="margin:0 0 16px;color:#475569;font-size:14px;line-height:1.55">Swipe down from the top of the screen and tap <b>Location</b> to turn it on, then tap <b>Start day</b> again.</p>'
+        : `<ol style="margin:0 0 16px;padding-left:20px;color:#334155;font-size:14px;line-height:1.7">
+        <li>Tap <b>Open Settings</b> below</li><li>Tap <b>Permissions</b> → <b>Location</b></li>
+        <li>Choose <b>Allow all the time</b> (or <b>While using the app</b>) and turn <b>Use precise location</b> on</li>
+        <li>Come back and tap <b>Start day</b></li></ol>`}
+      ${gpsOff ? '' : '<button id="lhOpen" class="btn" style="width:100%">Open Settings</button>'}
+      <button id="lhClose" style="width:100%;margin-top:8px;background:none;border:0;color:#64748b;padding:10px;font-size:14px">Close</button>
+    </div></div>`
+  document.body.appendChild(d)
+  d.querySelector('#lhOpen')?.addEventListener('click', () => { openAppSettings(); d.remove() })
+  d.querySelector('#lhClose').onclick = () => d.remove()
 }
 let endArmed = 0
 async function doEnd() {

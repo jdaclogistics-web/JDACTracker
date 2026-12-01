@@ -1,6 +1,7 @@
 // Instant task alerts (Firebase). Only in an APK built with google-services.json — those APKs carry
 // "push" in their version name (scripts/android-init.mjs). In any other build this does nothing,
 // because calling Firebase without its config file would crash the app.
+import { permLock } from './native.js'
 import { Capacitor, registerPlugin } from '@capacitor/core'
 import { post } from '@shared/api.js'
 
@@ -23,7 +24,7 @@ export async function startPush() {
   try {
     await PN.createChannel({ id: 'task_alerts', name: 'New tasks', description: 'Alert when someone gives you a task', importance: 5, visibility: 1, vibration: true, sound: 'default', lights: true }).catch(() => {})
     let p = await PN.checkPermissions()
-    if (p.receive !== 'granted') p = await PN.requestPermissions()
+    if (p.receive !== 'granted') p = await permLock(() => PN.requestPermissions())
     if (p.receive !== 'granted') return
     await PN.addListener('registration', (t) => { post('/api/push/register', { token: t.value, platform: 'android' }).catch(() => {}) })
     await PN.addListener('registrationError', () => {})
