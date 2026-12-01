@@ -88,7 +88,7 @@ async function usageSummary(env) {
   const { results: days } = await env.DB.prepare('SELECT day, requests FROM usage_daily ORDER BY day DESC LIMIT 14').all()
   let dbBytes = null
   try { const p = await env.DB.prepare('SELECT page_count * page_size AS b FROM pragma_page_count(), pragma_page_size()').first(); dbBytes = p?.b ?? null } catch { /* pragma blocked */ }
-  const t = await env.DB.prepare('SELECT (SELECT count(*) FROM location_pings WHERE date = ?1) pings_today, (SELECT count(*) FROM photos) photos, (SELECT count(*) FROM photos WHERE moved = 0) photos_in_db').bind(today).first()
+  const t = await env.DB.prepare('SELECT (SELECT count(*) FROM location_pings WHERE date = ?) pings_today, (SELECT count(*) FROM photos) photos, (SELECT count(*) FROM photos WHERE moved = 0) photos_in_db').bind(today).first()
   const reqToday = (days.find((d) => d.day === today)?.requests || 0) + usagePending
   const L = USAGE_LIMITS
   const req_pct = Math.round((reqToday / L.requests_per_day) * 100)
@@ -1188,10 +1188,10 @@ on('GET', '/api/dev/system', async (env, req) => {
       (SELECT count(*) FROM employees WHERE active=1) employees,
       (SELECT count(*) FROM employees WHERE active=1 AND role IN ('hr','boss','developer')) admins,
       (SELECT count(*) FROM location_pings) pings_total,
-      (SELECT count(*) FROM location_pings WHERE date = ?1) pings_today,
-      (SELECT count(*) FROM day_sessions WHERE date = ?1) sessions_today,
+      (SELECT count(*) FROM location_pings WHERE date = ?) pings_today,
+      (SELECT count(*) FROM day_sessions WHERE date = ?) sessions_today,
       (SELECT count(*) FROM photos WHERE moved = 0) photos_waiting,
-      (SELECT count(*) FROM alerts WHERE closed_at IS NULL) open_alerts`).bind(today).first()
+      (SELECT count(*) FROM alerts WHERE closed_at IS NULL) open_alerts`).bind(today, today).first()
   let dbBytes = null
   try { const p = await env.DB.prepare('SELECT page_count * page_size AS b FROM pragma_page_count(), pragma_page_size()').first(); dbBytes = p?.b ?? null } catch { /* D1 may block pragma */ }
   const { results: phones } = await env.DB.prepare(`SELECT e.id, e.name, e.team, e.work_location, l.recorded_at, l.synced_at, l.kind
@@ -1289,14 +1289,14 @@ async function runMigrations(env) {
     if (!(await env.DB.prepare("SELECT 1 AS x FROM pragma_table_info('employees') WHERE name = ?").bind(col).first())) await env.DB.prepare(`ALTER TABLE employees ADD COLUMN ${col} ${def}`).run()
   }
   await env.DB.prepare(`CREATE TABLE IF NOT EXISTS chat_files (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT, mime TEXT, size INTEGER, data TEXT NOT NULL, by_emp INTEGER, created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')))`).run()
-  if (!(await done('mig_people_v1'))) {
-    // Org chart: Director = "Boss"; Snehal = HR Recruiter; Atul ने company छोड़ी (list से हटाओ — record रहता है)
-    await env.DB.prepare("UPDATE employees SET name = 'Boss', designation = 'Director' WHERE role = 'boss'").run()
-    await env.DB.prepare("UPDATE employees SET designation = 'HR Recruiter' WHERE name LIKE 'Snehal%'").run()
-    await env.DB.prepare("UPDATE employees SET active = 0, status = 'Inactive', token_version = token_version + 1 WHERE name LIKE 'Atul%' AND role = 'employee'").run()
-    await env.DB.prepare("UPDATE employees SET status = CASE WHEN active = 1 THEN 'Active' ELSE 'Inactive' END WHERE status IS NULL").run()
-    await mark('mig_people_v1')
-  }
+  // if (!(await done('mig_people_v1'))) {
+  //   // Org chart: Director = "Boss"; Snehal = HR Recruiter; Atul ने company छोड़ी (list से हटाओ — record रहता है)
+  //   await env.DB.prepare("UPDATE employees SET name = 'Boss', designation = 'Director' WHERE role = 'boss'").run()
+  //   await env.DB.prepare("UPDATE employees SET designation = 'HR Recruiter' WHERE name LIKE 'Snehal%'").run()
+  //   await env.DB.prepare("UPDATE employees SET active = 0, status = 'Inactive', token_version = token_version + 1 WHERE name LIKE 'Atul%' AND role = 'employee'").run()
+  //   await env.DB.prepare("UPDATE employees SET status = CASE WHEN active = 1 THEN 'Active' ELSE 'Inactive' END WHERE status IS NULL").run()
+  //   await mark('mig_people_v1')
+  // }
   if (!(await done('mig_directory_v1'))) {
     // HR की employee sheet (19 Nov 2026) — EMP.ID, designation, joining, contact, time, city, salary, offer / appointment / documents
     // [code, sheet name, tracker name, designation, joining, phone, shift start, shift end, city, salary, offer, appointment, documents, team]

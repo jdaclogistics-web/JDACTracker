@@ -1,17 +1,18 @@
 name = "jdac-tracker-api"
 main = "src/index.js"
+account_id = "9ab29d7943a484859df01f03a63b2ac3"
 compatibility_date = "2025-01-01"
 keep_vars = true
 
 [[d1_databases]]
 binding = "DB"
-database_name = "jdac-tracker"
-database_id = "e25d1210-9df2-40c6-a5e5-53aaedd2bac4"
+database_name = "jdactracker"
+database_id = "ce8d7954-66cd-44e6-9088-1dd7fbf565ac"
 
 [triggers]
 crons = ["*/5 * * * *"]
 
 [vars]
-ALLOWED_ORIGINS = "*"
+ALLOWED_ORIGINS = "https://tireless-gray-cheetah-87.hostingersite.com"
 SUPABASE_URL = "https://aejekgdqwystuaxvljxs.supabase.co"
 # Secrets (never commit): wrangler secret put TOKEN_SECRET ; wrangler secret put SUPABASE_SERVICE_KEY

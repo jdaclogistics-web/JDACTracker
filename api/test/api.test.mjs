@@ -1,9 +1,10 @@
 import worker, { runCron } from '../src/index.js'
 import { makeD1 } from './d1shim.mjs'
+import { fileURLToPath } from 'node:url'
 import { hashPassword, istDate } from '../src/lib.js'
 import assert from 'node:assert/strict'
 
-const DB = makeD1(new URL('../schema.sql', import.meta.url).pathname)
+const DB = makeD1(fileURLToPath(new URL('../schema.sql', import.meta.url)))
 const env = { DB, TOKEN_SECRET: 'test-secret' }
 const call = async (method, path, body, token) => {
   const r = await worker.fetch(new Request('https://api.test' + path, { method, headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: 'Bearer ' + token } : {}) }, body: body ? JSON.stringify(body) : undefined }), env)
