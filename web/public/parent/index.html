@@ -907,7 +907,7 @@ html.in-frame #vbar{display:none!important}
 <body>
 <div id="app"></div>
 <script>
-const PANEL_BUILD='20261201131127';
+const PANEL_BUILD='20261201131542';
 
 'use strict';
 /* =================== helpers =================== */
@@ -12464,11 +12464,11 @@ function mwPage(){const who=S.mw.who||S.me,f=S.mw.f,{tasks,subs}=mwData(who);
  const cS={open:subs.length,late:subs.filter(x=>x.due&&x.due<TODAY).length,today:subs.filter(x=>x.due===TODAY).length,week:subs.filter(x=>mwPass(x.due,'week')).length,nod:subs.filter(x=>!x.due).length};
  const ppl=isAdm()?[...new Set([...(typeof STAFF!=='undefined'?STAFF:[]),...D.tasks.map(t=>t.o)])].filter(k=>P[k]).sort((a,b)=>nmF(a).localeCompare(nmF(b))):[];
  const dchip=(d,late)=>`<span class="mwdt ${late?'late':d===TODAY?'tod':''}">${d?(late?'⚠ ':'')+fmt(d):'No date'}</span>`;
- const subRow=x=>`<div class="mwsub" data-a="tOpen" data-id="${x.t.id}"><span class="mwtag s">SUBTASK</span><input type="checkbox" data-ch="tck" data-id="${x.t.id}" data-i="${x.i}" onclick="event.stopPropagation()"><span class="mwst">${h(x.c.t)}</span>${x.c.o?`<span class="mwav" title="${h(nmF(x.c.o))}">${av(nm(x.c.o),'s')}</span>`:''}${dchip(x.due,x.due&&x.due<TODAY)}</div>`;
+ const subRow=x=>`<div class="mwsub" data-a="tOpen" data-id="${x.t.id}"><span class="mwtag s">SUBTASK</span><input type="checkbox" data-ch="tck" data-id="${x.t.id}" data-i="${x.i}" onclick="event.stopPropagation()"><span class="mwst">${h(String(x.c.t||''))}</span>${x.c.o?`<span class="mwav" title="${h(nmF(x.c.o))}">${av(nm(x.c.o),'s')}</span>`:''}${dchip(x.due,x.due&&x.due<TODAY)}</div>`;
  const T=tasks.filter(t=>mwPass(t.due,f)).sort((a,b)=>String(a.due||'9').localeCompare(String(b.due||'9')));
  const G={};T.forEach(t=>{(G[t.proj||'']=G[t.proj||'']||[]).push(t)});
  const taskCard=t=>{const C=t.check||[],n=C.length,dn=C.filter(c=>c.d).length,pend=subs.filter(x=>x.t.id===t.id&&mwPass(x.due,f==='open'?'open':'open')),op=S.mw.open[t.id]!==false,late=t.due&&t.due<TODAY;
-  return `<div class="mwtask"><div class="mwth"><span class="mwtag t">TASK</span><button class="mwtt" data-a="tOpen" data-id="${t.id}">${h(t.t)}</button>${dchip(t.due,late)}</div>
+  return `<div class="mwtask"><div class="mwth"><span class="mwtag t">TASK</span><button class="mwtt" data-a="tOpen" data-id="${t.id}">${h(String(t.t||'Untitled'))}</button>${dchip(t.due,late)}</div>
   <div class="mwtm"><span class="mwst2">${h(t.st)}</span>${n?`<span class="mwpb"><i style="width:${Math.round(dn/n*100)}%"></i></span><span class="mwpc">${dn}/${n} subtasks done</span>${n-dn?`<button class="mwtog" data-a="mwTog" data-id="${t.id}">${op?'▾':'▸'} ${n-dn} pending</button>`:'<span class="mwok">✓ all subtasks done</span>'}`:'<span class="mwpc mut">No subtasks</span>'}</div>
   ${n&&op?`<div class="mwsubs">${C.map((c,i)=>c.d?'':subRow({t,c,i,due:c.due||''})).join('')}</div>`:''}</div>`};
  const others=subs.filter(x=>x.t.o!==who&&mwPass(x.due,f)).sort((a,b)=>String(a.due||'9').localeCompare(String(b.due||'9')));
@@ -12479,12 +12479,12 @@ function mwPage(){const who=S.mw.who||S.me,f=S.mw.f,{tasks,subs}=mwData(who);
  <div class="mwhd">Tasks <span>${T.length}</span></div>
  ${T.length?Object.entries(G).sort((a,b)=>String(projN(a[0])||'~').localeCompare(String(projN(b[0])||'~'))).map(([k,xs])=>`<div class="mwgrp"><i class="mwdot" style="--pc:${typeof projCol==='function'?projCol(k):'#64748B'}"></i>${h(projN(k)||'No team')} · ${xs.length}</div>${xs.map(taskCard).join('')}`).join(''):'<div class="taempty">No tasks here 🎉</div>'}
  <div class="mwhd">Subtasks in other people’s tasks <span>${others.length}</span></div>
- ${others.length?`<div class="mwtask">${others.map(x=>`${subRow(x)}<div class="mwin">in <button class="lnk" data-a="tOpen" data-id="${x.t.id}">${h(x.t.t.slice(0,80))}</button> · ${h(projN(x.t.proj)||'No team')} · owner ${h(nmF(x.t.o))}</div>`).join('')}</div>`:'<div class="taempty">None</div>'}
+ ${others.length?`<div class="mwtask">${others.map(x=>`${subRow(x)}<div class="mwin">in <button class="lnk" data-a="tOpen" data-id="${x.t.id}">${h(String(x.t.t||'').slice(0,80))}</button> · ${h(projN(x.t.proj)||'No team')} · owner ${h(nmF(x.t.o))}</div>`).join('')}</div>`:'<div class="taempty">None</div>'}
  </div>`}
 A.mwF=e=>{S.mw.f=e.dataset.k;render()};A.mwTog=e=>{S.mw.open[e.dataset.id]=S.mw.open[e.dataset.id]===false;render()};
 A.mwOpenPanel=()=>{S.tkview='mine';S.ttab='proj';S.v='tasks';render();scrollTo(0,0)};
 document.addEventListener('change',e=>{if(e.target.dataset&&e.target.dataset.ch==='mwWho'){S.mw.who=e.target.value;render()}});
-{const _v=V.tasks;V.tasks=function(){if(isMob()||tkView()!=='mine')return _v.apply(this,arguments);S.tkview='dash';_v.apply(this,arguments);S.tkview='mine';return tkHeadHTML('')+mwPage()}}
+{const _v=V.tasks;V.tasks=function(){if(isMob()||tkView()!=='mine')return _v.apply(this,arguments);let body;try{body=mwPage()}catch(err){console.error('My work',err);body=`<div class="mwpage"><h2>My work</h2><p class="mut">Could not load: ${h(String(err&&err.message||err))}</p></div>`}let head='';try{head=tkHeadHTML('')}catch(_){}return head+body}}
 const mwN=()=>{const {tasks,subs}=mwData(S.me);return tasks.filter(t=>t.due&&t.due<=TODAY).length+subs.filter(x=>x.due&&x.due<=TODAY).length};
 {const _h=tkHeadHTML;tkHeadHTML=function(){let o=_h.apply(this,arguments);if(isMob())return o;const n=mwN();
  const btn=`<button class="tkbell mwic ${tkView()==='mine'?'on':''}" data-a="mwOpenPanel" title="My work — all my tasks and subtasks" aria-label="My work${n?', '+n+' due':''}">${SBI.mine}${n?`<em style="background:#D92D20">${n>99?'99+':n}</em>`:''}</button>`;return o.replace('<div class="tkhs">',btn+'<div class="tkhs">')}}
