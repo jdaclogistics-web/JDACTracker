@@ -11,9 +11,10 @@ const TK_BASE=['To do','Planning','Working','Stuck','Review','Done'];
 const TK_DEF=[{k:'todo',n:'To do',c:'#8A93A3',st:'To do'},{k:'plan',n:'Planning',c:'#2F6BE0',st:'Planning'},{k:'work',n:'Working',c:'#0B8A8A',st:'Working'},{k:'stuck',n:'Stuck',c:'#E03A3E',st:'Stuck'},{k:'rev',n:'Review',c:'#7A2E8E',st:'Review'},{k:'done',n:'Completed',c:'#1F9D55',st:'Done'}];
 const tkCfg=pid=>{D.tkCfg=D.tkCfg||{};return D.tkCfg[pid&&pid!=='all'?pid:'_def']||null};
 const tkStages1=pid=>{const c=tkCfg(pid)||tkCfg('_def');return (c&&c.stages&&c.stages.length?c.stages:TK_DEF)};
-/* All teams: default stages + every team's own stages (e.g. SMM Shoot / Edit / Ads), grouped by the base status they count as */
+/* All teams: default stages + own stages of the teams whose tasks this person can see (e.g. SMM Shoot / Edit / Ads), grouped by the base status they count as */
 const tkStagesAll=()=>{const base=tkStages1('_def'),out=base.map((x,i)=>({...x,_o:TK_BASE.indexOf(x.st)*100+i}));const C=D.tkCfg||{};
- Object.keys(C).filter(k=>k!=='_def'&&(D.projects||[]).some(p=>p.id===k)).forEach(k=>((C[k]||{}).stages||[]).forEach((x,i)=>{if(!out.some(y=>y.k===x.k&&y.st===x.st))out.push({...x,_o:TK_BASE.indexOf(x.st)*100+50+i})}));
+ const vis=new Set((typeof myTasks==='function'?myTasks():D.tasks||[]).map(t=>t.proj));
+ Object.keys(C).filter(k=>k!=='_def'&&vis.has(k)&&(D.projects||[]).some(p=>p.id===k)).forEach(k=>((C[k]||{}).stages||[]).forEach((x,i)=>{if(!out.some(y=>y.k===x.k&&y.st===x.st))out.push({...x,_o:TK_BASE.indexOf(x.st)*100+50+i})}));
  return out.sort((a,b)=>a._o-b._o)};
 const tkStages=pid=>!pid||pid==='all'?tkStagesAll():tkStages1(pid);
 function tkStageOf(t,ST){ST=ST||tkStages(S.kp&&S.kp!=='all'?t.proj:'all');let s=t.stg&&ST.find(x=>x.k===t.stg&&x.st===t.st);if(s)return s;
