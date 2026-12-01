@@ -57,7 +57,7 @@ export function registerTeamTasks(on, X) {
     return json({
       now: nowIso(), emps,
       projects: P.map((p) => ({ id: String(p.id), name: p.name, members: w.partner ? [] : members.filter((m) => String(m.projectId) === String(p.id)).map((m) => ({ emp_id: m.emp_id ?? null, person_id: m.personId ?? null })) })),
-      tasks: T.map((t) => ({ ...t, checklist: (byTask[String(t.id)] || []).sort((a, b) => (a.pos ?? 999) - (b.pos ?? 999) || String(a._rid).localeCompare(String(b._rid))).map((c) => ({ title: c.title, done: String(c.done) === '1' || c.done === true })) })),
+      tasks: T.map((t) => ({ ...t, checklist: (byTask[String(t.id)] || []).sort((a, b) => (a.pos ?? 999) - (b.pos ?? 999) || String(a._rid).localeCompare(String(b._rid))).map((c) => ({ title: c.title, done: String(c.done) === '1' || c.done === true, due: c.due || null, emp: c.assignee_emp ?? null })) })),
     })
   })
 
@@ -100,8 +100,14 @@ export function registerTeamTasks(on, X) {
         if (clean.assignee_emp != null && Number(clean.assignee_emp) !== Number(myId) && !DONE.test(String(clean.status))) alerts.push({ ...clean, id: rid })
       }
       if (Array.isArray(it.checklist)) {
+        // keep a subtask's date / person when an older app sends only title + done
+        const { results: oldCk } = await env.DB.prepare("SELECT data FROM legacy_records WHERE tbl = 'task_checklist' AND json_extract(data, '$.taskId') = ?").bind(String(tid)).all()
+        const prev = oldCk.map((r) => JSON.parse(r.data))
         await env.DB.prepare("DELETE FROM legacy_records WHERE tbl = 'task_checklist' AND json_extract(data, '$.taskId') = ?").bind(String(tid)).run()
-        const L = it.checklist.slice(0, 60); for (let k = 0; k < L.length; k++) await legacyPut(env, 'task_checklist', { taskId: tid, title: String(L[k].title || '').slice(0, 200), done: L[k].done ? 1 : 0, pos: k, createdAt: nowIso() })
+        const L = it.checklist.slice(0, 60); for (let k = 0; k < L.length; k++) { const x = L[k], was = prev.find((p) => p.title === String(x.title || '').slice(0, 200)) || {}
+          const due = 'due' in x ? (/^\d{4}-\d{2}-\d{2}$/.test(String(x.due || '')) ? String(x.due) : null) : (was.due || null)
+          const emp = 'emp' in x ? (x.emp != null && Number.isFinite(Number(x.emp)) ? Number(x.emp) : null) : (was.assignee_emp ?? null)
+          await legacyPut(env, 'task_checklist', { taskId: tid, title: String(x.title || '').slice(0, 200), done: x.done ? 1 : 0, pos: k, due, assignee_emp: emp, createdAt: nowIso() }) }
       }
       out[cid || rid] = rid
     }
@@ -431,5 +437,30 @@ export async function shubhamOps(env, legacyPut, nowIso) {
   const { results: mem } = await env.DB.prepare("SELECT data FROM legacy_records WHERE tbl = 'project_members'").all()
   if (!mem.some((r) => { const x = JSON.parse(r.data); return String(x.projectId) === String(ops.id) && Number(x.emp_id) === e.id }))
     await legacyPut(env, 'project_members', { projectId: ops.id, personId: e.legacy_id ?? null, emp_id: e.id, role: 'Member', createdAt: nowIso() })
+  return true
+}
+
+// Goa reconciliation: 8 month tasks → ONE task with 8 dated subtasks (1 Dec 2026)
+export async function goaReconMerge(env, legacyPut, nowIso) {
+  const CID = 'goarec-2026-apr-nov'
+  if (await env.DB.prepare("SELECT 1 AS x FROM legacy_records WHERE tbl = 'tasks' AND json_extract(data, '$.cid') = ?").bind(CID).first()) return true
+  const months = [['04', 'April', '2026-12-01'], ['05', 'May', '2026-12-02'], ['06', 'June', '2026-12-03'], ['07', 'July', '2026-12-04'], ['08', 'August', '2026-12-05'], ['09', 'September', '2026-12-07'], ['10', 'October', '2026-12-08'], ['11', 'November', '2026-12-09']]
+  const old = []
+  for (const [mm] of months) { const r = await env.DB.prepare("SELECT legacy_id, data FROM legacy_records WHERE tbl = 'tasks' AND json_extract(data, '$.cid') = ?").bind('goarec-2026-' + mm).first(); old.push(r ? { lid: r.legacy_id, d: JSON.parse(r.data) } : null) }
+  const base = old.find(Boolean); if (!base) return false
+  const b = base.d
+  const steps = ['Get Atmaram\'s sales list for the month: every bill / order per shop with amount', 'Get the bank statement entries for the month (already uploaded in Tally)', 'Match every cash and cheque deposit by Atmaram to a bank entry', 'Split bulk deposits shop-wise (e.g. ₹20,000 for 4 shops → ₹5,000 each) and note which shops', 'Payments to Darshan sir\'s personal account (QR not working): list shop, date, amount', 'Payments through company petty cash: list and map', 'Update every Goa shop\'s ledger in Tally and confirm the balance', 'List differences: unmatched, short or extra amounts, with reason', 'Send the month summary to Darshan sir: closed / differences / outstanding per shop']
+  const notes = 'Close GovaaBazaar Goa accounts for April–November 2026 with Atmaram: one month per working day (Sunday off). Each month is a subtask with its own date.\n\nFor EVERY month, follow these steps:\n' + steps.map((x, i) => (i + 1) + '. ' + x).join('\n')
+  const tid = await legacyPut(env, 'tasks', { title: 'Goa reconciliation · Apr–Nov 2026 — Atmaram payments vs bank (Tally)', status: 'To do', type: 'One-time', priority: 'High', due: '2026-12-09', start: '2026-12-01', notes,
+    projectId: b.projectId, assigneeId: b.assigneeId ?? null, assignee_emp: b.assignee_emp ?? null, tags: b.tags || [{ n: 'Goa reconciliation', c: '#7A2E8E' }], cid: CID,
+    jp: { ...(b.jp || {}), st: 'To do' }, createdAt: nowIso(), createdBy_name: 'Darshan Soni' })
+  for (let k = 0; k < months.length; k++) {
+    const [, mon, day] = months[k], o = old[k], done = o && DONE.test(String(o.d.status || '')) ? 1 : 0
+    await legacyPut(env, 'task_checklist', { taskId: tid, title: `${mon} 2026 — close with Atmaram`, done, pos: k, due: day, assignee_emp: b.assignee_emp ?? null, createdAt: nowIso() })
+  }
+  for (const o of old) if (o) {
+    await env.DB.prepare("DELETE FROM legacy_records WHERE tbl = 'task_checklist' AND json_extract(data, '$.taskId') = ?").bind(String(o.d.id ?? o.lid)).run()
+    await env.DB.prepare("DELETE FROM legacy_records WHERE tbl = 'tasks' AND legacy_id = ?").bind(o.lid).run()
+  }
   return true
 }

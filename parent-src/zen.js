@@ -41,12 +41,12 @@ const L2ST=(d)=>{const s=String(d.status||''),j=(d.jp||{}).st;const col=/done|cl
 const ST2L=t=>KCOL.find(c=>c[0]===colOf(t))[1];
 function fromL(d){const jp=d.jp||{},o=d.assignee_emp!=null&&TS.key[d.assignee_emp]?TS.key[d.assignee_emp]:(jp.o||(d.assigneeId!=null&&TS.keyL[d.assigneeId])||'darshan');
  const t={...jp,id:d.cid||'L'+d._rid,rid:d._rid,t:d.title||'',desc:d.notes||'',o,proj:TS.pkey[String(d.projectId)]||'',due:String(d.due||TODAY).slice(0,10),pri:d.priority||'Normal',type:d.type||'One-time',
-  tags:Array.isArray(jp.tags)?jp.tags:(Array.isArray(d.tags)?d.tags.map(x=>x&&x.n||x).filter(Boolean):[]),check:(d.checklist||[]).map(c=>({t:c.title,d:!!c.done})),st:L2ST(d),co:jp.co||'studios',by:jp.by||'darshan'};
+  tags:Array.isArray(jp.tags)?jp.tags:(Array.isArray(d.tags)?d.tags.map(x=>x&&x.n||x).filter(Boolean):[]),check:(d.checklist||[]).map(c=>({t:c.title,d:!!c.done,...(c.due?{due:String(c.due).slice(0,10)}:{}),...(c.emp!=null&&TS.key[c.emp]?{o:TS.key[c.emp]}:{})})),st:L2ST(d),co:jp.co||'studios',by:jp.by||'darshan'};
  if(d.start)t.start=String(d.start).slice(0,10);else delete t.start;delete t.o2;return t}
 function toL(t){const e=TS.emp[t.o];const {id,rid,t:ti,desc,o,proj,due,start,pri,type,tags,check,st,...rest}=t;
  return {cid:t.id,title:ti,notes:desc||'',status:ST2L(t),priority:pri||'Normal',due,start:start||null,type:type||'One-time',projectId:TS.pid[proj]||null,assignee_emp:e?e.id:null,assigneeId:e&&e.legacy_id!=null?e.legacy_id:null,
   tags:(tags||[]).map(n=>({n,c:'#64748B'})),jp:{...rest,o,st,tags}}}
-const coreJ=t=>JSON.stringify(toL(t)),chkJ=t=>JSON.stringify((t.check||[]).map(c=>[c.t,!!c.d]));
+const coreJ=t=>JSON.stringify(toL(t)),chkJ=t=>JSON.stringify((t.check||[]).map(c=>[c.t,!!c.d,c.due||'',c.o||'']));
 async function tsPull(){if(!tsOn()||TS.busy)return;TS.busy=true;let ch=false;
  try{const r=await lapi('GET','/api/team/tasks');
   TS.emp={};TS.key={};TS.keyL={};(r.emps||[]).forEach(e=>{const k=lvKey(e);if(e.active||!TS.emp[k])TS.emp[k]=e;TS.key[e.id]=k;if(e.legacy_id!=null)TS.keyL[e.legacy_id]=k});
@@ -66,7 +66,7 @@ async function tsPush(){if(!tsOn()||!TS.ready)return;
  if(isAdm()&&!isZen())for(const p of D.projects.filter(p=>!p.lid&&!TS.pid[p.id])){try{const r=await lapi('POST','/api/team/projects',{name:p.n,emp_ids:(p.m||[]).map(k=>TS.emp[k]&&TS.emp[k].id).filter(Boolean)});p.lid=r.id;TS.pid[p.id]=r.id;TS.pkey[r.id]=p.id}catch(x){}}
  const ids=new Set(),items=[];
  D.tasks.forEach(t=>{ids.add(t.id);if(tsSeed(t.id))return;if(isZen()&&t.proj!==ZEN.proj)return;if(t.proj&&!TS.pid[t.proj])return;const sn=TS.snap[t.id],c=coreJ(t),k=chkJ(t);
-  if(!sn||sn.c!==c||sn.k!==k)items.push({t,it:{rid:sn&&sn.rid||t.rid||undefined,data:toL(t),...(!sn||sn.k!==k?{checklist:(t.check||[]).map(x=>({title:x.t,done:!!x.d}))}:{})}})});
+  if(!sn||sn.c!==c||sn.k!==k)items.push({t,it:{rid:sn&&sn.rid||t.rid||undefined,data:toL(t),...(!sn||sn.k!==k?{checklist:(t.check||[]).map(x=>({title:x.t,done:!!x.d,due:x.due||null,emp:x.o&&TS.emp[x.o]?TS.emp[x.o].id:null}))}:{})}})});
  if(!isZen())Object.keys(TS.snap).forEach(id=>{if(!ids.has(id))items.push({del:id,it:{rid:TS.snap[id].rid,data:{cid:id},deleted:true}})});
  for(let i=0;i<items.length;i+=100){const part=items.slice(i,i+100);try{const r=await lapi('POST','/api/team/tasks',{tasks:part.map(x=>x.it)});
   part.forEach(x=>{if(x.del){delete TS.snap[x.del];return}const rid=r.rids[x.t.id]||x.it.rid;TS.snap[x.t.id]={c:coreJ(x.t),k:chkJ(x.t),rid}})}catch(x){toast('Not saved to server: '+x.message);return}}}
