@@ -3,58 +3,135 @@
    "My work" (next to the Tasks search) lists my open tasks AND the subtasks given to me, by team. */
 const sbCan=t=>isAdm()||[t.o,t.by,...(t.with||[]),...(t.cc||[])].includes(S.me);
 const sbPeople=t=>{const ppl=new Set([t.o,t.by,...(t.with||[])].filter(Boolean));const pr=(D.projects||[]).find(p=>p.id===t.proj);(pr&&pr.m||[]).forEach(k=>ppl.add(k));(typeof STAFF!=='undefined'?STAFF:[]).forEach(k=>ppl.add(k));return [...ppl].filter(k=>P[k]).sort((a,b)=>nmF(a).localeCompare(nmF(b)))};
-function sbHTML(t){const C=t.check||[],n=C.length,dn=C.filter(c=>c.d).length,can=sbCan(t),pp=sbPeople(t);
- const rows=C.map((c,i)=>{const late=!c.d&&c.due&&c.due<TODAY;return `<div class="sbr ${c.d?'dn':''} ${late?'late':''}"><input type="checkbox" data-ch="tck" data-id="${t.id}" data-i="${i}" ${c.d?'checked':''} aria-label="Done">
-  <span class="sbt">${h(c.t)}</span>
-  <label class="sbd ${c.due?'on':''}" title="Subtask date">${c.due?(late?'⚠ ':'')+fmt(c.due):'＋ Date'}${can?`<input type="date" data-ch="sbDue" data-id="${t.id}" data-i="${i}" value="${c.due||''}">`:''}</label>
-  <label class="sbo ${c.o?'on':''}" title="${c.o?h(nmF(c.o)):'Assign'}">${c.o?av(nm(c.o),'s')+`<b>${h(nmF(c.o).split(' ')[0])}</b>`:'＋ Person'}${can?`<select data-ch="sbWho" data-id="${t.id}" data-i="${i}"><option value="">— Nobody —</option>${pp.map(k=>`<option value="${k}" ${c.o===k?'selected':''}>${h(nmF(k))}</option>`).join('')}</select>`:''}</label>
-  ${can?`<button class="sbx" data-a="sbDel" data-id="${t.id}" data-i="${i}" title="Remove subtask" aria-label="Remove">×</button>`:''}</div>`}).join('');
- return `<div class="tksec tksub"><div class="tksh"><b>Subtasks ${n?`<span>${dn}/${n}</span>`:''}</b></div>${n?`<div class="sbbar"><i style="width:${n?Math.round(dn/n*100):0}%"></i></div>`:''}${rows}
- ${can?`<div class="sbnew"><input id="sbnew" data-id="${t.id}" placeholder="＋ Add a subtask — press Enter" autocomplete="off"></div>`:''}</div>`}
+const SBI={cal:'<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>',
+ usr:'<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="8.5" r="3.6"/><path d="M5 20c1.2-3.6 4-5.4 7-5.4s5.8 1.8 7 5.4"/></svg>',
+ lst:'<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6l1.5 1.5L7 5M3 12.5 4.5 14 7 11.5M11 6h10M11 12.5h10M11 19h10"/></svg>'};
+S.sbCol=S.sbCol||{};
+function sbHTML(t){const C=t.check||[],n=C.length,dn=C.filter(c=>c.d).length,can=sbCan(t),col=S.sbCol[t.id];
+ const rows=C.map((c,i)=>{const late=!c.d&&c.due&&c.due<TODAY;
+  return `<div class="sbr ${c.d?'dn':''} ${late?'late':''}" ${can?`draggable="true" data-sbdrag="${i}"`:''} data-tid="${t.id}">${can?'<span class="sbgrip" aria-hidden="true">⠿</span>':'<span class="sbgrip"></span>'}
+  <input type="checkbox" class="sbcb" data-ch="tck" data-id="${t.id}" data-i="${i}" ${c.d?'checked':''} aria-label="Done">
+  <span class="sbt" ${can?`data-a="sbEdit" data-id="${t.id}" data-i="${i}" title="Click to edit"`:''}>${h(c.t)}</span>
+  ${can?`<button class="sbx" data-a="sbDel" data-id="${t.id}" data-i="${i}" title="Remove" aria-label="Remove">×</button>`:''}
+  <button class="sbic ${c.due?'set':''} ${late?'late':''}" ${can?`data-a="sbDatePop" data-id="${t.id}" data-i="${i}"`:'disabled'} title="${c.due?'Due '+fmt(c.due):'Set date'}">${c.due?`<b>${fmt(c.due)}</b>`:SBI.cal}</button>
+  <button class="sbic ${c.o?'set who':''}" ${can?`data-a="sbWhoPop" data-id="${t.id}" data-i="${i}"`:'disabled'} title="${c.o?h(nmF(c.o)):'Assign'}">${c.o?av(nm(c.o),'s'):SBI.usr}</button></div>`}).join('');
+ return `<div class="tksec tksub"><div class="sbhd" data-a="sbCol" data-id="${t.id}"><span class="sbli">${SBI.lst}</span><b>SUBTASKS</b><span class="sbbar"><i style="width:${n?Math.round(dn/n*100):0}%"></i></span><span class="sbn">(${dn}/${n})</span><span class="sbch ${col?'':'open'}">⌄</span></div>
+ ${col?'':`<div class="sbrows">${rows}</div>${can?`<div class="sbnew"><span>＋</span><input id="sbnew" data-id="${t.id}" placeholder="Add a subtask — press Enter" autocomplete="off"></div>`:''}`}</div>`}
 {const _w=tkWin;tkWin=function(t){let o=_w.apply(this,arguments);o=o.replace(/<div class="tkck">[\s\S]*?<\/label><\/div>/,'');const k='<div class="tksec"><div class="tksh"><b>Attachments';const i=o.indexOf(k);return i>=0?o.slice(0,i)+sbHTML(t)+o.slice(i):o+sbHTML(t)}}
 const sbT=e=>D.tasks.find(x=>x.id===e.dataset.id);
-document.addEventListener('change',e=>{const d=e.target.dataset||{};if(!['sbDue','sbWho','tck'].includes(d.ch))return;const t=D.tasks.find(x=>x.id===d.id);if(!t)return;const c=(t.check||[])[+d.i];if(!c)return;
- if(d.ch==='tck'){setTimeout(()=>{tkLog(t,{k:'ev',e:'sub',t:(c.d?'☑ Done: ':'☐ Reopened: ')+c.t});save();if(document.querySelector('.tkw'))tkRe(t)},0);return}
- if(d.ch==='sbDue'){c.due=e.target.value||undefined;if(!c.due)delete c.due;tkLog(t,{k:'ev',e:'sub',t:'Subtask "'+c.t.slice(0,60)+'" date → '+(c.due?fmt(c.due):'none')})}
- if(d.ch==='sbWho'){const v=e.target.value;if(v)c.o=v;else delete c.o;tkLog(t,{k:'ev',e:'sub',t:'Subtask "'+c.t.slice(0,60)+'" → '+(v?nmF(v):'nobody')})}
- save();tkRe(t)});
+const sbSave=(t,msg)=>{if(msg)tkLog(t,{k:'ev',e:'sub',t:msg});save();tkRe(t)};
+A.sbCol=e=>{S.sbCol[e.dataset.id]=!S.sbCol[e.dataset.id];const t=sbT(e);if(t)tkRe(t)};
+/* popovers (date / person) */
+const sbPopClose=()=>document.querySelectorAll('.sbpop').forEach(x=>x.remove());
+function sbPop(btn,html){sbPopClose();const r=btn.getBoundingClientRect(),d=document.createElement('div');d.className='sbpop';d.innerHTML=html;document.body.appendChild(d);
+ const w=d.offsetWidth,hgt=d.offsetHeight;let x=Math.min(r.right-w,innerWidth-w-8),y=r.bottom+6;if(y+hgt>innerHeight-8)y=Math.max(8,r.top-hgt-6);d.style.left=Math.max(8,x)+'px';d.style.top=y+'px';return d}
+document.addEventListener('mousedown',e=>{if(!e.target.closest('.sbpop')&&!e.target.closest('[data-a="sbDatePop"],[data-a="sbWhoPop"]'))sbPopClose()},true);
+document.addEventListener('keydown',e=>{if(e.key==='Escape')sbPopClose()});
+const sbNextSat=()=>{let d=TODAY;for(let k=0;k<7;k++){d=addD(TODAY,k);if(new Date(d+'T12:00').getDay()===6)break}return d};
+A.sbDatePop=e=>{const t=sbT(e),i=+e.dataset.i,c=t&&t.check[i];if(!c)return;
+ const q=[['Today',TODAY],['Tomorrow',addD(TODAY,1)],['This weekend',sbNextSat()],['Next week',addD(TODAY,7)],['In 2 weeks',addD(TODAY,14)]];
+ const d=sbPop(e,`<div class="sbph">Subtask date</div>${q.map(([l,v])=>`<button class="sbq" data-v="${v}"><span>${l}</span><small>${fmt(v)}</small></button>`).join('')}<label class="sbpd"><span>Pick a date</span><input type="date" value="${c.due||''}"></label>${c.due?'<button class="sbclr">Remove date</button>':''}`);
+ const set=v=>{if(v)c.due=v;else delete c.due;sbPopClose();sbSave(t,'Subtask "'+c.t.slice(0,60)+'" date → '+(v?fmt(v):'none'))};
+ d.querySelectorAll('.sbq').forEach(b=>b.onclick=()=>set(b.dataset.v));d.querySelector('.sbclr')&&(d.querySelector('.sbclr').onclick=()=>set(''));
+ const inp=d.querySelector('input[type=date]');inp.onchange=()=>set(inp.value);inp.onclick=()=>{try{inp.showPicker()}catch(_){}}};
+A.sbWhoPop=e=>{const t=sbT(e),i=+e.dataset.i,c=t&&t.check[i];if(!c)return;const pp=sbPeople(t);
+ const d=sbPop(e,`<div class="sbph">Assign subtask</div><input class="sbps" placeholder="Search people…"><div class="sbpl">${pp.map(k=>`<button class="sbpp ${c.o===k?'on':''}" data-k="${k}">${av(nm(k),'s')}<span>${h(nmF(k))}</span>${c.o===k?'<em>✓</em>':''}</button>`).join('')}</div>${c.o?'<button class="sbclr">Unassign</button>':''}`);
+ const set=v=>{if(v)c.o=v;else delete c.o;sbPopClose();sbSave(t,'Subtask "'+c.t.slice(0,60)+'" → '+(v?nmF(v):'nobody'))};
+ d.querySelectorAll('.sbpp').forEach(b=>b.onclick=()=>set(b.dataset.k));d.querySelector('.sbclr')&&(d.querySelector('.sbclr').onclick=()=>set(''));
+ const s=d.querySelector('.sbps');s.focus();s.oninput=()=>{const v=s.value.toLowerCase();d.querySelectorAll('.sbpp').forEach(b=>b.style.display=b.textContent.toLowerCase().includes(v)?'':'none')}};
+/* click text → edit in place */
+A.sbEdit=e=>{const t=sbT(e),i=+e.dataset.i,c=t&&t.check[i];if(!c||e.querySelector('input'))return;const old=c.t;e.innerHTML=`<input class="sbin" value="${h(old)}">`;const inp=e.querySelector('input');inp.focus();inp.select();
+ let done=false;const fin=ok=>{if(done)return;done=true;const v=inp.value.trim();if(ok&&v&&v!==old){c.t=v.slice(0,200);sbSave(t,'Subtask renamed: '+v.slice(0,80))}else tkRe(t)};
+ inp.onkeydown=k=>{if(k.key==='Enter'){k.preventDefault();fin(true)}if(k.key==='Escape')fin(false)};inp.onblur=()=>fin(true)};
+document.addEventListener('change',e=>{const d=e.target.dataset||{};if(d.ch!=='tck')return;const t=D.tasks.find(x=>x.id===d.id);const c=t&&(t.check||[])[+d.i];if(!c)return;
+ setTimeout(()=>{tkLog(t,{k:'ev',e:'sub',t:(c.d?'☑ Done: ':'☐ Reopened: ')+c.t});save();if(document.querySelector('.tkw'))tkRe(t)},0)});
 document.addEventListener('keydown',e=>{if(e.target.id!=='sbnew'||e.key!=='Enter')return;e.preventDefault();const v=e.target.value.trim();if(!v)return;const t=D.tasks.find(x=>x.id===e.target.dataset.id);if(!t)return;
- (t.check=t.check||[]).push({t:v.slice(0,200),d:false});tkLog(t,{k:'ev',e:'sub',t:'＋ Subtask: '+v.slice(0,80)});save();tkRe(t);setTimeout(()=>document.getElementById('sbnew')?.focus(),30)});
-A.sbDel=e=>{const t=sbT(e);if(!t)return;const c=t.check[+e.dataset.i];if(!c||!confirm('Remove subtask "'+c.t+'"?'))return;t.check.splice(+e.dataset.i,1);tkLog(t,{k:'ev',e:'sub',t:'Removed subtask: '+c.t.slice(0,80)});save();tkRe(t)};
+ (t.check=t.check||[]).push({t:v.slice(0,200),d:false});sbSave(t,'＋ Subtask: '+v.slice(0,80));setTimeout(()=>document.getElementById('sbnew')?.focus(),30)});
+A.sbDel=e=>{const t=sbT(e);if(!t)return;const c=t.check[+e.dataset.i];if(!c||!confirm('Remove subtask "'+c.t+'"?'))return;t.check.splice(+e.dataset.i,1);sbSave(t,'Removed subtask: '+c.t.slice(0,80))};
+/* drag to reorder */
+let sbDrag=null;
+document.addEventListener('dragstart',e=>{const r=e.target.closest&&e.target.closest('[data-sbdrag]');if(!r)return;sbDrag={tid:r.dataset.tid,i:+r.dataset.sbdrag};r.classList.add('drag');try{e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/plain','sb')}catch(_){}});
+document.addEventListener('dragover',e=>{if(!sbDrag)return;const r=e.target.closest&&e.target.closest('[data-sbdrag]');if(r&&r.dataset.tid===sbDrag.tid){e.preventDefault();document.querySelectorAll('.sbr.over').forEach(x=>x.classList.remove('over'));r.classList.add('over')}});
+document.addEventListener('drop',e=>{if(!sbDrag)return;const r=e.target.closest&&e.target.closest('[data-sbdrag]');const s=sbDrag;sbDrag=null;if(!r||r.dataset.tid!==s.tid)return;e.preventDefault();const t=D.tasks.find(x=>x.id===s.tid);const to=+r.dataset.sbdrag;if(!t||to===s.i)return tkRe(t);
+ const [m]=t.check.splice(s.i,1);t.check.splice(to,0,m);sbSave(t,'')});
+document.addEventListener('dragend',()=>{sbDrag=null;document.querySelectorAll('.sbr.drag,.sbr.over').forEach(x=>x.classList.remove('drag','over'))});
 if(typeof TA_TYPES!=='undefined'&&!TA_TYPES.some(x=>x[0]==='sub'))TA_TYPES.splice(3,0,['sub','Subtasks','☑️']);
 
-/* ---- My work: my open tasks + subtasks given to me, grouped by team ---- */
-S.mw=S.mw||{who:'',f:'open'};
-function mwItems(who){const L=[];(isAdm()?D.tasks:myTasks()).forEach(t=>{const tdn=t.st==='Done';
- if(t.o===who&&!tdn)L.push({k:'task',t,due:t.due,title:t.t,sub:(t.check||[]).length?`${(t.check||[]).filter(c=>c.d).length}/${t.check.length} subtasks`:''});
- (t.check||[]).forEach((c,i)=>{if(c.o===who&&!c.d&&!tdn)L.push({k:'sub',t,i,due:c.due||t.due,title:c.t,sub:'in “'+t.t.slice(0,60)+'”'})})});return L}
-function mwBody(){const who=S.mw.who||S.me,f=S.mw.f,wk=addD(TODAY,6);let L=mwItems(who);
- const cnt={late:L.filter(x=>x.due&&x.due<TODAY).length,today:L.filter(x=>x.due===TODAY).length,week:L.filter(x=>x.due&&x.due>=TODAY&&x.due<=wk).length,open:L.length};
- L=L.filter(x=>f==='late'?x.due&&x.due<TODAY:f==='today'?x.due===TODAY:f==='week'?x.due&&x.due>=TODAY&&x.due<=wk:true).sort((a,b)=>String(a.due||'9').localeCompare(String(b.due||'9')));
- const G={};L.forEach(x=>{const k=x.t.proj||'';(G[k]=G[k]||[]).push(x)});
+/* ---- My work: its own Tasks tab. Big tasks and their subtasks, clearly apart, with pending counts ---- */
+S.mw=S.mw||{who:'',f:'open',open:{}};
+if(typeof TKV!=='undefined'&&!TKV.some(x=>x[0]==='mine'))TKV.splice(1,0,['mine','My work','user']);
+{const _tv=A.tkV;A.tkV=function(e){if(e.dataset.t==='mine'){S.tkview='mine';S.ttab='proj';render();scrollTo(0,0);return}return _tv.apply(this,arguments)}}
+const mwWk=()=>addD(TODAY,6);
+const mwPass=(due,f)=>f==='late'?due&&due<TODAY:f==='today'?due===TODAY:f==='week'?due&&due>=TODAY&&due<=mwWk():true;
+function mwData(who){const src=isAdm()?D.tasks:myTasks();
+ const tasks=src.filter(t=>t.o===who&&t.st!=='Done');
+ const subs=[];src.forEach(t=>{if(t.st==='Done')return;(t.check||[]).forEach((c,i)=>{if(c.d)return;if(c.o===who||(!c.o&&t.o===who))subs.push({t,c,i,due:c.due||'',mine:c.o===who})})});
+ return {tasks,subs}}
+function mwPage(){const who=S.mw.who||S.me,f=S.mw.f,{tasks,subs}=mwData(who);
+ const cT={open:tasks.length,late:tasks.filter(t=>t.due&&t.due<TODAY).length,today:tasks.filter(t=>t.due===TODAY).length,week:tasks.filter(t=>mwPass(t.due,'week')).length};
+ const cS={open:subs.length,late:subs.filter(x=>x.due&&x.due<TODAY).length,today:subs.filter(x=>x.due===TODAY).length,week:subs.filter(x=>mwPass(x.due,'week')).length,nod:subs.filter(x=>!x.due).length};
  const ppl=isAdm()?[...new Set([...(typeof STAFF!=='undefined'?STAFF:[]),...D.tasks.map(t=>t.o)])].filter(k=>P[k]).sort((a,b)=>nmF(a).localeCompare(nmF(b))):[];
- const row=x=>{const late=x.due&&x.due<TODAY;return `<button class="mwr" data-a="mwOpen" data-id="${x.t.id}"><span class="mwk ${x.k}">${x.k==='sub'?'Subtask':'Task'}</span><span class="mwm"><b>${h(x.title)}</b><small>${h(x.sub)}</small></span><span class="mwd ${late?'late':x.due===TODAY?'tod':''}">${x.due?(late?'⚠ ':'')+fmt(x.due):'—'}</span></button>`};
- return `<div class="tahd"><div><h2>${who===S.me?'My work':h(nmF(who))+'’s work'}</h2><p class="xs mut">Open tasks and subtasks${who===S.me?' given to you':''}, by team</p></div>${ppl.length?`<select class="mwsel" data-ch="mwWho">${ppl.map(k=>`<option value="${k}" ${k===who?'selected':''}>${h(nmF(k))}</option>`).join('')}</select>`:''}</div>
- <div class="tatys">${[['open','All open'],['late','Overdue'],['today','Today'],['week','Next 7 days']].map(([k,l])=>`<button class="${f===k?'on':''}" data-a="mwF" data-k="${k}">${l} <em>${cnt[k]}</em></button>`).join('')}</div>
- <div class="talist">${Object.keys(G).length?Object.entries(G).sort((a,b)=>String(projN(a[0])||'~').localeCompare(String(projN(b[0])||'~'))).map(([k,xs])=>`<div class="tagrp"><i class="mwdot" style="--pc:${typeof projCol==='function'?projCol(k):'#64748B'}"></i>${h(projN(k)||'No team')} · ${xs.length}</div>${xs.map(row).join('')}`).join(''):'<div class="taempty">Nothing here 🎉</div>'}</div>`}
-A.mwOpenPanel=()=>{sheet(`<div class="tawrap mwwrap">${mwBody()}</div>`);document.querySelector('#ov .sheet')?.classList.add('tash')};
-const mwRe=()=>{const w=document.querySelector('#ov .mwwrap');if(w)w.innerHTML=mwBody()};
-A.mwF=e=>{S.mw.f=e.dataset.k;mwRe()};A.mwOpen=e=>{closeM();A.tOpen(e)};
-document.addEventListener('change',e=>{if(e.target.dataset&&e.target.dataset.ch==='mwWho'){S.mw.who=e.target.value;mwRe()}});
-const mwN=()=>mwItems(S.me).filter(x=>x.due&&x.due<=TODAY).length;
+ const dchip=(d,late)=>`<span class="mwdt ${late?'late':d===TODAY?'tod':''}">${d?(late?'⚠ ':'')+fmt(d):'No date'}</span>`;
+ const subRow=x=>`<div class="mwsub" data-a="tOpen" data-id="${x.t.id}"><span class="mwtag s">SUBTASK</span><input type="checkbox" data-ch="tck" data-id="${x.t.id}" data-i="${x.i}" onclick="event.stopPropagation()"><span class="mwst">${h(x.c.t)}</span>${x.c.o?`<span class="mwav" title="${h(nmF(x.c.o))}">${av(nm(x.c.o),'s')}</span>`:''}${dchip(x.due,x.due&&x.due<TODAY)}</div>`;
+ const T=tasks.filter(t=>mwPass(t.due,f)).sort((a,b)=>String(a.due||'9').localeCompare(String(b.due||'9')));
+ const G={};T.forEach(t=>{(G[t.proj||'']=G[t.proj||'']||[]).push(t)});
+ const taskCard=t=>{const C=t.check||[],n=C.length,dn=C.filter(c=>c.d).length,pend=subs.filter(x=>x.t.id===t.id&&mwPass(x.due,f==='open'?'open':'open')),op=S.mw.open[t.id]!==false,late=t.due&&t.due<TODAY;
+  return `<div class="mwtask"><div class="mwth"><span class="mwtag t">TASK</span><button class="mwtt" data-a="tOpen" data-id="${t.id}">${h(t.t)}</button>${dchip(t.due,late)}</div>
+  <div class="mwtm"><span class="mwst2">${h(t.st)}</span>${n?`<span class="mwpb"><i style="width:${Math.round(dn/n*100)}%"></i></span><span class="mwpc">${dn}/${n} subtasks done</span>${n-dn?`<button class="mwtog" data-a="mwTog" data-id="${t.id}">${op?'▾':'▸'} ${n-dn} pending</button>`:'<span class="mwok">✓ all subtasks done</span>'}`:'<span class="mwpc mut">No subtasks</span>'}</div>
+  ${n&&op?`<div class="mwsubs">${C.map((c,i)=>c.d?'':subRow({t,c,i,due:c.due||''})).join('')}</div>`:''}</div>`};
+ const others=subs.filter(x=>x.t.o!==who&&mwPass(x.due,f)).sort((a,b)=>String(a.due||'9').localeCompare(String(b.due||'9')));
+ const card=(k,l,c,ex)=>`<div class="mwsum ${k}"><div class="mwsl">${l}</div><div class="mwsn">${c.open}<small>pending</small></div><div class="mwsc"><span class="${c.late?'bad':''}">⚠ ${c.late} overdue</span><span>📅 ${c.today} today</span><span>🗓 ${c.week} next 7 days</span>${ex||''}</div></div>`;
+ return `<div class="mwpage"><div class="mwtop"><div><h2>${who===S.me?'My work':h(nmF(who))+'’s work'}</h2><p class="xs mut">Big tasks first, with their subtasks inside. Subtasks given to ${who===S.me?'you':'them'} in other people’s tasks are listed separately.</p></div>${ppl.length?`<select class="mwsel" data-ch="mwWho">${ppl.map(k=>`<option value="${k}" ${k===who?'selected':''}>${h(nmF(k))}</option>`).join('')}</select>`:''}</div>
+ <div class="mwsums">${card('t','TASKS',cT)}${card('s','SUBTASKS',cS,`<span>○ ${cS.nod} no date</span>`)}</div>
+ <div class="tatys">${[['open','All open'],['late','Overdue'],['today','Today'],['week','Next 7 days']].map(([k,l])=>`<button class="${f===k?'on':''}" data-a="mwF" data-k="${k}">${l}</button>`).join('')}</div>
+ <div class="mwhd">Tasks <span>${T.length}</span></div>
+ ${T.length?Object.entries(G).sort((a,b)=>String(projN(a[0])||'~').localeCompare(String(projN(b[0])||'~'))).map(([k,xs])=>`<div class="mwgrp"><i class="mwdot" style="--pc:${typeof projCol==='function'?projCol(k):'#64748B'}"></i>${h(projN(k)||'No team')} · ${xs.length}</div>${xs.map(taskCard).join('')}`).join(''):'<div class="taempty">No tasks here 🎉</div>'}
+ <div class="mwhd">Subtasks in other people’s tasks <span>${others.length}</span></div>
+ ${others.length?`<div class="mwtask">${others.map(x=>`${subRow(x)}<div class="mwin">in <button class="lnk" data-a="tOpen" data-id="${x.t.id}">${h(x.t.t.slice(0,80))}</button> · ${h(projN(x.t.proj)||'No team')} · owner ${h(nmF(x.t.o))}</div>`).join('')}</div>`:'<div class="taempty">None</div>'}
+ </div>`}
+A.mwF=e=>{S.mw.f=e.dataset.k;render()};A.mwTog=e=>{S.mw.open[e.dataset.id]=S.mw.open[e.dataset.id]===false;render()};
+A.mwOpenPanel=()=>{S.tkview='mine';S.ttab='proj';S.v='tasks';render();scrollTo(0,0)};
+document.addEventListener('change',e=>{if(e.target.dataset&&e.target.dataset.ch==='mwWho'){S.mw.who=e.target.value;render()}});
+{const _v=V.tasks;V.tasks=function(){if(isMob()||tkView()!=='mine')return _v.apply(this,arguments);S.tkview='dash';_v.apply(this,arguments);S.tkview='mine';return tkHeadHTML('')+mwPage()}}
+const mwN=()=>{const {tasks,subs}=mwData(S.me);return tasks.filter(t=>t.due&&t.due<=TODAY).length+subs.filter(x=>x.due&&x.due<=TODAY).length};
 {const _h=tkHeadHTML;tkHeadHTML=function(){let o=_h.apply(this,arguments);if(isMob())return o;const n=mwN();
- const btn=`<button class="mwbtn" data-a="mwOpenPanel" title="My tasks and subtasks">🗂 My work${n?`<em>${n}</em>`:''}</button>`;return o.replace('<div class="tkhs">',btn+'<div class="tkhs">')}}
+ const btn=`<button class="mwbtn ${tkView()==='mine'?'on':''}" data-a="mwOpenPanel" title="My tasks and subtasks">🗂 My work${n?`<em>${n}</em>`:''}</button>`;return o.replace('<div class="tkhs">',btn+'<div class="tkhs">')}}
 document.head.insertAdjacentHTML('beforeend',`<style>
-.tksub .tksh span{background:#EEF2FF;color:#24408E;border-radius:999px;padding:1px 8px;font-size:12px;margin-left:4px}
-.sbbar{height:5px;background:#EEF2F6;border-radius:9px;overflow:hidden;margin:6px 0 4px}.sbbar i{display:block;height:100%;background:#12B76A;border-radius:9px}
-.sbr{display:flex;align-items:center;gap:8px;padding:7px 0;border-top:1px solid #F2F4F7;font-size:13.5px}.sbr input[type=checkbox]{width:17px;height:17px;flex:none;accent-color:#12B76A}
-.sbt{flex:1;min-width:0}.sbr.dn .sbt{text-decoration:line-through;color:#98A2B3}
-.sbd,.sbo{position:relative;flex:none;display:inline-flex!important;flex-direction:row!important;margin:0!important;align-items:center;gap:4px;font-size:12px;color:#98A2B3;border:1px dashed #D0D5DD;border-radius:999px;padding:3px 9px;cursor:pointer;white-space:nowrap}
-.sbd.on,.sbo.on{border-style:solid;border-color:#E4E7EC;color:#344054;background:#F9FAFB}.sbr.late .sbd{color:#D92D20;border-color:#FDA29B;background:#FEF3F2}
-.sbo.on{padding:2px 9px 2px 3px}.sbo b{font-weight:600;display:inline!important;margin:0!important}.sbo>*{flex:none}.sbo .av,.sbo [class*=av]{margin:0!important}
-.sbd input,.sbo select{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%}
-.sbx{flex:none;border:0;background:none;color:#98A2B3;font-size:18px;cursor:pointer;padding:0 4px}.sbx:hover{color:#D92D20}
-.sbnew input{width:100%;margin-top:8px;height:38px;border:1px dashed #D0D5DD;border-radius:10px;padding:0 12px;font-size:13.5px;background:#fff}.sbnew input:focus{border-style:solid;border-color:#24408E;outline:0}
+.tksub{padding-top:12px}
+.sbhd{display:flex;align-items:center;gap:10px;cursor:pointer;user-select:none;padding:2px 0 8px}.sbli{color:#667085;display:flex}.sbhd b{font-size:13.5px;letter-spacing:.04em;color:#101828;font-weight:600}
+.sbbar{flex:1;height:7px;background:#EEF2F6;border-radius:9px;overflow:hidden;margin:0 4px}.sbbar i{display:block;height:100%;background:#12B76A;border-radius:9px}
+.sbn{font-size:13.5px;color:#667085}.sbch{color:#667085;font-size:18px;line-height:1;transform:rotate(-90deg);transition:transform .15s}.sbch.open{transform:none}
+.sbr{display:flex;align-items:center;gap:10px;padding:8px 6px;border-radius:10px;font-size:14px;color:#101828}.sbr:hover{background:#F5F7FA}
+.sbgrip{width:12px;flex:none;color:#98A2B3;cursor:grab;opacity:0;font-size:14px}.sbr:hover .sbgrip{opacity:1}.sbr.drag{opacity:.45}.sbr.over{box-shadow:inset 0 2px 0 #24408E}
+.sbr>*{margin-top:0!important;margin-bottom:0!important}.sbcb{width:19px!important;height:19px!important;min-height:0!important;padding:0!important;flex:none;border-radius:5px;accent-color:#12B76A;cursor:pointer}
+.sbt{flex:1;min-width:0;line-height:1.4;cursor:text;word-break:break-word}.sbr.dn .sbt{text-decoration:line-through;color:#98A2B3}
+.sbin{width:100%;font:inherit;border:1px solid #24408E;border-radius:8px;padding:5px 8px;outline:0}
+.sbx{flex:none;min-height:0!important;height:auto!important;border:0;background:none;color:#667085;font-size:20px;line-height:1;cursor:pointer;padding:0 4px;opacity:0}.sbr:hover .sbx{opacity:1}.sbx:hover{color:#D92D20}
+.sbic{flex:none;min-width:30px;height:30px!important;min-height:0!important;border-radius:999px;border:1px dashed #C9CED6;background:#fff;color:#98A2B3;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;padding:0}
+.sbic:hover{border-color:#24408E;color:#24408E}.sbic.set{border-style:solid;border-color:#E4E7EC;color:#344054;background:#F9FAFB;padding:0 10px}.sbic.set b{font-size:12.5px;font-weight:600}
+.sbic.who{padding:0;border-color:transparent;background:none}.sbic.late{color:#D92D20;border-color:#FDA29B;background:#FEF3F2}.sbic[disabled]{cursor:default;opacity:.6}
+.sbnew{display:flex;align-items:center;gap:8px;padding:6px 6px 2px;color:#98A2B3}.sbnew span{width:12px}.sbnew input{flex:1;height:36px;border:0;border-bottom:1px dashed #D0D5DD;font-size:14px;background:none;outline:0}.sbnew input:focus{border-bottom-color:#24408E}
+.sbpop{position:fixed;z-index:100000;width:240px;background:#fff;border:1px solid #E4E7EC;border-radius:14px;box-shadow:0 16px 40px rgba(16,24,40,.18);padding:8px}
+.sbph{font-size:12px;font-weight:700;color:#667085;padding:4px 8px 6px;text-transform:uppercase;letter-spacing:.04em}
+.sbq,.sbpp,.sbclr{display:flex;align-items:center;gap:8px;width:100%;border:0;background:none;padding:8px;border-radius:8px;cursor:pointer;font-size:14px;color:#101828;text-align:left}.sbq:hover,.sbpp:hover,.sbclr:hover{background:#F2F4F7}
+.sbq span{flex:1}.sbq small{color:#98A2B3;font-size:12.5px}.sbpp span{flex:1}.sbpp em{font-style:normal;color:#12B76A;font-weight:800}.sbpp.on{background:#EEF2FF}
+.sbclr{color:#D92D20;border-top:1px solid #F2F4F7;border-radius:0 0 8px 8px;margin-top:4px}
+.sbpd{display:flex;flex-direction:column;gap:4px;padding:8px;border-top:1px solid #F2F4F7;margin-top:4px;font-size:12px;color:#667085}.sbpd input{height:36px;border:1px solid #D0D5DD;border-radius:8px;padding:0 8px;font-size:14px;cursor:pointer}
+.sbps{width:100%;height:34px;border:1px solid #D0D5DD;border-radius:8px;padding:0 10px;font-size:13.5px;margin-bottom:6px;outline:0}.sbpl{max-height:260px;overflow:auto}
+.mwpage{background:#fff;border:1px solid #EAECF0;border-radius:18px;padding:20px 22px;margin-top:4px}.mwtop{display:flex;justify-content:space-between;gap:16px;align-items:flex-start}.mwtop h2{margin:0}
+.mwsums{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:16px 0 12px}.mwsum{border-radius:16px;padding:14px 16px;border:1px solid #E4E7EC}.mwsum.t{background:#F5F8FF;border-color:#D1E0FF}.mwsum.s{background:#F6FEF9;border-color:#ABEFC6}
+.mwsl{font-size:12px;font-weight:800;letter-spacing:.06em;color:#475467}.mwsn{font-size:34px;font-weight:800;color:#101828;line-height:1.15}.mwsn small{font-size:13px;font-weight:600;color:#667085;margin-left:6px}.mwsc{display:flex;gap:12px;flex-wrap:wrap;font-size:12.5px;color:#475467;margin-top:4px}.mwsc .bad{color:#D92D20;font-weight:700}
+.mwhd{font-size:15px;font-weight:800;margin:20px 0 8px;color:#101828}.mwhd span{background:#F2F4F7;color:#475467;border-radius:999px;padding:1px 9px;font-size:12px;margin-left:4px}
+.mwgrp{font-size:12px;font-weight:800;color:#475467;text-transform:uppercase;letter-spacing:.04em;margin:12px 0 6px}
+.mwtask{border:1px solid #EAECF0;border-radius:14px;padding:12px 14px;margin-bottom:10px;background:#fff}.mwth{display:flex;align-items:center;gap:10px}.mwtt{flex:1;min-width:0;border:0;background:none;text-align:left;font-size:15px;font-weight:700;color:#101828;cursor:pointer;padding:0}.mwtt:hover{color:#24408E;text-decoration:underline}
+.mwtag{flex:none;font-size:10.5px;font-weight:800;letter-spacing:.05em;border-radius:6px;padding:3px 7px}.mwtag.t{background:#EEF2FF;color:#24408E}.mwtag.s{background:#ECFDF3;color:#067647}
+.mwdt{flex:none;font-size:12.5px;font-weight:600;color:#475467;background:#F2F4F7;border-radius:999px;padding:3px 10px}.mwdt.late{color:#D92D20;background:#FEF3F2}.mwdt.tod{color:#B54708;background:#FFFAEB}
+.mwtm{display:flex;align-items:center;gap:10px;margin:8px 0 0 54px;font-size:12.5px;color:#475467;flex-wrap:wrap}.mwst2{background:#F2F4F7;border-radius:6px;padding:2px 8px;font-weight:600}.mwpb{width:120px;height:6px;background:#EEF2F6;border-radius:9px;overflow:hidden}.mwpb i{display:block;height:100%;background:#12B76A}.mwok{color:#067647;font-weight:600}
+.mwtog{border:0;background:#FEF3F2;color:#B42318;font-weight:700;border-radius:999px;padding:3px 10px;cursor:pointer;font-size:12.5px}
+.mwsubs{margin:8px 0 0 40px;border-left:2px solid #ECFDF3;padding-left:12px}
+.mwsub{display:flex;align-items:center;gap:10px;padding:7px 8px;border-radius:10px;cursor:pointer;font-size:13.5px}.mwsub:hover{background:#F9FAFB}.mwsub input{width:17px!important;height:17px!important;min-height:0!important;margin:0!important;accent-color:#12B76A;flex:none}.mwst{flex:1;min-width:0}.mwav{flex:none}
+.mwin{font-size:12px;color:#667085;margin:-4px 0 6px 84px}
+.mwbtn.on{background:#fff;color:#14214F}
 .mwbtn{position:relative;flex:none;display:inline-flex;align-items:center;gap:6px;align-self:center;height:48px;line-height:1;border-radius:14px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.08);color:#fff;font-weight:700;font-size:14px;padding:0 16px;margin-right:10px;cursor:pointer;white-space:nowrap}.mwbtn:hover{background:rgba(255,255,255,.16)}
 .mwbtn em{position:absolute;top:-6px;right:-6px;min-width:22px;height:22px;border-radius:11px;background:#D92D20;color:#fff;font-style:normal;font-size:11.5px;font-weight:800;display:grid;place-items:center;padding:0 5px;border:2px solid #14214F}
 .mwsel{flex:none;width:auto;max-width:220px;height:36px;border:1px solid #D0D5DD;border-radius:10px;padding:0 8px;margin-right:44px;font-size:13px}

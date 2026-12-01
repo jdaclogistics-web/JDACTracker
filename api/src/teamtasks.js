@@ -464,3 +464,17 @@ export async function goaReconMerge(env, legacyPut, nowIso) {
   }
   return true
 }
+
+// Old Goa month tasks came back from browsers with a stale copy. Keep them as deleted rows (tombstones):
+// a later push with the same cid then updates a deleted row and stays hidden, instead of creating a new task.
+export async function goaReconTomb(env, nowIso) {
+  let n = 0
+  for (const mm of ['04', '05', '06', '07', '08', '09', '10', '11']) {
+    const cid = 'goarec-2026-' + mm
+    const { results } = await env.DB.prepare("SELECT legacy_id, data FROM legacy_records WHERE tbl = 'tasks' AND json_extract(data, '$.cid') = ?").bind(cid).all()
+    if (!results.length) { await env.DB.prepare("INSERT INTO legacy_records (tbl, legacy_id, data) VALUES ('tasks', ?, ?)").bind('tomb-' + cid, JSON.stringify({ id: 'tomb-' + cid, cid, title: 'deleted', deleted: true, status: 'Closed', closedAt: nowIso() })).run(); n++; continue }
+    for (const r of results) { const d = JSON.parse(r.data); if (d.deleted) continue; d.deleted = true; d.status = 'Closed'; d.closedAt = nowIso(); d.updatedAt = nowIso()
+      await env.DB.prepare("UPDATE legacy_records SET data = ? WHERE tbl = 'tasks' AND legacy_id = ?").bind(JSON.stringify(d), r.legacy_id).run(); n++ }
+  }
+  return true
+}

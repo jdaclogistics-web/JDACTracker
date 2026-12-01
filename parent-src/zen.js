@@ -58,6 +58,8 @@ async function tsPull(){if(!tsOn()||TS.busy)return;TS.busy=true;let ch=false;
    if(i>=0&&sn&&(coreJ(D.tasks[i])!==sn.c||chkJ(D.tasks[i])!==sn.k))return; /* my unsent edit wins */
    if(i<0){D.tasks.push(t);ch=true}else if(JSON.stringify(D.tasks[i])!==JSON.stringify(t)){D.tasks[i]=t;ch=true}TS.snap[t.id]={c:coreJ(t),k:chkJ(t),rid:d._rid}});
   /* removed on the server (deleted / closed long ago / moved out of view) */
+  /* a server task (has rid) that the server no longer lists was deleted elsewhere: drop my stale copy so it is never re-sent as new */
+  if(!isZen()){const n0=D.tasks.length;D.tasks=D.tasks.filter(t=>!t.rid||seen.has(t.id)||tsSeed(t.id));if(D.tasks.length!==n0)ch=true}
   Object.keys(TS.snap).forEach(id=>{if(!seen.has(id)){const i=D.tasks.findIndex(x=>x.id===id);const lc=i>=0?coreJ(D.tasks[i]):null;if(i>=0&&lc===TS.snap[id].c){D.tasks.splice(i,1);ch=true}delete TS.snap[id]}});
   TS.err='';
  }catch(x){TS.err=x.message}TS.busy=false;if(ch){_saveRaw();if(!document.querySelector('.gx-b.drag,.kc.drag'))render()}}
