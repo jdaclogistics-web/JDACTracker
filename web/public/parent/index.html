@@ -907,7 +907,7 @@ html.in-frame #vbar{display:none!important}
 <body>
 <div id="app"></div>
 <script>
-const PANEL_BUILD='20261201052753';
+const PANEL_BUILD='20261201054907';
 
 'use strict';
 /* =================== helpers =================== */
@@ -8482,9 +8482,9 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 /* ===== Tasks: delete completed tasks → Recovery bin (next to Add task) · restore or delete forever ===== */
 Object.assign(I,{rbin:'<path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/><path d="M9.5 13.5l2.5-2.5 2.5 2.5M12 11v6"/>'});
 D.trash=D.trash||[];
-const tbCan=t=>t&&t.st==='Done'&&(isAdm()||t.by===S.me||t.o===S.me);
+const tbCan=t=>t&&(isAdm()||(t.st==='Done'&&(t.by===S.me||t.o===S.me)));
 const tbMine=()=>(D.trash||[]).filter(x=>isAdm()||x.delBy===S.me||x.t.o===S.me||x.t.by===S.me).sort((a,b)=>String(b.at).localeCompare(a.at));
-const tbBtn=t=>`<button class="tbdel" data-a="tbDel" data-id="${t.id}" title="Delete this completed task (goes to Recovery)" aria-label="Delete task">${ic('trash')}</button>`;
+const tbBtn=t=>`<button class="tbdel" data-a="tbDel" data-id="${t.id}" title="Delete this task (goes to Recovery)" aria-label="Delete task">${ic('trash')}</button>`;
 /* web board: dustbin on Completed cards */
 const _kCardTB=kCard;kCard=function(t,c){const o=_kCardTB(t,c);if(!tbCan(t))return o;return o.replace(/<\/div>$/,tbBtn(t)+'</div>')};
 /* list / phone table rows: dustbin on Completed rows; Recovery button right after Add task */
@@ -8497,11 +8497,11 @@ A.tbDel=e=>{const t=D.tasks.find(x=>x.id===e.dataset.id);if(!tbCan(t))return;D.t
  toast(`Moved to Recovery: ${t.t.length>34?t.t.slice(0,34)+'…':t.t}`)};
 const tbWhen=s=>{const d=s.slice(0,10);return (d===TODAY?'Today':fmt(d))+' '+new Date(s).toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'})};
 A.tbOpen=()=>{const L=tbMine();sheet(`<div class="tbh"><h2>Recovery</h2><span class="xs mut">${L.length} deleted task${L.length===1?'':'s'}</span></div>
- <p class="xs mut" style="margin:2px 0 10px">Completed tasks you delete wait here. Restore puts them back in Completed.</p>
+ <p class="xs mut" style="margin:2px 0 10px">Deleted tasks wait here. Restore puts them back where they were.</p>
  <div class="tbl">${L.map(x=>`<div class="tbi"><div class="tx"><b>${h(x.t.t)}</b><span>${h(projN(x.t.proj)||'')}${x.t.o?' · '+h(nmF(x.t.o)):''} · deleted ${tbWhen(x.at)} by ${h(nmF(x.delBy))}</span></div><button class="btn sm sec" data-a="tbRes" data-id="${x.t.id}">Restore</button><button class="tbx" data-a="tbKill" data-id="${x.t.id}" title="Delete forever" aria-label="Delete forever">${ic('trash')}</button></div>`).join('')||'<div class="tbe">Nothing in Recovery</div>'}</div>
  ${L.length?`<div class="tbf"><button class="btn sec" data-a="tbResAll">Restore all</button><button class="btn tbkill" data-a="tbKillAsk">${ic('trash')}Delete all permanently</button></div>`:''}`)};
 const tbTake=id=>{const x=(D.trash||[]).find(y=>y.t.id===id);if(x)D.trash=D.trash.filter(y=>y!==x);return x};
-A.tbRes=e=>{const x=tbTake(e.dataset.id);if(x){D.tasks.push(x.t);save();toast('Restored to Completed')}render();A.tbOpen()};
+A.tbRes=e=>{const x=tbTake(e.dataset.id);if(x){D.tasks.push(x.t);save();toast('Task restored')}render();A.tbOpen()};
 A.tbResAll=()=>{tbMine().forEach(x=>{tbTake(x.t.id);D.tasks.push(x.t)});save();closeM();render();toast('All tasks restored')};
 A.tbKill=e=>{tbTake(e.dataset.id);save();render();A.tbOpen();toast('Deleted forever')};
 A.tbKillAsk=()=>{const n=tbMine().length;sheet(`<h2>Delete ${n} task${n===1?'':'s'} forever?</h2><p class="mut" style="margin:6px 0 14px">They can't be recovered after this.</p><div class="tbf"><button class="btn sec" data-a="tbOpen">Cancel</button><button class="btn tbkill" data-a="tbKillAll">${ic('trash')}Yes, delete forever</button></div>`)};
@@ -8523,6 +8523,11 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 .tbkill{background:#DC2626!important;color:#fff!important;display:inline-flex;align-items:center;gap:6px}.tbkill svg{width:15px;height:15px}
 </style>`);
 document.head.insertAdjacentHTML('beforeend',`<style>html.mob .ktool .btn.sm{padding-left:10px!important;padding-right:10px!important;white-space:nowrap}html.mob .tbrec span{display:none}</style>`);
+/* admins: "Delete task" inside the opened task too (any status) */
+{const _o=A.tOpen;A.tOpen=function(e){_o.apply(this,arguments);const t=D.tasks.find(x=>x.id===(e&&e.dataset&&e.dataset.id));const sh=document.querySelector('#ov .sheet');if(!t||!sh||!isAdm()||sh.querySelector('.tbdelw'))return;
+ sh.insertAdjacentHTML('beforeend',`<button class="btn sec tbdelw" data-a="tbDelAsk" data-id="${t.id}" style="width:100%;margin-top:12px;color:#DC2626;border-color:#FECACA">${ic('trash')} Delete task</button>`)}}
+A.tbDelAsk=e=>{const t=D.tasks.find(x=>x.id===e.dataset.id);if(!t)return;sheet(`<h2>Delete this task?</h2><p class="mut" style="margin:6px 0 14px">${h(t.t)}<br><span class="xs">It goes to Recovery — you can restore it from there.</span></p><div class="tbf"><button class="btn sec" data-a="closeM">Cancel</button><button class="btn tbkill" data-a="tbDelGo" data-id="${t.id}">${ic('trash')}Delete</button></div>`)};
+A.tbDelGo=e=>{closeM();A.tbDel(e)};
 /* ===== Tasks → Calendar: one premium navy/indigo look with light and dark effects ===== */
 const _taskCal2=taskCal;taskCal=function(){return _taskCal2().replace(/<div class="tcx ([^"]*)"><div class="tcd">(\d+)<\/div>(?=<button class="tcc")/g,(m,c,d)=>`<div class="tcx ${c} has"><div class="tcd">${d}</div>`).replace(/<div class="tcal">/,'<div class="tcal tcal2">').replace(/<span class="sp"><\/span>[\s\S]*?<\/div>\s*<div class="tcal/,'<span class="sp"></span></div><div class="tcal')};
 document.head.insertAdjacentHTML('beforeend',`<style>
