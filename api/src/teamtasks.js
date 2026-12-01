@@ -282,3 +282,31 @@ export async function addSnehalToHr(env, legacyPut, nowIso) {
     await legacyPut(env, 'project_members', { projectId: hr.id, personId: sz.legacy_id ?? null, emp_id: sz.id, role: 'Member', createdAt: nowIso() })
   return true
 }
+
+// Tasks given by voice in Claude chat. Each runs once (by cid). project: regex on team/project name.
+export async function seedChatTasks(env, legacyPut, nowIso, list) {
+  const { results: pr } = await env.DB.prepare("SELECT data FROM legacy_records WHERE tbl = 'projects'").all()
+  const projects = pr.map((r) => JSON.parse(r.data))
+  for (const t of list) {
+    if (await env.DB.prepare("SELECT 1 AS x FROM legacy_records WHERE tbl = 'tasks' AND json_extract(data, '$.cid') = ?").bind(t.cid).first()) continue
+    const who = await env.DB.prepare(`SELECT id, legacy_id FROM employees WHERE active = 1 AND name LIKE ? ORDER BY id LIMIT 1`).bind(t.who + '%').first()
+    if (!who) continue
+    const pj = t.project ? projects.find((p) => t.project.test(String(p.name || ''))) : null
+    const tid = await legacyPut(env, 'tasks', { title: t.title, notes: t.notes || '', status: 'To do', type: 'One-time', priority: t.priority || 'Medium', due: t.due, start: t.start || t.due,
+      projectId: pj ? pj.id : null, assigneeId: who.legacy_id ?? null, assignee_emp: who.id, cid: t.cid, tags: (t.tags || []).map((n) => ({ n, c: '#1F6FB2' })),
+      jp: { co: t.co || '', by: 'darshan', tags: t.tags || [], st: 'To do' }, createdAt: nowIso(), createdBy_name: 'Darshan Soni' })
+    const ck = t.checklist || []
+    for (let k = 0; k < ck.length; k++) await legacyPut(env, 'task_checklist', { taskId: tid, title: ck[k], done: 0, pos: k, createdAt: nowIso() })
+  }
+  return true
+}
+export const CHAT_TASKS_1DEC = [
+  { cid: 'darshan-call-meg-fiberfit-2026-12-01', who: 'Darshan', due: '2026-12-01', priority: 'High', co: 'studios', project: /studio/i, tags: ['Studios', 'New client'],
+    title: 'Call Meg (Fiber Fit) — onboard with JDAC Studios for brand marketing',
+    notes: 'Call Meg of Fiber Fit and onboard the brand as a JDAC Studios client for marketing.',
+    checklist: ['Call Meg', 'Understand the brand and what marketing they need', 'Share JDAC Studios plan / pricing', 'Confirm onboarding and add Fiber Fit as a Studios client'] },
+  { cid: 'darshan-cctv-missing-o2-2026-12-01', who: 'Darshan', due: '2026-12-01', priority: 'High', co: 'jupiter', project: /jupiter|warehouse|camp/i, tags: ['Jupiter', 'Inventory'],
+    title: 'Check CCTV — 2 portable oxygen concentrators missing at Pune Camp warehouse',
+    notes: 'Two portable O2 (oxygen concentrators) are missing from the Pune Camp warehouse. Go through the camera recordings to find evidence of when and how they left.',
+    checklist: ['Note the serial numbers of the 2 missing portable O2 units', 'Find the last date they were seen in stock', 'Review camera recordings from that date onwards', 'Save clips / screenshots as evidence', 'Decide next step with Zubair and Jupiter'] },
+]
