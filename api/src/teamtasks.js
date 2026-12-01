@@ -421,3 +421,15 @@ export async function goaReconRedate(env, nowIso) {
   }
   return n > 0
 }
+
+// Shubham also in the Operations team (1 Dec 2026)
+export async function shubhamOps(env, legacyPut, nowIso) {
+  const { results: pr } = await env.DB.prepare("SELECT data FROM legacy_records WHERE tbl = 'projects'").all()
+  const ops = pr.map((r) => JSON.parse(r.data)).find((p) => /operation/i.test(String(p.name || '')))
+  const e = await env.DB.prepare("SELECT id, legacy_id FROM employees WHERE active = 1 AND name LIKE 'Shubham%' ORDER BY id LIMIT 1").first()
+  if (!ops || !e) return false
+  const { results: mem } = await env.DB.prepare("SELECT data FROM legacy_records WHERE tbl = 'project_members'").all()
+  if (!mem.some((r) => { const x = JSON.parse(r.data); return String(x.projectId) === String(ops.id) && Number(x.emp_id) === e.id }))
+    await legacyPut(env, 'project_members', { projectId: ops.id, personId: e.legacy_id ?? null, emp_id: e.id, role: 'Member', createdAt: nowIso() })
+  return true
+}

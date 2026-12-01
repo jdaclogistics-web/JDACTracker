@@ -15,8 +15,8 @@ const tkDone=t=>t.st==='Done',tkOpenL=L=>L.filter(t=>!tkDone(t));
 const tkScope=()=>{let L=myTasks();if(S.kp&&S.kp!=='all'&&!S.tkpj)L=L.filter(t=>t.proj===S.kp);if(S.kw&&S.kw!=='all')L=L.filter(t=>t.o===S.kw||(t.with||[]).includes(S.kw));return L};
 /* header + view row */
 function tkHeadHTML(selHTML){const PR=typeof myProjects==='function'?myProjects():(D.projects||[]),cur=PR.find(p=>p.id===S.kp),all=myTasks(),
- open=tkOpenL(all.filter(t=>!cur||t.proj===cur.id)).length,mem=cur?(cur.m||cur.mem||[]).length:0,col=projCol(cur?cur.id:'all'),v=tkView();
- return `<div class="tkxh"><button class="tkhp" data-a="tkPick2" style="--pc:${col}"><span class="tkht">${h((cur?cur.n:'All').slice(0,2).toUpperCase())}</span><span class="tkhn"><b>${h(cur?cur.n:'All teams')}</b><small>${cur?mem+' member'+(mem===1?'':'s')+' · ':''}${open} open task${open===1?'':'s'}</small></span><em>▾</em></button>
+ open=tkOpenL(all.filter(t=>!cur||t.proj===cur.id)).length,mem=cur?(cur.m||cur.mem||[]).length:0,col=projCol(cur?cur.id:'all'),v=tkView(),myTn=!cur&&!isAdm()&&PR.length?(PR.length===1?PR[0].n:PR.map(p=>p.n).join(' · ')):'';
+ return `<div class="tkxh"><button class="tkhp" data-a="tkPick2" style="--pc:${col}"><span class="tkht">${h((cur?cur.n:myTn?PR[0].n:'All').slice(0,2).toUpperCase())}</span><span class="tkhn"><b>${h(cur?cur.n:myTn||'All teams')}</b><small>${cur?mem+' member'+(mem===1?'':'s')+' · ':''}${open} open task${open===1?'':'s'}</small></span><em>▾</em></button>
  <div class="tkhs">${ic('search')}<input id="tkq" placeholder="Search tasks — title, person, tag, team…" value="${h(S.tkq||'')}" autocomplete="off"></div></div>
  <div class="tkrow"><div class="tkvs" role="tablist">${TKV.filter(([k])=>k!=='forms'||!isZen()).map(([k,l,i])=>`<button class="${v===k?'on':''}" data-a="tkV" data-t="${k}" role="tab" title="${l}">${ic(i)||''}<span>${l}</span></button>`).join('')}</div><span class="sp"></span>
  ${selHTML||''}<button class="btn sm" data-a="tNew">${ic('plus')}Add task</button><button class="btn sm sec tkrec" data-a="tbOpen" title="Recovery">🗑</button></div>`}
