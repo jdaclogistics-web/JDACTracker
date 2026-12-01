@@ -393,3 +393,17 @@ export const CHAT_TASKS_1DEC_E = [
     notes: 'Om Adsul is leaving, so Mohin takes over all Operations work. Sit with Mohin, understand his entire day, and make sure everything keeps running.',
     checklist: ['Walk through Mohin\'s full day hour by hour', 'List Om Adsul\'s work Mohin must take over (pickups, carrier panels, NDR/RTO, weight disputes, GovaaBazaar online orders)', 'Get Om\'s logins / carrier POC contacts handed to Mohin', 'Agree Mohin\'s daily checklist and targets (pickup %)', 'Check after 2–3 days that operations run fine'] },
 ]
+
+// add vendor-onboarding plan to the Mohin discussion task
+export async function mohinVendorAdd(env, legacyPut, nowIso) {
+  const r = await env.DB.prepare("SELECT legacy_id, data FROM legacy_records WHERE tbl = 'tasks' AND json_extract(data, '$.cid') = 'darshan-mohin-ops-handover-2026-12-01'").first()
+  if (!r) return false
+  const d = JSON.parse(r.data)
+  if (!/vendor/i.test(d.notes || '')) { d.notes = (d.notes || '') + '\n\nVendors: JDAC Logistics must keep adding vendors (transporters / carriers). Mohin makes a time schedule for onboarding vendors to the company — discuss and agree it with him.'; d.updatedAt = nowIso()
+    await env.DB.prepare("UPDATE legacy_records SET data = ? WHERE tbl = 'tasks' AND legacy_id = ?").bind(JSON.stringify(d), r.legacy_id).run() }
+  const { results } = await env.DB.prepare("SELECT data FROM legacy_records WHERE tbl = 'task_checklist' AND json_extract(data, '$.taskId') = ?").bind(r.legacy_id).all()
+  const have = results.map((x) => JSON.parse(x.data)); let pos = have.reduce((m, x) => Math.max(m, Number(x.pos) || 0), -1) + 1
+  for (const t of ['Mohin makes a vendor onboarding time schedule (how many vendors, by which dates)', 'Agree the schedule with Mohin and add it to his weekly targets'])
+    if (!have.some((x) => x.title === t)) await legacyPut(env, 'task_checklist', { taskId: r.legacy_id, title: t, done: 0, pos: pos++, createdAt: nowIso() })
+  return true
+}
