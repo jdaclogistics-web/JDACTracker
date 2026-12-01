@@ -907,7 +907,7 @@ html.in-frame #vbar{display:none!important}
 <body>
 <div id="app"></div>
 <script>
-const PANEL_BUILD='20261201043837';
+const PANEL_BUILD='20261201052753';
 
 'use strict';
 /* =================== helpers =================== */
@@ -10871,7 +10871,7 @@ A.tkSetGo=()=>{closeM();setTimeout(A.tkSet,60)};
  const t=document.createElement('template');t.innerHTML=o;const row=t.content.querySelector('.tkrow');if(!row)return o;while(row.nextSibling)row.nextSibling.remove();return t.innerHTML+(v==='board'?tkBoard():tkList())}}
 
 document.head.insertAdjacentHTML('beforeend',`<style>
-.tkb{display:flex!important;gap:12px;overflow-x:auto;align-items:flex-start;padding-bottom:8px}.tkb .kcol{flex:1 0 166px;min-width:0;max-width:300px}.tkb .kc b{font-size:13.5px}.tkb .kd{flex-wrap:wrap;row-gap:4px}
+.tkb{display:flex!important;gap:12px;overflow-x:auto;align-items:flex-start;padding-bottom:8px}.tkb .kcol{flex:1 0 264px;min-width:0;max-width:380px}.tkb .kc b{font-size:13.5px}.tkb .kd{flex-wrap:wrap;row-gap:4px}
 .tkaddst{flex:0 0 150px;min-height:120px;border:2px dashed #D0D5DD;border-radius:16px;background:none;color:#667085;font:inherit;font-weight:700;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;cursor:pointer}.tkaddst:hover{border-color:#24408E;color:#24408E}.tkaddst svg{width:20px;height:20px}
 .tkhg{width:48px;height:48px;border-radius:14px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.08);color:#fff;font-size:18px;cursor:pointer;flex:none}.tkhg:hover{background:rgba(255,255,255,.16)}
 .tkpnew{display:flex;gap:8px;margin-top:12px;border-top:1px solid var(--line);padding-top:12px}.tkpnew .btn{flex:1}
@@ -11266,7 +11266,7 @@ function mtkHead(){const PR=myProjects(),cur=PR.find(p=>p.id===S.kp),open=tkOpen
  ${`<div class="mtkf"><button class="${pj?'on':''}" data-a="tkPj">📁 ${pj?h(pj.n):'All projects'}</button>${pj?'<button class="x" data-a="tkPjGo" data-t="" aria-label="All projects">✕</button>':''}
  <button class="${dOn?'on':''}" data-a="tkDt">📅 ${h(tkdLabel())}</button>${dOn?'<button class="x" data-a="tkDtClear" aria-label="All time">✕</button>':''}
  ${isAdm()?`<button class="${who?'on':''}" data-a="mtkWho">👤 ${who?h(nmF(who)):'Everyone'}</button>${who?'<button class="x" data-a="mtkWhoGo" data-k="all" aria-label="Everyone">✕</button>':''}`:''}</div>`}`}
-A.mtkWho=()=>{const L=myTasks().filter(t=>(!S.kp||S.kp==='all'||t.proj===S.kp)),ppl=[...new Set(L.flatMap(t=>[t.o,...(t.with||[])]).filter(k=>k&&P[k]))].sort((a,b)=>nmF(a).localeCompare(nmF(b))),n=k=>tkOpenL(L.filter(t=>t.o===k||(t.with||[]).includes(k))).length;
+A.mtkWho=()=>{const L=myTasks().filter(t=>(!S.kp||S.kp==='all'||t.proj===S.kp)),ppl=[...new Set([...(P.darshan?['darshan']:[]),...[...new Set([...STAFF.filter(k=>P[k]&&!['sameer','nayan'].includes(k)&&P[k].kind!=='partner'&&!(typeof isZen==='function'&&isZen(k))),...L.flatMap(t=>[t.o,...(t.with||[])])])].filter(k=>k&&P[k]&&k!=='darshan').sort((a,b)=>nmF(a).localeCompare(nmF(b)))])],n=k=>tkOpenL(L.filter(t=>t.o===k||(t.with||[]).includes(k))).length;
  sheet(`<h2>Whose tasks?</h2><div class="tkpl"><button class="${!S.kw||S.kw==='all'?'on':''}" data-a="mtkWhoGo" data-k="all"><i style="background:#24408E"></i><b>Everyone</b><em>${tkOpenL(L).length}</em></button>${ppl.map(k=>`<button class="${S.kw===k?'on':''}" data-a="mtkWhoGo" data-k="${k}"><span style="flex:none">${av(nm(k),'s')}</span><b>${h(nmF(k))}</b><small>${h(((P[k]||{}).r||'').split('·')[0].trim())}</small><em>${n(k)}</em></button>`).join('')}</div>`)};
 A.mtkWhoGo=e=>{S.kw=e.dataset.k;closeM();render()};
 function mtkCard(t,ST){const s=tkStageOf(t,ST),late=t.st!=='Done'&&t.due&&t.due<TODAY,p=tkPj(t.pj),W=(t.with||[]).length;
