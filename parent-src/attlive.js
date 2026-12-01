@@ -1,0 +1,37 @@
+/* ===================== Live attendance refresh + correct Me page when previewing someone =====================
+   1. Today's attendance (D.att) was read once at page open, so a panel opened early kept showing staff as "Not in".
+      Now it re-reads /api/admin/today every 2 min (tab visible), when the tab comes back, and when Attendance / Today is opened.
+      If the date changed since the page opened, the page reloads so TODAY is right.
+   2. Me page: when an admin switches to another person, show THAT person's selfie and in/out — not the logged-in user's. */
+const ALV={busy:false,at:0};
+function alvRow(r,E){const e=E.find(x=>x.rid===r.emp.id);if(!e)return null;const s=r.session;
+ const st=r.status==='leave'?'Leave':r.status==='off'?'Week off':r.status==='marked'?({Present:'In','Half Day':'In',Absent:'Not in',Leave:'Leave','Week Off':'Week off'}[r.mark.status]||'Not in'):s?(r.late?'Late':'In'):'Not in';
+ return {k:e.k,in:s?istHM(s.start_at):'',out:s&&s.end_at?istHM(s.end_at):'',st,gps:r.last?(r.status==='no_signal'?'No signal '+r.last_min+' min':'Live · '+(r.last_min!=null?r.last_min+' min ago':'')):(s?(e.city||''):''),rid:r.emp.id,sid:s?s.id:null,ph:s&&s.start_photo||'',ph2:s&&s.end_photo||'',la:s&&s.start_lat,lo:s&&s.start_lng,la2:s&&s.end_lat,lo2:s&&s.end_lng,sa:s?s.start_at:'',ea:s&&s.end_at||''}}
+async function alvPull(force){if(!LIVE||!LV.ok||!LV.me||ALV.busy)return;if(!['boss','hr','developer'].includes(LV.me.role))return;
+ if(iso(new Date())!==TODAY){location.reload();return}
+ if(!force&&Date.now()-ALV.at<60000)return;ALV.busy=true;
+ try{const td=await lapi('GET','/api/admin/today');const E=D.emp||[];const rows=td.rows.map(r=>alvRow(r,E)).filter(Boolean);
+  const sig=a=>JSON.stringify(a.map(x=>[x.k,x.in,x.out,x.st,x.gps]));const changed=sig(rows)!==sig(D.att||[]);D.att=rows;ALV.at=Date.now();
+  if(changed){save();const busy=document.querySelector('.sheet,.modal,.ov')||(document.activeElement&&/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName));if(!busy)render()}}
+ catch(x){}ALV.busy=false}
+if(LIVE){
+ setInterval(()=>{if(document.visibilityState==='visible')alvPull()},120000);
+ document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){if(LV.ok&&iso(new Date())!==TODAY)return location.reload();alvPull()}});
+ /* first load: also keep the raw times so the Me page preview can show them */
+ const _ld=lvLoad;lvLoad=async function(){const o=await _ld.apply(this,arguments);ALV.at=0;alvPull(true);return o};
+ /* opening People / HR Desk / Dashboard re-reads straight away (at most once a minute) */
+ const _go=A.go;if(typeof _go==='function')A.go=function(){const o=_go.apply(this,arguments);setTimeout(()=>alvPull(),50);return o};
+}
+/* Me page: previewing another person → their own attendance from today's list */
+{const _f=amMeFill;amMeFill=async function(){if(!LIVE||!LV.me)return _f.apply(this,arguments);const mine=lvKey(LV.me);
+ if(!S.me||S.me===mine){if(AM.me&&AM.me.k&&AM.me.k!==mine)AM.me=null;const o=await _f.apply(this,arguments);if(AM.me)AM.me.k=mine;return o}
+ const box=document.getElementById('amme');if(!box)return;
+ if(!AM.me||AM.me.k!==S.me){const a=(D.att||[]).find(x=>x.k===S.me);const s=a&&a.sa?{start_at:a.sa,end_at:a.ea||null}:null;AM.me={k:S.me,s,u:''};AM.meAt=Date.now();if(s&&a.ph&&typeof amImg==='function'){AM.me.u=await amImg(a.ph)}}
+ const b=document.getElementById('amme');if(!b)return;const s=AM.me.s;b.className='mpatt '+(s?'on':'off');
+ b.innerHTML=s?`<button class="mpph" data-a="amMeBig" aria-label="View attendance photo">${AM.me.u?`<img alt="" src="${AM.me.u}">`:'<span>📷</span>'}</button>
+  <div class="mpinfo"><span class="mpbadge">Present</span>
+   <div class="mptimes"><div><small>IN</small><b>${amTm(s.start_at)}</b></div><i aria-hidden="true"></i><div><small>OUT</small><b>${s.end_at?amTm(s.end_at):'—'}</b></div></div>
+   <small class="mpdur">${s.end_at?'Worked '+amDur(s.start_at,s.end_at):'Day open · '+amDur(s.start_at)+' so far'}</small></div>`
+  :`<div class="mpph none"><span>📷</span></div><div class="mpinfo"><span class="mpbadge">Not marked</span><small class="mpdur">${h(nmF(S.me)||'They')} has not marked attendance today</small></div>`}}
+/* a fresh attendance pull invalidates the cached Me card */
+{const _p=alvPull;alvPull=async function(){const o=await _p.apply(this,arguments);if(AM.me&&LV.me&&AM.me.k!==lvKey(LV.me))AM.me=null;return o}}
