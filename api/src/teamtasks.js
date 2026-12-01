@@ -310,3 +310,21 @@ export const CHAT_TASKS_1DEC = [
     notes: 'Two portable O2 (oxygen concentrators) are missing from the Pune Camp warehouse. Go through the camera recordings to find evidence of when and how they left.',
     checklist: ['Note the serial numbers of the 2 missing portable O2 units', 'Find the last date they were seen in stock', 'Review camera recordings from that date onwards', 'Save clips / screenshots as evidence', 'Decide next step with Zubair and Jupiter'] },
 ]
+
+const HB_SPECS = [
+  '1st entry pillar (right) — 87" height × 48" width — make content and design',
+  '2nd entry pillar (left) — 95" height × 48" — 2nd wall — make content and design',
+  'Storage — 119" width × 17.5" — upper shelf exactly same as Homecare, only logo to change',
+  'Outside logo — 8 ft height × 3 ft — only Homeward logo with Jupiter',
+  'Logo — 48" × 36" — make logo with Jupiter, Experience Store, Medical equipment buy and rent',
+]
+export const CHAT_TASKS_1DEC_B = [
+  { cid: 'himanshu-jupiter-homeboard-artwork-2026-12-01', who: 'Himanshu', due: '2026-12-03', start: '2026-12-01', priority: 'High', co: 'jupiter', project: /studio|smm|market/i, tags: ['Jupiter', 'Store design'],
+    title: 'Jupiter Homeboard store designing — artwork (5 pieces)',
+    notes: 'Design all artwork for the Jupiter Homeboard experience store. Sizes for each piece are in the checklist. Send finals to Darshan sir for approval.\n\n' + HB_SPECS.map((x, i) => (i + 1) + '. ' + x).join('\n'),
+    checklist: [...HB_SPECS, 'Send all 5 designs to Darshan sir for approval'] },
+  { cid: 'darshan-jupiter-homeboard-artwork-2026-12-01', who: 'Darshan', due: '2026-12-03', start: '2026-12-01', priority: 'High', co: 'jupiter', project: /jupiter/i, tags: ['Jupiter', 'Store design'],
+    title: 'Clear Jupiter Homeboard store artwork (Himanshu designing)',
+    notes: 'Review and clear the 5 store artworks Himanshu is designing for the Jupiter Homeboard store.\n\n' + HB_SPECS.map((x, i) => (i + 1) + '. ' + x).join('\n'),
+    checklist: ['Brief Himanshu on content for both entry pillars', 'Approve pillars (right + left)', 'Approve storage shelf', 'Approve outside logo and 48×36 logo', 'Send final files for printing'] },
+]
