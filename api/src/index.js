@@ -5,7 +5,7 @@ import { loadAll, dropCache, homeSummary, companyPage, myHome, cargoDesk, COMPAN
 import { DESK_TABLES, migrateDesks, registerDesks } from './desks.js'
 import { registerIt } from './it.js'
 import { savePushToken, pushToEmployees } from './push.js'
-import { registerTeamTasks, seedGoaRecon, setCseMembers, seedOmExitMail, monthlyPayrollTasks, addSnehalToHr, seedChatTasks, CHAT_TASKS_1DEC, CHAT_TASKS_1DEC_B, updateChatTasks1Dec, adminTeamMove, CHAT_TASKS_1DEC_D, CHAT_TASKS_1DEC_E, mohinVendorAdd } from './teamtasks.js'
+import { registerTeamTasks, seedGoaRecon, setCseMembers, seedOmExitMail, monthlyPayrollTasks, addSnehalToHr, seedChatTasks, CHAT_TASKS_1DEC, CHAT_TASKS_1DEC_B, updateChatTasks1Dec, adminTeamMove, CHAT_TASKS_1DEC_D, CHAT_TASKS_1DEC_E, mohinVendorAdd, goaReconRedate } from './teamtasks.js'
 import { savePhoto, readPhoto, flushPendingPhotos, bytesToB64, saveFile, readFile, deleteFile } from './photos.js'
 
 const ADMIN_ROLES = ['hr', 'boss', 'developer']
@@ -1400,6 +1400,7 @@ async function runMigrations(env) {
   if (!(await done('mig_chat_tasks_1dec_d'))) { try { if (await seedChatTasks(env, legacyPut, nowIso, CHAT_TASKS_1DEC_D)) { await mark('mig_chat_tasks_1dec_d'); dropCache() } } catch (e) { console.error('chat tasks d', e?.message) } }
   if (!(await done('mig_chat_tasks_1dec_e')) && (await done('mig_admin_team_v1'))) { try { if (await seedChatTasks(env, legacyPut, nowIso, CHAT_TASKS_1DEC_E)) { await mark('mig_chat_tasks_1dec_e'); dropCache() } } catch (e) { console.error('chat tasks e', e?.message) } }
   if (!(await done('mig_mohin_vendor_v1')) && (await done('mig_chat_tasks_1dec_e'))) { try { if (await mohinVendorAdd(env, legacyPut, nowIso)) { await mark('mig_mohin_vendor_v1'); dropCache() } } catch (e) { console.error('mohin vendor', e?.message) } }
+  if (!(await done('mig_goarec_redate_1dec'))) { try { if (await goaReconRedate(env, nowIso)) { await mark('mig_goarec_redate_1dec'); dropCache() } } catch (e) { console.error('goa redate', e?.message) } }
   if (!(await done('mig_desks_v1'))) { try { await migrateDesks(env, (await env.DB.prepare('SELECT id, legacy_id FROM employees').all()).results); await mark('mig_desks_v1') } catch (e) { console.error('desk migration', e?.message) } }
   await env.DB.prepare('CREATE TABLE IF NOT EXISTS usage_daily (day TEXT PRIMARY KEY, requests INTEGER NOT NULL DEFAULT 0)').run()
   await env.DB.prepare('CREATE TABLE IF NOT EXISTS legacy_records (tbl TEXT NOT NULL, legacy_id TEXT NOT NULL, data TEXT NOT NULL, PRIMARY KEY (tbl, legacy_id))').run()

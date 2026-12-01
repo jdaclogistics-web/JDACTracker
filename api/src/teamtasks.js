@@ -407,3 +407,17 @@ export async function mohinVendorAdd(env, legacyPut, nowIso) {
     if (!have.some((x) => x.title === t)) await legacyPut(env, 'task_checklist', { taskId: r.legacy_id, title: t, done: 0, pos: pos++, createdAt: nowIso() })
   return true
 }
+
+// Goa reconciliation re-dated (1 Dec 2026): one month per working day from today, Sunday 6 Dec skipped
+export async function goaReconRedate(env, nowIso) {
+  const plan = { '04': '2026-12-01', '05': '2026-12-02', '06': '2026-12-03', '07': '2026-12-04', '08': '2026-12-05', '09': '2026-12-07', '10': '2026-12-08', '11': '2026-12-09' }
+  let n = 0
+  for (const [mm, day] of Object.entries(plan)) {
+    const r = await env.DB.prepare("SELECT legacy_id, data FROM legacy_records WHERE tbl = 'tasks' AND json_extract(data, '$.cid') = ?").bind('goarec-2026-' + mm).first()
+    if (!r) continue
+    const d = JSON.parse(r.data); if (DONE.test(String(d.status || ''))) continue
+    d.due = day; d.start = day; d.updatedAt = nowIso()
+    await env.DB.prepare("UPDATE legacy_records SET data = ? WHERE tbl = 'tasks' AND legacy_id = ?").bind(JSON.stringify(d), r.legacy_id).run(); n++
+  }
+  return n > 0
+}
