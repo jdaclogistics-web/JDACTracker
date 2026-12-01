@@ -291,7 +291,7 @@ export async function seedChatTasks(env, legacyPut, nowIso, list) {
     if (await env.DB.prepare("SELECT 1 AS x FROM legacy_records WHERE tbl = 'tasks' AND json_extract(data, '$.cid') = ?").bind(t.cid).first()) continue
     const who = await env.DB.prepare(`SELECT id, legacy_id FROM employees WHERE active = 1 AND name LIKE ? ORDER BY id LIMIT 1`).bind(t.who + '%').first()
     if (!who) continue
-    const pj = t.project ? projects.find((p) => t.project.test(String(p.name || ''))) : null
+    const pj = t.who === 'Darshan' ? (projects.find((p) => /^admin$/i.test(String(p.name || '').trim())) || null) : t.project ? projects.find((p) => t.project.test(String(p.name || ''))) : null
     const tid = await legacyPut(env, 'tasks', { title: t.title, notes: t.notes || '', status: 'To do', type: 'One-time', priority: t.priority || 'Medium', due: t.due, start: t.start || t.due,
       projectId: pj ? pj.id : null, assigneeId: who.legacy_id ?? null, assignee_emp: who.id, cid: t.cid, tags: (t.tags || []).map((n) => ({ n, c: '#1F6FB2' })),
       jp: { co: t.co || '', by: 'darshan', tags: t.tags || [], st: 'To do' }, createdAt: nowIso(), createdBy_name: 'Darshan Soni' })
@@ -356,5 +356,26 @@ export async function updateChatTasks1Dec(env, legacyPut, nowIso) {
     title: 'Send exit mail to Om Adsul with Nameera — notice period',
     notes: omNote + 'Nameera has the same task; send it together.',
     checklist: ['Agree the wording with Nameera', 'Mail: long part of the team → complete 30-day notice', 'Mail: what happens if he cannot serve it', 'Send to Om and record his reply'] }])
+  return true
+}
+
+// Admin team (1 Dec 2026): only Darshan + Nameera; Darshan's own tasks live here
+export async function adminTeamMove(env, legacyPut, nowIso) {
+  const { results: pr } = await env.DB.prepare("SELECT legacy_id, data FROM legacy_records WHERE tbl = 'projects'").all()
+  let adm = pr.map((r) => JSON.parse(r.data)).find((p) => /^admin$/i.test(String(p.name || '').trim()))
+  const pid = adm ? adm.id : await legacyPut(env, 'projects', { name: 'Admin', status: 'Active', color: '#1B2A6B', createdAt: nowIso(), createdBy_name: 'Darshan Soni' })
+  const { results: mem } = await env.DB.prepare("SELECT data FROM legacy_records WHERE tbl = 'project_members'").all()
+  const M = mem.map((r) => JSON.parse(r.data)).filter((x) => String(x.projectId) === String(pid))
+  for (const q of ["Darshan%", "Nameera%"]) {
+    const e = await env.DB.prepare('SELECT id, legacy_id FROM employees WHERE active = 1 AND name LIKE ? ORDER BY id LIMIT 1').bind(q).first()
+    if (e && !M.some((x) => Number(x.emp_id) === e.id)) await legacyPut(env, 'project_members', { projectId: pid, personId: e.legacy_id ?? null, emp_id: e.id, role: 'Member', createdAt: nowIso() })
+  }
+  const cids = ['darshan-call-meg-fiberfit-2026-12-01', 'darshan-cctv-missing-o2-2026-12-01', 'darshan-jupiter-homeboard-artwork-2026-12-01', 'darshan-om-exit-mail-2026-12-01']
+  for (const cid of cids) {
+    const r = await env.DB.prepare("SELECT legacy_id, data FROM legacy_records WHERE tbl = 'tasks' AND json_extract(data, '$.cid') = ?").bind(cid).first()
+    if (!r) continue
+    const d = JSON.parse(r.data); d.projectId = pid; d.updatedAt = nowIso()
+    await env.DB.prepare("UPDATE legacy_records SET data = ? WHERE tbl = 'tasks' AND legacy_id = ?").bind(JSON.stringify(d), r.legacy_id).run()
+  }
   return true
 }
