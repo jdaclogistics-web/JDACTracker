@@ -5,7 +5,7 @@
 const V1 = `CREATE TABLE IF NOT EXISTS team_tasks (id TEXT PRIMARY KEY, proj TEXT, data TEXT NOT NULL, deleted INTEGER NOT NULL DEFAULT 0, updated_at TEXT NOT NULL, updated_by TEXT)`
 const isXen = (p) => /xenmag|zenmeg/i.test(String(p && p.name || ''))
 const DONE = /done|closed|complete/i
-import { pushNewTask } from './push.js'
+import { pushNewTask, pushToEmployees } from './push.js'
 
 export function registerTeamTasks(on, X) {
   const { json, body, bad, HttpError, ADMIN_ROLES, verifyToken, nowIso, legacyPut, dropCache, audit } = X
@@ -475,6 +475,38 @@ export async function goaReconTomb(env, nowIso) {
     if (!results.length) { await env.DB.prepare("INSERT INTO legacy_records (tbl, legacy_id, data) VALUES ('tasks', ?, ?)").bind('tomb-' + cid, JSON.stringify({ id: 'tomb-' + cid, cid, title: 'deleted', deleted: true, status: 'Closed', closedAt: nowIso() })).run(); n++; continue }
     for (const r of results) { const d = JSON.parse(r.data); if (d.deleted) continue; d.deleted = true; d.status = 'Closed'; d.closedAt = nowIso(); d.updatedAt = nowIso()
       await env.DB.prepare("UPDATE legacy_records SET data = ? WHERE tbl = 'tasks' AND legacy_id = ?").bind(JSON.stringify(d), r.legacy_id).run(); n++ }
+  }
+  return true
+}
+
+// 1 Dec 2026 evening: Mohin's day-plan task (reassigned to him) + 6:45 pm team meeting for CSEs, Nameera, Mohin, Darshan
+export async function eveningTasks1Dec(env, legacyPut, nowIso) {
+  const emp = (q) => env.DB.prepare('SELECT id, legacy_id FROM employees WHERE active = 1 AND name LIKE ? ORDER BY id LIMIT 1').bind(q).first()
+  const { results: pr } = await env.DB.prepare("SELECT data FROM legacy_records WHERE tbl = 'projects'").all()
+  const projects = pr.map((r) => JSON.parse(r.data)), ops = projects.find((p) => /\bops\b|operation/i.test(String(p.name || ''))), adm = projects.find((p) => /^admin$/i.test(String(p.name || '').trim()))
+  const setCk = async (tid, items) => { await env.DB.prepare("DELETE FROM legacy_records WHERE tbl = 'task_checklist' AND json_extract(data, '$.taskId') = ?").bind(String(tid)).run()
+    for (let k = 0; k < items.length; k++) await legacyPut(env, 'task_checklist', { taskId: tid, title: items[k], done: 0, pos: k, createdAt: nowIso() }) }
+  const mo = await emp('Mohin%'); if (!mo) return false
+  // A. Mohin's task
+  const r = await env.DB.prepare("SELECT legacy_id, data FROM legacy_records WHERE tbl = 'tasks' AND json_extract(data, '$.cid') = 'darshan-mohin-ops-handover-2026-12-01'").first()
+  if (r) { const d = JSON.parse(r.data)
+    Object.assign(d, { title: 'Mohin: submit your full day work plan for Operations (taking over from Om Adsul)', assignee_emp: mo.id, assigneeId: mo.legacy_id ?? null, projectId: ops ? ops.id : d.projectId, due: '2026-12-02', start: '2026-12-01', priority: 'High', updatedAt: nowIso(),
+      notes: 'Om Adsul is leaving, so you (Mohin) now run all of Operations.\n\nWrite down and submit to Darshan sir and Nameera ma\'am your full working day in Operations, hour by hour: what you do, when, and what you report.\n\nInclude:\n• Every booking after the Booking stage is yours: pickups, carrier follow-up, NDR / RTO, weight disputes, payment-pending follow-up with the CSE\n• From the second day after booking, YOU call the customer directly about their booking (on day 1 the CSE handles customer calls)\n• How you will give Operations updates every day (format and time)\n• Your vendor onboarding time schedule: how many new vendors, by which dates\n\nWe will go through it together and fix your daily checklist and targets.',
+      jp: { ...(d.jp || {}), co: 'logistics', by: 'darshan', cc: [...new Set([...(d.jp && d.jp.cc || []), 'darshan', 'nameera'])], st: 'To do' } })
+    await env.DB.prepare("UPDATE legacy_records SET data = ? WHERE tbl = 'tasks' AND legacy_id = ?").bind(JSON.stringify(d), r.legacy_id).run()
+    await setCk(d.id ?? r.legacy_id, ['Write your full day plan hour by hour (Operations)', 'List all of Om Adsul\'s work you take over (pickups, carrier panels, NDR/RTO, weight disputes, GovaaBazaar online orders)', 'Get Om\'s logins and carrier POC contacts handed over', 'Daily Operations update: format and time', 'Customer calls about bookings from day 2 after booking — your process', 'Vendor onboarding time schedule (how many, by which dates)', 'Submit to Darshan sir and Nameera ma\'am'])
+    await pushNewTask(env, { ...d, id: d.cid }, 'Darshan sir') }
+  // B. 6:45 pm team meeting
+  const CID = 'team-meeting-2026-12-01-1845'
+  if (!(await env.DB.prepare("SELECT 1 AS x FROM legacy_records WHERE tbl = 'tasks' AND json_extract(data, '$.cid') = ?").bind(CID).first())) {
+    const da = await emp('Darshan%')
+    const notes = 'Physical meeting at the office today, 6:45 pm.\nWho: Darshan sir, Nameera ma\'am, Mohin, and all CSEs (Neetu, Balaji, Imran).\n\nAgenda:\n1. New campaigns start from tomorrow (2 Dec). Lead split changes:\n   • Neetu handles ONLY One Click Bookings\n   • All other leads go to Balaji and Imran — they manage them end to end\n2. Everyone aligned and positive — working together as one team\n3. Mohin takes over Operations from Om Adsul and will share Operations updates in a proper, fixed way\n4. After-booking process in the CRM (JDAC Logistics Sellers): once a lead is Booked, the task moves to Mohin. Mohin manages everything after the Booking stage.\n   • Day 1 after booking: if the customer calls, the CSE handles it\n   • From day 2: Mohin resolves the booking by speaking to the customer directly\n5. Open discussion'
+    const tid = await legacyPut(env, 'tasks', { title: 'Team meeting today 6:45 pm (office) — new lead split + Mohin runs bookings after booking', status: 'To do', type: 'One-time', priority: 'High', due: '2026-12-01', start: '2026-12-01', notes,
+      projectId: adm ? adm.id : null, assigneeId: da ? da.legacy_id ?? null : null, assignee_emp: da ? da.id : null, cid: CID, tags: [{ n: 'Meeting', c: '#1F6FB2' }],
+      jp: { co: 'logistics', by: 'darshan', cc: ['nameera', 'mohin', 'neetu', 'balaji', 'imran'], tags: ['Meeting'], st: 'To do' }, createdAt: nowIso(), createdBy_name: 'Darshan Soni' })
+    await setCk(tid, ['From 2 Dec: Neetu = One Click Bookings only', 'From 2 Dec: all other leads → Balaji and Imran', 'Everyone aligned, positive, working together', 'Mohin: how he will give Operations updates', 'After Booking stage → Mohin owns the booking (CRM: JDAC Logistics Sellers)', 'Customer calls: day 1 CSE, from day 2 Mohin', 'Open discussion + note decisions here'])
+    const ids = []; for (const q of ['Nameera%', 'Mohin%', 'Neetu%', 'Balaji%', 'Imran%']) { const e = await emp(q); if (e) ids.push(e.id) }
+    await pushToEmployees(env, ids, { title: 'Team meeting today 6:45 pm · office', body: 'New lead split from tomorrow + Mohin runs bookings after booking. Darshan sir, Nameera ma\'am, Mohin, CSEs.' })
   }
   return true
 }
