@@ -907,7 +907,7 @@ html.in-frame #vbar{display:none!important}
 <body>
 <div id="app"></div>
 <script>
-const PANEL_BUILD='20261201130013';
+const PANEL_BUILD='20261201130642';
 
 'use strict';
 /* =================== helpers =================== */
@@ -12393,7 +12393,7 @@ document.head.insertAdjacentHTML('beforeend',`<style>
    "My work" (next to the Tasks search) lists my open tasks AND the subtasks given to me, by team. */
 const sbCan=t=>isAdm()||[t.o,t.by,...(t.with||[]),...(t.cc||[])].includes(S.me);
 const sbPeople=t=>{const ppl=new Set([t.o,t.by,...(t.with||[])].filter(Boolean));const pr=(D.projects||[]).find(p=>p.id===t.proj);(pr&&pr.m||[]).forEach(k=>ppl.add(k));(typeof STAFF!=='undefined'?STAFF:[]).forEach(k=>ppl.add(k));return [...ppl].filter(k=>P[k]).sort((a,b)=>nmF(a).localeCompare(nmF(b)))};
-const SBI={cal:'<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>',
+const SBI={mine:'<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4" width="14" height="17" rx="2.5"/><path d="M9 4V3h6v1M8.5 11l1.6 1.6L13 9.7M8.5 16.5h7"/></svg>',cal:'<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>',
  usr:'<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="8.5" r="3.6"/><path d="M5 20c1.2-3.6 4-5.4 7-5.4s5.8 1.8 7 5.4"/></svg>',
  lst:'<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6l1.5 1.5L7 5M3 12.5 4.5 14 7 11.5M11 6h10M11 12.5h10M11 19h10"/></svg>'};
 S.sbCol=S.sbCol||{};
@@ -12449,7 +12449,6 @@ if(typeof TA_TYPES!=='undefined'&&!TA_TYPES.some(x=>x[0]==='sub'))TA_TYPES.splic
 
 /* ---- My work: its own Tasks tab. Big tasks and their subtasks, clearly apart, with pending counts ---- */
 S.mw=S.mw||{who:'',f:'open',open:{}};
-if(typeof TKV!=='undefined'&&!TKV.some(x=>x[0]==='mine'))TKV.splice(1,0,['mine','My work','user']);
 {const _tv=A.tkV;A.tkV=function(e){if(e.dataset.t==='mine'){S.tkview='mine';S.ttab='proj';render();scrollTo(0,0);return}return _tv.apply(this,arguments)}}
 const mwWk=()=>addD(TODAY,6);
 const mwPass=(due,f)=>f==='late'?due&&due<TODAY:f==='today'?due===TODAY:f==='week'?due&&due>=TODAY&&due<=mwWk():true;
@@ -12485,7 +12484,7 @@ document.addEventListener('change',e=>{if(e.target.dataset&&e.target.dataset.ch=
 {const _v=V.tasks;V.tasks=function(){if(isMob()||tkView()!=='mine')return _v.apply(this,arguments);S.tkview='dash';_v.apply(this,arguments);S.tkview='mine';return tkHeadHTML('')+mwPage()}}
 const mwN=()=>{const {tasks,subs}=mwData(S.me);return tasks.filter(t=>t.due&&t.due<=TODAY).length+subs.filter(x=>x.due&&x.due<=TODAY).length};
 {const _h=tkHeadHTML;tkHeadHTML=function(){let o=_h.apply(this,arguments);if(isMob())return o;const n=mwN();
- const btn=`<button class="mwbtn ${tkView()==='mine'?'on':''}" data-a="mwOpenPanel" title="My tasks and subtasks">🗂 My work${n?`<em>${n}</em>`:''}</button>`;return o.replace('<div class="tkhs">',btn+'<div class="tkhs">')}}
+ const btn=`<button class="tkbell mwic ${tkView()==='mine'?'on':''}" data-a="mwOpenPanel" title="My work — all my tasks and subtasks" aria-label="My work${n?', '+n+' due':''}">${SBI.mine}${n?`<em style="background:#D92D20">${n>99?'99+':n}</em>`:''}</button>`;return o.replace('<div class="tkhs">',btn+'<div class="tkhs">')}}
 document.head.insertAdjacentHTML('beforeend',`<style>
 .tksub{padding-top:12px}
 .sbhd{display:flex;align-items:center;gap:10px;cursor:pointer;user-select:none;padding:2px 0 8px}.sbli{color:#667085;display:flex}.sbhd b{font-size:13.5px;letter-spacing:.04em;color:#101828;font-weight:600}
@@ -12521,7 +12520,7 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 .mwsubs{margin:8px 0 0 40px;border-left:2px solid #ECFDF3;padding-left:12px}
 .mwsub{display:flex;align-items:center;gap:10px;padding:7px 8px;border-radius:10px;cursor:pointer;font-size:13.5px}.mwsub:hover{background:#F9FAFB}.mwsub input{width:17px!important;height:17px!important;min-height:0!important;margin:0!important;accent-color:#12B76A;flex:none}.mwst{flex:1;min-width:0}.mwav{flex:none}
 .mwin{font-size:12px;color:#667085;margin:-4px 0 6px 84px}
-.mwbtn.on{background:#fff;color:#14214F}
+.mwic{margin-right:8px}.mwic.on{background:#fff!important;color:#14214F!important}
 .mwbtn{position:relative;flex:none;display:inline-flex;align-items:center;gap:6px;align-self:center;height:48px;line-height:1;border-radius:14px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.08);color:#fff;font-weight:700;font-size:14px;padding:0 16px;margin-right:10px;cursor:pointer;white-space:nowrap}.mwbtn:hover{background:rgba(255,255,255,.16)}
 .mwbtn em{position:absolute;top:-6px;right:-6px;min-width:22px;height:22px;border-radius:11px;background:#D92D20;color:#fff;font-style:normal;font-size:11.5px;font-weight:800;display:grid;place-items:center;padding:0 5px;border:2px solid #14214F}
 .mwsel{flex:none;width:auto;max-width:220px;height:36px;border:1px solid #D0D5DD;border-radius:10px;padding:0 8px;margin-right:44px;font-size:13px}
@@ -12534,4 +12533,19 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 </style>`);
 /* a subtask given to me makes its parent task visible to me */
 {const _mt=myTasks;myTasks=function(){const L=_mt.apply(this,arguments);if(isAdm())return L;const ids=new Set(L.map(t=>t.id));return L.concat((D.tasks||[]).filter(t=>!ids.has(t.id)&&(t.check||[]).some(c=>c.o===S.me)))}}
+
+/* ---- Calendar: dated subtasks in green next to the blue tasks ---- */
+{const _tc=taskCal;taskCal=function(){const o=_tc.apply(this,arguments);if(isMob()&&false)return o;
+ const T=myTasks().filter(t=>(S.kp||'all')==='all'||t.proj===S.kp),m=S.tcm||monStart(TODAY),en=monEnd(m),by={};
+ T.forEach(t=>{if(t.st==='Done')return;(t.check||[]).forEach((c,i)=>{if(!c.d&&c.due&&c.due>=m&&c.due<=en)(by[c.due]=by[c.due]||[]).push({t,c,i})})});
+ if(!Object.keys(by).length)return o.replace(/(<span class="sp"><\/span>)/,'$1<span class="xs tcsleg"><i></i>Subtask</span>');
+ const tp=document.createElement('template');tp.innerHTML=o;const cells=[...tp.content.querySelectorAll('.tcx:not(.out)')];
+ cells.forEach((el,k)=>{const d=addD(m,k),L=by[d];if(!L)return;el.classList.add('has');
+  el.insertAdjacentHTML('beforeend',L.slice(0,3).map(x=>`<button class="tcs" data-a="tOpen" data-id="${x.t.id}" title="Subtask · ${h(x.c.t)} — in “${h(x.t.t)}”${x.c.o?' · '+h(nmF(x.c.o)):''}">☑ ${h(x.c.t)}</button>`).join('')+(L.length>3?`<div class="xs tcsmore">+${L.length-3} more subtasks</div>`:''))});
+ return tp.innerHTML.replace(/(<span class="sp"><\/span>)/,'$1<span class="xs tcsleg"><i></i>Subtask</span>')}}
+document.head.insertAdjacentHTML('beforeend',`<style>
+.tcs{position:relative;display:block;width:100%;margin-top:5px;border:1px solid #ABEFC6;border-radius:9px;padding:5px 8px;text-align:left;font:600 11.5px Inter,sans-serif;color:#05603A;background:linear-gradient(135deg,#ECFDF3,#D1FADF);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
+.tcs:hover{filter:brightness(.97);border-color:#12B76A}.tcsmore{color:#067647;margin-top:3px}
+.tcsleg{display:inline-flex;align-items:center;gap:4px;margin-left:8px}.tcsleg i{width:9px;height:9px;border-radius:50%;background:#12B76A;display:inline-block}
+</style>`);
 </script></body></html>
