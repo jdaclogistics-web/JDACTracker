@@ -610,3 +610,18 @@ export async function smmMeetingAgenda(env, legacyPut, nowIso) {
   for (let k = 0; k < ck.length; k++) await legacyPut(env, 'task_checklist', { taskId: tid, title: ck[k], done: 0, pos: k, createdAt: nowIso() })
   return true
 }
+
+// SMM meeting agenda v2: 31 Dec target, 15 Dec milestone review
+export async function smmMeetingAgenda2(env, legacyPut, nowIso) {
+  const r = await env.DB.prepare("SELECT legacy_id, data FROM legacy_records WHERE tbl = 'tasks' AND json_extract(data, '$.cid') = 'meet-smm-2026-12-02'").first(); if (!r) return false
+  const d = JSON.parse(r.data)
+  d.notes = 'Meeting today (2 Dec) with the SMM team: Swapnil, Om Parvate, Himanshu — with Darshan sir and Nameera ma\'am.\n\nPoints to agree:\n1. The team works towards the 31 December target. Fix a small, clear target right now in this meeting.\n2. Om owns the target: he makes sure the team reaches it, at any cost, with this team as it is now.\n3. 15 December = milestone. The team must reach an agreed part of the target by then.\n4. This team has its chance till 15 December. On 15 Dec, if Om finds it is not working, he can ask for a replacement or an extra team member.\n5. Swapnil + Himanshu: at least 4 videos EVERY day — created, edited and published.\n6. Om: SEO work, and keep improving results by talking directly to the people who handle the leads (CSEs and others).\n7. Daily numbers posted by each person so progress is visible.\n\nNote decisions here; every action point becomes a task with owner and date.'
+  d.updatedAt = nowIso()
+  await env.DB.prepare("UPDATE legacy_records SET data = ? WHERE tbl = 'tasks' AND legacy_id = ?").bind(JSON.stringify(d), r.legacy_id).run()
+  const tid = String(d.id ?? r.legacy_id)
+  await env.DB.prepare("DELETE FROM legacy_records WHERE tbl = 'task_checklist' AND json_extract(data, '$.taskId') = ?").bind(tid).run()
+  const ck = [['Fix a small target now (towards 31 Dec) — write the number here', null], ['Om owns the target — agree how he reports progress daily', null], ['15 Dec milestone: agree what must be reached by then', '2026-12-15'],
+    ['15 Dec review: Om decides — same team, replacement, or add a team member', '2026-12-15'], ['Swapnil + Himanshu: 4 videos a day — created, edited, published', null], ['Om: SEO plan + daily check-in with CSEs / lead handlers', null], ['Action points → tasks with owner and date', null]]
+  for (let k = 0; k < ck.length; k++) await legacyPut(env, 'task_checklist', { taskId: tid, title: ck[k][0], done: 0, pos: k, due: ck[k][1], createdAt: nowIso() })
+  return true
+}
