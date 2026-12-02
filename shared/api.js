@@ -3,7 +3,7 @@
 // API_URL build time-e VITE_API_URL theke ashe.
 // Live server: Cloudflare Worker.
 // Local test: VITE_API_URL=http://localhost:8787
-export const LIVE_API = 'https://jdac-tracker-api.xenmagonline.workers.dev'
+export const LIVE_API = 'https://jdac-tracker-api.jdaclogistics.workers.dev'
 
 export const API_URL = (
   import.meta.env?.VITE_API_URL || LIVE_API
