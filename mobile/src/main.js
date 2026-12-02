@@ -9,7 +9,7 @@ import { startTracking, stopTracking, setFieldMode, trackingState, onTracking } 
 import { homeBlocks, bindHome, loadMyHome, myHomeData, renderTasks, renderChat, renderDesk, mountPunch, renderOrdersPage } from './work.js'
 import { flush, queueSize, onQueueChange, lastSyncAt } from './queue.js'
 import { onReminderTap } from './reminders.js'
-import { startPush, onPushTap } from './push.js'
+import { startPush, onPushTap, onChatScreen } from './push.js'
 import { needsApk, showApkPrompt, reportDevice } from './apkupdate.js'
 let devPing = null
 
@@ -21,7 +21,8 @@ onQueueChange((n) => { pending = n; refreshSync() })
 onTracking((s) => { if (s?.error === 'denied') toast('Location permission is off — Allow it in Settings', 'bad'); refreshSync() })
 // task reminders: tap opens Tasks; re-plan every 10 min while the app runs (also during duty tracking in background)
 onReminderTap((t) => { if (me) go(t) })
-onPushTap((t) => { if (me && !ADMIN_HOME.includes(me.role)) go(t) })
+onPushTap((t, g) => { if (me && !ADMIN_HOME.includes(me.role)) go(t, t === 'chat' && g ? g : null) })
+onChatScreen((dt) => tab === 'chat' && document.visibilityState === 'visible' && String(tabArg || 'general') === String(dt.group || 'general'))
 let remAt = 0
 const remRefresh = () => { if (!me || Date.now() - remAt < 10 * 60_000) return; remAt = Date.now(); loadMyHome() }
 setInterval(remRefresh, 60_000)

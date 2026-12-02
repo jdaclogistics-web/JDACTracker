@@ -37,7 +37,7 @@ async function accessToken(env) {
 }
 
 /** Send one alert to every phone of these employees. Never throws. */
-export async function pushToEmployees(env, empIds, { title, body, data = {} }) {
+export async function pushToEmployees(env, empIds, { title, body, data = {}, channel = 'task_alerts', tag = null }) {
   try {
     const ids = [...new Set((empIds || []).map(Number).filter(Boolean))]
     if (!ids.length || !env.FCM_SERVICE_ACCOUNT) return 0
@@ -52,8 +52,8 @@ export async function pushToEmployees(env, empIds, { title, body, data = {} }) {
         body: JSON.stringify({ message: { token,
           notification: { title: String(title).slice(0, 100), body: String(body || '').slice(0, 240) },
           data: Object.fromEntries(Object.entries({ tab: 'tasks', ...data }).map(([k, v]) => [k, String(v)])),
-          android: { priority: 'HIGH', ttl: '86400s', notification: { channel_id: 'task_alerts', sound: 'default', default_vibrate_timings: true,
-            notification_priority: 'PRIORITY_MAX', visibility: 'PUBLIC', tag: data.taskId ? 'task-' + data.taskId : undefined } } } }),
+          android: { priority: 'HIGH', ttl: '86400s', notification: { channel_id: channel, sound: 'default', default_vibrate_timings: true,
+            notification_priority: 'PRIORITY_MAX', visibility: 'PRIVATE', tag: tag || (data.taskId ? 'task-' + data.taskId : undefined) } } } }),
       })
       if (r.ok) sent++
       else if (r.status === 404 || r.status === 400) { // app uninstalled / token expired → forget it

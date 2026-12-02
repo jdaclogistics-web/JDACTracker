@@ -927,7 +927,18 @@ on('POST', '/api/cc/chat', async (env, req) => {
   const d = { id, projectId: group !== 'ann' && group !== 'general' ? (Number(group) || group) : null, channel: group === 'ann' ? 'ann' : null, senderId: me.legacy_id || null, senderName: me.name, body: text, kind,
     fileId: file?.id || null, fileName: file?.name || null, fileMime: file?.mime || null, fileSize: file?.size || null, createdAt: nowLocal(), emp_id: me.id }
   await env.DB.prepare('INSERT INTO legacy_records (tbl, legacy_id, data) VALUES (?, ?, ?)').bind('chat_messages', id, JSON.stringify(d)).run()
-  dropCache(); return json({ ok: true })
+  dropCache()
+  // WhatsApp-style alert to everyone in this chat (not the sender): own "Chat messages" channel, stacked per chat
+  try {
+    const { results: E } = await env.DB.prepare('SELECT id, legacy_id, role FROM employees WHERE active = 1 AND id != ?').bind(me.id).all()
+    let to = E
+    if (!['ann', 'general'].includes(group)) { const D2 = await loadAll(env); to = E.filter((e) => ADMIN_ROLES.includes(e.role) || projectIdsOf(D2, e).has(group))
+      var gname = (D2.projects.find((p) => String(p.id) === group) || {}).name || 'Team' }
+    const where = group === 'ann' ? '📢 Announcements' : group === 'general' ? 'General' : gname
+    const what = kind === 'voice' ? '🎤 Voice message' : kind === 'file' ? '📎 ' + (file?.name || 'File') + (text ? ' · ' + text : '') : text
+    await pushToEmployees(env, to.map((e) => e.id), { title: `${me.name} · ${where}`, body: what.slice(0, 200), data: { tab: 'chat', group }, channel: 'chat_msgs', tag: 'chat-' + group })
+  } catch (e) { console.error('chat push', e?.message) }
+  return json({ ok: true })
 })
 on('GET', '/api/cc/chat/file/:id', async (env, req, url, p) => {
   await authUser(env, req)
