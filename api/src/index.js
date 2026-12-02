@@ -5,7 +5,7 @@ import { loadAll, dropCache, homeSummary, companyPage, myHome, cargoDesk, COMPAN
 import { DESK_TABLES, migrateDesks, registerDesks } from './desks.js'
 import { registerIt } from './it.js'
 import { savePushToken, pushToEmployees } from './push.js'
-import { registerTeamTasks, seedGoaRecon, setCseMembers, seedOmExitMail, monthlyPayrollTasks, addSnehalToHr, seedChatTasks, CHAT_TASKS_1DEC, CHAT_TASKS_1DEC_B, updateChatTasks1Dec, adminTeamMove, CHAT_TASKS_1DEC_D, CHAT_TASKS_1DEC_E, mohinVendorAdd, goaReconRedate, shubhamOps, goaReconMerge, goaReconTomb, eveningTasks1Dec, adSetsMerge } from './teamtasks.js'
+import { registerTeamTasks, seedGoaRecon, setCseMembers, seedOmExitMail, monthlyPayrollTasks, addSnehalToHr, seedChatTasks, CHAT_TASKS_1DEC, CHAT_TASKS_1DEC_B, updateChatTasks1Dec, adminTeamMove, CHAT_TASKS_1DEC_D, CHAT_TASKS_1DEC_E, mohinVendorAdd, goaReconRedate, shubhamOps, goaReconMerge, goaReconTomb, eveningTasks1Dec, adSetsMerge, titleCleanup2Dec } from './teamtasks.js'
 import { savePhoto, readPhoto, flushPendingPhotos, bytesToB64, saveFile, readFile, deleteFile } from './photos.js'
 
 const ADMIN_ROLES = ['hr', 'boss', 'developer']
@@ -1402,6 +1402,7 @@ async function runMigrations(env) {
   if (!(await done('mig_mohin_vendor_v1')) && (await done('mig_chat_tasks_1dec_e'))) { try { if (await mohinVendorAdd(env, legacyPut, nowIso)) { await mark('mig_mohin_vendor_v1'); dropCache() } } catch (e) { console.error('mohin vendor', e?.message) } }
   if (!(await done('mig_goarec_redate_1dec'))) { try { if (await goaReconRedate(env, nowIso)) { await mark('mig_goarec_redate_1dec'); dropCache() } } catch (e) { console.error('goa redate', e?.message) } }
   if (!(await done('mig_shubham_ops_v1'))) { try { if (await shubhamOps(env, legacyPut, nowIso)) { await mark('mig_shubham_ops_v1'); dropCache() } } catch (e) { console.error('shubham ops', e?.message) } }
+  if (!(await done('mig_title_cleanup_2dec'))) { try { if (await titleCleanup2Dec(env, legacyPut, nowIso)) { await mark('mig_title_cleanup_2dec'); dropCache() } } catch (e) { console.error('title cleanup', e?.message) } }
   if (!(await done('mig_goarec_merge_v1'))) { try { if (await goaReconMerge(env, legacyPut, nowIso)) { await mark('mig_goarec_merge_v1'); dropCache() } } catch (e) { console.error('goa merge', e?.message) } }
   if (!(await done('mig_goarec_tomb_v1')) && (await done('mig_goarec_merge_v1'))) { try { if (await goaReconTomb(env, nowIso)) { await mark('mig_goarec_tomb_v1'); dropCache() } } catch (e) { console.error('goa tomb', e?.message) } }
   if (!(await done('mig_evening_1dec_v1'))) { try { if (await eveningTasks1Dec(env, legacyPut, nowIso)) { await mark('mig_evening_1dec_v1'); dropCache() } } catch (e) { console.error('evening tasks', e?.message) } }

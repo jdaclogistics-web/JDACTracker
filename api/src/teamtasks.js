@@ -73,6 +73,7 @@ export function registerTeamTasks(on, X) {
       const d = it && it.data && typeof it.data === 'object' ? it.data : {}
       const cid = String(d.cid || '').slice(0, 40)
       let cur = it.rid ? all.find((t) => String(t._rid) === String(it.rid)) : cid ? all.find((t) => t.cid === cid) : null
+      if (!cur && !it.deleted && d.title) { const tw = all.find((t) => t.deleted && String(t.title || '') === String(d.title).slice(0, 200)); if (tw) cur = tw }
       if (w.partner) {
         if (cur && !xen.has(String(cur.projectId))) throw new HttpError(403, 'Zenmeg can only change XENMAG tasks')
         if (!it.deleted && !xen.has(String(d.projectId))) throw new HttpError(403, 'Zenmeg can only change XENMAG tasks')
@@ -459,8 +460,8 @@ export async function goaReconMerge(env, legacyPut, nowIso) {
     await legacyPut(env, 'task_checklist', { taskId: tid, title: `${mon} 2026 — close with Atmaram`, done, pos: k, due: day, assignee_emp: b.assignee_emp ?? null, createdAt: nowIso() })
   }
   for (const o of old) if (o) {
-    await env.DB.prepare("DELETE FROM legacy_records WHERE tbl = 'task_checklist' AND json_extract(data, '$.taskId') = ?").bind(String(o.d.id ?? o.lid)).run()
-    await env.DB.prepare("DELETE FROM legacy_records WHERE tbl = 'tasks' AND legacy_id = ?").bind(o.lid).run()
+    const dd = o.d; dd.deleted = true; dd.status = 'Closed'; dd.closedAt = nowIso(); dd.updatedAt = nowIso()
+    await env.DB.prepare("UPDATE legacy_records SET data = ? WHERE tbl = 'tasks' AND legacy_id = ?").bind(JSON.stringify(dd), o.lid).run()
   }
   return true
 }
@@ -517,7 +518,7 @@ export async function adSetsMerge(env, legacyPut, nowIso) {
   if (await env.DB.prepare("SELECT 1 AS x FROM legacy_records WHERE tbl = 'tasks' AND json_extract(data, '$.cid') = ?").bind(CID).first()) return true
   const ANG = [['House shifting', 'Send your household goods easily.'], ['Manufacturers', 'Compare 100+ transporters.'], ['Full truck vs PTL', 'Why book a full truck? Send PTL.'], ['Pickup delays', 'Booked a transporter, pickup not on time?'], ['Business growth', 'Out-of-city orders? Ship anywhere.']]
   const old = []
-  for (let n = 1; n <= 5; n++) { const r = await env.DB.prepare("SELECT legacy_id, data FROM legacy_records WHERE tbl = 'tasks' AND json_extract(data, '$.cid') = ? AND (json_extract(data, '$.deleted') IS NULL OR json_extract(data, '$.deleted') = 0)").bind('dk_as' + n).first()
+  for (let n = 1; n <= 5; n++) { const r = await env.DB.prepare("SELECT legacy_id, data FROM legacy_records WHERE tbl = 'tasks' AND json_extract(data, '$.cid') = ? ORDER BY COALESCE(json_extract(data, '$.deleted'), 0)").bind('dk_as' + n).first()
     let ck = []; if (r) { const { results } = await env.DB.prepare("SELECT data FROM legacy_records WHERE tbl = 'task_checklist' AND json_extract(data, '$.taskId') = ?").bind(String(JSON.parse(r.data).id ?? r.legacy_id)).all(); ck = results.map((x) => JSON.parse(x.data)) }
     old.push(r ? { lid: r.legacy_id, d: JSON.parse(r.data), ck } : null) }
   const base = old.find(Boolean)
@@ -537,5 +538,24 @@ export async function adSetsMerge(env, legacyPut, nowIso) {
     await env.DB.prepare("UPDATE legacy_records SET data = ? WHERE tbl = 'tasks' AND legacy_id = ?").bind(JSON.stringify(d), o.lid).run() }
   for (let n = 1; n <= 5; n++) if (!old[n - 1] && !(await env.DB.prepare("SELECT 1 AS x FROM legacy_records WHERE tbl = 'tasks' AND json_extract(data, '$.cid') = ?").bind('dk_as' + n).first()))
     await env.DB.prepare("INSERT INTO legacy_records (tbl, legacy_id, data) VALUES ('tasks', ?, ?)").bind('tomb-dk_as' + n, JSON.stringify({ id: 'tomb-dk_as' + n, cid: 'dk_as' + n, title: 'deleted', deleted: true, status: 'Closed', closedAt: nowIso() })).run()
+  return true
+}
+
+// 2 Dec 2026: title-based cleanup. Copies of the old Goa month tasks / Ad set tasks came back under new codes.
+// Keep only the merged tasks; every other copy becomes a deleted row (so it can't be re-created).
+export async function titleCleanup2Dec(env, legacyPut, nowIso) {
+  const { results } = await env.DB.prepare("SELECT legacy_id, data FROM legacy_records WHERE tbl = 'tasks'").all()
+  let n = 0, hasGoa = false, hasAds = false
+  for (const r of results) { const d = JSON.parse(r.data); if (d.deleted) continue
+    const t = String(d.title || '')
+    if (d.cid === 'goarec-2026-apr-nov') { hasGoa = true; continue }
+    if (d.cid === 'dk_adsets_one') { hasAds = true; continue }
+    if (/^goa reconcil/i.test(t) || /^ad set\s*\d/i.test(t) || /^goarec-2026-\d\d$/.test(String(d.cid || '')) || /^dk_as\d$/.test(String(d.cid || ''))) {
+      d.deleted = true; d.status = 'Closed'; d.closedAt = nowIso(); d.updatedAt = nowIso()
+      await env.DB.prepare("UPDATE legacy_records SET data = ? WHERE tbl = 'tasks' AND legacy_id = ?").bind(JSON.stringify(d), r.legacy_id).run(); n++ } }
+  // merged tasks missing (or deleted) → make them again
+  if (!hasGoa) { await env.DB.prepare("DELETE FROM legacy_records WHERE tbl = 'tasks' AND json_extract(data, '$.cid') = 'goarec-2026-apr-nov'").run(); await env.DB.prepare("DELETE FROM app_settings WHERE key = 'mig_goarec_merge_v1'").run() }
+  if (!hasAds) { await env.DB.prepare("DELETE FROM legacy_records WHERE tbl = 'tasks' AND json_extract(data, '$.cid') = 'dk_adsets_one'").run(); await env.DB.prepare("DELETE FROM app_settings WHERE key = 'mig_adsets_merge_v1'").run() }
+  console.log('title cleanup', n, 'removed; goa merged present', hasGoa, '; ads merged present', hasAds)
   return true
 }
