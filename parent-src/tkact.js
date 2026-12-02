@@ -14,7 +14,7 @@ function taFiltered(){const f=S.ta,[a,b]=taDay(f.d);return taAll().filter(r=>r.d
 const taTodayN=()=>taAll().filter(r=>r.d===TODAY).length;
 function taBody(){const f=S.ta,R=taFiltered(),[a]=taDay(f.d);
  const byP={};R.forEach(r=>{byP[r.x.by]=(byP[r.x.by]||0)+1});const tops=Object.entries(byP).sort((x,y)=>y[1]-x[1]);
- const people=[...new Set(taAll().map(r=>r.x.by))].filter(k=>P[k]).sort((x,y)=>nmF(x).localeCompare(nmF(y)));
+ const people=[...new Set(taAll().map(r=>r.x.by))].filter(k=>P[k]&&tkStaffKeys().includes(k)).sort((x,y)=>nmF(x).localeCompare(nmF(y)));
  const teams=(typeof myProjects==='function'?myProjects():D.projects||[]);
  const sel=(id,lab,cur,opts)=>`<label class="taf"><span>${lab}</span><select data-ch="taF" data-k="${id}">${opts.map(([v,l])=>`<option value="${v}" ${cur===v?'selected':''}>${h(l)}</option>`).join('')}</select></label>`;
  const dayOpts=[['today','Today'],['yest','Yesterday'],['7','Last 7 days'],['30','Last 30 days']];if(!dayOpts.some(x=>x[0]===f.d))dayOpts.push([f.d,fmt(f.d)]);

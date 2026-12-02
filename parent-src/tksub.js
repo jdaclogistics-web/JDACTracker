@@ -2,7 +2,7 @@
    Every checklist item is a subtask: tick, title, optional due date, optional person.
    "My work" (next to the Tasks search) lists my open tasks AND the subtasks given to me, by team. */
 const sbCan=t=>isAdm()||[t.o,t.by,...(t.with||[]),...(t.cc||[])].includes(S.me);
-const sbPeople=t=>{const ppl=new Set([t.o,t.by,...(t.with||[])].filter(Boolean));const pr=(D.projects||[]).find(p=>p.id===t.proj);(pr&&pr.m||[]).forEach(k=>ppl.add(k));(typeof STAFF!=='undefined'?STAFF:[]).forEach(k=>ppl.add(k));return [...ppl].filter(k=>P[k]).sort((a,b)=>nmF(a).localeCompare(nmF(b)))};
+const sbPeople=t=>{const ppl=new Set([t.o,t.by,...(t.with||[])].filter(Boolean));const pr=(D.projects||[]).find(p=>p.id===t.proj);(pr&&pr.m||[]).forEach(k=>ppl.add(k));tkStaffKeys().forEach(k=>ppl.add(k));const A=new Set(tkStaffKeys());return [...ppl].filter(k=>P[k]&&A.has(k)).sort((a,b)=>nmF(a).localeCompare(nmF(b)))};
 const SBI={mine:'<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4" width="14" height="17" rx="2.5"/><path d="M9 4V3h6v1M8.5 11l1.6 1.6L13 9.7M8.5 16.5h7"/></svg>',cal:'<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>',
  usr:'<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="8.5" r="3.6"/><path d="M5 20c1.2-3.6 4-5.4 7-5.4s5.8 1.8 7 5.4"/></svg>',
  lst:'<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6l1.5 1.5L7 5M3 12.5 4.5 14 7 11.5M11 6h10M11 12.5h10M11 19h10"/></svg>'};
@@ -69,7 +69,7 @@ function mwData(who){const src=isAdm()?D.tasks:myTasks();
 function mwPage(){const who=S.mw.who||S.me,f=S.mw.f,{tasks,subs}=mwData(who);
  const cT={open:tasks.length,late:tasks.filter(t=>t.due&&t.due<TODAY).length,today:tasks.filter(t=>t.due===TODAY).length,week:tasks.filter(t=>mwPass(t.due,'week')).length};
  const cS={open:subs.length,late:subs.filter(x=>x.due&&x.due<TODAY).length,today:subs.filter(x=>x.due===TODAY).length,week:subs.filter(x=>mwPass(x.due,'week')).length,nod:subs.filter(x=>!x.due).length};
- const ppl=isAdm()?[...new Set([...(typeof STAFF!=='undefined'?STAFF:[]),...D.tasks.map(t=>t.o)])].filter(k=>P[k]).sort((a,b)=>nmF(a).localeCompare(nmF(b))):[];
+ const ppl=isAdm()?tkStaffKeys().sort((a,b)=>nmF(a).localeCompare(nmF(b))):[];
  const dchip=(d,late)=>`<span class="mwdt ${late?'late':d===TODAY?'tod':''}">${d?(late?'⚠ ':'')+fmt(d):'No date'}</span>`;
  const subRow=x=>`<div class="mwsub" data-a="tOpen" data-id="${x.t.id}"><span class="mwtag s">SUBTASK</span><input type="checkbox" data-ch="tck" data-id="${x.t.id}" data-i="${x.i}" onclick="event.stopPropagation()"><span class="mwst">${h(String(x.c.t||''))}</span>${x.c.o?`<span class="mwav" title="${h(nmF(x.c.o))}">${av(nm(x.c.o),'s')}</span>`:''}${dchip(x.due,x.due&&x.due<TODAY)}</div>`;
  const T=tasks.filter(t=>mwPass(t.due,f)).sort((a,b)=>String(a.due||'9').localeCompare(String(b.due||'9')));
@@ -158,3 +158,9 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 .tcs:hover{filter:brightness(.97);border-color:#12B76A}.tcsmore{color:#067647;margin-top:3px}
 .tcsleg{display:inline-flex;align-items:center;gap:4px;margin-left:8px}.tcsleg i{width:9px;height:9px;border-radius:50%;background:#12B76A;display:inline-block}
 </style>`);
+
+/* Current staff only (active employees on the server; no partners like XENMAG / Prakash, no one who has left).
+   Used by "Whose tasks?", My work and Activity pickers. Falls back to the built-in list when offline. */
+function tkStaffKeys(){const E=(typeof TS!=='undefined'&&TS.emp)||{};const ks=Object.keys(E).filter(k=>P[k]&&!/^h[cp]_/.test(k)&&E[k]&&(E[k].active===1||E[k].active===true)&&P[k].kind!=='partner'&&!(typeof isZen==='function'&&isZen(k))&&!/partner|vendor/i.test(String(E[k].role||'')));
+ if(!ks.length)return (typeof STAFF!=='undefined'?STAFF:Object.keys(P)).filter(k=>P[k]&&P[k].kind!=='partner'&&!['sameer','nayan','krishna'].includes(k));
+ if(P.darshan&&!ks.includes('darshan'))ks.push('darshan');return ks}
