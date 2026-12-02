@@ -510,3 +510,32 @@ export async function eveningTasks1Dec(env, legacyPut, nowIso) {
   }
   return true
 }
+
+// 2 Dec 2026: five "Ad set N" tasks → ONE task, one subtask per video (2 per ad set). Old ones kept as deleted (tombstones).
+export async function adSetsMerge(env, legacyPut, nowIso) {
+  const CID = 'dk_adsets_one'
+  if (await env.DB.prepare("SELECT 1 AS x FROM legacy_records WHERE tbl = 'tasks' AND json_extract(data, '$.cid') = ?").bind(CID).first()) return true
+  const ANG = [['House shifting', 'Send your household goods easily.'], ['Manufacturers', 'Compare 100+ transporters.'], ['Full truck vs PTL', 'Why book a full truck? Send PTL.'], ['Pickup delays', 'Booked a transporter, pickup not on time?'], ['Business growth', 'Out-of-city orders? Ship anywhere.']]
+  const old = []
+  for (let n = 1; n <= 5; n++) { const r = await env.DB.prepare("SELECT legacy_id, data FROM legacy_records WHERE tbl = 'tasks' AND json_extract(data, '$.cid') = ? AND (json_extract(data, '$.deleted') IS NULL OR json_extract(data, '$.deleted') = 0)").bind('dk_as' + n).first()
+    let ck = []; if (r) { const { results } = await env.DB.prepare("SELECT data FROM legacy_records WHERE tbl = 'task_checklist' AND json_extract(data, '$.taskId') = ?").bind(String(JSON.parse(r.data).id ?? r.legacy_id)).all(); ck = results.map((x) => JSON.parse(x.data)) }
+    old.push(r ? { lid: r.legacy_id, d: JSON.parse(r.data), ck } : null) }
+  const base = old.find(Boolean)
+  const sw = await env.DB.prepare("SELECT id, legacy_id FROM employees WHERE active = 1 AND name LIKE 'Swapnil%' ORDER BY id LIMIT 1").first()
+  const b = base ? base.d : {}
+  const notes = 'JDAC Logistics — One Campaign: 5 ad sets × 2 videos = 10 videos. Each video is a subtask below (AS1-Ad1 … AS5-Ad2).\n\nAngles:\n' + ANG.map((a, i) => `AS${i + 1} · ${a[0]} — hook: “${a[1]}”`).join('\n') +
+    '\n\nFlow for every video:\n1. Script / brief — Swapnil (Ad 1 and Ad 2 of an ad set must look different: person, place or style)\n2. Shoot — Swapnil with the team. Raw files in “Videos & files” (Google Drive, anyone with the link), named AS{n}-Ad1 / AS{n}-Ad2\n3. Edit — Himanshu: 9:16, captions, hook in first 3 sec, logo at end\n4. Ads setup — Om: one ad set per angle, ₹500/day, WhatsApp code so leads show the ad set in the CRM\n5. Live · results — Om posts daily spend, leads, cost per lead (target ₹100 or less)\n\nTick a video subtask when it is edited and ready for ads.'
+  const tid = await legacyPut(env, 'tasks', { title: 'JDAC Logistics One Campaign — 5 ad sets · 10 videos', status: b.status && !DONE.test(String(b.status)) ? b.status : 'Working', type: 'One-time', priority: 'High', due: '2026-12-05', start: '2026-12-02', notes,
+    projectId: b.projectId ?? null, assigneeId: sw ? sw.legacy_id ?? null : b.assigneeId ?? null, assignee_emp: sw ? sw.id : b.assignee_emp ?? null, cid: CID, tags: [{ n: 'Ad sets', c: '#2F6BE0' }, { n: 'Video', c: '#0B8A8A' }],
+    jp: { ...(b.jp || {}), tags: ['Ad sets', 'Video'], st: 'Working' }, createdAt: nowIso(), createdBy_name: 'Darshan Soni' })
+  let pos = 0
+  for (let n = 1; n <= 5; n++) for (const k of [1, 2]) {
+    const o = old[n - 1], edited = o && o.ck.some((c) => new RegExp('Ad ' + k + ' edited', 'i').test(c.title) && (c.done === 1 || c.done === true || c.done === '1'))
+    await legacyPut(env, 'task_checklist', { taskId: tid, title: `AS${n}-Ad${k} · ${ANG[n - 1][0]} video`, done: edited ? 1 : 0, pos: pos++, due: null, assignee_emp: sw ? sw.id : null, createdAt: nowIso() })
+  }
+  for (const o of old) if (o) { const d = o.d; d.deleted = true; d.status = 'Closed'; d.closedAt = nowIso(); d.updatedAt = nowIso()
+    await env.DB.prepare("UPDATE legacy_records SET data = ? WHERE tbl = 'tasks' AND legacy_id = ?").bind(JSON.stringify(d), o.lid).run() }
+  for (let n = 1; n <= 5; n++) if (!old[n - 1] && !(await env.DB.prepare("SELECT 1 AS x FROM legacy_records WHERE tbl = 'tasks' AND json_extract(data, '$.cid') = ?").bind('dk_as' + n).first()))
+    await env.DB.prepare("INSERT INTO legacy_records (tbl, legacy_id, data) VALUES ('tasks', ?, ?)").bind('tomb-dk_as' + n, JSON.stringify({ id: 'tomb-dk_as' + n, cid: 'dk_as' + n, title: 'deleted', deleted: true, status: 'Closed', closedAt: nowIso() })).run()
+  return true
+}
