@@ -596,3 +596,17 @@ export async function smmMeeting2Dec(env, legacyPut, nowIso) {
   await pushToEmployees(env, ids, { title: 'Meeting with SMM team — now', body: 'Darshan sir and Nameera ma\'am with Swapnil, Om and Himanshu.' })
   return true
 }
+
+// SMM meeting agenda (Darshan, 2 Dec 5:49 pm)
+export async function smmMeetingAgenda(env, legacyPut, nowIso) {
+  const r = await env.DB.prepare("SELECT legacy_id, data FROM legacy_records WHERE tbl = 'tasks' AND json_extract(data, '$.cid') = 'meet-smm-2026-12-02'").first(); if (!r) return false
+  const d = JSON.parse(r.data)
+  d.notes = 'Meeting today (2 Dec) with the SMM team: Swapnil, Om Parvate, Himanshu — with Darshan sir and Nameera ma\'am.\n\nPoints to agree:\n1. Swapnil + Himanshu: at least 4 videos EVERY day — created, edited and published (daily target from tomorrow)\n2. Om: SEO work, and keep improving results by talking directly to the people who handle the leads (CSEs and others) — what leads are coming, what converts, what to change\n3. Daily numbers posted by each person so progress is visible\n\nNote decisions here; every action point becomes a task with owner and date.'
+  d.updatedAt = nowIso()
+  await env.DB.prepare("UPDATE legacy_records SET data = ? WHERE tbl = 'tasks' AND legacy_id = ?").bind(JSON.stringify(d), r.legacy_id).run()
+  const tid = String(d.id ?? r.legacy_id)
+  await env.DB.prepare("DELETE FROM legacy_records WHERE tbl = 'task_checklist' AND json_extract(data, '$.taskId') = ?").bind(tid).run()
+  const ck = ['Swapnil + Himanshu: 4 videos a day — created, edited, published', 'Agree how the 4 daily videos are tracked (posted links in the task / Creative Library)', 'Om: SEO plan and weekly targets', 'Om: daily check-in with CSEs / lead handlers on lead quality and conversions', 'Action points → tasks with owner and date']
+  for (let k = 0; k < ck.length; k++) await legacyPut(env, 'task_checklist', { taskId: tid, title: ck[k], done: 0, pos: k, createdAt: nowIso() })
+  return true
+}
