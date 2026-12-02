@@ -559,3 +559,21 @@ export async function titleCleanup2Dec(env, legacyPut, nowIso) {
   console.log('title cleanup', n, 'removed; goa merged present', hasGoa, '; ads merged present', hasAds)
   return true
 }
+
+// 2 Dec 2026: HR Consultancy — Fiber Fit wants a Medical Representative (Nameera)
+export async function fiberFitHire(env, legacyPut, nowIso) {
+  const CID = 'hr-fiberfit-mr-2026-12-02'
+  if (await env.DB.prepare("SELECT 1 AS x FROM legacy_records WHERE tbl = 'tasks' AND json_extract(data, '$.cid') = ?").bind(CID).first()) return true
+  const nm = await env.DB.prepare("SELECT id, legacy_id FROM employees WHERE active = 1 AND (name LIKE 'Nameera%' OR name LIKE 'Namira%') ORDER BY id LIMIT 1").first(); if (!nm) return false
+  const { results: pr } = await env.DB.prepare("SELECT data FROM legacy_records WHERE tbl = 'projects'").all()
+  const P = pr.map((r) => JSON.parse(r.data)), hr = P.find((p) => /^hr\b|human resource/i.test(String(p.name || '').trim()) && !/consult/i.test(String(p.name || ''))) || P.find((p) => /hr/i.test(String(p.name || '')))
+  const notes = 'Client: Fiber Fit (HR Consultancy client). Send them the employer onboarding link, then find and place the right person.\n\nRole: Medical Representative\n• Experience: about 2 years — medical store ordering and field work (proper product / market knowledge needed)\n• Salary: ₹18,000 – ₹30,000 per month\n• TA: ₹3 per km (nothing else) — OR a fixed TA+DA of about ₹150 per day (confirm which with Fiber Fit)\n• Timing: 9 am – 6 pm, Monday to Saturday (6 days)\n• Male preferred; own bike compulsory\n• Location: near Kalyani Nagar, Pune'
+  const tid = await legacyPut(env, 'tasks', { title: 'Fiber Fit — hire a Medical Representative (send onboarding link + place candidate)', status: 'To do', type: 'One-time', priority: 'High', due: '2026-12-09', start: '2026-12-02', notes,
+    projectId: hr ? hr.id : null, assigneeId: nm.legacy_id ?? null, assignee_emp: nm.id, cid: CID, tags: [{ n: 'HR Consultancy', c: '#7A2E8E' }, { n: 'Fiber Fit', c: '#1F6FB2' }],
+    jp: { co: 'hr', by: 'darshan', cc: ['darshan'], tags: ['HR Consultancy', 'Fiber Fit'], st: 'To do' }, createdAt: nowIso(), createdBy_name: 'Darshan Soni' })
+  const ck = [['Send the employer onboarding link to Fiber Fit', '2026-12-02'], ['Fiber Fit completes onboarding (fee / company details / requirement)', '2026-12-03'], ['Confirm TA option with Fiber Fit: ₹3 per km OR ₹150/day TA+DA', '2026-12-03'],
+    ['Post the job and source candidates (2 yrs medical store ordering + field work, bike)', '2026-12-04'], ['Screen and shortlist 3–5 candidates near Kalyani Nagar', '2026-12-06'], ['Interviews with Fiber Fit', '2026-12-08'], ['Selected candidate joins — record joining date for billing', '2026-12-09']]
+  for (let k = 0; k < ck.length; k++) await legacyPut(env, 'task_checklist', { taskId: tid, title: ck[k][0], done: 0, pos: k, due: ck[k][1], assignee_emp: nm.id, createdAt: nowIso() })
+  await pushNewTask(env, { title: 'Fiber Fit — hire a Medical Representative', due: '2026-12-09', assignee_emp: nm.id, id: CID }, 'Darshan sir')
+  return true
+}

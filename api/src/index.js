@@ -5,7 +5,7 @@ import { loadAll, dropCache, homeSummary, companyPage, myHome, cargoDesk, COMPAN
 import { DESK_TABLES, migrateDesks, registerDesks } from './desks.js'
 import { registerIt } from './it.js'
 import { savePushToken, pushToEmployees } from './push.js'
-import { registerTeamTasks, seedGoaRecon, setCseMembers, seedOmExitMail, monthlyPayrollTasks, addSnehalToHr, seedChatTasks, CHAT_TASKS_1DEC, CHAT_TASKS_1DEC_B, updateChatTasks1Dec, adminTeamMove, CHAT_TASKS_1DEC_D, CHAT_TASKS_1DEC_E, mohinVendorAdd, goaReconRedate, shubhamOps, goaReconMerge, goaReconTomb, eveningTasks1Dec, adSetsMerge, titleCleanup2Dec } from './teamtasks.js'
+import { registerTeamTasks, seedGoaRecon, setCseMembers, seedOmExitMail, monthlyPayrollTasks, addSnehalToHr, seedChatTasks, CHAT_TASKS_1DEC, CHAT_TASKS_1DEC_B, updateChatTasks1Dec, adminTeamMove, CHAT_TASKS_1DEC_D, CHAT_TASKS_1DEC_E, mohinVendorAdd, goaReconRedate, shubhamOps, goaReconMerge, goaReconTomb, eveningTasks1Dec, adSetsMerge, titleCleanup2Dec, fiberFitHire } from './teamtasks.js'
 import { savePhoto, readPhoto, flushPendingPhotos, bytesToB64, saveFile, readFile, deleteFile } from './photos.js'
 
 const ADMIN_ROLES = ['hr', 'boss', 'developer']
@@ -1418,6 +1418,7 @@ async function runMigrations(env) {
   if (!(await done('mig_goarec_tomb_v1')) && (await done('mig_goarec_merge_v1'))) { try { if (await goaReconTomb(env, nowIso)) { await mark('mig_goarec_tomb_v1'); dropCache() } } catch (e) { console.error('goa tomb', e?.message) } }
   if (!(await done('mig_evening_1dec_v1'))) { try { if (await eveningTasks1Dec(env, legacyPut, nowIso)) { await mark('mig_evening_1dec_v1'); dropCache() } } catch (e) { console.error('evening tasks', e?.message) } }
   if (!(await done('mig_adsets_merge_v1'))) { try { if (await adSetsMerge(env, legacyPut, nowIso)) { await mark('mig_adsets_merge_v1'); dropCache() } } catch (e) { console.error('adsets merge', e?.message) } }
+  if (!(await done('mig_fiberfit_mr_v1'))) { try { if (await fiberFitHire(env, legacyPut, nowIso)) { await mark('mig_fiberfit_mr_v1'); dropCache() } } catch (e) { console.error('fiberfit', e?.message) } }
   if (!(await done('mig_desks_v1'))) { try { await migrateDesks(env, (await env.DB.prepare('SELECT id, legacy_id FROM employees').all()).results); await mark('mig_desks_v1') } catch (e) { console.error('desk migration', e?.message) } }
   await env.DB.prepare('CREATE TABLE IF NOT EXISTS usage_daily (day TEXT PRIMARY KEY, requests INTEGER NOT NULL DEFAULT 0)').run()
   await env.DB.prepare('CREATE TABLE IF NOT EXISTS legacy_records (tbl TEXT NOT NULL, legacy_id TEXT NOT NULL, data TEXT NOT NULL, PRIMARY KEY (tbl, legacy_id))').run()
