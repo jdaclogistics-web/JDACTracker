@@ -18,7 +18,7 @@ const _me2=V.me;V.me=()=>{let out=_me2();const e=empOf(S.me);if(!e)return out;co
  return out.replace('<div class="grid g2" style="align-items:start">',note+'<div class="grid g2" style="align-items:start">')};
 /* notifications when a late turns into a half day */
 if(!D.lnote)D.lnote={};
-D.emp.forEach(e=>{const {H}=lateInfo(e,monStart(TODAY));H.forEach(d=>{const k=e.id+d;if(!D.lnote[k]){D.lnote[k]=1;D.msgs.push({id:nid('m'),g:'late_'+e.id,f:'nameera',t:`${e.n.split(' ')[0]}, you were late 3 times this month, so ${fmt(d)} is marked as a half day.`,at:'10:15'})}})});
+D.emp.forEach(e=>{const {H}=lateInfo(e,monStart(TODAY));H.forEach(d=>{const k=e.id+d;if(!D.lnote[k]){D.lnote[k]=1;D.msgs.push({id:'lt_'+k,g:'late_'+e.id,f:'nameera',t:`${e.n.split(' ')[0]}, you were late 3 times this month, so ${fmt(d)} is marked as a half day.`,at:'10:15'})}})});
 /* attendance sheet legend + payroll note */
 const _p4=V.people;V.people=()=>{let out=_p4();if(S.ptab==='att')out=out.replace('<div class="note">P = present','<div class="note"><span class="ac P lt sm">P</span> orange corner = came late. Every 3rd late in a month turns that day into <b>HD</b> automatically, and the employee is told on their page. P = present');return out};
 /* employee notifications on Home */
