@@ -577,3 +577,22 @@ export async function fiberFitHire(env, legacyPut, nowIso) {
   await pushNewTask(env, { title: 'Fiber Fit — hire a Medical Representative', due: '2026-12-09', assignee_emp: nm.id, id: CID }, 'Darshan sir')
   return true
 }
+
+// 2 Dec 2026 ~5:50 pm: Darshan + Nameera meeting with the SMM team now
+export async function smmMeeting2Dec(env, legacyPut, nowIso) {
+  const CID = 'meet-smm-2026-12-02'
+  if (await env.DB.prepare("SELECT 1 AS x FROM legacy_records WHERE tbl = 'tasks' AND json_extract(data, '$.cid') = ?").bind(CID).first()) return true
+  const emp = (q) => env.DB.prepare('SELECT id, legacy_id FROM employees WHERE active = 1 AND name LIKE ? ORDER BY id LIMIT 1').bind(q).first()
+  const da = await emp('Darshan%'); if (!da) return false
+  const { results: pr } = await env.DB.prepare("SELECT data FROM legacy_records WHERE tbl = 'projects'").all()
+  const adm = pr.map((r) => JSON.parse(r.data)).find((p) => /^admin$/i.test(String(p.name || '').trim()))
+  const tid = await legacyPut(env, 'tasks', { title: 'Meeting with SMM team — now (Darshan sir + Nameera ma\'am)', status: 'To do', type: 'One-time', priority: 'High', due: '2026-12-02', start: '2026-12-02',
+    notes: 'Meeting today (2 Dec) with the SMM team: Swapnil, Om Parvate, Himanshu. With Darshan sir and Nameera ma\'am.\nNote decisions and action points here; turn each action point into a task.',
+    projectId: adm ? adm.id : null, assigneeId: da.legacy_id ?? null, assignee_emp: da.id, cid: CID, tags: [{ n: 'Meeting', c: '#1F6FB2' }],
+    jp: { co: 'studios', by: 'darshan', cc: ['nameera', 'swapnil', 'omparvate', 'himanshu'], tags: ['Meeting'], st: 'To do' }, createdAt: nowIso(), createdBy_name: 'Darshan Soni' })
+  const ck = ['Status of the One Campaign — 10 ad set videos', 'Homeward store artwork (Himanshu)', 'Content calendar and posting for all brands (Swapnil)', 'Ads: spend, leads, cost per lead (Om)', 'Action points → tasks with owner and date']
+  for (let k = 0; k < ck.length; k++) await legacyPut(env, 'task_checklist', { taskId: tid, title: ck[k], done: 0, pos: k, createdAt: nowIso() })
+  const ids = []; for (const q of ['Nameera%', 'Swapnil%', 'Om Parvate%', 'Himanshu%']) { const e = await emp(q); if (e) ids.push(e.id) }
+  await pushToEmployees(env, ids, { title: 'Meeting with SMM team — now', body: 'Darshan sir and Nameera ma\'am with Swapnil, Om and Himanshu.' })
+  return true
+}
