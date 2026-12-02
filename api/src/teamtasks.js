@@ -625,3 +625,19 @@ export async function smmMeetingAgenda2(env, legacyPut, nowIso) {
   for (let k = 0; k < ck.length; k++) await legacyPut(env, 'task_checklist', { taskId: tid, title: ck[k][0], done: 0, pos: k, due: ck[k][1], createdAt: nowIso() })
   return true
 }
+
+// SMM meeting agenda v3: company-wise targets, Om leads and answers for results
+export async function smmMeetingAgenda3(env, legacyPut, nowIso) {
+  const r = await env.DB.prepare("SELECT legacy_id, data FROM legacy_records WHERE tbl = 'tasks' AND json_extract(data, '$.cid') = 'meet-smm-2026-12-02'").first(); if (!r) return false
+  const d = JSON.parse(r.data)
+  d.notes = 'Meeting today (2 Dec) with the SMM team: Swapnil, Om Parvate, Himanshu — with Darshan sir and Nameera ma\'am.\n\nPoints to agree:\n1. Company by company, set a target with the team, matching the milestones on the Dashboard: JDAC Logistics, GovaaBazaar (incl. Retailer / Distributor Bazaar), HR Consultancy, Jupiter, Bahiram.\n2. The team manages these targets properly. Om leads, and Om answers for the results.\n3. Swapnil and Himanshu work exactly as per the plan agreed with Om.\n4. Everything works towards 31 December. Fix a small, clear target right now.\n5. 15 December = milestone. The team must reach an agreed part of the target by then.\n6. This team has its chance till 15 December. On 15 Dec, if Om finds it is not working, he can ask for a replacement or an extra team member.\n7. Swapnil + Himanshu: at least 4 videos EVERY day — created, edited and published.\n8. Om: SEO work, and keep improving results by talking directly to the people who handle the leads (CSEs and others).\n9. Daily numbers posted by each person so progress is visible.\n\nNote decisions here; every action point becomes a task with owner and date.'
+  d.updatedAt = nowIso()
+  await env.DB.prepare("UPDATE legacy_records SET data = ? WHERE tbl = 'tasks' AND legacy_id = ?").bind(JSON.stringify(d), r.legacy_id).run()
+  const tid = String(d.id ?? r.legacy_id)
+  await env.DB.prepare("DELETE FROM legacy_records WHERE tbl = 'task_checklist' AND json_extract(data, '$.taskId') = ?").bind(tid).run()
+  const ck = [['Target set — JDAC Logistics', null], ['Target set — GovaaBazaar (D2C + Retailer + Distributor Bazaar)', null], ['Target set — HR Consultancy', null], ['Target set — Jupiter', null], ['Target set — Bahiram', null],
+    ['Om leads and answers for results — daily progress report agreed', null], ['Swapnil + Himanshu: work plan agreed with Om', null], ['Swapnil + Himanshu: 4 videos a day — created, edited, published', null], ['Om: SEO plan + daily check-in with CSEs / lead handlers', null],
+    ['15 Dec milestone: agree what must be reached by then', '2026-12-15'], ['15 Dec review: Om decides — same team, replacement, or add a team member', '2026-12-15'], ['Action points → tasks with owner and date', null]]
+  for (let k = 0; k < ck.length; k++) await legacyPut(env, 'task_checklist', { taskId: tid, title: ck[k][0], done: 0, pos: k, due: ck[k][1], createdAt: nowIso() })
+  return true
+}
