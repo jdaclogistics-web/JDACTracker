@@ -641,3 +641,23 @@ export async function smmMeetingAgenda3(env, legacyPut, nowIso) {
   for (let k = 0; k < ck.length; k++) await legacyPut(env, 'task_checklist', { taskId: tid, title: ck[k][0], done: 0, pos: k, due: ck[k][1], createdAt: nowIso() })
   return true
 }
+
+// 4 Dec 2026: HR — Aman joining handover (Nameera owns; Darshan: visiting card + laptop; Satish: SIM)
+export async function amanHandover(env, legacyPut, nowIso) {
+  const CID = 'hr-aman-handover-2026-12-04'
+  if (await env.DB.prepare("SELECT 1 AS x FROM legacy_records WHERE tbl = 'tasks' AND json_extract(data, '$.cid') = ?").bind(CID).first()) return true
+  const nm = await env.DB.prepare("SELECT id, legacy_id FROM employees WHERE active = 1 AND (name LIKE 'Nameera%' OR name LIKE 'Namira%') ORDER BY id LIMIT 1").first(); if (!nm) return false
+  const ds = await env.DB.prepare("SELECT id FROM employees WHERE active = 1 AND name LIKE 'Darshan%' ORDER BY id LIMIT 1").first()
+  const st = await env.DB.prepare("SELECT id FROM employees WHERE active = 1 AND name LIKE 'Satish%' ORDER BY id LIMIT 1").first()
+  const { results: pr } = await env.DB.prepare("SELECT data FROM legacy_records WHERE tbl = 'projects'").all()
+  const P = pr.map((r) => JSON.parse(r.data)), hr = P.find((p) => /^hr\b|human resource/i.test(String(p.name || '').trim()) && !/consult/i.test(String(p.name || ''))) || P.find((p) => /hr/i.test(String(p.name || '')))
+  const notes = 'Handover checklist for Aman (new joinee).\n\n• Visiting card — Darshan sir\n• SIM card — Satish\n• Appointment letter — done\n• Offer letter — done\n• Laptop — tell Darshan sir the date it is needed; he will arrange it before that\n• Email ID — aman.jdac@gmail.com'
+  const tid = await legacyPut(env, 'tasks', { title: 'Aman handover', status: 'To do', type: 'One-time', priority: 'High', due: '2026-12-07', start: '2026-12-04', notes,
+    projectId: hr ? hr.id : null, assigneeId: nm.legacy_id ?? null, assignee_emp: nm.id, cid: CID, tags: [{ n: 'Onboarding', c: '#1F6FB2' }],
+    jp: { co: 'hr', by: 'darshan', cc: ['darshan'], tags: ['Onboarding'], st: 'To do' }, createdAt: nowIso(), createdBy_name: 'Darshan Soni' })
+  const ck = [['Visiting card — Darshan sir', ds ? ds.id : null, 0], [st ? 'SIM card — Satish' : 'SIM card — Satish (give to Aman)', st ? st.id : null, 0], ['Appointment letter', nm.id, 1], ['Offer letter', nm.id, 1],
+    ['Laptop — tell Darshan sir the date it is needed; he will arrange it before that', nm.id, 0], ['Email ID created: aman.jdac@gmail.com — share login with Aman', nm.id, 0]]
+  for (let k = 0; k < ck.length; k++) await legacyPut(env, 'task_checklist', { taskId: tid, title: ck[k][0], done: ck[k][2], pos: k, due: null, assignee_emp: ck[k][1], createdAt: nowIso() })
+  await pushNewTask(env, { title: 'Aman handover', due: '2026-12-07', assignee_emp: nm.id, id: CID }, 'Darshan sir')
+  return true
+}
