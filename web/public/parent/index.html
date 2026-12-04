@@ -907,7 +907,7 @@ html.in-frame #vbar{display:none!important}
 <body>
 <div id="app"></div>
 <script>
-const PANEL_BUILD='20261204060329';
+const PANEL_BUILD='20261204062932';
 
 'use strict';
 /* =================== helpers =================== */
@@ -9313,7 +9313,7 @@ async function alvPull(force){if(!LIVE||!LV.ok||!LV.me||ALV.busy)return;if(!['bo
  if(iso(new Date())!==TODAY){location.reload();return}
  if(!force&&Date.now()-ALV.at<60000)return;ALV.busy=true;
  try{const td=await lapi('GET','/api/admin/today');const E=D.emp||[];const rows=alvSort(td.rows.map(r=>alvRow(r,E)).filter(Boolean));
-  const sig=a=>JSON.stringify(a.map(x=>[x.k,x.in,x.out,x.st,x.gps]));const changed=sig(rows)!==sig(D.att||[]);D.att=rows;ALV.at=Date.now();
+  const sig=a=>JSON.stringify(a.map(x=>[x.k,x.in,x.out,x.st,x.gps]));const changed=sig(rows)!==sig(D.att||[]);D.att=rows;ALV.at=Date.now();ALV.raw=td.rows;ALV.sum=td.summary;
   if(changed){save();const busy=document.querySelector('.sheet,.modal,.ov')||(document.activeElement&&/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName));if(!busy)render()}}
  catch(x){}ALV.busy=false}
 if(LIVE){
@@ -9342,6 +9342,15 @@ A.alvNow=async()=>{toast('Refreshing attendance…');await alvPull(true);render(
 {const _pa=pAtt;pAtt=function(){const o=_pa.apply(this,arguments);if(!LIVE||S.av!=='day')return o;const t=ALV.at?new Date(ALV.at).toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'}):'—';
  return o.replace('<div class="dstats">',`<div class="alvbar"><span>Live from the app · updated ${t}</span><button class="btn sm sec" data-a="alvNow">↻ Refresh</button></div><div class="dstats">`)}}
 document.head.insertAdjacentHTML('beforeend','<style>.alvbar{display:flex;align-items:center;justify-content:flex-end;gap:10px;margin:4px 0 8px;font-size:12.5px;color:var(--mut)}</style>');
+
+/* HR Desk: "Server check" card — what the server says right now, straight from the database, even if a name doesn't match the list below */
+function alvCard(){if(!LIVE||!ALV.raw)return '';const R=ALV.raw.filter(r=>r.session),E=D.emp||[];
+ const t=ALV.at?new Date(ALV.at).toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'}):'—';
+ const rows=R.map(r=>{const e=E.find(x=>x.rid===r.emp.id),ok=e&&attOf(e,TODAY)==='P'||e&&['P','HD'].includes(attOf(e,TODAY));return `<li class="${ok?'':'bad'}"><b>${h(r.emp.name)}</b><span>${h(istHM(r.session.start_at))}${r.session.end_at?' – '+h(istHM(r.session.end_at)):''}</span>${ok?'':'<em>not matched in list</em>'}</li>`}).join('');
+ return `<div class="alvcard"><div class="alvh"><b>Server check · ${R.length} of ${ALV.raw.length} active staff marked in today</b><span>updated ${t}</span><button class="btn sm sec" data-a="alvNow">↻ Refresh</button></div>${R.length?`<ul>${rows}</ul>`:'<p class="xs mut">The server has no punches for today yet. If staff see "On duty" on their phone, their app is sending attendance somewhere else: ask them to close the app fully and open it again (it updates itself), then mark again if needed.</p>'}</div>`}
+{const _r=render;render=function(){const o=_r.apply(this,arguments);try{if(LIVE&&S.v==='people'&&ALV.raw){const m=document.getElementById('main')||document.body;if(!m.querySelector('.alvcard')){const st=m.querySelector('.dstats,.stats');if(st&&/Not started|Not marked/i.test(m.textContent))st.insertAdjacentHTML('beforebegin',alvCard())}}}catch(x){}return o}}
+document.head.insertAdjacentHTML('beforeend',`<style>.alvcard{border:1px solid #CFE3F5;background:#F5FAFF;border-radius:14px;padding:12px 14px;margin:6px 0 12px}.alvh{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.alvh b{flex:1;font-size:14px;color:#1B2A6B}.alvh span{font-size:12px;color:var(--mut)}
+.alvcard ul{list-style:none;margin:10px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:6px}.alvcard li{display:flex;flex-wrap:wrap;gap:6px;align-items:baseline;background:#fff;border:1px solid #E4ECF5;border-radius:10px;padding:6px 10px;font-size:13px}.alvcard li span{color:#067647;font-weight:700}.alvcard li em{width:100%;font-style:normal;font-size:11px;color:#B42318}.alvcard li.bad{border-color:#FECDCA;background:#FFF6F5}</style>`);
 /* =====================================================================
    PHONE POLISH (audit 29 Nov) — applies to every login on screens ≤820px
    · profile button moved into More (no floating bubble over content)
