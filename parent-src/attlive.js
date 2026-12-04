@@ -7,12 +7,12 @@ const ALV={busy:false,at:0};
 function alvRow(r,E){const e=E.find(x=>x.rid===r.emp.id);if(!e)return null;const s=r.session;
  const st=r.status==='leave'?'Leave':r.status==='off'?'Week off':r.status==='marked'?({Present:'In','Half Day':'In',Absent:'Not in',Leave:'Leave','Week Off':'Week off'}[r.mark.status]||'Not in'):s?(r.late?'Late':'In'):'Not in';
  return {k:e.k,in:s?istHM(s.start_at):'',out:s&&s.end_at?istHM(s.end_at):'',st,gps:r.last?(r.status==='no_signal'?'No signal '+r.last_min+' min':'Live · '+(r.last_min!=null?r.last_min+' min ago':'')):(s?(e.city||''):''),rid:r.emp.id,sid:s?s.id:null,ph:s&&s.start_photo||'',ph2:s&&s.end_photo||'',la:s&&s.start_lat,lo:s&&s.start_lng,la2:s&&s.end_lat,lo2:s&&s.end_lng,sa:s?s.start_at:'',ea:s&&s.end_at||''}}
-/* two server records can map to one person (old + new ID): keep the row that actually has today's punch */
-function alvDedupe(rows){const rank=a=>a.in?3:a.st==='Leave'||a.st==='Week off'?2:a.st!=='Not in'?1:0;const m=new Map();rows.forEach(a=>{const o=m.get(a.k);if(!o||rank(a)>rank(o))m.set(a.k,a)});return rows.filter(a=>m.get(a.k)===a)}
+/* keep every server row (employees are matched by server id); rows with today's punch first so name-key lookups find them */
+function alvSort(rows){const rank=a=>a.in?3:a.st==='Leave'||a.st==='Week off'?2:a.st!=='Not in'?1:0;return rows.map((a,i)=>[a,i]).sort((x,y)=>rank(y[0])-rank(x[0])||x[1]-y[1]).map(x=>x[0])}
 async function alvPull(force){if(!LIVE||!LV.ok||!LV.me||ALV.busy)return;if(!['boss','hr','developer'].includes(LV.me.role))return;
  if(iso(new Date())!==TODAY){location.reload();return}
  if(!force&&Date.now()-ALV.at<60000)return;ALV.busy=true;
- try{const td=await lapi('GET','/api/admin/today');const E=D.emp||[];const rows=alvDedupe(td.rows.map(r=>alvRow(r,E)).filter(Boolean));
+ try{const td=await lapi('GET','/api/admin/today');const E=D.emp||[];const rows=alvSort(td.rows.map(r=>alvRow(r,E)).filter(Boolean));
   const sig=a=>JSON.stringify(a.map(x=>[x.k,x.in,x.out,x.st,x.gps]));const changed=sig(rows)!==sig(D.att||[]);D.att=rows;ALV.at=Date.now();
   if(changed){save();const busy=document.querySelector('.sheet,.modal,.ov')||(document.activeElement&&/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName));if(!busy)render()}}
  catch(x){}ALV.busy=false}
@@ -37,3 +37,8 @@ if(LIVE){
   :`<div class="mpph none"><span>📷</span></div><div class="mpinfo"><span class="mpbadge">Not marked</span><small class="mpdur">${h(nmF(S.me)||'They')} has not marked attendance today</small></div>`}}
 /* a fresh attendance pull invalidates the cached Me card */
 {const _p=alvPull;alvPull=async function(){const o=await _p.apply(this,arguments);if(AM.me&&LV.me&&AM.me.k!==lvKey(LV.me))AM.me=null;return o}}
+/* Attendance → Today: "Updated 11:42 · Refresh" so HR can pull the latest punches on demand */
+A.alvNow=async()=>{toast('Refreshing attendance…');await alvPull(true);render();toast('Attendance updated')};
+{const _pa=pAtt;pAtt=function(){const o=_pa.apply(this,arguments);if(!LIVE||S.av!=='day')return o;const t=ALV.at?new Date(ALV.at).toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'}):'—';
+ return o.replace('<div class="dstats">',`<div class="alvbar"><span>Live from the app · updated ${t}</span><button class="btn sm sec" data-a="alvNow">↻ Refresh</button></div><div class="dstats">`)}}
+document.head.insertAdjacentHTML('beforeend','<style>.alvbar{display:flex;align-items:center;justify-content:flex-end;gap:10px;margin:4px 0 8px;font-size:12.5px;color:var(--mut)}</style>');

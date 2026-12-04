@@ -5,7 +5,7 @@ function holReg(e){return e.city==='Goa'?'Goa':'Pune'}
 function holOn(e,d){if(e.noHol)return false;return (D.holi||[]).some(x=>x.d===d&&(x.w==='All'||x.w===holReg(e)))}
 /* =================== Late rule: every 3rd late in a month = half day =================== */
 if(!D.latex)D.latex={};
-function wasLate(e,d){if(!e||d>TODAY)return false;const o=(D.latex[e.id]||{})[d];if(o!=null)return o;if(d===TODAY){const a=D.att.find(x=>x.k===e.k);return !!a&&a.st==='Late'}let hh=2166136261;for(const ch of 'late'+e.id+d){hh^=ch.charCodeAt(0);hh=Math.imul(hh,16777619)>>>0}return hh%100<9}
+function wasLate(e,d){if(!e||d>TODAY)return false;const o=(D.latex[e.id]||{})[d];if(o!=null)return o;if(d===TODAY){const a=attRow(e);return !!a&&a.st==='Late'}let hh=2166136261;for(const ch of 'late'+e.id+d){hh^=ch.charCodeAt(0);hh=Math.imul(hh,16777619)>>>0}return hh%100<9}
 const _attRaw=attOf;
 function lateIdx(e,d){let n=0;for(let x=monStart(d);x<=d;x=addD(x,1)){if(_attRaw(e,x)==='P'&&wasLate(e,x))n++}return n}
 function lateMark(e,d){return _attRaw(e,d)==='P'&&wasLate(e,d)}
@@ -110,7 +110,7 @@ const _p7=V.people;V.people=()=>{let out=_p7();if(S.ptab!=='pay')return out;cons
 /* ===== Weekly-off swap: e.g. Mustafa takes Sunday off, Zubair covers Sunday and takes Mustafa's Friday ===== */
 if(!D.wos)D.wos=[];
 function swapRole(e,d){for(const s of D.wos){if(s.st!=='Approved')continue;if(s.k===e.k){if(d===s.day)return 'off';if(d===s.orig)return 'work'}if(s.cov===e.k){if(d===s.day)return 'work';if(d===s.orig)return 'off'}}return ''}
-const _att9=attOf;attOf=function(e,d){const r=swapRole(e,d),s=_att9(e,d);if(!r||(D.attx[e.id]||{})[d])return s;if(r==='off')return d>TODAY?'':'WO';if(s==='WO'){if(d>TODAY)return '';if(d===TODAY){const a=D.att.find(a=>a.k===e.k);return a?({In:'P',Late:'P',Leave:'L','Not in':'NS'}[a.st]||'NS'):'NS'}return 'P'}return s};
+const _att9=attOf;attOf=function(e,d){const r=swapRole(e,d),s=_att9(e,d);if(!r||(D.attx[e.id]||{})[d])return s;if(r==='off')return d>TODAY?'':'WO';if(s==='WO'){if(d>TODAY)return '';if(d===TODAY){const a=attRow(e);return a?({In:'P',Late:'P',Leave:'L','Not in':'NS'}[a.st]||'NS'):'NS'}return 'P'}return s};
 const offIn=(e,d)=>{const w=wkStart(d);for(let i=0;i<7;i++){const x=addD(w,i);if(new Date(x+'T12:00:00').getDay()===woDay(e))return x}return ''};
 A.swapNew=()=>{const e=empOf(S.me);if(!e)return;const C=D.emp.filter(x=>x.st==='Active'&&x.k!==e.k).sort((a,b)=>(b.city===e.city)-(a.city===e.city));
  sheet(`<h2>Swap my weekly off</h2><p class="mut sm">Your weekly off is ${DAYN[woDay(e)]}. Pick the day you want off instead, and the colleague who will cover it. You work your usual ${DAYN[woDay(e)]} that week, and your colleague takes it off instead. Nameera approves.</p>
@@ -136,7 +136,7 @@ const _snap=A.snap;A.snap=()=>{_snap();const a=D.att.find(x=>x.k===S.me),e=empOf
 /* ===== Auto mark-out at 12 am if someone forgets; only shift hours count; told next day ===== */
 if(!D.autoOut)D.autoOut=[];
 if(!D.attDay)D.attDay=TODAY;
-if(D.attDay<TODAY){const yd=D.attDay;D.emp.filter(e=>e.st==='Active').forEach(e=>{const a=D.att.find(x=>x.k===e.k),lv=D.leave.some(l=>l.k===e.k&&l.st==='Approved'&&yd>=l.from&&yd<=l.to),own=(D.attx[e.id]||{})[yd];if(!own&&!lv&&yd>=e.doj&&(!a||!a.in)&&!(a&&a.st==='Leave')&&new Date(yd+'T12:00:00').getDay()!==woDay(e)&&!holOn(e,yd)){D.attx[e.id]=D.attx[e.id]||{};D.attx[e.id][yd]='A'}});D.att.forEach(a=>{const e=empOf(a.k);if(a.in&&e&&!(D.attx[e.id]||{})[yd]){D.attx[e.id]=D.attx[e.id]||{};D.attx[e.id][yd]='P'}if(a.in&&!a.out){a.out='00:00';D.autoOut.push({k:a.k,d:yd,in:a.in})}});D.attDay=TODAY;save()}
+if(D.attDay<TODAY){const yd=D.attDay;D.emp.filter(e=>e.st==='Active').forEach(e=>{const a=attRow(e),lv=D.leave.some(l=>l.k===e.k&&l.st==='Approved'&&yd>=l.from&&yd<=l.to),own=(D.attx[e.id]||{})[yd];if(!own&&!lv&&yd>=e.doj&&(!a||!a.in)&&!(a&&a.st==='Leave')&&new Date(yd+'T12:00:00').getDay()!==woDay(e)&&!holOn(e,yd)){D.attx[e.id]=D.attx[e.id]||{};D.attx[e.id][yd]='A'}});D.att.forEach(a=>{const e=empOf(a.k);if(a.in&&e&&!(D.attx[e.id]||{})[yd]){D.attx[e.id]=D.attx[e.id]||{};D.attx[e.id][yd]='P'}if(a.in&&!a.out){a.out='00:00';D.autoOut.push({k:a.k,d:yd,in:a.in})}});D.attDay=TODAY;save()}
 if(!D.aoV1){D.autoOut.push({k:'balaji',d:addD(TODAY,-1),in:'10:12',demo:1});D.aoV1=1;save()}
 function shiftEndTxt(e){const m=String((e&&e.time)||'').split(/[–-]/)[1];return (m||'').trim()||'shift end'}
 const aoNote=k=>{const x=D.autoOut.filter(a=>a.k===k&&a.d===addD(TODAY,-1));if(!x.length)return '';const e=empOf(k);return `<div class="latenote soft" style="margin-bottom:14px"><b>⏰ You were marked out automatically yesterday</b><div class="sm">You forgot to mark out on ${fmt(x[0].d)}, so the app marked you out at 12 am. The day still counts as Present because you took your start-of-day selfie. Only your shift hours count (${h(e?e.time:'')}), so the day is counted up to ${h(shiftEndTxt(e))}.</div></div>`};

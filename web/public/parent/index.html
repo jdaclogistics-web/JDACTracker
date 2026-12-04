@@ -907,7 +907,7 @@ html.in-frame #vbar{display:none!important}
 <body>
 <div id="app"></div>
 <script>
-const PANEL_BUILD='20261202120725';
+const PANEL_BUILD='20261204060329';
 
 'use strict';
 /* =================== helpers =================== */
@@ -2257,10 +2257,12 @@ const ST_C={Active:'g',Inactive:'a',Exited:'r'};
 const ACODE={P:['Present','g'],HD:['Half day','o'],L:['Paid leave (weekly off, public holiday or approved leave)','b'],A:['Absent','r'],WO:['Weekly off · paid leave (L)',''],H:['Public holiday · paid leave (L)','p'],NS:['Not started','r']};
 const HOLI={'2026-12-19':'Goa Liberation Day','2026-12-25':'Christmas'};
 const DAYN=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+/* today's punch for an employee: match by server id first (names can collide), then by person key */
+function attRow(e){if(!e)return undefined;const A=D.att||[];return (e.rid&&A.find(a=>a.rid===e.rid))||A.find(a=>a.k===e.k)}
 function woDay(e){return e.wo!=null?+e.wo:0} // each person's own weekly off (paid), default Sunday
 function attOf(e,d){const x=(D.attx[e.id]||{})[d];if(x)return x==='LV'?'L':x;if(d<e.doj||(e.dox&&d>e.dox)||e.st==='Exited'&&!e.dox)return '';if(d>TODAY)return '';
  const wd=new Date(d+'T12:00:00').getDay();if(wd===woDay(e))return 'WO';if(holOn(e,d))return 'H';
- if(d===TODAY){const a=D.att.find(a=>a.k===e.k);if(!a)return 'NS';return {In:'P',Late:'P',Leave:'L','Week off':'WO','Not in':'NS'}[a.st]||'NS'}
+ if(d===TODAY){const a=attRow(e);if(!a)return 'NS';return {In:'P',Late:'P',Leave:'L','Week off':'WO','Not in':'NS'}[a.st]||'NS'}
  if(e.st==='Inactive')return 'A';let hh=2166136261;for(const ch of e.id+d){hh^=ch.charCodeAt(0);hh=Math.imul(hh,16777619)>>>0}const r=hh%100;return r<84?'P':r<89?'HD':r<95?'L':'A'}
 function attSum(e,from,to){const c={P:0,L:0,HD:0,A:0,LV:0,WO:0,H:0,NS:0};for(let d=from;d<=to;d=addD(d,1)){const s=attOf(e,d);if(s)c[s]++}c.days=c.P+c.L+c.HD*0.5;c.lateCut=0;return c}
 const monStart=d=>d.slice(0,8)+'01',monEnd=d=>{const x=new Date(d.slice(0,4),+d.slice(5,7),0);return iso(x)};
@@ -2273,9 +2275,9 @@ V.people=()=>{const t=S.ptab;if(['onb','exit'].includes(t))return _people();
  return head+({today:pToday,att:pAtt,pay:pPay,master:pMaster,org:pOrg,login:pLogin,hol:pHol,rules:pRules}[t]||pToday)()};
 if(!['today','att','pay','master','org','onb','leave','exit','rules'].includes(S.ptab))S.ptab='today';
 function pToday(){const A0=D.emp.filter(e=>e.st==='Active');const S0=A0.map(e=>[e,attOf(e,TODAY)]);const g=c=>S0.filter(x=>x[1]===c);
- const sec=(t,L,cls,extra)=>{const o=!!(S.tdO||{})[t];return `<div class="list tdacc ${o?'on':''}"><button class="tdh ${cls||''}" data-a="tdO" data-k="${h(t)}" ${L.length?'':'disabled'} aria-expanded="${o}"><span class="tdd ${cls||''}"></span><span style="flex:1">${t}</span><b>${L.length}</b><span class="chev">${L.length?'▾':''}</span></button>${o&&L.length?L.map(([e,s])=>{const a=D.att.find(x=>x.k===e.k)||{};return `<div class="li">${av(e.n)}<button class="tx" data-a="empView" data-id="${e.id}" style="border:0;background:none;text-align:left;padding:0"><b>${h(e.n)}</b><div class="m">${e.id} · ${h(e.desig)} · ${h(e.time)} · ${h(e.city)}</div></button><div style="text-align:right">${a.in?`<b class="num">${a.in}</b><div class="xs mut">${earlyTxt(e,a)}${h(a.gps||'')}</div>`:''}</div>${extra?extra(e):pill(ACODE[s]?ACODE[s][0]:'—',ACODE[s]?ACODE[s][1]:'')}</div>`}).join(''):''}</div>`};
+ const sec=(t,L,cls,extra)=>{const o=!!(S.tdO||{})[t];return `<div class="list tdacc ${o?'on':''}"><button class="tdh ${cls||''}" data-a="tdO" data-k="${h(t)}" ${L.length?'':'disabled'} aria-expanded="${o}"><span class="tdd ${cls||''}"></span><span style="flex:1">${t}</span><b>${L.length}</b><span class="chev">${L.length?'▾':''}</span></button>${o&&L.length?L.map(([e,s])=>{const a=attRow(e)||{};return `<div class="li">${av(e.n)}<button class="tx" data-a="empView" data-id="${e.id}" style="border:0;background:none;text-align:left;padding:0"><b>${h(e.n)}</b><div class="m">${e.id} · ${h(e.desig)} · ${h(e.time)} · ${h(e.city)}</div></button><div style="text-align:right">${a.in?`<b class="num">${a.in}</b><div class="xs mut">${earlyTxt(e,a)}${h(a.gps||'')}</div>`:''}</div>${extra?extra(e):pill(ACODE[s]?ACODE[s][0]:'—',ACODE[s]?ACODE[s][1]:'')}</div>`}).join(''):''}</div>`};
  return `<div class="stats">${[['P','Present','var(--g)'],['NS','Not started','var(--r)'],['L','On leave','var(--b)'],['WO','Week off','var(--mut)']].map(x=>`<div><b style="color:${x[2]}">${g(x[0]).length}</b><span>${x[1]}</span></div>`).join('')}<div><b>${A0.length}</b><span>active staff</span></div></div>`+
- sec('Not started their day yet',g('NS'),'r',e=>`${telOf(e.ph).length>=10?`<a class="cbtn" href="tel:${telOf(e.ph)}" aria-label="Call ${h(e.n)}">${ic('phone')}</a>`:''}<button class="btn sm sec" data-a="attMark" data-id="${e.id}" data-d="${TODAY}">Mark</button>`)+sec('Came late',g('P').filter(([e])=>(D.att.find(a=>a.k===e.k)||{}).st==='Late'),'o')+sec('Present',g('P'),'g')+sec('On leave',g('L'),'b')+sec('Weekly off / holiday',[...g('WO'),...g('H')],'m')+
+ sec('Not started their day yet',g('NS'),'r',e=>`${telOf(e.ph).length>=10?`<a class="cbtn" href="tel:${telOf(e.ph)}" aria-label="Call ${h(e.n)}">${ic('phone')}</a>`:''}<button class="btn sm sec" data-a="attMark" data-id="${e.id}" data-d="${TODAY}">Mark</button>`)+sec('Came late',g('P').filter(([e])=>(attRow(e)||{}).st==='Late'),'o')+sec('Present',g('P'),'g')+sec('On leave',g('L'),'b')+sec('Weekly off / holiday',[...g('WO'),...g('H')],'m')+
  `<div class="note">Clock-in time is the actual selfie time. Anyone can take the selfie before their shift, but hours count only from the shift start (10:00 Pune, 9:00 Goa) — early arrivals show “counted from”. “Came late” lists anyone who clocks in more than 15 minutes after their shift starts (3 late marks in a month = 1 half day). Tap <b>Mark</b> to set someone's status by hand.</div>`}
 function pAtt(){S.av=S.av||'week';S.ad=S.ad||TODAY;const L=D.emp.filter(e=>S.ast==='all'?true:e.st!=='Exited');
  let days;if(S.av==='day')days=[S.ad];else if(S.av==='week'){const s=wkStart(S.ad);days=Array.from({length:7},(_,i)=>addD(s,i))}else{const s=monStart(S.ad),e=monEnd(S.ad);days=[];for(let d=s;d<=e;d=addD(d,1))days.push(d)}
@@ -2581,7 +2583,7 @@ function holReg(e){return e.city==='Goa'?'Goa':'Pune'}
 function holOn(e,d){if(e.noHol)return false;return (D.holi||[]).some(x=>x.d===d&&(x.w==='All'||x.w===holReg(e)))}
 /* =================== Late rule: every 3rd late in a month = half day =================== */
 if(!D.latex)D.latex={};
-function wasLate(e,d){if(!e||d>TODAY)return false;const o=(D.latex[e.id]||{})[d];if(o!=null)return o;if(d===TODAY){const a=D.att.find(x=>x.k===e.k);return !!a&&a.st==='Late'}let hh=2166136261;for(const ch of 'late'+e.id+d){hh^=ch.charCodeAt(0);hh=Math.imul(hh,16777619)>>>0}return hh%100<9}
+function wasLate(e,d){if(!e||d>TODAY)return false;const o=(D.latex[e.id]||{})[d];if(o!=null)return o;if(d===TODAY){const a=attRow(e);return !!a&&a.st==='Late'}let hh=2166136261;for(const ch of 'late'+e.id+d){hh^=ch.charCodeAt(0);hh=Math.imul(hh,16777619)>>>0}return hh%100<9}
 const _attRaw=attOf;
 function lateIdx(e,d){let n=0;for(let x=monStart(d);x<=d;x=addD(x,1)){if(_attRaw(e,x)==='P'&&wasLate(e,x))n++}return n}
 function lateMark(e,d){return _attRaw(e,d)==='P'&&wasLate(e,d)}
@@ -2686,7 +2688,7 @@ const _p7=V.people;V.people=()=>{let out=_p7();if(S.ptab!=='pay')return out;cons
 /* ===== Weekly-off swap: e.g. Mustafa takes Sunday off, Zubair covers Sunday and takes Mustafa's Friday ===== */
 if(!D.wos)D.wos=[];
 function swapRole(e,d){for(const s of D.wos){if(s.st!=='Approved')continue;if(s.k===e.k){if(d===s.day)return 'off';if(d===s.orig)return 'work'}if(s.cov===e.k){if(d===s.day)return 'work';if(d===s.orig)return 'off'}}return ''}
-const _att9=attOf;attOf=function(e,d){const r=swapRole(e,d),s=_att9(e,d);if(!r||(D.attx[e.id]||{})[d])return s;if(r==='off')return d>TODAY?'':'WO';if(s==='WO'){if(d>TODAY)return '';if(d===TODAY){const a=D.att.find(a=>a.k===e.k);return a?({In:'P',Late:'P',Leave:'L','Not in':'NS'}[a.st]||'NS'):'NS'}return 'P'}return s};
+const _att9=attOf;attOf=function(e,d){const r=swapRole(e,d),s=_att9(e,d);if(!r||(D.attx[e.id]||{})[d])return s;if(r==='off')return d>TODAY?'':'WO';if(s==='WO'){if(d>TODAY)return '';if(d===TODAY){const a=attRow(e);return a?({In:'P',Late:'P',Leave:'L','Not in':'NS'}[a.st]||'NS'):'NS'}return 'P'}return s};
 const offIn=(e,d)=>{const w=wkStart(d);for(let i=0;i<7;i++){const x=addD(w,i);if(new Date(x+'T12:00:00').getDay()===woDay(e))return x}return ''};
 A.swapNew=()=>{const e=empOf(S.me);if(!e)return;const C=D.emp.filter(x=>x.st==='Active'&&x.k!==e.k).sort((a,b)=>(b.city===e.city)-(a.city===e.city));
  sheet(`<h2>Swap my weekly off</h2><p class="mut sm">Your weekly off is ${DAYN[woDay(e)]}. Pick the day you want off instead, and the colleague who will cover it. You work your usual ${DAYN[woDay(e)]} that week, and your colleague takes it off instead. Nameera approves.</p>
@@ -2712,7 +2714,7 @@ const _snap=A.snap;A.snap=()=>{_snap();const a=D.att.find(x=>x.k===S.me),e=empOf
 /* ===== Auto mark-out at 12 am if someone forgets; only shift hours count; told next day ===== */
 if(!D.autoOut)D.autoOut=[];
 if(!D.attDay)D.attDay=TODAY;
-if(D.attDay<TODAY){const yd=D.attDay;D.emp.filter(e=>e.st==='Active').forEach(e=>{const a=D.att.find(x=>x.k===e.k),lv=D.leave.some(l=>l.k===e.k&&l.st==='Approved'&&yd>=l.from&&yd<=l.to),own=(D.attx[e.id]||{})[yd];if(!own&&!lv&&yd>=e.doj&&(!a||!a.in)&&!(a&&a.st==='Leave')&&new Date(yd+'T12:00:00').getDay()!==woDay(e)&&!holOn(e,yd)){D.attx[e.id]=D.attx[e.id]||{};D.attx[e.id][yd]='A'}});D.att.forEach(a=>{const e=empOf(a.k);if(a.in&&e&&!(D.attx[e.id]||{})[yd]){D.attx[e.id]=D.attx[e.id]||{};D.attx[e.id][yd]='P'}if(a.in&&!a.out){a.out='00:00';D.autoOut.push({k:a.k,d:yd,in:a.in})}});D.attDay=TODAY;save()}
+if(D.attDay<TODAY){const yd=D.attDay;D.emp.filter(e=>e.st==='Active').forEach(e=>{const a=attRow(e),lv=D.leave.some(l=>l.k===e.k&&l.st==='Approved'&&yd>=l.from&&yd<=l.to),own=(D.attx[e.id]||{})[yd];if(!own&&!lv&&yd>=e.doj&&(!a||!a.in)&&!(a&&a.st==='Leave')&&new Date(yd+'T12:00:00').getDay()!==woDay(e)&&!holOn(e,yd)){D.attx[e.id]=D.attx[e.id]||{};D.attx[e.id][yd]='A'}});D.att.forEach(a=>{const e=empOf(a.k);if(a.in&&e&&!(D.attx[e.id]||{})[yd]){D.attx[e.id]=D.attx[e.id]||{};D.attx[e.id][yd]='P'}if(a.in&&!a.out){a.out='00:00';D.autoOut.push({k:a.k,d:yd,in:a.in})}});D.attDay=TODAY;save()}
 if(!D.aoV1){D.autoOut.push({k:'balaji',d:addD(TODAY,-1),in:'10:12',demo:1});D.aoV1=1;save()}
 function shiftEndTxt(e){const m=String((e&&e.time)||'').split(/[–-]/)[1];return (m||'').trim()||'shift end'}
 const aoNote=k=>{const x=D.autoOut.filter(a=>a.k===k&&a.d===addD(TODAY,-1));if(!x.length)return '';const e=empOf(k);return `<div class="latenote soft" style="margin-bottom:14px"><b>⏰ You were marked out automatically yesterday</b><div class="sm">You forgot to mark out on ${fmt(x[0].d)}, so the app marked you out at 12 am. The day still counts as Present because you took your start-of-day selfie. Only your shift hours count (${h(e?e.time:'')}), so the day is counted up to ${h(shiftEndTxt(e))}.</div></div>`};
@@ -2974,7 +2976,7 @@ const _pAtt=pAtt;pAtt=function(){if(S.av!=='day')return _pAtt();const out=_pAtt(
  const S0=R.map(e=>[e,attOf(e,d)]),c=k=>S0.filter(x=>k.includes(x[1])).length;
  const top=out.slice(0,out.indexOf('<div class="xsheet">'));
  return top+`<div class="dstats"><div class="g"><b>${c(['P'])}</b><span>Present</span></div><div class="o"><b>${c(['HD'])}</b><span>Half day</span></div><div class="b"><b>${c(['L','WO','H'])}</b><span>Paid leave (L)</span></div><div class="r"><b>${c(['A'])}</b><span>Absent</span></div><div class="m"><b>${c(['NS',''])}</b><span>Not marked yet</span></div><div><b>${R.length}</b><span>Staff</span></div></div>
- <div class="xsheet day"><table><thead><tr><th class="stk">Employee</th><th>Status</th><th>In</th><th>Out</th><th>Shift</th><th>Location</th><th>Note</th><th></th></tr></thead><tbody>${S0.map(([e,s])=>{const a=d===TODAY?D.att.find(x=>x.k===e.k)||{}:{},lab=s==='WO'||s==='H'?'L':s,nm0={P:'Present',HD:'Half day',L:'Paid leave',A:'Absent',NS:'Not marked',WO:'Weekly off (L)',H:'Holiday (L)'}[s]||'—';
+ <div class="xsheet day"><table><thead><tr><th class="stk">Employee</th><th>Status</th><th>In</th><th>Out</th><th>Shift</th><th>Location</th><th>Note</th><th></th></tr></thead><tbody>${S0.map(([e,s])=>{const a=d===TODAY?attRow(e)||{}:{},lab=s==='WO'||s==='H'?'L':s,nm0={P:'Present',HD:'Half day',L:'Paid leave',A:'Absent',NS:'Not marked',WO:'Weekly off (L)',H:'Holiday (L)'}[s]||'—';
   return `<tr><td class="stk"><button data-a="empApp" data-id="${e.id}"><b>${h(e.n)}</b><span>${e.id} · ${h(e.desig)}</span></button></td><td><span class="dst ${lab||'NS'}">${lab||'—'}</span> ${nm0}</td><td class="n">${a.in?`<b>${a.in}</b>`:'—'}${a.in&&earlyTxt(e,a)?'<div class="xs mut">early</div>':''}${lateMark(e,d)?'<div class="xs" style="color:var(--a)">late</div>':''}</td><td class="n">${a.out||'—'}</td><td>${h(e.time)}</td><td class="xs">${h(a.gps||e.city)}</td><td class="xs mut">${((D.attn||{})[e.id]||{})[d]?'Edited: '+h(D.attn[e.id][d].why||''):''}</td><td><button class="btn sm sec" data-a="attMark" data-id="${e.id}" data-d="${d}">Change</button></td></tr>`}).join('')}</tbody></table></div>`};
 
 const _pm=pMaster;pMaster=function(){const o=_pm();return (S.mf||'Active')==='Active'?o.replace('<div class="xsheet master">','<div class="xsheet master noexit">'):o};
@@ -9305,12 +9307,12 @@ const ALV={busy:false,at:0};
 function alvRow(r,E){const e=E.find(x=>x.rid===r.emp.id);if(!e)return null;const s=r.session;
  const st=r.status==='leave'?'Leave':r.status==='off'?'Week off':r.status==='marked'?({Present:'In','Half Day':'In',Absent:'Not in',Leave:'Leave','Week Off':'Week off'}[r.mark.status]||'Not in'):s?(r.late?'Late':'In'):'Not in';
  return {k:e.k,in:s?istHM(s.start_at):'',out:s&&s.end_at?istHM(s.end_at):'',st,gps:r.last?(r.status==='no_signal'?'No signal '+r.last_min+' min':'Live · '+(r.last_min!=null?r.last_min+' min ago':'')):(s?(e.city||''):''),rid:r.emp.id,sid:s?s.id:null,ph:s&&s.start_photo||'',ph2:s&&s.end_photo||'',la:s&&s.start_lat,lo:s&&s.start_lng,la2:s&&s.end_lat,lo2:s&&s.end_lng,sa:s?s.start_at:'',ea:s&&s.end_at||''}}
-/* two server records can map to one person (old + new ID): keep the row that actually has today's punch */
-function alvDedupe(rows){const rank=a=>a.in?3:a.st==='Leave'||a.st==='Week off'?2:a.st!=='Not in'?1:0;const m=new Map();rows.forEach(a=>{const o=m.get(a.k);if(!o||rank(a)>rank(o))m.set(a.k,a)});return rows.filter(a=>m.get(a.k)===a)}
+/* keep every server row (employees are matched by server id); rows with today's punch first so name-key lookups find them */
+function alvSort(rows){const rank=a=>a.in?3:a.st==='Leave'||a.st==='Week off'?2:a.st!=='Not in'?1:0;return rows.map((a,i)=>[a,i]).sort((x,y)=>rank(y[0])-rank(x[0])||x[1]-y[1]).map(x=>x[0])}
 async function alvPull(force){if(!LIVE||!LV.ok||!LV.me||ALV.busy)return;if(!['boss','hr','developer'].includes(LV.me.role))return;
  if(iso(new Date())!==TODAY){location.reload();return}
  if(!force&&Date.now()-ALV.at<60000)return;ALV.busy=true;
- try{const td=await lapi('GET','/api/admin/today');const E=D.emp||[];const rows=alvDedupe(td.rows.map(r=>alvRow(r,E)).filter(Boolean));
+ try{const td=await lapi('GET','/api/admin/today');const E=D.emp||[];const rows=alvSort(td.rows.map(r=>alvRow(r,E)).filter(Boolean));
   const sig=a=>JSON.stringify(a.map(x=>[x.k,x.in,x.out,x.st,x.gps]));const changed=sig(rows)!==sig(D.att||[]);D.att=rows;ALV.at=Date.now();
   if(changed){save();const busy=document.querySelector('.sheet,.modal,.ov')||(document.activeElement&&/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName));if(!busy)render()}}
  catch(x){}ALV.busy=false}
@@ -9335,6 +9337,11 @@ if(LIVE){
   :`<div class="mpph none"><span>📷</span></div><div class="mpinfo"><span class="mpbadge">Not marked</span><small class="mpdur">${h(nmF(S.me)||'They')} has not marked attendance today</small></div>`}}
 /* a fresh attendance pull invalidates the cached Me card */
 {const _p=alvPull;alvPull=async function(){const o=await _p.apply(this,arguments);if(AM.me&&LV.me&&AM.me.k!==lvKey(LV.me))AM.me=null;return o}}
+/* Attendance → Today: "Updated 11:42 · Refresh" so HR can pull the latest punches on demand */
+A.alvNow=async()=>{toast('Refreshing attendance…');await alvPull(true);render();toast('Attendance updated')};
+{const _pa=pAtt;pAtt=function(){const o=_pa.apply(this,arguments);if(!LIVE||S.av!=='day')return o;const t=ALV.at?new Date(ALV.at).toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'}):'—';
+ return o.replace('<div class="dstats">',`<div class="alvbar"><span>Live from the app · updated ${t}</span><button class="btn sm sec" data-a="alvNow">↻ Refresh</button></div><div class="dstats">`)}}
+document.head.insertAdjacentHTML('beforeend','<style>.alvbar{display:flex;align-items:center;justify-content:flex-end;gap:10px;margin:4px 0 8px;font-size:12.5px;color:var(--mut)}</style>');
 /* =====================================================================
    PHONE POLISH (audit 29 Nov) — applies to every login on screens ≤820px
    · profile button moved into More (no floating bubble over content)
@@ -12183,7 +12190,7 @@ if(typeof A.mobMore==='function'){const _m=A.mobMore;A.mobMore=function(){const 
 window.addEventListener('message',e=>{const d=e.data||{};if(!APPM||!d.jdacDay)return;let b=document.querySelector('.ammini');if(d.jdacDay==='none'){if(!b){document.body.insertAdjacentHTML('afterbegin','<button class="ammini">📸 You have not marked attendance today — <b>Mark in</b></button>');document.querySelector('.ammini').onclick=()=>parent.postMessage({jdacMark:1},'*')}}else if(b)b.remove()});
 /* HR → Today: everyone's selfie next to their name */
 async function amImg(ref){if(!ref)return '';if(AM.urls[ref])return AM.urls[ref];try{const r=await fetch(API+'/api/admin/photo?ref='+encodeURIComponent(ref),{headers:{Authorization:'Bearer '+LV.tok}});if(!r.ok)return '';return AM.urls[ref]=URL.createObjectURL(await r.blob())}catch(x){return ''}}
-function amThumbs(){if(!LIVE||S.v!=='people')return;document.querySelectorAll('.tdacc .li').forEach(li=>{if(li.querySelector('.amth'))return;const b=li.querySelector('[data-a="empView"][data-id]');const e=b&&D.emp.find(x=>x.id===b.dataset.id);const a=e&&D.att.find(x=>x.k===e.k);if(!a||!a.ph)return;
+function amThumbs(){if(!LIVE||S.v!=='people')return;document.querySelectorAll('.tdacc .li').forEach(li=>{if(li.querySelector('.amth'))return;const b=li.querySelector('[data-a="empView"][data-id]');const e=b&&D.emp.find(x=>x.id===b.dataset.id);const a=e&&attRow(e);if(!a||!a.ph)return;
  const w=document.createElement('span');w.className='amth';w.innerHTML=[['ph','In','la','lo'],['ph2','Out','la2','lo2']].filter(([k])=>a[k]).map(([k,l,la,lo])=>`<button data-ref="${h(a[k])}" data-l="${l} · ${h(k==='ph'?a.in:a.out)}" data-la="${a[la]||''}" data-lo="${a[lo]||''}" aria-label="${l} selfie"><img alt=""><small>${l}</small></button>`).join('');li.insertBefore(w,b.nextSibling);
  w.querySelectorAll('button').forEach(async x=>{const u=await amImg(x.dataset.ref);if(u)x.querySelector('img').src=u;x.onclick=async()=>{if(!u)return;const la=+x.dataset.la,lo=+x.dataset.lo,has=la&&lo;document.body.insertAdjacentHTML('beforeend',`<div class="ambig"><img alt="Selfie" src="${u}"><p>${h(e.n)} · ${h(x.dataset.l)}</p>${has?`<p class="ambpl">📍 Finding address…</p><a href="https://maps.google.com/?q=${la},${lo}" target="_blank" rel="noopener" onclick="event.stopPropagation()">Open in Google Maps ↗</a>`:''}</div>`);const g=document.querySelector('.ambig');g.onclick=()=>g.remove();if(has){const pl=await amPlace({lat:la,lng:lo});const q=g.querySelector('.ambpl');if(q)q.textContent='📍 '+(pl||(la.toFixed(5)+', '+lo.toFixed(5)))}}})})}
 {const _r=render;render=function(){const o=_r.apply(this,arguments);try{setTimeout(amThumbs,0)}catch(x){}return o}}
