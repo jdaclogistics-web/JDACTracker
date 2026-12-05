@@ -196,7 +196,9 @@ function empClean(){if(!D.emp)return;let ch=false;const isGone=e=>{const f=Strin
  D.emp.forEach(e=>{if(isGone(e)&&e.st!=='Exited'){e.st='Exited';e.login='Closed';ch=true}});
  /* anyone removed earlier comes back as Exited so the All list stays complete */
  if(!D.exAdd1){D.exAdd1=1;const have=f=>D.emp.some(e=>String(e.n||'').trim().split(/\s+/)[0].toLowerCase()===f);let n=1;
-  [['atul','Atul'],['catherine','Catherine'],['jayashree','Jayashree'],['om','Om (old ID)'],['priyanka','Priyanka'],['raihan','Raihan'],['tejas','Tejas'],['zaman','Zaman'],['ashish','Ashish'],['rahul','Rahul'],['sushil','Sushil']].forEach(([f,nm])=>{if(f==='om'?D.emp.some(e=>isGone(e)&&/^om/i.test(e.n)):have(f))return;
+  [['atul','Atul'],['catherine','Catherine'],['jayashree','Jayashree'],['priyanka','Priyanka'],['raihan','Raihan'],['tejas','Tejas'],['zaman','Zaman'],['ashish','Ashish'],['rahul','Rahul'],['sushil','Sushil']].forEach(([f,nm])=>{if(f==='om'?D.emp.some(e=>isGone(e)&&/^om/i.test(e.n)):have(f))return;
    D.emp.push({id:'EX'+String(n++).padStart(3,'0'),k:'',n:nm,unit:'—',st:'Exited',desig:'—',doj:'',dox:'',ph:'—',time:'',city:'',sal:null,login:'Closed',offer:'—',appt:'—',docs:'—'});ch=true})}
- D.emp.forEach(e=>{if(/^tanuja/i.test(e.n||'')&&(e.st!=='Exited'||e.dox!=='2026-11-24')){e.st='Exited';e.dox='2026-11-24';e.login='Closed';ch=true}});if(ch)try{save()}catch(x){}}
+ D.emp.forEach(e=>{if(/^tanuja/i.test(e.n||'')&&(e.st!=='Exited'||e.dox!=='2026-11-24')){e.st='Exited';e.dox='2026-11-24';e.login='Closed';ch=true}});/* 5 Dec 2026: 'Om (old ID)' placeholder removed from the Employee Master on Darshan's request */
+ {const n0=D.emp.length;D.emp=D.emp.filter(e=>!/old id/i.test(String(e.n||'')));if(D.emp.length!==n0)ch=true}
+ if(ch)try{save()}catch(x){}}
 empClean();const _peopleEC=V.people;V.people=()=>{empClean();return _peopleEC()};
