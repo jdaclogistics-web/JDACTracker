@@ -1490,6 +1490,13 @@ async function runMigrations(env) {
     }
     await mark('mig_teams_v2'); dropCache()
   } catch (e) { console.error('teams v2', e?.message) } }
+  // 5 Dec 2026: same naming for every team — Marketing Team (was SMM), Accounts Team, Warehouse Team, HR Team, IT/Tech Team, Operation Logistics Team
+  if (!(await done('mig_teams_v3'))) { try {
+    const RN = [[/^(smm|social media|marketing)(\s*team)?$/i, 'Marketing Team'], [/^accounts?(\s*team)?$/i, 'Accounts Team'], [/^warehouse(\s*team)?$/i, 'Warehouse Team'], [/^(hr|human resources?)(\s*team)?$/i, 'HR Team'], [/^it(\s*(\/\s*)?tech)?(\s*team)?$/i, 'IT/Tech Team'], [/^(operation|ops)(\s*logistics)?(\s*team)?$/i, 'Operation Logistics Team']]
+    const { results } = await env.DB.prepare("SELECT legacy_id, data FROM legacy_records WHERE tbl = 'projects'").all()
+    for (const r of results) { const d = JSON.parse(r.data), n = String(d.name || '').trim(); const m = RN.find(([rx]) => rx.test(n)); if (m && n !== m[1]) { d.name = m[1]; await env.DB.prepare("UPDATE legacy_records SET data = ? WHERE tbl = 'projects' AND legacy_id = ?").bind(JSON.stringify(d), r.legacy_id).run() } }
+    await mark('mig_teams_v3'); dropCache()
+  } catch (e) { console.error('teams v3', e?.message) } }
   if (!(await done('mig_aman_handover_v1'))) { try { if (await amanHandover(env, legacyPut, nowIso)) { await mark('mig_aman_handover_v1'); dropCache() } } catch (e) { console.error('aman handover', e?.message) } }
   if (!(await done('mig_smm_meet_2dec'))) { try { if (await smmMeeting2Dec(env, legacyPut, nowIso)) { await mark('mig_smm_meet_2dec'); dropCache() } } catch (e) { console.error('smm meet', e?.message) } }
   if (!(await done('mig_smm_agenda_2dec')) && (await done('mig_smm_meet_2dec'))) { try { if (await smmMeetingAgenda(env, legacyPut, nowIso)) { await mark('mig_smm_agenda_2dec'); dropCache() } } catch (e) { console.error('smm agenda', e?.message) } }
