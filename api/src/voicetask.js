@@ -9,8 +9,9 @@ export async function voiceTask(env, b) {
   if (!text && b.audio) {
     const audio = String(b.audio).replace(/^data:[^,]*,/, '')
     if (audio.length > 6_000_000) throw Object.assign(new Error('Recording is too long — keep it under 2 minutes'), { status: 413 })
-    let r
-    try { r = await env.AI.run(STT, { audio, task: 'translate', vad_filter: true }) } catch { r = await env.AI.run('@cf/openai/whisper', { audio: [...b64ToBytes(audio)] }) }
+    let r, err1
+    try { r = await env.AI.run(STT, { audio, task: 'transcribe', vad_filter: true }) } catch (e) { err1 = e }
+    if (!r || !r.text) { try { r = await env.AI.run('@cf/openai/whisper', { audio: [...b64ToBytes(audio)] }) } catch (e) { throw Object.assign(new Error('Speech-to-text failed: ' + String((err1 || e)?.message || e).slice(0, 160)), { status: 502 }) } }
     text = String(r?.text || '').trim()
   }
   if (!text) throw Object.assign(new Error('Could not hear anything — please try again'), { status: 400 })
@@ -22,7 +23,7 @@ export async function voiceTask(env, b) {
   const sys = `You turn a manager's spoken instruction (English, Hindi or Hinglish; it may be messy) into ONE task for a team task tracker.
 Today is ${c.today || ''} (${c.dow || ''}). Sundays are holidays: never pick a Sunday as a due date (move it to Monday).
 PEOPLE (key: name):\n${people}\nPROJECTS / TEAMS (id: name):\n${projects}\nCOMPANIES (key: name):\n${cos}\nSTAGES: ${stages}
-Return ONLY a JSON object with these keys:
+Reply with ONLY one JSON object (no markdown, no extra text) with these keys:
 "title": short clear task title in English (max 70 chars, start with a verb),
 "desc": 1-3 sentence description in English with the useful details the speaker said,
 "assignees": array of PEOPLE keys the task is for (match names loosely, e.g. "Namira" = Nameera; empty array if nobody named),
@@ -33,8 +34,10 @@ Return ONLY a JSON object with these keys:
 "priority": "High" if urgent/important/ASAP was said, else "Normal",
 "subtasks": array of {"t": short subtask text in English, "who": PEOPLE key or "", "due": YYYY-MM-DD or ""} for each separate step mentioned (empty array if none).
 Never invent people, projects or dates that were not said or clearly implied.`
-  const r = await env.AI.run(LLM, { messages: [{ role: 'system', content: sys }, { role: 'user', content: text }], max_tokens: 900, temperature: 0.1, response_format: { type: 'json_object' } })
-  let out = r?.response
+  let r
+  try { r = await env.AI.run(LLM, { messages: [{ role: 'system', content: sys }, { role: 'user', content: text }], max_tokens: 900, temperature: 0.1 }) }
+  catch (e) { try { r = await env.AI.run('@cf/meta/llama-3.1-8b-instruct', { messages: [{ role: 'system', content: sys }, { role: 'user', content: text }], max_tokens: 900, temperature: 0.1 }) } catch (e2) { throw Object.assign(new Error('Task AI failed: ' + String(e?.message || e).slice(0, 160)), { status: 502 }) } }
+  let out = r?.response ?? r?.result?.response ?? r
   if (typeof out === 'string') { const m = out.match(/\{[\s\S]*\}/); try { out = JSON.parse(m ? m[0] : out) } catch { out = null } }
   if (!out || typeof out !== 'object') throw Object.assign(new Error('Could not understand the task — please say it again'), { status: 422 })
   const P = new Set((c.people || []).map((p) => p.k)), J = new Set((c.projects || []).map((p) => String(p.id))), C = new Set((c.companies || []).map((x) => x.k))
