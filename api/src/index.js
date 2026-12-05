@@ -583,6 +583,55 @@ on('GET', '/api/training/files/:id', async (env, req, url, p) => {
   } else { const o = await readFile(env, f.key); if (!o) throw new HttpError(404, 'File not found in storage'); body = o.body }
   return new Response(body, { headers: { 'Content-Type': f.mime || o.mime, 'Content-Disposition': `inline; filename="${f.name.replace(/"/g, '')}"`, 'Cache-Control': 'private, max-age=3600' } })
 })
+// ── Employee documents: offer letter, appointment letter, Aadhaar, PAN, other. HR / Boss only (never shown to staff) ──
+const ED_KEY = 'emp_docs'
+const EDC_SQL = 'CREATE TABLE IF NOT EXISTS emp_doc_chunks (fid TEXT NOT NULL, n INTEGER NOT NULL, data BLOB, PRIMARY KEY (fid, n))'
+const edList = async (env) => { const r = await env.DB.prepare('SELECT value FROM app_settings WHERE key = ?').bind(ED_KEY).first(); return r ? JSON.parse(r.value) : [] }
+const edSave = (env, L) => env.DB.prepare('INSERT INTO app_settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value').bind(ED_KEY, JSON.stringify(L)).run()
+const ED_KINDS = ['offer', 'appt', 'aadhaar', 'pan', 'other']
+on('GET', '/api/admin/emp-docs', async (env, req) => { const me = await authUser(env, req); needAdmin(me); return json({ docs: await edList(env) }) })
+on('POST', '/api/admin/emp-docs', async (env, req, url) => {
+  const me = await authUser(env, req); needAdmin(me)
+  const eid = String(url.searchParams.get('eid') || '').replace(/[^\w-]/g, '').slice(0, 30), kind = String(url.searchParams.get('kind') || 'other')
+  if (!eid || !ED_KINDS.includes(kind)) throw bad('Pick the employee and the document type')
+  const name = String(url.searchParams.get('name') || 'file').replace(/[^\w .()\-]/g, '_').slice(0, 120)
+  const mime = (req.headers.get('content-type') || 'application/octet-stream').slice(0, 100)
+  const bytes = new Uint8Array(await req.arrayBuffer())
+  if (!bytes.length) throw bad('Empty file')
+  if (bytes.length > 15 * 1024 * 1024) throw bad('File too large (max 15 MB)')
+  const id = 'd' + Date.now() + Math.floor(Math.random() * 1000), key = `empdocs/${eid}/${id}-${name.replace(/\s+/g, '_')}`
+  let store = 'sb'
+  try { await saveFile(env, key, bytes, mime) } catch (e) {
+    store = 'db'; await env.DB.prepare(EDC_SQL).run()
+    const CH = 1_500_000
+    for (let n = 0, o = 0; o < bytes.length; n++, o += CH) await env.DB.prepare('INSERT OR REPLACE INTO emp_doc_chunks (fid, n, data) VALUES (?, ?, ?)').bind(id, n, bytes.slice(o, o + CH)).run()
+  }
+  const L = await edList(env), f = { id, eid, kind, name, size: bytes.length, mime, key, store, at: nowIso(), by: me.name }
+  L.push(f); await edSave(env, L)
+  await audit(env, me.id, 'emp_doc_upload', 'employee', eid, null, { kind, name })
+  return json({ ok: true, doc: f })
+})
+on('GET', '/api/admin/emp-docs/:id', async (env, req, url, p) => {
+  const me = await authUser(env, req); needAdmin(me)
+  const f = (await edList(env)).find((x) => x.id === p.id)
+  if (!f) throw new HttpError(404, 'File not found')
+  let body
+  if (f.store === 'db') {
+    const parts = (await env.DB.prepare('SELECT data FROM emp_doc_chunks WHERE fid = ? ORDER BY n').bind(f.id).all()).results.map((r) => new Uint8Array(r.data))
+    if (!parts.length) throw new HttpError(404, 'File not found in storage')
+    body = new Uint8Array(parts.reduce((a, b) => a + b.length, 0)); let o = 0; for (const p2 of parts) { body.set(p2, o); o += p2.length }
+  } else { const o = await readFile(env, f.key); if (!o) throw new HttpError(404, 'File not found in storage'); body = o.body }
+  return new Response(body, { headers: { 'Content-Type': f.mime || 'application/octet-stream', 'Content-Disposition': `inline; filename="${f.name.replace(/"/g, '')}"`, 'Cache-Control': 'private, no-store' } })
+})
+on('POST', '/api/admin/emp-docs/:id/delete', async (env, req, url, p) => {
+  const me = await authUser(env, req); needAdmin(me)
+  const L = await edList(env), f = L.find((x) => x.id === p.id)
+  if (!f) throw new HttpError(404, 'File not found')
+  try { if (f.store === 'db') { await env.DB.prepare(EDC_SQL).run(); await env.DB.prepare('DELETE FROM emp_doc_chunks WHERE fid = ?').bind(f.id).run() } else await deleteFile(env, f.key) } catch {}
+  await edSave(env, L.filter((x) => x.id !== p.id))
+  await audit(env, me.id, 'emp_doc_delete', 'employee', f.eid, null, { kind: f.kind, name: f.name })
+  return json({ ok: true })
+})
 on('POST', '/api/admin/training/files/:id/delete', async (env, req, url, p) => {
   const me = await authUser(env, req); needAdmin(me)
   const L = await trList(env), f = L.find((x) => x.id === p.id)
