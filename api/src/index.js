@@ -1476,6 +1476,20 @@ async function runMigrations(env) {
   if (!(await done('mig_evening_1dec_v1'))) { try { if (await eveningTasks1Dec(env, legacyPut, nowIso)) { await mark('mig_evening_1dec_v1'); dropCache() } } catch (e) { console.error('evening tasks', e?.message) } }
   if (!(await done('mig_adsets_merge_v1'))) { try { if (await adSetsMerge(env, legacyPut, nowIso)) { await mark('mig_adsets_merge_v1'); dropCache() } } catch (e) { console.error('adsets merge', e?.message) } }
   if (!(await done('mig_fiberfit_mr_v1'))) { try { if (await fiberFitHire(env, legacyPut, nowIso)) { await mark('mig_fiberfit_mr_v1'); dropCache() } } catch (e) { console.error('fiberfit', e?.message) } }
+  // 5 Dec 2026: Tasks teams = SMM, Accounts, Warehouse, HR, IT, Operation Logistics (rename Ops → Operation Logistics, add IT)
+  if (!(await done('mig_teams_v2'))) { try {
+    const { results } = await env.DB.prepare("SELECT legacy_id, data FROM legacy_records WHERE tbl = 'projects'").all()
+    const P = results.map((r) => ({ rid: r.legacy_id, d: JSON.parse(r.data) })).filter((x) => !/archiv|closed/i.test(String(x.d.status || '')))
+    const ops = P.find((x) => /^(ops|operations?)(\s*(team|logistics))?$/i.test(String(x.d.name || '').trim()))
+    if (ops && ops.d.name !== 'Operation Logistics') { ops.d.name = 'Operation Logistics'; await env.DB.prepare("UPDATE legacy_records SET data = ? WHERE tbl = 'projects' AND legacy_id = ?").bind(JSON.stringify(ops.d), ops.rid).run() }
+    const boss = (await env.DB.prepare("SELECT id, legacy_id FROM employees WHERE active = 1 AND (name LIKE 'Darshan%' OR name LIKE 'Nameera%' OR name LIKE 'Namira%')").all()).results
+    for (const nm of ['IT', ...(ops ? [] : ['Operation Logistics'])]) {
+      if (P.some((x) => String(x.d.name || '').trim().toLowerCase() === nm.toLowerCase())) continue
+      const pid = await legacyPut(env, 'projects', { name: nm, status: 'Active', createdAt: nowIso(), createdBy_name: 'Darshan Soni' })
+      for (const e of boss) await legacyPut(env, 'project_members', { projectId: pid, personId: e.legacy_id ?? null, emp_id: e.id, role: 'Member', createdAt: nowIso() })
+    }
+    await mark('mig_teams_v2'); dropCache()
+  } catch (e) { console.error('teams v2', e?.message) } }
   if (!(await done('mig_aman_handover_v1'))) { try { if (await amanHandover(env, legacyPut, nowIso)) { await mark('mig_aman_handover_v1'); dropCache() } } catch (e) { console.error('aman handover', e?.message) } }
   if (!(await done('mig_smm_meet_2dec'))) { try { if (await smmMeeting2Dec(env, legacyPut, nowIso)) { await mark('mig_smm_meet_2dec'); dropCache() } } catch (e) { console.error('smm meet', e?.message) } }
   if (!(await done('mig_smm_agenda_2dec')) && (await done('mig_smm_meet_2dec'))) { try { if (await smmMeetingAgenda(env, legacyPut, nowIso)) { await mark('mig_smm_agenda_2dec'); dropCache() } } catch (e) { console.error('smm agenda', e?.message) } }

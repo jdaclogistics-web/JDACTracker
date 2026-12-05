@@ -35,7 +35,7 @@ const tsSeed=id=>/^k\d{1,2}$/.test(id);           /* built-in sample tasks: prev
 const tsOn=()=>LIVE&&!!LV.tok;
 const _saveRaw=save;
 save=function(){_saveRaw();if(tsOn()&&TS.ready){clearTimeout(TS.t);TS.t=setTimeout(tsPush,500)}};
-const PKEY={'ops logistics':'ops','xenmag':'xenmag','cse jdac':'cse','hr':'hr','warehouse team':'wh','accounts':'acc','account':'acc','smm':'smm','govaabazaar':'gb','govaa bazaar':'gb','bahiram':'bahiram'};
+const PKEY={'ops logistics':'ops','operation logistics':'ops','it':'it','xenmag':'xenmag','cse jdac':'cse','hr':'hr','warehouse team':'wh','accounts':'acc','account':'acc','smm':'smm','govaabazaar':'gb','govaa bazaar':'gb','bahiram':'bahiram'};
 const L2ST=(d)=>{const s=String(d.status||''),j=(d.jp||{}).st;const col=/done|closed|complete/i.test(s)?'Completed':/stuck|block/i.test(s)?'Stuck':/plan|progress|working|doing/i.test(s)?'Planning':'To do';
  if(j&&KCOL.find(c=>c[0]===colOf({st:j}))[1]===col)return j;return {Completed:'Done',Stuck:'Stuck',Planning:'Working','To do':'To do'}[col]};
 const ST2L=t=>KCOL.find(c=>c[0]===colOf(t))[1];

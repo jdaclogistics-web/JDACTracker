@@ -907,7 +907,7 @@ html.in-frame #vbar{display:none!important}
 <body>
 <div id="app"></div>
 <script>
-const PANEL_BUILD='20261205104725';
+const PANEL_BUILD='20261205121000';
 
 'use strict';
 /* =================== helpers =================== */
@@ -3887,7 +3887,7 @@ const tsSeed=id=>/^k\d{1,2}$/.test(id);           /* built-in sample tasks: prev
 const tsOn=()=>LIVE&&!!LV.tok;
 const _saveRaw=save;
 save=function(){_saveRaw();if(tsOn()&&TS.ready){clearTimeout(TS.t);TS.t=setTimeout(tsPush,500)}};
-const PKEY={'ops logistics':'ops','xenmag':'xenmag','cse jdac':'cse','hr':'hr','warehouse team':'wh','accounts':'acc','account':'acc','smm':'smm','govaabazaar':'gb','govaa bazaar':'gb','bahiram':'bahiram'};
+const PKEY={'ops logistics':'ops','operation logistics':'ops','it':'it','xenmag':'xenmag','cse jdac':'cse','hr':'hr','warehouse team':'wh','accounts':'acc','account':'acc','smm':'smm','govaabazaar':'gb','govaa bazaar':'gb','bahiram':'bahiram'};
 const L2ST=(d)=>{const s=String(d.status||''),j=(d.jp||{}).st;const col=/done|closed|complete/i.test(s)?'Completed':/stuck|block/i.test(s)?'Stuck':/plan|progress|working|doing/i.test(s)?'Planning':'To do';
  if(j&&KCOL.find(c=>c[0]===colOf({st:j}))[1]===col)return j;return {Completed:'Done',Stuck:'Stuck',Planning:'Working','To do':'To do'}[col]};
 const ST2L=t=>KCOL.find(c=>c[0]===colOf(t))[1];
@@ -11041,7 +11041,10 @@ function tkHeadHTML(selHTML){const PR=typeof myProjects==='function'?myProjects(
  <div class="tkhs">${ic('search')}<input id="tkq" placeholder="Search tasks — title, person, tag, team…" value="${h(S.tkq||'')}" autocomplete="off"></div></div>
  <div class="tkrow"><div class="tkvs" role="tablist">${TKV.filter(([k])=>k!=='forms'||!isZen()).map(([k,l,i])=>`<button class="${v===k?'on':''}" data-a="tkV" data-t="${k}" role="tab" title="${l}">${ic(i)||''}<span>${l}</span></button>`).join('')}</div><span class="sp"></span>
  ${selHTML||''}<button class="btn sm" data-a="tNew">${ic('plus')}Add task</button><button class="btn sm sec tkrec" data-a="tbOpen" title="Recovery">🗑</button></div>`}
-A.tkPick2=()=>{const PR=typeof myProjects==='function'?myProjects():(D.projects||[]),all=myTasks(),n=id=>tkOpenL(all.filter(t=>id==='all'||t.proj===id)).length;
+/* team picker shows only the main teams, in this order (5 Dec 2026) */
+const TK_MAIN=[/^(smm|social media)/i,/^accounts?\b/i,/^warehouse/i,/^(hr|human resources?)(\s*team)?$/i,/^it(\s*team)?$/i,/^(operation|ops)/i];
+const tkMainTeams=PR=>{const out=[];TK_MAIN.forEach(rx=>{const p=PR.find(x=>rx.test(String(x.n||'').trim())&&!out.includes(x));if(p)out.push(p)});return out};
+A.tkPick2=()=>{const PR0=typeof myProjects==='function'?myProjects():(D.projects||[]),PR=isAdm()?tkMainTeams(PR0).concat(PR0.filter(p=>p.id===S.kp&&!tkMainTeams(PR0).includes(p))):PR0,all=myTasks(),n=id=>tkOpenL(all.filter(t=>id==='all'||t.proj===id)).length;
  sheet(`<h2>Teams</h2><div class="tkpl">${[{id:'all',n:'All teams'},...PR].map(p=>`<button class="${(S.kp||'all')===p.id?'on':''}" data-a="tkPickGo2" data-t="${p.id}" style="--pc:${projCol(p.id)}"><i></i><b>${h(p.n)}</b><small>${p.id==='all'?'':(p.m||p.mem||[]).length+' members'}</small><em>${n(p.id)}</em></button>`).join('')}</div>
  ${S.kp&&S.kp!=='all'&&isAdm()?`<button class="btn sec w" style="margin-top:12px" data-a="projMem" data-id="${S.kp}">👥 Manage members of ${h((PR.find(p=>p.id===S.kp)||{}).n||'')}</button>`:''}`)};
 A.tkPickGo2=e=>{closeM();A.kp({dataset:{t:e.dataset.t}})};
