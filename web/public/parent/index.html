@@ -907,7 +907,7 @@ html.in-frame #vbar{display:none!important}
 <body>
 <div id="app"></div>
 <script>
-const PANEL_BUILD='20261205130037';
+const PANEL_BUILD='20261205130316';
 
 'use strict';
 /* =================== helpers =================== */
@@ -9640,12 +9640,12 @@ function tlxBody(){const [s,e]=tlxRange(),N=dDiff(s,e)+1,days=Array.from({length
    ${days.map((d,i)=>`<div class="tlx-cell${d===TODAY?' today':''}">${cnt[i]?`<span class="tlx-heat" style="--a:${(0.18+0.6*cnt[i]/mx).toFixed(2)}" title="${cnt[i]} task${cnt[i]>1?'s':''} running · ${dueIn[i]} due">${cnt[i]}</span>`:''}</div>`).join('')}</div>`;
   if(!open)return gr;
   const tr=g.T.slice().sort((a,b)=>tStart(a).localeCompare(tStart(b))||a.due.localeCompare(b.due)).map(t=>{const [a,b]=pos(t),sk=tkStageOf(t,tkStages(t.proj)),late=t.st!=='Done'&&t.due<TODAY,can=isAdm()||t.o===S.me||t.by===S.me,cutL=tStart(t)<s,cutR=t.due>e;
-   return `<div class="tlx-row tlx-t" style="${cols}"><div class="tlx-name tlx-tn"><button data-a="tOpen" data-id="${t.id}" title="${h(t.t)} — open task">${h(t.t)}</button><small>${h(by==='team'?(t.o?nmF(t.o):'—'):pjN(t.proj))}</small></div>
+   return `<div class="tlx-row tlx-t" style="${cols}"><div class="tlx-name tlx-tn tlx-who" data-a="tOpen" data-id="${t.id}" title="${h(t.t)} — open task">${by==='team'?`${t.o?av(nm(t.o),'s'):''}<b>${h(t.o?nmF(t.o):'Not assigned')}</b>`:`<i class="tlx-dot" style="background:${projCol(t.proj)}"></i><b>${h(pjN(t.proj))}</b>`}<em class="tlx-stg" style="--sc:${sk.c}">${h(sk.n)}</em></div>
     <div class="tlx-track" style="grid-column:2 / span ${N}">${days.map((d,i)=>`<i class="tlx-gl${d===TODAY?' today':''}${tlxFmt(d).getDay()===0?' sun':''}" style="left:${i/N*100}%;width:${100/N}%"></i>`).join('')}
-     <div class="tlx-b${late?' late':''}${t.st==='Done'?' done':''}${can?' can':''}${cutL?' cl':''}${cutR?' cr':''}" data-id="${t.id}" style="left:calc(${a/N*100}% + 3px);width:calc(${(b-a+1)/N*100}% - 6px);--bc:${sk.c}" title="${h(t.t)} · ${h(sk.n)} · ${fmt(tStart(t))} → ${fmt(t.due)}${can?' · drag to move, drag the right edge to change the due date':''}"><span>${h(t.t)}</span>${can?'<em class="tlx-rs" aria-hidden="true"></em>':''}</div></div></div>`}).join('');
+     <div class="tlx-b${late?' late':''}${t.st==='Done'?' done':''}${can?' can':''}${cutL?' cl':''}${cutR?' cr':''}" data-id="${t.id}" style="left:calc(${a/N*100}% + 3px);width:calc(${(b-a+1)/N*100}% - 6px);--bc:${sk.c};--p:${t.st==='Done'?100:(t.check||[]).length?Math.round((t.check||[]).filter(c=>c.done).length/t.check.length*100):0}%" title="${h(t.t)} · ${h(sk.n)} · ${fmt(tStart(t))} → ${fmt(t.due)}${can?' · drag to move, drag the right edge to change the due date':''}"><span>${h(t.t)}</span>${(t.check||[]).length?`<small class="tlx-pc">${(t.check||[]).filter(c=>c.done).length}/${t.check.length}</small>`:''}${can?'<em class="tlx-rs" aria-hidden="true"></em>':''}</div></div></div>`}).join('');
   return gr+tr}).join('');
  return `<div class="tlx">${bar}<div class="tlx-grid" style="--tlxL:${by==='team'?'210px':'190px'}">${head}${rows||`<div class="tlx-empty">No tasks with a due date in this ${z==='m'?'month':'period'}.</div>`}</div>
- <p class="tlx-help">Tap a team to open it · drag a bar to move the task · drag its right edge to change the due date · tap a task name to open it</p></div>`}
+ <p class="tlx-help">Tap a team to open it · drag a bar to move the task · drag its right edge to change the due date · tap a name or bar to open the task · red line = today</p></div>`}
 {const _tl=tl4;tl4=function(){if(typeof isMob==='function'&&isMob())return _tl.apply(this,arguments);return tlxBody()}}
 A.tlxSet=e=>{const k=e.dataset.k,v=e.dataset.v;if(k==='z')S.tlxz=v;if(k==='g'){S.tlxg=v;S.tlxo={}}if(k==='s')S.tlxs=v;render()};
 A.tlxMove=e=>{const d=+e.dataset.d,z=tlxSpan();if(!d){S.tlxd=TODAY}else{const b=S.tlxd||TODAY;S.tlxd=z==='m'?mAdd(b.slice(0,8)+'01',d):addD(b,d*(z==='2w'?14:7))}render()};
@@ -9686,6 +9686,14 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 .tlx-b.late{border-color:#F04438;background:#FEF3F2}.tlx-b.done{opacity:.55}.tlx-b.cl{border-top-left-radius:0;border-bottom-left-radius:0}.tlx-b.cr{border-top-right-radius:0;border-bottom-right-radius:0}
 .tlx-rs{position:absolute;right:0;top:0;bottom:0;width:8px;cursor:ew-resize;background:linear-gradient(90deg,transparent,rgba(0,0,0,.08))}
 .tlx-empty{padding:28px;text-align:center;color:#98A2B3}.tlx-help{font-size:11.5px;color:#98A2B3;margin:8px 2px 0}
+</style>`);
+document.head.insertAdjacentHTML('beforeend',`<style>
+.tlx-who{flex-direction:row!important;align-items:center!important;gap:7px!important;cursor:pointer}.tlx-who:hover b{color:#2F6BE0}.tlx-who b{font-size:12.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.tlx-who .av{width:22px;height:22px;font-size:9px;flex:none}.tlx-stg{margin-left:auto;font-style:normal;font-size:10px;font-weight:700;color:#475467;background:color-mix(in srgb,var(--sc) 14%,#fff);border-radius:999px;padding:1px 7px;white-space:nowrap;flex:none}
+.tlx-b{background:linear-gradient(90deg,color-mix(in srgb,var(--bc) 34%,#fff) var(--p,0%),color-mix(in srgb,var(--bc) 14%,#fff) var(--p,0%))!important}.tlx-b.late{background:linear-gradient(90deg,#FDDCD8 var(--p,0%),#FEF3F2 var(--p,0%))!important}
+.tlx-pc{margin-left:auto;padding-left:6px;font-size:10px;font-weight:700;color:#475467;flex:none}
+.tlx-gl.today::after{content:'';position:absolute;top:0;bottom:0;left:50%;width:2px;margin-left:-1px;background:#F04438;opacity:.55}
+.tlx-head .tlx-day.today{position:relative}
 </style>`);
 /* ===================== Task dependencies ("waits for") =====================
    A task can wait for other tasks (e.g. Monday's task needs Marketing's Saturday task done first).
