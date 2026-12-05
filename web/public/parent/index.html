@@ -907,7 +907,7 @@ html.in-frame #vbar{display:none!important}
 <body>
 <div id="app"></div>
 <script>
-const PANEL_BUILD='20261205123001';
+const PANEL_BUILD='20261205123320';
 
 'use strict';
 /* =================== helpers =================== */
@@ -11226,7 +11226,7 @@ document.head.insertAdjacentHTML('beforeend',`<style>
    Pick how the list is split: Stage · Assigned to · Due date · Team · Priority · No grouping.
    Drag a column heading (Assigned to, Due, Team, Priority, Stage) onto the "Group by" bar — or tap a chip.
    The column you group by is hidden from the table, so nothing is shown twice. Groups fold open/closed. */
-const TKG=[['stage','Stage'],['who','Assigned to'],['due','Due date'],['team','Team'],['pri','Priority']];
+const TKG=[['stage','Stage'],['who','Assigned to'],['due','Due date'],['team','Team'],['pj','Project'],['tag','Tag'],['pri','Priority']];
 const tkgName=k=>(TKG.find(x=>x[0]===k)||[0,k])[1];
 /* group levels, in order (empty = plain list). Saved on this device. */
 const tkgGet=()=>{if(Array.isArray(S.tkgL))return S.tkgL;let v=[];try{v=JSON.parse(localStorage.getItem('tkgL')||'[]')}catch(e){}S.tkgL=Array.isArray(v)?v.filter(k=>TKG.some(x=>x[0]===k)):[];return S.tkgL};
@@ -11239,8 +11239,10 @@ function tkgDueKey(t){if(t.st==='Done')return [9,'Completed','#1F9D55'];if(!t.du
  if(d<TODAY)return [0,'Overdue','#C0392B'];if(d===TODAY)return [1,'Due today','#B8860B'];if(d===tm)return [2,'Tomorrow','#E8772E'];if(d<=we)return [3,'This week','#2F6BE0'];return [4,'Later','#7A2E8E']}
 tkList=function(){const pid=S.kp&&S.kp!=='all'?S.kp:'all',ST=tkStages(pid),L=tkScope(),all=pid==='all',GL=tkgGet();
  const pjN=id=>((D.projects||[]).find(p=>p.id===id)||{}).n||'No team';
- const cols=[['task','Task'],...[['team','Team'],['who','Assigned to'],['due','Due'],['pri','Priority'],['stage','Stage']].filter(([k])=>(k==='due'||!GL.includes(k))&&(k!=='team'||all||GL.length))];
- const cell={task:t=>`<td class="tkl-t"><b>${h(t.t)}</b>${(t.tags||[]).slice(0,2).map(x=>`<em>${h(x)}</em>`).join('')}${(t.check||[]).length?`<small class="tkg-ck">${(t.check||[]).filter(c=>c.done).length}/${t.check.length} subtasks</small>`:''}</td>`,
+ const cols=[['task','Task'],...[['pj','Project'],['team','Team'],['who','Assigned to'],['due','Due'],['tag','Tags'],['pri','Priority'],['stage','Stage']].filter(([k])=>(k==='due'||!GL.includes(k))&&(k!=='team'||all||GL.length))];
+ const cell={task:t=>`<td class="tkl-t"><b>${h(t.t)}</b>${(t.check||[]).length?`<small class="tkg-ck">${(t.check||[]).filter(c=>c.done).length}/${t.check.length} subtasks</small>`:''}</td>`,
+  pj:t=>{const p=t.pj&&typeof tkPj==='function'?tkPj(t.pj):null;return `<td>${p?`<span class="tkg-pj">${h(p.n)}</span>`:'<span class="mut">—</span>'}</td>`},
+  tag:t=>`<td>${(t.tags||[]).length?(t.tags||[]).slice(0,3).map(x=>`<em class="tkg-tag">${h(x)}</em>`).join(''):'<span class="mut">—</span>'}</td>`,
   team:t=>`<td><i class="tkdot" style="background:${projCol(t.proj)}"></i>${h(pjN(t.proj))}</td>`,
   who:t=>`<td><span class="tkl-p">${av(nm(t.o||''),'s')}${h(t.o?nmF(t.o):'—')}</span></td>`,
   due:t=>{const late=t.st!=='Done'&&t.due&&t.due<TODAY;return `<td class="${late?'bad':''}">${t.due?fmt(t.due):'—'}${late?' · late':''}</td>`},
@@ -11252,13 +11254,15 @@ tkList=function(){const pid=S.kp&&S.kp!=='all'?S.kp:'all',ST=tkStages(pid),L=tkS
   if(g==='due'){const dir=tkgDir()==='asc'?1:-1;if(!t.due)return ['nd','No due date','#98A2B3',dir>0?'9999-99-99':'0000-00-00'];const late=t.st!=='Done'&&t.due<TODAY,dt=new Date(t.due+'T12:00:00');
    const l=dt.toLocaleDateString('en-IN',{weekday:'short',day:'numeric',month:'short',year:t.due.slice(0,4)!==TODAY.slice(0,4)?'numeric':undefined})+(t.due===TODAY?' · Today':t.due===addD(TODAY,1)?' · Tomorrow':'');return [t.due,l,late?'#C0392B':t.due===TODAY?'#B8860B':'#2F6BE0',t.due]}
   if(g==='team')return [t.proj||'_',pjN(t.proj),projCol(t.proj),pjN(t.proj)];
+  if(g==='pj'){const p=t.pj&&typeof tkPj==='function'?tkPj(t.pj):null;return p?[p.id,p.n,'#7A2E8E',p.n]:['_','No project','#98A2B3','~']}
   const hi=t.pri==='High';return [hi?'hi':'no',hi?'High priority':'Normal',hi?'#C0392B':'#98A2B3',hi?0:1]};
  const byDue=(a,b)=>{if(!a.due!==!b.due)return a.due?-1:1;return String(a.due||'').localeCompare(String(b.due||''))*(tkgDir()==='desc'?-1:1)||(a.st==='Done')-(b.st==='Done')};
  const nest=(T,lv,path)=>{if(lv>=GL.length)return T.sort(byDue).map(t=>row(t,lv)).join('');const g=GL[lv],G=[];
-  T.forEach(t=>{const [k,l,c,o]=keyOf(g,t);let x=G.find(y=>y.k===k);if(!x){x={k,l,c,o,T:[]};G.push(x)}x.T.push(t)});
+  T.forEach(t=>{const K=g==='tag'?((t.tags||[]).length?t.tags.map(x=>[x,x,'#0B8A8A',String(x).toLowerCase()]):[['_','No tag','#98A2B3','~']]):[keyOf(g,t)];
+   K.forEach(([k,l,c,o])=>{let x=G.find(y=>y.k===k);if(!x){x={k,l,c,o,T:[]};G.push(x)}x.T.push(t)})});
   G.sort((a,b)=>typeof a.o==='number'&&typeof b.o==='number'?a.o-b.o:String(a.o).localeCompare(String(b.o))*(g==='due'&&tkgDir()==='desc'&&a.k!=='nd'&&b.k!=='nd'?-1:1));
   return G.map(x=>{const id=path+'/'+g+':'+x.k,shut=S.tkgx[id],open=x.T.filter(t=>t.st!=='Done').length,late=x.T.filter(t=>t.st!=='Done'&&t.due&&t.due<TODAY).length;
-   return `<tr class="tkl-g tkg-h tkg-l${lv}" data-a="tkgFold" data-k="${h(id)}" style="--lv:${lv}"><td colspan="${cols.length}"><span class="tkg-ar">${shut?'▸':'▾'}</span><small class="tkg-lab">${tkgName(g)}</small>${g==='who'&&x.k!=='_'?av(nm(x.k),'s'):`<i style="background:${x.c}"></i>`}<b>${h(x.l)}</b> <span>${x.T.length}</span>${g!=='due'&&open!==x.T.length?`<small>${open} open</small>`:''}${late&&g!=='due'?`<small class="bad">${late} late</small>`:''}${g==='due'&&late?'<small class="bad">overdue</small>':''}</td></tr>${shut?'':nest(x.T,lv+1,id)}`}).join('')};
+   return `<tr class="tkl-g tkg-h tkg-l${lv}" data-a="tkgFold" data-k="${h(id)}" style="--lv:${lv}"><td colspan="${cols.length}"><span class="tkg-ar">${shut?'▸':'▾'}</span>${lv?'':`<small class="tkg-lab">${tkgName(g)}</small>`}${g==='who'&&x.k!=='_'?av(nm(x.k),'s'):`<i style="background:${x.c}"></i>`}<b>${h(x.l)}</b> <span>${x.T.length}</span>${g!=='due'&&open!==x.T.length?`<small>${open} open</small>`:''}${late&&g!=='due'?`<small class="bad">${late} late</small>`:''}${g==='due'&&late?'<small class="bad">overdue</small>':''}</td></tr>${shut?'':nest(x.T,lv+1,id)}`}).join('')};
  const bar=`<div class="tkg-bar" id="tkgbar" aria-label="Group by"><span class="tkg-l">Group by</span>
   ${GL.length?GL.map((k,i)=>`${i?'<span class="tkg-then" aria-hidden="true">›</span>':''}<span class="tkg-pill" draggable="true" data-tkgp="${k}"><i class="tkg-n">${i+1}</i>${tkgName(k)}${k==='due'?`<button class="tkg-dir" data-a="tkgDirT" title="Change order" aria-label="Dates ${tkgDir()==='asc'?'oldest first — tap for newest first':'newest first — tap for oldest first'}">${tkgDir()==='asc'?'↑ Oldest first':'↓ Newest first'}</button>`:''}<button data-a="tkgRm" data-g="${k}" aria-label="Stop grouping by ${tkgName(k)}">✕</button></span>`).join(''):`<span class="tkg-empty">Drag a column heading here to group the list — drag more to add sub-groups</span>`}
   <span class="sp"></span>${GL.length?`<button class="tkg-x" data-a="tkgClear">Clear</button>`:''}
@@ -11291,6 +11295,16 @@ body.tkg-dragging .tkg-bar{border-color:#2F6BE0;background:#F2F6FF}.tkg-bar.over
 .tkg-h td{padding-left:calc(12px + var(--lv,0)*22px)!important}.tkg-l1 td{background:#FBFCFE!important}.tkg-l2 td{background:#fff!important;font-size:11px}.tkg-lab{font-size:10px!important;color:#98A2B3!important;margin:0 6px 0 0!important;font-weight:700}.tkg-t tr[data-a=tOpen] td:first-child{padding-left:calc(12px + var(--lv,0)*22px)}
 .tkg-h .av{display:inline-grid!important;margin-right:6px;vertical-align:middle}.tkg-h td{white-space:nowrap}.tkg-h .tkg-ar{margin-left:0}.tkg-ck{display:block;font-size:11px;color:var(--mut);margin-top:2px}
 @media(max-width:820px){.tkg-empty{font-size:11.5px}.tkg-pill{white-space:nowrap}}
+</style>`);
+document.head.insertAdjacentHTML('beforeend',`<style>
+.tkg-t .tkg-h td{text-transform:none!important;letter-spacing:0!important;font-size:13px!important;color:#101828!important;border-top:1px solid #EAECF0}
+.tkg-t .tkg-l0 td{background:#F2F5FA!important;font-size:13.5px!important;padding-top:9px!important;padding-bottom:9px!important;box-shadow:inset 4px 0 0 #1E2B6B}
+.tkg-t .tkg-l1 td{background:#FAFBFD!important;font-size:12.5px!important;font-weight:600!important;color:#344054!important}
+.tkg-t .tkg-l2 td,.tkg-t .tkg-l3 td{background:#fff!important;font-size:12px!important;font-weight:600!important;color:#475467!important}
+.tkg-t .tkg-h b{font-weight:700}.tkg-t .tkg-l1 b,.tkg-t .tkg-l2 b{font-weight:600}
+.tkg-t .tkg-h span:not(.tkg-ar){background:#E4E7EC;color:#344054;border-radius:999px;padding:0 7px;font-size:11px;font-weight:700;margin-left:6px}
+.tkg-t .tkg-lab{display:inline-block;background:#1E2B6B;color:#fff!important;border-radius:5px;padding:1px 6px;font-size:10px!important;text-transform:uppercase;letter-spacing:.04em;margin-right:8px!important}
+.tkg-pj{display:inline-block;background:#F4EEFA;color:#6B2A80;border-radius:6px;padding:2px 8px;font-size:12px;font-weight:600}.tkg-tag{font-style:normal;display:inline-block;background:#E6F6F4;color:#0B6B6B;border-radius:6px;padding:1px 7px;font-size:11.5px;margin:1px 4px 1px 0}
 </style>`);
 /* ===================== Tasks · projects inside teams, no-approval mode, reminders =====================
    Darshan's answers (29 Nov): teams can add extra stages · no approval needed · reminders to staff · projects inside teams.
