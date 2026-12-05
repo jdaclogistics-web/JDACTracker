@@ -11,7 +11,9 @@ function taAll(){const L=[];(typeof myTasks==='function'?myTasks():D.tasks||[]).
 S.ta=S.ta||{d:'today',who:'all',tm:'all',ty:'all'};
 const taDay=v=>v==='today'?[TODAY,TODAY]:v==='yest'?[addD(TODAY,-1),addD(TODAY,-1)]:v==='7'?[addD(TODAY,-6),TODAY]:v==='30'?[addD(TODAY,-29),TODAY]:[v,v];
 function taFiltered(){const f=S.ta,[a,b]=taDay(f.d);return taAll().filter(r=>r.d>=a&&r.d<=b&&(f.who==='all'||r.x.by===f.who)&&(f.tm==='all'||r.t.proj===f.tm)&&(f.ty==='all'||r.k===f.ty))}
-const taTodayN=()=>taAll().filter(r=>r.d===TODAY).length;
+/* green Activity badge = today's updates you have not looked at yet (opening the panel clears it) */
+const taSeenAt=()=>((D.taSeen||{})[S.me+'|'+TODAY]||0);
+const taTodayN=()=>{const L=taAll().filter(r=>r.d===TODAY),k=taSeenAt();return Math.max(0,L.length-k)};
 function taBody(){const f=S.ta,R=taFiltered(),[a]=taDay(f.d);
  const byP={};R.forEach(r=>{byP[r.x.by]=(byP[r.x.by]||0)+1});const tops=Object.entries(byP).sort((x,y)=>y[1]-x[1]);
  const people=[...new Set(taAll().map(r=>r.x.by))].filter(k=>P[k]&&tkStaffKeys().includes(k)).sort((x,y)=>nmF(x).localeCompare(nmF(y)));
@@ -27,7 +29,7 @@ function taBody(){const f=S.ta,R=taFiltered(),[a]=taDay(f.d);
  <div class="tatys">${TA_TYPES.map(([k,l,i])=>`<button class="${f.ty===k?'on':''}" data-a="taTy" data-k="${k}">${i} ${l}</button>`).join('')}</div>
  ${tops.length&&f.who==='all'?`<div class="tatop">${tops.slice(0,8).map(([k,n])=>`<button data-a="taWho" data-k="${k}">${av(nm(k),'s')}<b>${h(nmF(k).split(' ')[0])}</b><em>${n}</em></button>`).join('')}</div>`:''}
  <div class="talist">${rows||'<div class="taempty">No activity for these filters.</div>'}</div>`}
-A.taOpenPanel=()=>{sheet(`<div class="tawrap">${taBody()}</div>`);document.querySelector('#ov .sheet')?.classList.add('tash')};
+A.taOpenPanel=()=>{D.taSeen={[S.me+'|'+TODAY]:taAll().filter(r=>r.d===TODAY).length,...Object.fromEntries(Object.entries(D.taSeen||{}).filter(([k])=>k.endsWith(TODAY)))};save();setTimeout(()=>document.querySelectorAll('.taic em').forEach(x=>x.remove()),0);sheet(`<div class="tawrap">${taBody()}</div>`);document.querySelector('#ov .sheet')?.classList.add('tash')};
 const taRe=()=>{const w=document.querySelector('#ov .tawrap');if(w)w.innerHTML=taBody();else A.taOpenPanel()};
 A.taTy=e=>{S.ta.ty=e.dataset.k;taRe()};A.taWho=e=>{S.ta.who=e.dataset.k;taRe()};
 A.taOpen=e=>{closeM();A.tOpen(e)};

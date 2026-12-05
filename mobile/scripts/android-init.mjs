@@ -29,6 +29,8 @@ const perms = [
   'android.permission.SCHEDULE_EXACT_ALARM',
   'android.permission.RECEIVE_BOOT_COMPLETED',
   'android.permission.CAMERA',
+  'android.permission.RECORD_AUDIO',
+  'android.permission.MODIFY_AUDIO_SETTINGS',
   'android.permission.INTERNET',
   'android.permission.ACCESS_NETWORK_STATE',
 ]

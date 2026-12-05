@@ -37,12 +37,16 @@ A.tkForms=()=>{closeM();setTimeout(()=>{sheet(`<div class="tkfm"><h2>Task forms<
 {const _f=A.tfSave;if(_f)A.tfSave=function(){const r=_f.apply(this,arguments);try{closeM()}catch(x){}return r}}
 
 /* bell next to ⚙ instead of the reminder / updates rows (web) */
-const tkBellN=()=>{const r=tkMineRem(),u=(typeof tkInbox==='function'?tkInbox():[]).reduce((a,t)=>a+tkUnread(t),0);return {r,u,late:r.late.length,n:r.late.length+r.today.length+r.tom.length+u}};
+/* badge counts only what you have not seen yet: opening the bell marks today's reminders and current updates as seen */
+const tkBellKeys=r=>{const I=typeof tkInbox==='function'?tkInbox():[];return [...r.late.map(t=>'l:'+t.id+':'+TODAY),...r.today.map(t=>'d:'+t.id+':'+TODAY),...r.tom.map(t=>'m:'+t.id+':'+TODAY),...I.filter(t=>tkUnread(t)).map(t=>{const m=[...(t.log||[])].reverse().find(l=>l.k==='msg'&&l.by!==S.me)||{};return 'u:'+t.id+':'+(m.at||m.ts||m.t||'')})]};
+const tkBellSeen=()=>{D.bellSeen=D.bellSeen||{};return D.bellSeen[S.me]||(D.bellSeen[S.me]=[])};
+const tkBellN=()=>{const r=tkMineRem(),u=(typeof tkInbox==='function'?tkInbox():[]).reduce((a,t)=>a+tkUnread(t),0),seen=new Set(tkBellSeen()),K=tkBellKeys(r).filter(k=>!seen.has(k));return {r,u,late:K.filter(k=>k[0]==='l').length,n:K.length,all:r.late.length+r.today.length+r.tom.length+u}};
+const tkBellMark=()=>{const r=tkMineRem();D.bellSeen=D.bellSeen||{};D.bellSeen[S.me]=tkBellKeys(r).slice(-300);save()};
 {const _v=V.tasks;V.tasks=function(){let o=_v.apply(this,arguments);if(isMob())return o;const t=document.createElement('template');t.innerHTML=o;t.content.querySelectorAll('.tkrem,.tkband').forEach(x=>x.remove());return t.innerHTML}}
 {const _h=tkHeadHTML;tkHeadHTML=function(){let o=_h.apply(this,arguments);if(isMob())return o;const b=tkBellN();
  const bell=`<button class="tkbell ${b.late?'hot':b.n?'on':''}" data-a="tkBell" title="Reminders & updates" aria-label="Reminders and updates${b.n?', '+b.n+' new':''}">${sfi?sfi('bell',20):'🔔'}${b.n?`<em>${b.n>99?'99+':b.n}</em>`:''}</button>`;
  return o.replace('<div class="tkhs">',bell+'<div class="tkhs">')}}
-A.tkBell=()=>{const b=tkBellN(),r=b.r,I2=typeof tkInbox==='function'?tkInbox():[];
+A.tkBell=()=>{const b0=tkBellN(),b={...b0,n:b0.all},r=b.r;tkBellMark();setTimeout(()=>{document.querySelectorAll('.tkbell em,[data-a="tkBell"] i,[data-a="tkBell"] em').forEach(x=>x.remove());document.querySelectorAll('.tkbell').forEach(x=>x.classList.remove('hot','on'))},0);const I2=typeof tkInbox==='function'?tkInbox():[];
  const row=t=>`<button class="tkdl" data-a="tOpen" data-id="${t.id}"><span class="tkdd ${t.due<TODAY?'late':''}">${fmt(t.due)}</span><span class="tkdt"><b>${h(t.t)}</b><small>${h(projN(t.proj))} · given by ${h(nmF(t.by||'darshan'))}</small></span></button>`;
  const sec=(n,L,c)=>L.length?`<div class="tkrs" style="color:${c||'#667085'}">${n} · ${L.length}</div>${L.map(row).join('')}`:'';
  const up=I2.map(t=>{const m=[...(t.log||[])].reverse().find(l=>l.k==='msg'&&l.by!==S.me)||{};return `<button class="tkdl" data-a="tOpen" data-id="${t.id}"><span class="tkdd">💬 ${tkUnread(t)}</span><span class="tkdt"><b>${h(t.t)}</b><small>${h(nmF(m.by||''))}: ${h(m.t||'')}</small></span></button>`}).join('');

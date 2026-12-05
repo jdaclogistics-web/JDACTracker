@@ -1,0 +1,53 @@
+// Voice → task. Audio (base64) is turned into text with Whisper, then an LLM fills the task fields.
+// Uses Cloudflare Workers AI (binding AI). Nothing is stored here; the panel shows the result and the person confirms.
+const STT = '@cf/openai/whisper-large-v3-turbo'
+const LLM = '@cf/meta/llama-3.3-70b-instruct-fp8-fast'
+function b64ToBytes(b64) { const s = atob(b64); const a = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) a[i] = s.charCodeAt(i); return a }
+export async function voiceTask(env, b) {
+  if (!env.AI) throw Object.assign(new Error('Voice tasks are not switched on on the server yet'), { status: 503 })
+  let text = String(b.text || '').trim()
+  if (!text && b.audio) {
+    const audio = String(b.audio).replace(/^data:[^,]*,/, '')
+    if (audio.length > 6_000_000) throw Object.assign(new Error('Recording is too long — keep it under 2 minutes'), { status: 413 })
+    let r
+    try { r = await env.AI.run(STT, { audio, task: 'translate', vad_filter: true }) } catch { r = await env.AI.run('@cf/openai/whisper', { audio: [...b64ToBytes(audio)] }) }
+    text = String(r?.text || '').trim()
+  }
+  if (!text) throw Object.assign(new Error('Could not hear anything — please try again'), { status: 400 })
+  const c = b.ctx || {}
+  const people = (c.people || []).slice(0, 80).map((p) => `${p.k}: ${p.n}${p.r ? ' (' + p.r + ')' : ''}`).join('\n')
+  const projects = (c.projects || []).slice(0, 120).map((p) => `${p.id}: ${p.name}${p.team ? ' — team ' + p.team : ''}${p.co ? ' — company ' + p.co : ''}`).join('\n')
+  const cos = (c.companies || []).map((x) => `${x.k}: ${x.n}`).join('\n')
+  const stages = (c.stages || []).join(', ')
+  const sys = `You turn a manager's spoken instruction (English, Hindi or Hinglish; it may be messy) into ONE task for a team task tracker.
+Today is ${c.today || ''} (${c.dow || ''}). Sundays are holidays: never pick a Sunday as a due date (move it to Monday).
+PEOPLE (key: name):\n${people}\nPROJECTS / TEAMS (id: name):\n${projects}\nCOMPANIES (key: name):\n${cos}\nSTAGES: ${stages}
+Return ONLY a JSON object with these keys:
+"title": short clear task title in English (max 70 chars, start with a verb),
+"desc": 1-3 sentence description in English with the useful details the speaker said,
+"assignees": array of PEOPLE keys the task is for (match names loosely, e.g. "Namira" = Nameera; empty array if nobody named),
+"project": a PROJECTS id that best fits the team/project mentioned, or "" if unclear,
+"company": a COMPANIES key if mentioned or clear from the project, else "",
+"stage": one of STAGES if the speaker said a stage, else "",
+"due": due date as YYYY-MM-DD if a date or day was said (e.g. "tomorrow", "by Friday", "15th"), else "",
+"priority": "High" if urgent/important/ASAP was said, else "Normal",
+"subtasks": array of {"t": short subtask text in English, "who": PEOPLE key or "", "due": YYYY-MM-DD or ""} for each separate step mentioned (empty array if none).
+Never invent people, projects or dates that were not said or clearly implied.`
+  const r = await env.AI.run(LLM, { messages: [{ role: 'system', content: sys }, { role: 'user', content: text }], max_tokens: 900, temperature: 0.1, response_format: { type: 'json_object' } })
+  let out = r?.response
+  if (typeof out === 'string') { const m = out.match(/\{[\s\S]*\}/); try { out = JSON.parse(m ? m[0] : out) } catch { out = null } }
+  if (!out || typeof out !== 'object') throw Object.assign(new Error('Could not understand the task — please say it again'), { status: 422 })
+  const P = new Set((c.people || []).map((p) => p.k)), J = new Set((c.projects || []).map((p) => String(p.id))), C = new Set((c.companies || []).map((x) => x.k))
+  const d = (x) => (/^\d{4}-\d{2}-\d{2}$/.test(String(x || '')) ? x : '')
+  const task = {
+    title: String(out.title || '').slice(0, 120) || text.slice(0, 70),
+    desc: String(out.desc || '').slice(0, 1000),
+    assignees: (Array.isArray(out.assignees) ? out.assignees : []).filter((k) => P.has(k)).slice(0, 10),
+    project: J.has(String(out.project)) ? String(out.project) : '',
+    company: C.has(out.company) ? out.company : '',
+    stage: (c.stages || []).includes(out.stage) ? out.stage : '',
+    due: d(out.due), priority: out.priority === 'High' ? 'High' : 'Normal',
+    subtasks: (Array.isArray(out.subtasks) ? out.subtasks : []).slice(0, 20).map((s) => ({ t: String(s?.t || s || '').slice(0, 200), who: P.has(s?.who) ? s.who : '', due: d(s?.due) })).filter((s) => s.t),
+  }
+  return { transcript: text, task }
+}

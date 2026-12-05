@@ -1,5 +1,6 @@
 // JDAC Tracker API — Cloudflare Worker + D1
 // Mobile ऐप और Web panels दोनों यही API use करते हैं.
+import { voiceTask } from './voicetask.js'
 import { istDate, istMinutes, nowIso, hashPassword, verifyPassword, signToken, verifyToken, computeKm, phone10 } from './lib.js'
 import { loadAll, dropCache, homeSummary, companyPage, myHome, cargoDesk, COMPANIES, journeyOf } from './cc.js'
 import { DESK_TABLES, migrateDesks, registerDesks } from './desks.js'
@@ -757,6 +758,11 @@ const cleanData = (d) => {
   const t = JSON.stringify(o); if (t.length > 20000) throw bad('Record too large')
   return o
 }
+on('POST', '/api/ai/voice-task', async (env, req) => {
+  const me = await authUser(env, req); needAdmin(me)
+  try { return await voiceTask(env, await body(req)) } catch (e) { throw new HttpError(e.status || 502, e.message || 'Voice task failed') }
+})
+
 on('POST', '/api/legacy/rows', async (env, req) => {
   const me = await authUser(env, req); needAdmin(me)
   const b = await body(req)

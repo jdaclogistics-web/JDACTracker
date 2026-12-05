@@ -15,3 +15,6 @@ crons = ["*/5 * * * *"]
 ALLOWED_ORIGINS = "*"
 SUPABASE_URL = "https://aejekgdqwystuaxvljxs.supabase.co"
 # Secrets (never commit): wrangler secret put TOKEN_SECRET ; wrangler secret put SUPABASE_SERVICE_KEY
+
+[ai]
+binding = "AI"
