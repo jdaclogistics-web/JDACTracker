@@ -15,16 +15,19 @@ function tkgDueKey(t){if(t.st==='Done')return [9,'Completed','#1F9D55'];if(!t.du
  if(d<TODAY)return [0,'Overdue','#C0392B'];if(d===TODAY)return [1,'Due today','#B8860B'];if(d===tm)return [2,'Tomorrow','#E8772E'];if(d<=we)return [3,'This week','#2F6BE0'];return [4,'Later','#7A2E8E']}
 tkList=function(){const pid=S.kp&&S.kp!=='all'?S.kp:'all',ST=tkStages(pid),L=tkScope(),all=pid==='all',GL=tkgGet();
  const pjN=id=>((D.projects||[]).find(p=>p.id===id)||{}).n||'No team';
- const cols=[['task','Task'],...[['pj','Project'],['team','Team'],['who','Assigned to'],['due','Due'],['tag','Tags'],['pri','Priority'],['stage','Stage']].filter(([k])=>(k==='due'||!GL.includes(k))&&(k!=='team'||all||GL.length))];
- const cell={task:t=>`<td class="tkl-t"><b>${h(t.t)}</b>${(t.check||[]).length?`<small class="tkg-ck">${(t.check||[]).filter(c=>c.done).length}/${t.check.length} subtasks</small>`:''}</td>`,
-  pj:t=>{const p=t.pj&&typeof tkPj==='function'?tkPj(t.pj):null;return `<td>${p?`<span class="tkg-pj">${h(p.n)}</span>`:'<span class="mut">—</span>'}</td>`},
+ const cols=[['task','Task'],...[['pj','Project'],['team','Team'],['who','Assigned to'],['due','Due'],['pri','Priority'],['stage','Stage']].filter(([k])=>!GL.includes(k)&&(k!=='team'||all||GL.length))];
+ const can=t=>isAdm()||t.o===S.me||t.by===S.me;
+ const PPL=(typeof assignable==='function'?assignable():STAFF).filter(k=>P[k]);
+ const cell={task:t=>`<td class="tkl-t"><button class="tkg-open" data-a="tOpen" data-id="${t.id}" title="Open full task">${h(t.t)}</button><div class="tkg-sub">${(t.check||[]).length?`<small class="tkg-ck">${(t.check||[]).filter(c=>c.done).length}/${t.check.length} subtasks</small>`:''}${GL.includes('tag')?'':(t.tags||[]).slice(0,3).map(x=>`<em class="tkg-tag">${h(x)}</em>`).join('')}</div></td>`,
+  pj:t=>{const p=t.pj&&typeof tkPj==='function'?tkPj(t.pj):null;if(!can(t)||typeof tkPjOf!=='function')return `<td>${p?h(p.n):'<span class="mut">—</span>'}</td>`;const L=tkPjOf(t.proj);
+   return `<td><select class="tkg-ed" data-tkge="pj" data-id="${t.id}" aria-label="Project"><option value="">—</option>${L.map(x=>`<option value="${x.id}" ${x.id===t.pj?'selected':''}>${h(x.n)}</option>`).join('')}${p&&!L.includes(p)?`<option value="${p.id}" selected>${h(p.n)}</option>`:''}</select></td>`},
   tag:t=>`<td>${(t.tags||[]).length?(t.tags||[]).slice(0,3).map(x=>`<em class="tkg-tag">${h(x)}</em>`).join(''):'<span class="mut">—</span>'}</td>`,
-  team:t=>`<td><i class="tkdot" style="background:${projCol(t.proj)}"></i>${h(pjN(t.proj))}</td>`,
-  who:t=>`<td><span class="tkl-p">${av(nm(t.o||''),'s')}${h(t.o?nmF(t.o):'—')}</span></td>`,
-  due:t=>{const late=t.st!=='Done'&&t.due&&t.due<TODAY;return `<td class="${late?'bad':''}">${t.due?fmt(t.due):'—'}${late?' · late':''}</td>`},
-  pri:t=>`<td>${t.pri==='High'?'<span class="tkl-hi">High</span>':'<span class="mut">Normal</span>'}</td>`,
-  stage:t=>{const s=tkStageOf(t,ST),can=isAdm()||t.o===S.me||t.by===S.me;return `<td onclick="event.stopPropagation()">${can?`<select class="tkl-s" data-ch="tkstg" data-id="${t.id}" aria-label="Stage">${ST.map(x=>`<option value="${x.k}" ${x.k===s.k?'selected':''}>${h(x.n)}</option>`).join('')}</select>`:`<span class="tkl-b">${h(s.n)}</span>`}</td>`}};
- const row=(t,lv)=>`<tr data-a="tOpen" data-id="${t.id}" style="--sc:${tkStageOf(t,ST).c};--lv:${lv}">${cols.map(([k])=>cell[k](t)).join('')}</tr>`;
+  team:t=>`<td class="tkg-tm"><i class="tkdot" style="background:${projCol(t.proj)}"></i>${h(pjN(t.proj))}</td>`,
+  who:t=>can(t)?`<td><select class="tkg-ed tkg-who" data-tkge="o" data-id="${t.id}" aria-label="Assigned to"><option value="">—</option>${[...new Set([...(t.o?[t.o]:[]),...PPL])].map(k=>`<option value="${k}" ${k===t.o?'selected':''}>${h(nmF(k))}</option>`).join('')}</select></td>`:`<td>${h(t.o?nmF(t.o):'—')}</td>`,
+  due:t=>{const late=t.st!=='Done'&&t.due&&t.due<TODAY;return can(t)?`<td><label class="tkg-dt ${late?'bad':''}"><span>${t.due?fmt(t.due):'Set date'}${late?' · late':''}</span><input type="date" class="tkg-ed" data-tkge="due" data-id="${t.id}" value="${t.due||''}" aria-label="Due date"></label></td>`:`<td class="${late?'bad':''}">${t.due?fmt(t.due):'—'}</td>`},
+  pri:t=>can(t)?`<td><button class="tkg-pri ${t.pri==='High'?'hi':''}" data-a="tkgPri" data-id="${t.id}" title="Tap to change">${t.pri==='High'?'High':'Normal'}</button></td>`:`<td>${t.pri==='High'?'<span class="tkl-hi">High</span>':'<span class="mut">Normal</span>'}</td>`,
+  stage:t=>{const s=tkStageOf(t,ST);return `<td>${can(t)?`<select class="tkg-ed tkg-st" data-ch="tkstg" data-id="${t.id}" aria-label="Stage" style="--sc:${s.c}">${ST.map(x=>`<option value="${x.k}" ${x.k===s.k?'selected':''}>${h(x.n)}</option>`).join('')}</select>`:`<span class="tkl-b">${h(s.n)}</span>`}</td>`}};
+ const row=(t,lv)=>`<tr class="tkg-r${t.st==='Done'?' tkldone':''}" data-tid="${t.id}" style="--sc:${tkStageOf(t,ST).c};--lv:${lv}">${cols.map(([k])=>cell[k](t)).join('')}</tr>`;
  const keyOf=(g,t)=>{if(g==='stage'){const s=tkStageOf(t,ST);return [s.k,s.n,s.c,ST.indexOf(s)]}
   if(g==='who'){const k=t.o||'_';return [k,k==='_'?'Not assigned':nmF(k),'#2F6BE0',k==='_'?'~':nmF(k)]}
   if(g==='due'){const dir=tkgDir()==='asc'?1:-1;if(!t.due)return ['nd','No due date','#98A2B3',dir>0?'9999-99-99':'0000-00-00'];const late=t.st!=='Done'&&t.due<TODAY,dt=new Date(t.due+'T12:00:00');
@@ -81,4 +84,23 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 .tkg-t .tkg-h span:not(.tkg-ar){background:#E4E7EC;color:#344054;border-radius:999px;padding:0 7px;font-size:11px;font-weight:700;margin-left:6px}
 .tkg-t .tkg-lab{display:inline-block;background:#1E2B6B;color:#fff!important;border-radius:5px;padding:1px 6px;font-size:10px!important;text-transform:uppercase;letter-spacing:.04em;margin-right:8px!important}
 .tkg-pj{display:inline-block;background:#F4EEFA;color:#6B2A80;border-radius:6px;padding:2px 8px;font-size:12px;font-weight:600}.tkg-tag{font-style:normal;display:inline-block;background:#E6F6F4;color:#0B6B6B;border-radius:6px;padding:1px 7px;font-size:11.5px;margin:1px 4px 1px 0}
+</style>`);
+/* inline edits: only that field changes */
+document.addEventListener('change',e=>{const el=e.target;if(!el.dataset||!el.dataset.tkge)return;const t=(D.tasks||[]).find(x=>x.id===el.dataset.id);if(!t)return;const f=el.dataset.tkge,v=el.value;const lg=o=>{try{tkLog(t,o)}catch(x){}};
+ if(f==='due'){if(v===(t.due||''))return;t.due=v||null;lg({k:'ev',e:'due',t:'Due date → '+(v?fmt(v):'none')});toast('Due date changed')}
+ else if(f==='o'){if(v===(t.o||''))return;const old=t.o;t.o=v||null;if(old&&v)t.cc=[...new Set([...(t.cc||[]),old])].filter(k=>k!==v);lg({k:'ev',e:'own',t:'Assigned to '+(v?nmF(v):'nobody')});toast(v?'Assigned to '+nmF(v):'Unassigned')}
+ else if(f==='pj'){if(v===(t.pj||''))return;if(v)t.pj=v;else delete t.pj;lg({k:'ev',e:'pj',t:'Project → '+(v&&tkPj(v)?tkPj(v).n:'none')});toast('Project changed')}
+ save();render()});
+A.tkgPri=e=>{const t=(D.tasks||[]).find(x=>x.id===e.dataset.id);if(!t)return;t.pri=t.pri==='High'?'Normal':'High';try{tkLog(t,{k:'ev',e:'pri',t:'Priority → '+t.pri})}catch(x){}save();render()};
+document.head.insertAdjacentHTML('beforeend',`<style>
+.tkg-t table{font-size:13.5px}.tkg-t td{padding-top:11px!important;padding-bottom:11px!important;vertical-align:middle}.tkg-t th{padding-top:12px;padding-bottom:12px}
+.tkg-t tr.tkg-r{cursor:default;box-shadow:inset 3px 0 0 var(--sc)}.tkg-t tr.tkg-r:hover td{background:#FAFBFF}
+.tkg-open{border:0;background:none;padding:0;text-align:left;font:inherit;font-weight:600;color:#101828;cursor:pointer}.tkg-open:hover{color:#2F6BE0;text-decoration:underline;text-underline-offset:3px}
+.tkg-ed{border:1px solid transparent;background:transparent;border-radius:8px;padding:5px 8px;font:inherit;font-size:13px;color:#344054;cursor:pointer;max-width:190px;-webkit-appearance:none;appearance:none}
+.tkg-ed:hover,.tkg-ed:focus{border-color:#D0D5DD;background:#fff;outline:none}.tkg-st{font-weight:600;color:#101828;background:color-mix(in srgb,var(--sc) 12%,#fff)!important;border-color:color-mix(in srgb,var(--sc) 30%,#fff)!important}
+.tkg-dt{position:relative;display:inline-block;border-radius:8px;padding:5px 8px;cursor:pointer;border:1px solid transparent}.tkg-dt:hover{border-color:#D0D5DD;background:#fff}.tkg-dt.bad span{color:#C0392B;font-weight:600}
+.tkg-dt input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%}
+.tkg-pri{border:1px solid #E4E7EC;background:#fff;border-radius:999px;padding:3px 11px;font-size:12px;font-weight:600;color:#667085;cursor:pointer}.tkg-pri.hi{background:#FEF3F2;border-color:#FECDCA;color:#C0392B}
+.tkg-tm{color:#475467;white-space:nowrap}.tkg-t th:first-child,.tkg-t td.tkl-t{width:34%;min-width:260px}.tkg-sub{display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin-top:3px}.tkg-sub .tkg-ck{margin:0 6px 0 0}.tkg-sub .tkg-tag{font-size:10.5px;padding:0 6px}
+.tkg-t select[data-tkge=pj]{min-width:150px}.tkg-t td{white-space:nowrap}.tkg-t td.tkl-t{white-space:normal}
 </style>`);
