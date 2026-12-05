@@ -807,21 +807,9 @@ const cleanData = (d) => {
   const t = JSON.stringify(o); if (t.length > 20000) throw bad('Record too large')
   return o
 }
-on('GET', '/api/ai/ping', async (env) => {
-  // temporary check that the AI is reachable (no data in or out)
-  const r = {}
-  try { const x = await env.AI.run('@cf/meta/llama-3.3-70b-instruct-fp8-fast', { messages: [{ role: 'user', content: 'Reply with {"ok":1}' }], max_tokens: 20 }); r.llm = typeof x?.response === 'string' ? x.response.slice(0, 60) : JSON.stringify(x?.response ?? x).slice(0, 60) } catch (e) { r.llm_err = String(e?.message || e).slice(0, 200) }
-  try { const sr = 16000, n = sr, buf = new Uint8Array(44 + n * 2), dv = new DataView(buf.buffer), w = (o, t) => { for (let i = 0; i < t.length; i++) buf[o + i] = t.charCodeAt(i) }
-    w(0, 'RIFF'); dv.setUint32(4, 36 + n * 2, true); w(8, 'WAVE'); w(12, 'fmt '); dv.setUint32(16, 16, true); dv.setUint16(20, 1, true); dv.setUint16(22, 1, true); dv.setUint32(24, sr, true); dv.setUint32(28, sr * 2, true); dv.setUint16(32, 2, true); dv.setUint16(34, 16, true); w(36, 'data'); dv.setUint32(40, n * 2, true)
-    for (let i = 0; i < n; i++) dv.setInt16(44 + i * 2, Math.round(Math.sin(i / 8) * 3000), true)
-    let b = ''; for (let i = 0; i < buf.length; i += 0x8000) b += String.fromCharCode.apply(null, buf.subarray(i, i + 0x8000))
-    const x = await env.AI.run('@cf/openai/whisper-large-v3-turbo', { audio: btoa(b), task: 'transcribe' }); r.stt = 'ok:' + String(x?.text ?? '').slice(0, 40) } catch (e) { r.stt_err = String(e?.message || e).slice(0, 200) }
-  return r
-})
-
 on('POST', '/api/ai/voice-task', async (env, req) => {
   const me = await authUser(env, req); needAdmin(me)
-  try { return await voiceTask(env, await body(req)) } catch (e) { console.error('voice-task', e?.message); const st = e.status && e.status !== 500 ? e.status : 502; throw new HttpError(st, String(e?.message || 'Voice task failed').slice(0, 220)) }
+  try { return json(await voiceTask(env, await body(req))) } catch (e) { console.error('voice-task', e?.message); const st = e.status && e.status !== 500 ? e.status : 502; throw new HttpError(st, String(e?.message || 'Voice task failed').slice(0, 220)) }
 })
 
 on('POST', '/api/legacy/rows', async (env, req) => {

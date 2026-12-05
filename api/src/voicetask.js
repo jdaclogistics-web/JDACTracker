@@ -10,7 +10,7 @@ export async function voiceTask(env, b) {
     const audio = String(b.audio).replace(/^data:[^,]*,/, '')
     if (audio.length > 6_000_000) throw Object.assign(new Error('Recording is too long — keep it under 2 minutes'), { status: 413 })
     let r, err1
-    try { r = await env.AI.run(STT, { audio, task: 'transcribe', vad_filter: true }) } catch (e) { err1 = e }
+    try { r = await env.AI.run(STT, { audio, task: 'transcribe', vad_filter: true, ...(['en', 'hi', 'mr'].includes(b.lang) ? { language: b.lang } : {}) }) } catch (e) { err1 = e }
     if (!r || !r.text) { try { r = await env.AI.run('@cf/openai/whisper', { audio: [...b64ToBytes(audio)] }) } catch (e) { throw Object.assign(new Error('Speech-to-text failed: ' + String((err1 || e)?.message || e).slice(0, 160)), { status: 502 }) } }
     text = String(r?.text || '').trim()
   }
@@ -20,7 +20,7 @@ export async function voiceTask(env, b) {
   const projects = (c.projects || []).slice(0, 120).map((p) => `${p.id}: ${p.name}${p.team ? ' — team ' + p.team : ''}${p.co ? ' — company ' + p.co : ''}`).join('\n')
   const cos = (c.companies || []).map((x) => `${x.k}: ${x.n}`).join('\n')
   const stages = (c.stages || []).join(', ')
-  const sys = `You turn a manager's spoken instruction (English, Hindi or Hinglish; it may be messy) into ONE task for a team task tracker.
+  const sys = `You turn a manager's spoken instruction (English, Hindi, Marathi or a mix; it may be messy or written in Devanagari) into ONE task for a team task tracker.
 Today is ${c.today || ''} (${c.dow || ''}). Sundays are holidays: never pick a Sunday as a due date (move it to Monday).
 PEOPLE (key: name):\n${people}\nPROJECTS / TEAMS (id: name):\n${projects}\nCOMPANIES (key: name):\n${cos}\nSTAGES: ${stages}
 Reply with ONLY one JSON object (no markdown, no extra text) with these keys:
