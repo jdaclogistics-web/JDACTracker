@@ -21,7 +21,7 @@ function tkHeadHTML(selHTML){const PR=typeof myProjects==='function'?myProjects(
  <div class="tkrow"><div class="tkvs" role="tablist">${TKV.filter(([k])=>k!=='forms'||!isZen()).map(([k,l,i])=>`<button class="${v===k?'on':''}" data-a="tkV" data-t="${k}" role="tab" title="${l}">${ic(i)||''}<span>${l}</span></button>`).join('')}</div><span class="sp"></span>
  ${selHTML||''}<button class="btn sm" data-a="tNew">${ic('plus')}Add task</button><button class="btn sm sec tkrec" data-a="tbOpen" title="Recovery">🗑</button></div>`}
 /* team picker shows only the main teams, in this order (5 Dec 2026) */
-const TK_MAIN=[/^(smm|social media|marketing)/i,/^accounts?\b/i,/^warehouse/i,/^(hr|human resources?)(\s*team)?$/i,/^it\b/i,/^(operation|ops)/i];
+const TK_MAIN=[/^(smm|social media|marketing)/i,/^accounts?\b/i,/^warehouse/i,/^(hr|human resources?)(\s*team)?$/i,/^it\b/i,/^(operation|ops)/i,/^cse/i,/^alliances?/i];
 const tkMainTeams=PR=>{const out=[];TK_MAIN.forEach(rx=>{const p=PR.find(x=>rx.test(String(x.n||'').trim())&&!out.includes(x));if(p)out.push(p)});return out};
 A.tkPick2=()=>{const PR0=typeof myProjects==='function'?myProjects():(D.projects||[]),PR=isAdm()?tkMainTeams(PR0).concat(PR0.filter(p=>p.id===S.kp&&!tkMainTeams(PR0).includes(p))):PR0,all=myTasks(),n=id=>tkOpenL(all.filter(t=>id==='all'||t.proj===id)).length;
  sheet(`<h2>Teams</h2><div class="tkpl">${[{id:'all',n:'All teams'},...PR].map(p=>`<button class="${(S.kp||'all')===p.id?'on':''}" data-a="tkPickGo2" data-t="${p.id}" style="--pc:${projCol(p.id)}"><i></i><b>${h(p.n)}</b><small>${p.id==='all'?'':(p.m||p.mem||[]).length+' members'}</small><em>${n(p.id)}</em></button>`).join('')}</div>

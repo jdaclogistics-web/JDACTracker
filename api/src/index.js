@@ -1,5 +1,6 @@
 // JDAC Tracker API — Cloudflare Worker + D1
 // Mobile ऐप और Web panels दोनों यही API use करते हैं.
+import { amanDecember } from './amandec.js'
 import { voiceTask } from './voicetask.js'
 import { istDate, istMinutes, nowIso, hashPassword, verifyPassword, signToken, verifyToken, computeKm, phone10 } from './lib.js'
 import { loadAll, dropCache, homeSummary, companyPage, myHome, cargoDesk, COMPANIES, journeyOf } from './cc.js'
@@ -1503,6 +1504,7 @@ async function runMigrations(env) {
     for (const r of results) { const d = JSON.parse(r.data); if (/^(operation|ops)/i.test(String(d.name || '').trim()) && d.name !== 'Operations Team') { d.name = 'Operations Team'; await env.DB.prepare("UPDATE legacy_records SET data = ? WHERE tbl = 'projects' AND legacy_id = ?").bind(JSON.stringify(d), r.legacy_id).run() } }
     await mark('mig_teams_v4'); dropCache()
   } catch (e) { console.error('teams v4', e?.message) } }
+  if (!(await done('mig_aman_dec_v1'))) { try { if (await amanDecember(env, legacyPut, nowIso)) { await mark('mig_aman_dec_v1'); dropCache() } } catch (e) { console.error('aman dec', e?.message) } }
   if (!(await done('mig_aman_handover_v1'))) { try { if (await amanHandover(env, legacyPut, nowIso)) { await mark('mig_aman_handover_v1'); dropCache() } } catch (e) { console.error('aman handover', e?.message) } }
   if (!(await done('mig_smm_meet_2dec'))) { try { if (await smmMeeting2Dec(env, legacyPut, nowIso)) { await mark('mig_smm_meet_2dec'); dropCache() } } catch (e) { console.error('smm meet', e?.message) } }
   if (!(await done('mig_smm_agenda_2dec')) && (await done('mig_smm_meet_2dec'))) { try { if (await smmMeetingAgenda(env, legacyPut, nowIso)) { await mark('mig_smm_agenda_2dec'); dropCache() } } catch (e) { console.error('smm agenda', e?.message) } }
