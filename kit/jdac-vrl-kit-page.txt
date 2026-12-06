@@ -1,0 +1,155 @@
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+html:has(#gf){margin-top:0!important;overflow:hidden}
+body:has(#gf){margin:0;overflow:hidden;background:#fff}
+body:has(#gf) #wpadminbar,body:has(#gf) header.wp-block-template-part,body:has(#gf) footer.wp-block-template-part,body:has(#gf) .wp-block-post-title,body:has(#gf) #vue-app,body:has(#gf) .h-tooltip__description{display:none!important}
+#gf{position:fixed;inset:0;z-index:2147483000;overflow-y:auto;overflow-x:hidden;background:#fff;color:#1F1F1F;font:15px/1.45 Roboto,'Google Sans',Inter,system-ui,sans-serif;text-align:left;-webkit-overflow-scrolling:touch}
+#gf *{box-sizing:border-box;min-width:0;margin:0;padding:0;letter-spacing:normal;text-transform:none}
+#gf a{color:inherit;text-decoration:none}
+#gf button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+#gf img,#gf video{display:block;max-width:100%}
+#gf .bar{position:sticky;top:0;z-index:5;background:#fff;padding:calc(env(safe-area-inset-top,0px) + 10px) max(4vw,12px) 8px;border-bottom:1px solid #EEF0F4}
+#gf .row1{display:flex;align-items:center;gap:12px;max-width:1240px;margin:0 auto}
+#gf .logo{width:40px;height:40px;border-radius:12px;background:#23408E;color:#fff;display:flex;align-items:center;justify-content:center;font:800 13px Inter,sans-serif;letter-spacing:.5px;flex:none}
+#gf .ttl{flex:1}
+#gf .ttl b{display:block;font-size:18px;font-weight:600;line-height:1.2}
+#gf .ttl span{font-size:13px;color:#5F6368}
+#gf .ico{width:42px;height:42px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;color:#444746;flex:none}
+#gf .ico:hover{background:#F1F3F4}
+#gf .ico svg{width:22px;height:22px}
+#gf .chips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;max-width:1240px;margin:12px auto 0;padding-bottom:2px}
+#gf .chip{flex:none;padding:7px 14px;border-radius:8px;border:1px solid #C4C7C5;font-size:14px;font-weight:500;color:#444746;white-space:nowrap;display:inline-flex;align-items:center;gap:6px}
+#gf .chip[aria-pressed=true]{background:#D3E3FD;border-color:#D3E3FD;color:#041E49}
+#gf .chip svg{width:16px;height:16px}
+#gf main{max-width:1240px;margin:0 auto;padding:16px max(4vw,12px) 40px}
+#gf .hero{display:flex;align-items:center;gap:16px;padding:16px;border-radius:20px;background:linear-gradient(120deg,#0E1838,#23408E);color:#fff;margin-bottom:18px}
+#gf .hero p{font-size:14px;color:#DCE3F5}
+#gf .hero b{font-size:17px;display:block}
+#gf .hero a{margin-left:auto;flex:none;padding:10px 16px;border-radius:999px;background:#F05A25;color:#fff;font-weight:600;font-size:14px;white-space:nowrap}
+#gf h2{font-size:14px;font-weight:500;color:#5F6368;margin:18px 2px 10px}
+#gf .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px}
+#gf .tile{border-radius:14px;background:#F0F4F9;overflow:hidden;display:flex;flex-direction:column;transition:box-shadow .2s}
+#gf .tile:hover{box-shadow:0 2px 8px rgba(0,0,0,.15)}
+#gf .thd{display:flex;align-items:center;gap:10px;padding:10px 6px 10px 12px}
+#gf .thd .t{flex:1;font-size:14px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#gf .ty{width:22px;height:22px;border-radius:5px;display:inline-flex;align-items:center;justify-content:center;flex:none;color:#fff}
+#gf .ty svg{width:14px;height:14px}
+#gf .th{margin:0 8px;border-radius:8px;overflow:hidden;background:#fff;aspect-ratio:4/3;position:relative;cursor:pointer}
+#gf .th img{width:100%;height:100%;object-fit:cover}
+#gf .th.contain img{object-fit:contain;background:#E9EEF6}
+#gf .th.dark{background:#0E1838}#gf .th.dark img{object-fit:contain}
+#gf .pl{position:absolute;inset:0;display:flex;align-items:center;justify-content:center}
+#gf .pl i{width:54px;height:54px;border-radius:50%;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center}
+#gf .pl svg{width:24px;height:24px;margin-left:3px}
+#gf .pdfth{width:100%;height:100%;display:flex;flex-direction:column;justify-content:space-between;padding:14px;background:linear-gradient(160deg,#23408E,#0E1838);color:#fff}
+#gf .pdfth b{font-size:15px;line-height:1.2}
+#gf .pdfth span{font-size:11px;font-weight:700;color:#FFB79A;letter-spacing:1px}
+#gf .meta{display:flex;align-items:center;gap:4px;padding:8px 6px 8px 12px;font-size:12px;color:#5F6368}
+#gf .meta span{flex:1}
+#gf .mi{width:34px;height:34px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;color:#444746}
+#gf .mi:hover{background:#DDE3EA}
+#gf .mi svg{width:19px;height:19px}
+#gf .foot{max-width:1240px;margin:0 auto;padding:18px max(4vw,12px) calc(28px + env(safe-area-inset-bottom,0px));color:#5F6368;font-size:13px;border-top:1px solid #EEF0F4}
+#gf [hidden]{display:none!important}
+#gfv{position:fixed;inset:0;z-index:2147483004;background:#000;display:none;flex-direction:column;font-family:Roboto,Inter,system-ui,sans-serif}
+#gfv.on{display:flex}
+#gfv .vb{display:flex;align-items:center;gap:6px;padding:calc(env(safe-area-inset-top,0px) + 8px) 8px 8px;color:#fff;background:linear-gradient(#000c,#0000)}
+#gfv .vb b{flex:1;font-weight:500;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#gfv .vb button,#gfv .vb a{width:44px;height:44px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;color:#fff;background:none;border:0;cursor:pointer}
+#gfv .vb svg{width:22px;height:22px}
+#gfv .vc{flex:1;display:flex;align-items:center;justify-content:center;min-height:0;padding:8px}
+#gfv .vc img,#gfv .vc video{max-width:100%;max-height:100%;object-fit:contain}
+#gfv .nav{position:absolute;top:50%;transform:translateY(-50%);width:48px;height:48px;border-radius:50%;background:rgba(255,255,255,.15);color:#fff;border:0;font-size:26px;cursor:pointer}
+#gfv .nav.l{left:10px}#gfv .nav.r{right:10px}
+#gfm{position:fixed;z-index:2147483005;display:none;min-width:200px;background:#fff;border-radius:12px;box-shadow:0 4px 18px rgba(0,0,0,.22);padding:6px 0;font:14px Roboto,Inter,system-ui,sans-serif}
+#gfm.on{display:block}
+#gfm a,#gfm button{display:flex;align-items:center;gap:12px;width:100%;padding:11px 16px;color:#1F1F1F;background:none;border:0;text-align:left;cursor:pointer;font:inherit;text-decoration:none}
+#gfm a:hover,#gfm button:hover{background:#F1F3F4}
+#gfm svg{width:19px;height:19px;color:#444746}
+#gft{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:2147483006;background:#303030;color:#fff;padding:12px 18px;border-radius:8px;font:500 14px Roboto,Inter,sans-serif;opacity:0;transition:opacity .25s;pointer-events:none}
+#gft.on{opacity:1}
+#gfs{position:fixed;inset:0;z-index:2147483005;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.5);font-family:Roboto,Inter,system-ui,sans-serif}
+#gfs.on{display:flex}
+#gfs .p{width:min(420px,calc(100vw - 32px));max-height:calc(100dvh - 32px);overflow:auto;border-radius:24px;background:#fff;color:#1F1F1F;padding:22px}
+#gfs h3{font-size:20px;font-weight:500;margin:0}
+#gfs p{font-size:14px;color:#444746;margin:6px 0 0;line-height:1.45}
+#gfs .r{display:flex;gap:12px;margin-top:14px}
+#gfs .n{flex:none;width:28px;height:28px;border-radius:50%;background:#D3E3FD;color:#041E49;display:flex;align-items:center;justify-content:center;font-weight:600;font-size:13px}
+#gfs .qr{display:flex;gap:14px;align-items:center;margin-top:16px;padding:12px;border-radius:14px;background:#F0F4F9}
+#gfs .qr img,#gfs .qr canvas{width:110px!important;height:110px!important;flex:none}
+#gfs .bt{display:flex;justify-content:flex-end;gap:8px;margin-top:16px}
+#gfs .bt button{padding:10px 18px;border-radius:999px;border:0;font:500 14px Roboto,Inter,sans-serif;cursor:pointer;background:#0B57D0;color:#fff}
+#gfs .bt button.b{background:none;color:#0B57D0}
+@media(max-width:560px){#gf .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}#gf .thd{padding:8px 4px 8px 10px}#gf .thd .t{font-size:13px}#gf .hero{flex-wrap:wrap}#gf .hero a{margin-left:0}}
+</style>
+<div id="gf">
+<div class="bar"><div class="row1"><div class="logo">JDAC</div><div class="ttl"><b>JDAC &#215; VRL &#183; Partner files</b><span>JDAC Studios &middot; 9 items</span></div>
+<button class="ico" type="button" id="gf-share" aria-label="Share"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/></svg></button><button class="ico" type="button" id="gf-cast" aria-label="Cast"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 8V6a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-6"/><path d="M2 12a9 9 0 0 1 8 8"/><path d="M2 16a5 5 0 0 1 4 4"/><path d="M2 20h.01"/></svg></button></div>
+<div class="chips" id="gf-chips"></div></div>
+<main><div class="hero"><div><b>JDAC &#215; VRL partnership</b><p>Every shipper in India, one tap from booking VRL.</p></div><a href="https://jdacstudios.com/jdac-vrl-presentation/">Present now</a></div><div id="gf-list"></div></main>
+<div class="foot">JDAC Sales Pvt Ltd &middot; Wanowrie, Pune &middot; www.jdac.in &middot; Talk to Aman: +91 97667 69400 &middot; aman@jdac.in</div>
+</div>
+<div id="gfv" role="dialog" aria-modal="true"><div class="vb"><button type="button" id="gfv-x" aria-label="Back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M19 12H5M12 19l-7-7 7-7"/></svg></button><b id="gfv-t"></b><button type="button" id="gfv-c" aria-label="Cast"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 8V6a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-6"/><path d="M2 12a9 9 0 0 1 8 8"/><path d="M2 16a5 5 0 0 1 4 4"/><path d="M2 20h.01"/></svg></button><a id="gfv-d" aria-label="Download" download><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg></a><button type="button" id="gfv-s" aria-label="Share"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/></svg></button></div><div class="vc" id="gfv-c2"></div><button class="nav l" type="button" id="gfv-p" aria-label="Previous">&lsaquo;</button><button class="nav r" type="button" id="gfv-n" aria-label="Next">&rsaquo;</button></div>
+<div id="gfm"></div><div id="gft"></div>
+<div id="gfs" role="dialog" aria-modal="true"><div class="p"><h3>Cast or show on another screen</h3>
+<div class="r"><div class="n">1</div><div><b>Presentation</b><p>Open it and tap its <b>Cast</b> button. Chrome on a laptop casts straight to Chromecast and Android TV.</p></div></div>
+<div class="r"><div class="n">2</div><div><b>Film</b><p>Open the film and tap Cast to send it to a nearby TV.</p></div></div>
+<div class="r"><div class="n">3</div><div><b>Phone screen</b><p>Android: swipe down &rarr; Cast / Smart View. iPhone: Control Centre &rarr; Screen Mirroring.</p></div></div>
+<div class="qr"><div id="gfs-qr"></div><div><p style="margin:0"><b>jdacstudios.com/jdac-vrl-kit</b></p><p>Scan to open on a TV browser or another laptop</p></div></div>
+<div class="bt"><button type="button" class="b" id="gfs-x">Close</button><button type="button" id="gfs-copy">Copy link</button></div></div></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script>(function(){
+var C={"title": "JDAC \u00d7 VRL \u00b7 Partner files", "page": "https://jdacstudios.com/jdac-vrl-kit/", "files": [{"type": "pres", "name": "JDAC \u00d7 VRL presentation", "url": "https://jdacstudios.com/jdac-vrl-presentation/", "thumb": "jdac-vrl-deck-poster.jpg", "meta": "20 slides \u00b7 animated"}, {"type": "video", "name": "JDAC \u00d7 VRL intro film (Hindi)", "src": "jdac-vrl-film-hindi.mp4", "thumb": "jdac-vrl-film-poster.jpg", "meta": "MP4 \u00b7 1:02 \u00b7 8.9 MB"}, {"type": "pdf", "name": "JDAC \u00d7 VRL - Partnership Business Cycle", "src": "jdac-vrl-business-cycle.pdf", "pages": "12", "meta": "PDF \u00b7 12 pages \u00b7 647 KB"}, {"type": "image", "name": "VRL - Thank you", "src": "jdac-vrl-creative-1.jpg", "thumb": "jdac-vrl-creative-1.jpg", "meta": "JPG \u00b7 145 KB"}, {"type": "image", "name": "VRL - Three ways to partner", "src": "jdac-vrl-creative-2.jpg", "thumb": "jdac-vrl-creative-2.jpg", "meta": "JPG \u00b7 135 KB"}, {"type": "image", "name": "VRL - 100 booking counters", "src": "jdac-vrl-creative-3.jpg", "thumb": "jdac-vrl-creative-3.jpg", "meta": "JPG \u00b7 134 KB"}, {"type": "image", "name": "Aman visiting card - front", "src": "aman-card-front.jpg", "thumb": "aman-card-front.jpg", "meta": "JPG \u00b7 107 KB", "contain": true}, {"type": "image", "name": "Aman visiting card - back", "src": "aman-card-back.jpg", "thumb": "aman-card-back.jpg", "meta": "JPG \u00b7 113 KB", "contain": true}, {"type": "pdf", "name": "Aman visiting card (print)", "src": "aman-visiting-card-print.pdf", "pages": "2", "meta": "PDF \u00b7 314 KB"}]},U='https://jdacstudios.com/wp-content/uploads/2026/12/';
+document.title=C.title+' — JDAC Studios';
+var S={pres:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 4h18v12H3z" opacity=".25"/><path d="M3 3h18a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1h-8v2h3v2H8v-2h3v-2H3a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zm1 2v10h16V5z"/></svg>',video:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M4 5h11a2 2 0 0 1 2 2v2.5l4-2.5v10l-4-2.5V17a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z"/></svg>',pdf:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 2h9l5 5v13a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zm8 1.5V8h4.5z"/></svg>',image:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zm0 13 4-4 3 3 3-4 4 5z"/></svg>',
+more:'<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>',dl:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>',open:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3h7v7M21 3l-9 9M19 14v6H4V5h6"/></svg>',share:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/></svg>',wa:'<svg viewBox="0 0 24 24" fill="#128C4A"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2z"/></svg>',play:'<svg viewBox="0 0 24 24" fill="#fff"><path d="M6 4l14 8-14 8z"/></svg>'};
+var COL={pres:'#F9AB00',video:'#EA4335',pdf:'#EA4335',image:'#1A73E8'},LAB={pres:'Presentations',video:'Videos',pdf:'Documents',image:'Images'};
+var F=C.files,cur='all';
+function esc(s){return String(s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function href(f){return f.type==='pres'?f.url:U+f.src}
+function chips(){var types=['all','pres','video','pdf','image'],h='';types.forEach(function(t){var n=t==='all'?F.length:F.filter(function(f){return f.type===t}).length;if(!n)return;h+='<button class="chip" type="button" data-c="'+t+'" aria-pressed="'+(cur===t)+'">'+(t==='all'?'All':LAB[t])+' &middot; '+n+'</button>'});document.getElementById('gf-chips').innerHTML=h}
+function thumb(f){if(f.type==='pdf')return '<div class="pdfth"><span>PDF &middot; '+esc(f.pages)+' PAGES</span><b>'+esc(f.name)+'</b><span style="color:#fff">JDAC</span></div>';
+ var pl=(f.type==='video'||f.type==='pres')?'<span class="pl"><i>'+S.play+'</i></span>':'';return '<img src="'+U+f.thumb+'" alt="" loading="lazy">'+pl}
+function list(){var groups=cur==='all'?['pres','video','pdf','image']:[cur],h='';groups.forEach(function(g){var fs=F.filter(function(f){return f.type===g});if(!fs.length)return;h+='<h2>'+LAB[g]+'</h2><div class="grid">'+fs.map(function(f){var i=F.indexOf(f);
+ return '<div class="tile"><div class="thd"><span class="ty" style="background:'+COL[f.type]+'">'+S[f.type]+'</span><span class="t">'+esc(f.name)+'</span></div><div class="th'+(f.contain?' contain':'')+((f.type==='video'||f.type==='pres')?' dark':'')+'" data-o="'+i+'">'+thumb(f)+'</div><div class="meta"><span>'+esc(f.meta)+'</span><a class="mi" href="'+href(f)+'" '+(f.type==='pres'?'':'download')+' aria-label="'+(f.type==='pres'?'Open':'Download')+'">'+(f.type==='pres'?S.open:S.dl)+'</a><button class="mi" type="button" data-m="'+i+'" aria-label="More">'+S.more+'</button></div></div>'}).join('')+'</div>'});document.getElementById('gf-list').innerHTML=h}
+chips();list();
+document.getElementById('gf-chips').addEventListener('click',function(e){var b=e.target.closest('[data-c]');if(!b)return;cur=b.dataset.c;chips();list()});
+var tt,toast=document.getElementById('gft');function say(s){toast.textContent=s;toast.classList.add('on');clearTimeout(tt);tt=setTimeout(function(){toast.classList.remove('on')},2200)}
+function share(url,title){if(navigator.share){navigator.share({title:title,url:url}).catch(function(){});return}location.href='https://wa.me/?text='+encodeURIComponent(title+'\n'+url)}
+function copy(t){try{navigator.clipboard.writeText(t).then(function(){say('Link copied')},function(){say(t)})}catch(e){say(t)}}
+/* viewer */
+var V=document.getElementById('gfv'),VC=document.getElementById('gfv-c2'),vi=-1;
+var media=function(){return F.map(function(f,i){return i}).filter(function(i){return F[i].type==='image'||F[i].type==='video'})};
+function openItem(i){var f=F[i];if(f.type==='pres'){location.href=f.url;return}if(f.type==='pdf'){window.open(U+f.src,'_blank','noopener');return}
+ vi=i;document.getElementById('gfv-t').textContent=f.name;var d=document.getElementById('gfv-d');d.href=U+f.src;d.setAttribute('download',f.src);
+ VC.innerHTML=f.type==='video'?'<video src="'+U+f.src+'" poster="'+U+f.thumb+'" controls autoplay playsinline></video>':'<img src="'+U+f.src+'" alt="">';
+ document.getElementById('gfv-c').style.display=f.type==='video'?'':'none';V.classList.add('on')}
+function closeV(){V.classList.remove('on');VC.innerHTML=''}
+function step(d){var m=media(),k=m.indexOf(vi);if(k<0)return;openItem(m[(k+d+m.length)%m.length])}
+document.getElementById('gfv-x').addEventListener('click',closeV);
+document.getElementById('gfv-p').addEventListener('click',function(){step(-1)});
+document.getElementById('gfv-n').addEventListener('click',function(){step(1)});
+document.getElementById('gfv-s').addEventListener('click',function(){var f=F[vi];share(U+f.src,f.name+' — JDAC')});
+document.getElementById('gfv-c').addEventListener('click',function(){var v=VC.querySelector('video');if(v&&v.remote&&v.remote.prompt){v.remote.prompt().catch(function(){sheet()})}else if(v&&v.webkitShowPlaybackTargetPicker){v.webkitShowPlaybackTargetPicker()}else sheet()});
+var tx=null;V.addEventListener('touchstart',function(e){tx=e.touches[0].clientX},{passive:true});V.addEventListener('touchend',function(e){if(tx===null)return;var dx=e.changedTouches[0].clientX-tx;if(Math.abs(dx)>60&&!VC.querySelector('video'))step(dx<0?1:-1);tx=null},{passive:true});
+document.addEventListener('keydown',function(e){if(!V.classList.contains('on'))return;if(e.key==='Escape')closeV();if(e.key==='ArrowRight')step(1);if(e.key==='ArrowLeft')step(-1)});
+/* menu */
+var M=document.getElementById('gfm');
+function menu(i,btn){var f=F[i],r=btn.getBoundingClientRect(),h='';
+ h+='<button type="button" data-a="open">'+S.open+(f.type==='pres'?'Present':f.type==='video'?'Play':'Open')+'</button>';
+ if(f.type!=='pres')h+='<a href="'+U+f.src+'" download>'+S.dl+'Download</a>';
+ h+='<button type="button" data-a="share">'+S.share+'Share</button><button type="button" data-a="wa">'+S.wa+'Send on WhatsApp</button><button type="button" data-a="copy">'+S.open+'Copy link</button>';
+ M.innerHTML=h;M.dataset.i=i;M.classList.add('on');var w=M.offsetWidth,hh=M.offsetHeight;M.style.left=Math.max(8,Math.min(innerWidth-w-8,r.right-w))+'px';M.style.top=(r.bottom+hh+8>innerHeight?Math.max(8,r.top-hh-4):r.bottom+4)+'px'}
+M.addEventListener('click',function(e){var b=e.target.closest('[data-a]');var i=+M.dataset.i,f=F[i];M.classList.remove('on');if(!b)return;var a=b.dataset.a,url=href(f);
+ if(a==='open')openItem(i);else if(a==='share')share(url,f.name+' — JDAC');else if(a==='wa')location.href='https://wa.me/?text='+encodeURIComponent(f.name+' — JDAC\n'+url);else if(a==='copy')copy(url)});
+document.addEventListener('click',function(e){if(M.classList.contains('on')&&!e.target.closest('#gfm')&&!e.target.closest('[data-m]'))M.classList.remove('on')});
+document.getElementById('gf-list').addEventListener('click',function(e){var m=e.target.closest('[data-m]');if(m){e.stopPropagation();menu(+m.dataset.m,m);return}var o=e.target.closest('[data-o]');if(o)openItem(+o.dataset.o)});
+/* top actions */
+var SH=document.getElementById('gfs'),qd=false;
+function sheet(){SH.classList.add('on');if(!qd&&window.QRCode){try{new QRCode(document.getElementById('gfs-qr'),{text:C.page,width:220,height:220,colorDark:'#0E1838',colorLight:'#F0F4F9'});qd=true}catch(e){}}}
+document.getElementById('gf-cast').addEventListener('click',sheet);
+document.getElementById('gfs-x').addEventListener('click',function(){SH.classList.remove('on')});
+SH.addEventListener('click',function(e){if(e.target===SH)SH.classList.remove('on')});
+document.getElementById('gfs-copy').addEventListener('click',function(){copy(C.page)});
+document.getElementById('gf-share').addEventListener('click',function(){share(C.page,C.title)});
+})();</script>
