@@ -762,3 +762,11 @@ export async function franchisePlan7Dec(env, legacyPut, nowIso) {
     await DB.prepare("UPDATE legacy_records SET data = ? WHERE tbl = 'tasks' AND legacy_id = ?").bind(JSON.stringify(d), r.legacy_id).run() }
   return true
 }
+
+// 7 Dec 2026 7:17 pm (Darshan): no serial numbers in the franchise task titles; order is by due date
+export async function franchiseTitleClean(env, nowIso) {
+  const { results } = await env.DB.prepare("SELECT legacy_id, data FROM legacy_records WHERE tbl = 'tasks' AND (json_extract(data, '$.cid') LIKE 'fd-%' OR json_extract(data, '$.cid') IN ('aman-dec-T15', 'aman-dec-T17'))").all()
+  for (const r of results) { const d = JSON.parse(r.data), t = String(d.title || '').replace(/^\d+\s*·\s*/, ''); if (t === d.title) continue
+    d.title = t; d.updatedAt = nowIso(); await env.DB.prepare("UPDATE legacy_records SET data = ? WHERE tbl = 'tasks' AND legacy_id = ?").bind(JSON.stringify(d), r.legacy_id).run() }
+  return true
+}

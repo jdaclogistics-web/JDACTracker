@@ -17,7 +17,7 @@ function tkgDueKey(t){if(t.st==='Done')return [9,'Completed','#1F9D55'];if(!t.du
  if(d<TODAY)return [0,'Overdue','#C0392B'];if(d===TODAY)return [1,'Due today','#B8860B'];if(d===tm)return [2,'Tomorrow','#E8772E'];if(d<=we)return [3,'This week','#2F6BE0'];return [4,'Later','#7A2E8E']}
 tkList=function(){const pid=S.kp&&S.kp!=='all'?S.kp:'all',ST=tkStages(pid),L=tkScope(),all=pid==='all',GL=tkgGet();
  const pjN=id=>((D.projects||[]).find(p=>p.id===id)||{}).n||'No team';
- const cols=[['task','Task'],...[['pj','Project'],['team','Team'],['who','Assigned to'],['due','Due'],['pri','Priority'],['stage','Stage']].filter(([k])=>!GL.includes(k)&&(k!=='team'||all||GL.length))];
+ const cols=[['task','Task'],...[['pj','Project'],['team','Team'],['who','Assigned to'],['due','Due'],['pri','Priority'],['stage','Stage']].filter(([k])=>!GL.includes(k)&&(k!=='team'||all||S.tkpj||GL.length))];
  const can=t=>isAdm()||t.o===S.me||t.by===S.me;
  const PPL=tkAllPeople();
  const cell={task:t=>{const ck=t.check||[],dn=ck.filter(c=>c.done).length,tg=GL.includes('tag')?[]:(t.tags||[]);
