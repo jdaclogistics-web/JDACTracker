@@ -338,3 +338,15 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 .tkdue-ed input{position:absolute;inset:0;width:100%;height:100%;opacity:0;margin:0;border:0;padding:0;font-size:16px;cursor:pointer}
 .tkdue-ed small{white-space:nowrap}
 </style>`);
+
+/* ===================== Person dropdowns: active staff only, and only the task's team (8 Dec) =====================
+   • Everyone list = active employees from HR (no Krishna / Cathrine / Jayashri or anyone who left).
+   • On a task (list rows, task window "Assigned to"): only people of that task's team — plus the project's teams
+     when the task is in a project — plus Darshan sir / Nameera ma'am. The current person always stays. */
+{const _ap=tkAllPeople;tkAllPeople=function(){const L=_ap.apply(this,arguments);const act=typeof tkStaffKeys==='function'?tkStaffKeys():null;return act&&act.length?L.filter(k=>act.includes(k)):L}}
+function tkTeamPPL(t){const act=typeof tkStaffKeys==='function'?tkStaffKeys():[];const teams=new Set([t.proj]);const p=t.pj&&tkPj(t.pj);if(p)tkPjTeams(p).forEach(x=>teams.add(x));
+ const L=new Set(['darshan','nameera']);(D.projects||[]).forEach(pr=>{if(teams.has(pr.id))(pr.m||[]).forEach(k=>L.add(k))});
+ return [...L].filter(k=>P[k]&&(!act.length||act.includes(k)))}
+function tkTrimWho(root){(root||document).querySelectorAll('select[data-tkge="o"],#tkreasS').forEach(s=>{const t=(D.tasks||[]).find(x=>x.id===s.dataset.id);if(!t||s.dataset.trim===String(t.proj)+(t.pj||''))return;s.dataset.trim=String(t.proj)+(t.pj||'');
+ const ok=new Set(tkTeamPPL(t));if(ok.size<=2)return;[...s.options].forEach(o=>{if(o.value&&!ok.has(o.value)&&o.value!==t.o&&!o.selected)o.remove()})})}
+new MutationObserver(()=>{try{tkTrimWho()}catch(x){}}).observe(document.body,{childList:true,subtree:true});
