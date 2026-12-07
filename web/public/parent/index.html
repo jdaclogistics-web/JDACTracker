@@ -907,7 +907,7 @@ html.in-frame #vbar{display:none!important}
 <body>
 <div id="app"></div>
 <script>
-const PANEL_BUILD='20261207124656';
+const PANEL_BUILD='20261207125124';
 
 'use strict';
 /* =================== helpers =================== */
@@ -2905,11 +2905,14 @@ A.ttab=e=>{S.ttab=e.dataset.t;render()};A.kp=e=>{S.kp=e.dataset.t;render()};
 let KD=null,KMOVED=false;
 function kMove(id,k){const t=D.tasks.find(x=>x.id===id);if(!t||colOf(t)===k)return;const ns=k==='todo'?'To do':k==='plan'?'Planning':k==='stuck'?'Stuck':(canApprove(t)?'Done':'Review');t.st=ns;save();render();toast(ns==='Review'?'Sent for approval to '+nmF(t.by||'darshan'):'Moved to '+KCOL.find(c=>c[0]===k)[1])}
 document.addEventListener('pointerdown',e=>{if(e.button!==0)return;const c=e.target.closest&&e.target.closest('[data-kid]');if(!c)return;KD={id:c.dataset.kid,el:c,x:e.clientX,y:e.clientY,g:null};KMOVED=false});
+/* smooth drag: the ghost card moves with transform (GPU) once per frame; the drop column is checked once per frame */
+let KRAF=0,KOVER=null;
+function kFrame(){KRAF=0;if(!KD||!KD.g)return;KD.g.style.transform=`translate3d(${KD.ox+KD.dx}px,${KD.oy+KD.dy}px,0) rotate(2deg)`;
+ const col=document.elementFromPoint(KD.cx,KD.cy);const k=col&&col.closest&&col.closest('[data-kcol]')||null;if(k!==KOVER){if(KOVER)KOVER.classList.remove('over');if(k)k.classList.add('over');KOVER=k}}
 document.addEventListener('pointermove',e=>{if(!KD)return;const dx=e.clientX-KD.x,dy=e.clientY-KD.y;if(!KD.g&&Math.hypot(dx,dy)<8)return;
- if(!KD.g){const r=KD.el.getBoundingClientRect();KD.g=KD.el.cloneNode(true);Object.assign(KD.g.style,{position:'fixed',left:r.left+'px',top:r.top+'px',width:r.width+'px',zIndex:9999,pointerEvents:'none',transform:'rotate(2deg)',boxShadow:'0 12px 28px rgba(16,24,40,.25)',opacity:.95});KD.g.classList.add('ghost');document.body.appendChild(KD.g);KD.el.classList.add('drag');KD.ox=r.left;KD.oy=r.top;KMOVED=true}
- KD.g.style.left=(KD.ox+dx)+'px';KD.g.style.top=(KD.oy+dy)+'px';e.preventDefault();
- const col=document.elementFromPoint(e.clientX,e.clientY);const k=col&&col.closest&&col.closest('[data-kcol]');document.querySelectorAll('.kcol.over').forEach(x=>x!==k&&x.classList.remove('over'));if(k)k.classList.add('over')});
-document.addEventListener('pointerup',e=>{if(!KD)return;const d=KD;KD=null;if(!d.g)return;d.g.remove();d.el.classList.remove('drag');document.querySelectorAll('.kcol.over').forEach(x=>x.classList.remove('over'));const col=document.elementFromPoint(e.clientX,e.clientY);const k=col&&col.closest&&col.closest('[data-kcol]');if(k)kMove(d.id,k.dataset.kcol)});
+ if(!KD.g){const r=KD.el.getBoundingClientRect();KD.g=KD.el.cloneNode(true);Object.assign(KD.g.style,{position:'fixed',left:'0',top:'0',margin:'0',width:r.width+'px',zIndex:9999,pointerEvents:'none',willChange:'transform',transition:'none',contentVisibility:'visible',boxShadow:'0 12px 28px rgba(16,24,40,.25)',opacity:.95});KD.g.classList.add('ghost');KD.ox=r.left;KD.oy=r.top;KD.g.style.transform=`translate3d(${r.left}px,${r.top}px,0) rotate(2deg)`;document.body.appendChild(KD.g);KD.el.classList.add('drag');document.body.classList.add('kdragging');KMOVED=true}
+ KD.dx=dx;KD.dy=dy;KD.cx=e.clientX;KD.cy=e.clientY;e.preventDefault();if(!KRAF)KRAF=requestAnimationFrame(kFrame)},{passive:false});
+document.addEventListener('pointerup',e=>{if(!KD)return;const d=KD;KD=null;if(KRAF){cancelAnimationFrame(KRAF);KRAF=0}KOVER=null;document.body.classList.remove('kdragging');if(!d.g)return;d.g.remove();d.el.classList.remove('drag');document.querySelectorAll('.kcol.over').forEach(x=>x.classList.remove('over'));const col=document.elementFromPoint(e.clientX,e.clientY);const k=col&&col.closest&&col.closest('[data-kcol]');if(k)kMove(d.id,k.dataset.kcol)});
 document.addEventListener('click',e=>{if(KMOVED){KMOVED=false;e.stopPropagation();e.preventDefault()}},true);
 /* right-click: card → assignee/priority/project ; project chip → members */
 document.addEventListener('contextmenu',e=>{const c=e.target.closest&&e.target.closest('[data-kid]');if(c){e.preventDefault();const t=D.tasks.find(x=>x.id===c.dataset.kid);if(!t)return;const can=isAdm()||t.by===S.me;
@@ -13241,17 +13244,22 @@ setInterval(()=>{if(!PC.on)pcStart()},2000);
    headers stay visible while scrolling a long column. Dragging a card near the top or bottom edge scrolls the board. */
 document.head.insertAdjacentHTML('beforeend',`<style>
 @media (min-width:761px){
-.tkb{display:grid!important;grid-auto-flow:column;grid-auto-columns:minmax(264px,1fr);max-height:calc(100vh - 190px);overflow:auto!important;align-items:stretch!important;overscroll-behavior:contain}.tkb .kcol{max-width:none!important}.tkb>.tkaddst{align-self:start;width:150px}
+.tkb{display:grid!important;grid-auto-flow:column;grid-auto-columns:minmax(264px,1fr);max-height:calc(100vh - 190px);overflow:auto!important;align-items:stretch!important}.tkb .kcol{max-width:none!important}.tkb>.tkaddst{align-self:start;width:150px}
 .tkb .kcol{display:flex;flex-direction:column;padding-top:0!important}
 .tkb .kh{position:sticky!important;top:0;z-index:5;margin-top:0!important;box-shadow:0 6px 10px -6px rgba(16,24,40,.35)}
 .tkb .kcol .kl{flex:1;padding-top:8px}
 }</style>`);
-{let tkSc=null,tkY=0,tkRaf=0;
- const step=()=>{tkRaf=0;if(!tkSc||typeof KD==='undefined'||!KD||!KD.g){tkSc=null;return}const r=tkSc.getBoundingClientRect(),m=70;
-  if(tkY<r.top+m)tkSc.scrollTop-=Math.ceil((r.top+m-tkY)/4);else if(tkY>r.bottom-m)tkSc.scrollTop+=Math.ceil((tkY-(r.bottom-m))/4);else return;tkRaf=requestAnimationFrame(step)};
- document.addEventListener('pointermove',e=>{if(typeof KD==='undefined'||!KD||!KD.g)return;const b=document.querySelector('.tkb');if(!b)return;tkY=e.clientY;tkSc=b;if(!tkRaf)tkRaf=requestAnimationFrame(step)},{passive:true})}
+{let tkSc=null,tkX=0,tkY=0,tkRaf=0;
+ const step=()=>{tkRaf=0;if(!tkSc||typeof KD==='undefined'||!KD||!KD.g){tkSc=null;return}const r=tkSc.getBoundingClientRect(),m=70,sp=d=>Math.min(24,Math.ceil(d/3));let mv=false;
+  if(tkY<r.top+m){tkSc.scrollTop-=sp(r.top+m-tkY);mv=true}else if(tkY>r.bottom-m){tkSc.scrollTop+=sp(tkY-(r.bottom-m));mv=true}
+  if(tkX<r.left+m){tkSc.scrollLeft-=sp(r.left+m-tkX);mv=true}else if(tkX>r.right-m){tkSc.scrollLeft+=sp(tkX-(r.right-m));mv=true}
+  if(mv){if(typeof kFrame==='function')kFrame();tkRaf=requestAnimationFrame(step)}};
+ document.addEventListener('pointermove',e=>{if(typeof KD==='undefined'||!KD||!KD.g)return;const b=document.querySelector('.tkb');if(!b)return;tkX=e.clientX;tkY=e.clientY;tkSc=b;if(!tkRaf)tkRaf=requestAnimationFrame(step)},{passive:true})}
+/* the board box fills exactly the rest of the screen, so the page itself does not scroll as well (one scroll, not two fighting) */
+function tkFit(){const b=document.querySelector('.tkb');if(!b||innerWidth<761)return;const top=b.getBoundingClientRect().top+scrollY;b.style.maxHeight=Math.max(320,innerHeight-top-14)+'px'}
+{const _rF=render;render=function(){const o=_rF.apply(this,arguments);try{tkFit()}catch(x){}return o};addEventListener('resize',()=>{try{tkFit()}catch(x){}},{passive:true})}
 /* smoother scrolling: cards off screen are not drawn; each card paints on its own */
-document.head.insertAdjacentHTML('beforeend',`<style>.tkb{-webkit-overflow-scrolling:touch}.tkb .kc{content-visibility:auto;contain-intrinsic-size:auto 130px;contain:layout paint style}</style>`);
+document.head.insertAdjacentHTML('beforeend',`<style>.tkb{-webkit-overflow-scrolling:touch}.tkb .kc{contain:layout style}body.kdragging,body.kdragging *{cursor:grabbing!important;user-select:none!important}body.kdragging .tkb .kc{pointer-events:none}</style>`);
 /* the board keeps its place: after a drag-and-drop, opening/closing a task or any refresh, the board and page stay
    scrolled where they were instead of jumping back to the top */
 {const _rK=render;render=function(){const b=document.querySelector('.tkb'),m=document.getElementById('main');
@@ -13261,5 +13269,5 @@ document.head.insertAdjacentHTML('beforeend',`<style>.tkb{-webkit-overflow-scrol
  return o}}
 /* while the board is scrolling, cards don't react to the mouse (no hover lift/shadow repaint on every card passed) */
 {let tkT=0;document.addEventListener('scroll',e=>{const b=e.target;if(!b||!b.classList||!b.classList.contains('tkb'))return;b.classList.add('tkscr');clearTimeout(tkT);tkT=setTimeout(()=>b.classList.remove('tkscr'),160)},{capture:true,passive:true})}
-document.head.insertAdjacentHTML('beforeend',`<style>.tkb.tkscr .kc{pointer-events:none}.tkb .kc{transition:none!important}.tkb .kc:hover{transform:none!important}.tkb .kcol{background-attachment:local}</style>`);
+document.head.insertAdjacentHTML('beforeend',`<style>.tkb.tkscr .kc{pointer-events:none}.tkb .kc{transition:none!important}.tkb .kc:hover{transform:none!important}</style>`);
 </script></body></html>
