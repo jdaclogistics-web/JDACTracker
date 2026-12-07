@@ -55,7 +55,7 @@ if (!s.includes('capacitor_background_geolocation_notification_channel_name')) {
 
 // ── App icon + splash (assets/ से) ────────────────────────────────────────────
 try {
-  run('npx @capacitor/assets generate --android --iconBackgroundColor "#0f172a" --splashBackgroundColor "#0f172a"')
+  run('npx @capacitor/assets generate --android --iconBackgroundColor "#1F3780" --splashBackgroundColor "#0f172a"')
 } catch {
   console.warn('⚠ icon generate नहीं हुआ — default icon रहेगा (APK पर असर नहीं)')
 }
