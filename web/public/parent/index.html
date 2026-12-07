@@ -907,7 +907,7 @@ html.in-frame #vbar{display:none!important}
 <body>
 <div id="app"></div>
 <script>
-const PANEL_BUILD='20261207162528';
+const PANEL_BUILD='20261207163842';
 
 'use strict';
 /* =================== helpers =================== */
@@ -13340,7 +13340,9 @@ function tkPjBand(){const p=tkPj(S.tkpj);if(!p||p.gen)return '';const T=tkPjTask
  ${full?`<div class="tkpjb-r"><span class="tkpjb-l">Teams</span>${teams.map(([tm,r])=>chip(projN(tm),r,`<i style="background:${projCol(tm)}"></i>`)).join('')||'<span class="mut xs">No tasks yet</span>'}</div>
  <div class="tkpjb-r"><span class="tkpjb-l">People</span>${ppl.map(([k,r])=>chip(nmF(k),r,av(nm(k),'s'),`data-a="tkPjWho" data-k="${k}" role="button" title="Show only ${h(nmF(k))}'s tasks"`)).join('')}</div>`:''}</div>`}
 A.tkPjWho=e=>{S.kw=S.kw===e.dataset.k?'all':e.dataset.k;render()};
-{const _v=V.tasks;V.tasks=function(){const o=_v.apply(this,arguments);return (S.tkpj?tkPjBand():'')+o}}
+{const _v=V.tasks;V.tasks=function(){const o=_v.apply(this,arguments);return (S.tkpj&&!(typeof isMob==='function'&&isMob())?tkPjBand():'')+o}}
+/* phone: the project summary sits under the header + filters, not above them */
+if(typeof mtkHead==='function'){const _h2=mtkHead;mtkHead=function(){const o=_h2.apply(this,arguments);return S.tkpj?o+tkPjBand():o}}
 
 /* ---- owner's dashboard: "Projects you own" on Home and on top of Tasks ---- */
 function tkPjOwnBand(){if(S.tkpj)return '';const L=(D.tkProj||[]).filter(p=>!p.gen&&p.st!=='Done'&&tkPjOwnsMe(p));if(!L.length)return '';
@@ -13361,7 +13363,7 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 .tkpjc-t{display:flex;flex-wrap:wrap;gap:4px}.tkpjc-t i{font-style:normal;font-size:11.5px;font-weight:700;border-radius:999px;padding:2px 9px;background:#F2F4F7;color:#344054;border-left:4px solid var(--pc)}
 .tkpjc-p{display:flex;flex-direction:column;gap:4px;font-size:12.5px;color:#475467}.tkpjc-p .tkpg,.tkpjb .tkpg{height:6px;border-radius:9px;background:#EAECF0;overflow:hidden}.tkpjc-p .tkpg i,.tkpjb .tkpg i{display:block;height:100%;background:#1F9D55}
 .tkpj-all{border:0;background:none;color:#24408E;font-weight:700;padding:4px 0;cursor:pointer;font:inherit}
-.tkpj-st{display:flex;align-items:center;gap:8px;margin-top:10px;font-weight:700}
+.tkpj-st{display:flex!important;flex-direction:row!important;align-items:center;gap:10px;margin:12px 0 4px;font-weight:700;color:#344054}.tkpj-st input{width:20px!important;height:20px!important;min-height:0!important;margin:0!important;padding:0!important;flex:none;accent-color:#24408E}
 .tkpjb{border:1px solid #C7D7FE;background:linear-gradient(180deg,#F5F8FF,#fff);border-radius:16px;padding:12px 14px;margin-bottom:12px}
 .tkpjb-top{display:flex;flex-wrap:wrap;gap:16px 22px;align-items:flex-start}.tkpjb small{display:block;font-size:10.5px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;color:#98A2B3}
 .tkpjb-n{flex:1 1 220px;min-width:0}.tkpjb-n b{display:block;font-size:17px}.tkpjb-n span{font-size:12.5px}
@@ -13371,7 +13373,7 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 .tkpjb-c{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:#fff;border-radius:999px;padding:4px 10px 4px 6px;font-size:12.5px}.tkpjb-c i{width:9px;height:9px;border-radius:50%}
 .tkpjb-c[data-a]{cursor:pointer}.tkpjb-c[data-a]:hover{border-color:#24408E}.tkpjb-c small{display:inline;font-size:11.5px;text-transform:none;letter-spacing:0;color:#667085;font-weight:600}.tkpjb-c em{color:#C0392B;font-style:normal}
 .tkpjo{margin-bottom:12px}
-@media (max-width:600px){.tkpjb-a{margin-left:0}.tkpjb-l{width:100%}}
+@media (max-width:600px){.tkpjb{margin:10px 0}.tkpjb-top{gap:10px 16px}.tkpjb-n{flex-basis:100%}.tkpjb-a{margin-left:0;width:100%}.tkpjb-a .btn{flex:1}.tkpjb-l{width:100%}}
 </style>`);
 
 /* ---- Darshan's answers (7 Dec, 9 pm) ----
