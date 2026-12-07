@@ -907,7 +907,7 @@ html.in-frame #vbar{display:none!important}
 <body>
 <div id="app"></div>
 <script>
-const PANEL_BUILD='20261207163842';
+const PANEL_BUILD='20261207164340';
 
 'use strict';
 /* =================== helpers =================== */
@@ -12781,9 +12781,9 @@ html.mob.mconvon .ptrb{display:none}body:has(.gabar) .ptrb{bottom:calc(150px + e
  let U;try{U=C.registerPlugin?C.registerPlugin('CapacitorUpdater'):(C.Plugins||{}).CapacitorUpdater}catch(x){}if(!U)return;
  try{U.notifyAppReady()}catch(x){}
  const FEED='https://raw.githubusercontent.com/jdaclogistics-web/JDACTracker/live/version.json';let busy=false;
- async function chk(){if(busy)return false;busy=true;try{const r=await fetch(FEED+'?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const v=await r.json();if(!v||!v.version||!v.url)return;
-  const cur=await U.current().catch(()=>null);if(cur&&cur.bundle&&cur.bundle.version===v.version)return false;
-  try{toast('New update downloading…')}catch(x){}const b=await U.download({url:v.url,version:v.version});try{toast('Updated — app is restarting')}catch(x){}await U.set(b);return true}catch(e){console.warn('apk update',e);return false}finally{busy=false}}
+ async function chk(loud){if(busy)return false;busy=true;const say=m=>{if(loud)try{toast(m)}catch(x){}};try{const r=await fetch(FEED+'?t='+Date.now(),{cache:'no-store'});if(!r.ok){say('Could not reach the update server');return false}const v=await r.json();if(!v||!v.version||!v.url)return false;
+  const cur=await U.current().catch(()=>null);if(cur&&cur.bundle&&cur.bundle.version===v.version){say('App is up to date ✓');return false}
+  try{toast('New update downloading…')}catch(x){}const b=await U.download({url:v.url,version:v.version});try{toast('Updated — app is restarting')}catch(x){}await U.set(b);return true}catch(e){console.warn('apk update',e);say('Update failed: '+((e&&e.message)||e)+' — install the latest APK from Settings');return false}finally{busy=false}}
  window.apkUpdateNow=chk;
  setTimeout(chk,2500);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')chk()})})();
 /* ===================== Mark attendance from anywhere (website + app) =====================
@@ -13478,4 +13478,16 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 .mtktabs{display:flex!important;flex-wrap:nowrap!important;overflow-x:auto;scrollbar-width:none;gap:2px}.mtktabs::-webkit-scrollbar{display:none}.mtktabs button{flex:1 0 auto!important;white-space:nowrap;padding-left:12px!important;padding-right:12px!important}
 .tkpjp-h{padding-right:52px}
 </style>`);
+
+/* ---- ⟳ Sync: one tap pulls everything from the server (tasks, teams, projects, chat) and, in the phone app,
+   installs a newer app version if there is one. On the website it also loads the newest files. ---- */
+A.appSync=async()=>{if(window.__syncing)return;window.__syncing=1;const b=document.querySelector('[data-a=appSync]');if(b)b.classList.add('spin');
+ try{toast('Syncing…');try{TS.busy=false;await tsPull()}catch(x){}try{TKS.busy=false;await tksPull()}catch(x){}try{if(typeof pcPull==='function')await pcPull()}catch(x){}
+  render();
+  if(window.Capacitor&&typeof window.apkUpdateNow==='function'){const up=await window.apkUpdateNow(true);if(!up)toast('Synced ✓ · version '+(typeof PANEL_BUILD!=='undefined'?PANEL_BUILD.slice(4,8)+'-'+PANEL_BUILD.slice(8,12):''))}
+  else if(/^https:/.test(location.protocol)&&typeof PANEL_BUILD!=='undefined'){const t=await (await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'})).text();const m=t.match(/PANEL_BUILD='(\w+)'/);if(m&&m[1]!==PANEL_BUILD){toast('New version — reloading');setTimeout(()=>location.replace(wvFresh()),600)}else toast('Synced ✓')}
+  else toast('Synced ✓')}finally{window.__syncing=0;const b2=document.querySelector('[data-a=appSync]');if(b2)b2.classList.remove('spin')}};
+if(typeof mtkHead==='function'){const _h3=mtkHead;mtkHead=function(){return _h3.apply(this,arguments).replace('<button class="mtkib','<button class="mtkib mtksync" data-a="appSync" aria-label="Sync now" title="Sync now">⟳</button><button class="mtkib')}}
+{const _h=tkHeadHTML;tkHeadHTML=function(){const o=_h.apply(this,arguments);return o.replace('<span class="sp"></span>','<span class="sp"></span><button class="btn sm sec tksyncb" data-a="appSync" title="Sync now — get the latest tasks and app version">⟳ Sync</button>')}}
+document.head.insertAdjacentHTML('beforeend',`<style>.mtksync{font-size:22px;font-weight:700}.spin{animation:tkspin .8s linear infinite}@keyframes tkspin{to{transform:rotate(360deg)}}.tksyncb.spin{animation:none;opacity:.6}</style>`);
 </script></body></html>
