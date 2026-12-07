@@ -1,6 +1,102 @@
-/* ===== Creative Library (TEST) — Google Drive section, built on the Test branch only ===== */
+/* ===== Creative Library (TEST) — Google Drive of design.jdc@gmail.com =====
+   Test branch only. Admins only (Darshan, Nameera).
+   Browser-only: Google sign-in gives a 1-hour access token; files go straight between the browser and Google Drive.
+   Nothing is sent to the JDAC server. The Client ID (not secret) is kept in this browser. */
 const _tabsCT=tabsFor;tabsFor=function(who){let T=_tabsCT(who);if(isAdm()&&!T.some(x=>x[0]==='crlt')){const i=T.findIndex(x=>x[0]==='crl');T.splice(i>=0?i+1:T.length,0,['crlt','Creative Library (TEST)','pic'])}return T};
 const _allowedCT=allowed;allowed=function(v){if(v==='crlt')return isAdm();return _allowedCT(v)};
-V.crlt=()=>page('Creative Library (TEST)','Test area for the Google Drive connection · only Darshan and Nameera see this')+
- `<div class="card" style="border:1.5px dashed #DC2626;background:#FFF7F7"><div class="row" style="gap:10px;align-items:center"><span style="font-size:26px">🧪</span><div style="flex:1"><b>Google Drive (Beta)</b><div class="xs mut">Connect Google Drive, see files from the JDAC Creative Library folder and upload new ones. Being built here first — staff can't see this section.</div></div><button class="btn" disabled title="Waiting for Google setup">Connect Google Drive</button></div></div>
- <div style="margin-top:14px">${typeof crlView==='function'?crlView(false):''}</div>`;
+
+const GD={acct:'design.jdc@gmail.com',tok:null,exp:0,tc:null,busy:'',err:'',path:[{id:'root',n:'My Drive'}],items:null,tree:null,q:'',up:[],gis:false};
+const GDK='jdac-gd-cid',GDT='jdac-gd-tree';
+const gdCid=()=>{try{return localStorage.getItem(GDK)||''}catch(e){return ''}};
+try{const t=JSON.parse(localStorage.getItem(GDT)||'null');if(t&&t.f)GD.tree=t}catch(e){}
+const gdOn=()=>!!GD.tok&&Date.now()<GD.exp-60000;
+const FOLDER='application/vnd.google-apps.folder';
+const gdSize=n=>!n?'':n>1e9?(n/1e9).toFixed(1)+' GB':n>1e6?(n/1e6).toFixed(1)+' MB':Math.max(1,Math.round(n/1e3))+' KB';
+const gdKind=m=>m===FOLDER?'folder':/^image\//.test(m)?'image':/^video\//.test(m)?'video':/pdf/.test(m)?'pdf':/spreadsheet|excel|csv/.test(m)?'sheet':/document|word/.test(m)?'doc':/presentation|powerpoint/.test(m)?'slides':'file';
+const GDI={folder:'📁',image:'🖼️',video:'🎬',pdf:'📄',sheet:'📊',doc:'📝',slides:'📽️',file:'📎'};
+
+function gdLoadGis(){return new Promise((ok,no)=>{if(window.google&&google.accounts&&google.accounts.oauth2)return ok();const s=document.createElement('script');s.src='https://accounts.google.com/gsi/client';s.async=true;s.onload=()=>ok();s.onerror=()=>no(new Error('Could not load Google sign-in. Check the internet connection.'));document.head.appendChild(s)})}
+async function gdConnect(){const cid=gdCid();if(!cid)return gdSetup();GD.err='';GD.busy='Opening Google sign-in…';render();
+ try{await gdLoadGis();
+  if(!GD.tc||GD.tc._cid!==cid){GD.tc=google.accounts.oauth2.initTokenClient({client_id:cid,scope:'https://www.googleapis.com/auth/drive',hint:GD.acct,prompt:'',callback:r=>{if(r.error){GD.err='Google sign-in was not completed ('+r.error+').';GD.busy='';render();return}GD.tok=r.access_token;GD.exp=Date.now()+(+r.expires_in||3600)*1000;GD.busy='';gdOpen(GD.path[GD.path.length-1].id,true)},error_callback:e=>{GD.err=e&&e.type==='popup_closed'?'Sign-in window was closed.':'Google sign-in failed: '+((e&&e.message)||(e&&e.type)||'unknown');GD.busy='';render()}});GD.tc._cid=cid}
+  GD.tc.requestAccessToken({prompt:GD.tok?'':'consent'})}catch(e){GD.err=e.message;GD.busy='';render()}}
+async function gdApi(path,opt={}){if(!gdOn())throw new Error('Google session ended — press Connect again.');
+ const r=await fetch('https://www.googleapis.com/drive/v3/'+path,{...opt,headers:{Authorization:'Bearer '+GD.tok,...(opt.headers||{})}});
+ if(r.status===401){GD.tok=null;throw new Error('Google session ended — press Connect again.')}
+ const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error((j.error&&j.error.message)||('Google Drive error '+r.status));return j}
+const GDF='nextPageToken,files(id,name,mimeType,size,modifiedTime,thumbnailLink,iconLink,webViewLink,parents)';
+async function gdList(q){let out=[],pt='';do{const j=await gdApi('files?'+new URLSearchParams({q,fields:GDF,pageSize:'1000',orderBy:'folder,name',supportsAllDrives:'true',includeItemsFromAllDrives:'true',...(pt?{pageToken:pt}:{})}));out=out.concat(j.files||[]);pt=j.nextPageToken||''}while(pt);return out}
+async function gdOpen(id,keep){GD.busy='Loading files…';GD.err='';if(!keep)GD.q='';render();
+ try{GD.items=await gdList(`'${id}' in parents and trashed=false`)}catch(e){GD.err=e.message;GD.items=GD.items||[]}GD.busy='';render()}
+async function gdSearch(){const q=(GD.q||'').trim().replace(/['\\]/g,'');if(!q)return gdOpen(GD.path[GD.path.length-1].id);GD.busy='Searching the whole Drive…';render();
+ try{GD.items=await gdList(`name contains '${q}' and trashed=false`)}catch(e){GD.err=e.message}GD.busy='';render()}
+/* Sync: walk every folder once and keep the folder tree (names + counts) in this browser */
+async function gdSync(){if(!gdOn())return gdConnect();GD.busy='Syncing all folders… 0';GD.err='';render();
+ try{const all=await gdList(`mimeType='${FOLDER}' and trashed=false and 'me' in owners`);GD.busy='Syncing all folders… '+all.length;render();
+  const f={};all.forEach(x=>f[x.id]={id:x.id,n:x.name,p:(x.parents||[])[0]||'root'});
+  GD.tree={f,at:new Date().toISOString(),n:all.length};try{localStorage.setItem(GDT,JSON.stringify(GD.tree))}catch(e){}
+  toast(all.length+' folders synced')}catch(e){GD.err=e.message}GD.busy='';render()}
+function gdTreeHtml(){const t=GD.tree;if(!t)return '';const kids={};Object.values(t.f).forEach(x=>(kids[x.p]=kids[x.p]||[]).push(x));Object.values(kids).forEach(L=>L.sort((a,b)=>a.n.localeCompare(b.n)));
+ const cur=GD.path[GD.path.length-1].id,open=S.gdOpen||{};
+ const node=(x,d)=>{const k=kids[x.id]||[],o=!!open[x.id];return `<div class="gdtn" style="padding-left:${d*14}px">${k.length?`<button class="gdtg" data-a="gdTg" data-id="${x.id}" aria-label="${o?'Close':'Open'}">${o?'▾':'▸'}</button>`:'<span class="gdtg"></span>'}<button class="gdtl ${cur===x.id?'on':''}" data-a="gdGo" data-id="${x.id}">📁 ${h(x.n)}${k.length?` <small>${k.length}</small>`:''}</button></div>${o?k.map(c=>node(c,d+1)).join(''):''}`};
+ const roots=Object.values(t.f).filter(x=>!t.f[x.p]).sort((a,b)=>a.n.localeCompare(b.n));
+ return `<div class="gdtree"><div class="gdth"><b>All folders</b><span class="xs mut">${t.n} · synced ${new Date(t.at).toLocaleString('en-IN',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'})}</span></div><button class="gdtl ${cur==='root'?'on':''}" data-a="gdGo" data-id="root">🏠 My Drive</button>${roots.map(x=>node(x,0)).join('')}</div>`}
+function gdPathTo(id){const t=GD.tree,P=[];let x=t&&t.f[id],g=0;while(x&&g++<40){P.unshift({id:x.id,n:x.n});x=t.f[x.p]}return [{id:'root',n:'My Drive'},...P]}
+/* Upload: resumable upload with a progress bar (works for big videos) */
+function gdUpload(files){const pid=GD.path[GD.path.length-1].id;[...files].forEach(file=>{const u={n:file.name,p:0,st:'up'};GD.up.push(u);render();
+ fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable&supportsAllDrives=true',{method:'POST',headers:{Authorization:'Bearer '+GD.tok,'Content-Type':'application/json; charset=UTF-8','X-Upload-Content-Type':file.type||'application/octet-stream','X-Upload-Content-Length':String(file.size)},body:JSON.stringify({name:file.name,parents:[pid]})})
+ .then(r=>{if(!r.ok)throw new Error('Upload could not start ('+r.status+')');const loc=r.headers.get('Location');if(!loc)throw new Error('Upload could not start');
+  return new Promise((ok,no)=>{const x=new XMLHttpRequest();x.open('PUT',loc);x.setRequestHeader('Content-Type',file.type||'application/octet-stream');x.upload.onprogress=e=>{if(e.lengthComputable){u.p=Math.round(e.loaded/e.total*100);const el=document.querySelector(`[data-gdu="${GD.up.indexOf(u)}"]`);if(el)el.style.width=u.p+'%'}};x.onload=()=>x.status<300?ok():no(new Error('Upload failed ('+x.status+')'));x.onerror=()=>no(new Error('Upload failed — network'));x.send(file)})})
+ .then(()=>{u.st='ok';u.p=100;toast('Uploaded '+file.name);gdOpen(pid,true)}).catch(e=>{u.st='err';u.e=e.message;render()})})}
+function gdSetup(){sheet(`<h2>Connect Google Drive (TEST)</h2><p class="sm">Paste the <b>OAuth Client ID</b> from Google Cloud (account <b>${GD.acct}</b>). It ends with <code>.apps.googleusercontent.com</code>. It is not a password.</p>
+ <label class="fl" for="gdcid">Client ID</label><input id="gdcid" value="${h(gdCid())}" placeholder="1234567890-abc...apps.googleusercontent.com">
+ <button class="btn w" data-a="gdSaveCid" style="margin-top:10px">Save &amp; connect</button>
+ <details style="margin-top:12px"><summary class="sm"><b>How to get the Client ID (one time, ~10 min)</b></summary><ol class="sm" style="padding-left:18px;line-height:1.6">
+ <li>Open <b>console.cloud.google.com</b> signed in as <b>${GD.acct}</b> → create a project “JDAC Tracker”.</li>
+ <li>APIs &amp; Services → Library → <b>Google Drive API</b> → Enable.</li>
+ <li>OAuth consent screen → External → app name “JDAC Tracker”, your email → Save. Under <b>Test users</b> add <b>${GD.acct}</b>.</li>
+ <li>Credentials → Create credentials → <b>OAuth client ID</b> → Web application. Under <b>Authorized JavaScript origins</b> add <code>https://jdaclogistics-web.github.io</code> → Create.</li>
+ <li>Copy the <b>Client ID</b> and paste it above. Do not share the Client secret.</li></ol></details>`)}
+
+V.crlt=()=>{const cid=gdCid(),on=gdOn(),cur=GD.path[GD.path.length-1];
+ if(on&&GD.items===null&&!GD.busy)setTimeout(()=>gdOpen(cur.id,true),0);
+ const head=page('Creative Library (TEST)','Google Drive of '+GD.acct+' · only Darshan and Nameera see this test section');
+ const bar=`<div class="card gdbar"><div class="row" style="gap:10px;align-items:center;flex-wrap:wrap"><span style="font-size:24px">🧪</span><div style="flex:1;min-width:220px"><b>Google Drive (Beta)</b> ${on?'<span class="gdok">● Connected</span>':'<span class="gdno">● Not connected</span>'}<div class="xs mut">${GD.acct}${cid?'':' · Client ID not set yet'}</div></div>
+ ${on?`<button class="btn sec" data-a="gdSync">⟳ Sync all folders</button><label class="btn" style="cursor:pointer">⬆ Upload here<input type="file" multiple data-ch="gdUp" hidden></label>`:`<button class="btn" data-a="gdConn">${cid?'Connect Google Drive':'Set up Google Drive'}</button>`}<button class="lnk xs" data-a="gdSet">Settings</button></div>
+ ${GD.err?`<div class="gderr">⚠ ${h(GD.err)}</div>`:''}${GD.busy?`<div class="gdbusy"><i></i>${h(GD.busy)}</div>`:''}
+ ${GD.up.length?`<div class="gdups">${GD.up.map((u,i)=>`<div class="gdu"><span>${h(u.n)}</span><div class="gdpb"><i data-gdu="${i}" style="width:${u.p}%;${u.st==='err'?'background:#DC2626':u.st==='ok'?'background:#1F9D55':''}"></i></div><small>${u.st==='ok'?'Done':u.st==='err'?h(u.e||'Failed'):u.p+'%'}</small></div>`).join('')}<button class="lnk xs" data-a="gdUpClr">Clear</button></div>`:''}</div>`;
+ if(!on)return head+bar+(GD.tree?`<div class="gdwrap">${gdTreeHtml()}<div class="gdmain"><div class="note">Connect to open files. The folder list above was synced earlier.</div></div></div>`:'')+`<div class="note" style="margin-top:12px">Everything here talks straight to Google Drive from your browser. Nothing is copied to the JDAC server, and staff can't see this section.</div>`;
+ const L=GD.items||[],F=L.filter(x=>x.mimeType===FOLDER),Fi=L.filter(x=>x.mimeType!==FOLDER);
+ const crumbs=`<div class="gdcr">${GD.path.map((p,i)=>i===GD.path.length-1?`<b>${h(p.n)}</b>`:`<button class="lnk" data-a="gdCr" data-i="${i}">${h(p.n)}</button> <span class="mut">/</span> `).join('')}</div>`;
+ const srch=`<div class="row" style="gap:8px;margin:10px 0"><input class="gdq" placeholder="Search the whole Drive by file name" value="${h(GD.q)}" data-ch="gdQ" aria-label="Search Drive"><button class="btn sec" data-a="gdFind">Search</button>${GD.q?`<button class="lnk" data-a="gdClr">Clear</button>`:''}</div>`;
+ const card=x=>{const k=gdKind(x.mimeType);return k==='folder'?`<button class="gdf" data-a="gdIn" data-id="${x.id}" data-n="${h(x.name)}">📁<span>${h(x.name)}</span></button>`:
+  `<div class="gdc"><a href="${h(x.webViewLink||'#')}" target="_blank" rel="noopener" class="gdth2">${x.thumbnailLink?`<img src="${h(x.thumbnailLink)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">`:''}<span class="gdk">${GDI[k]}</span>${k==='video'?'<span class="gdplay">▶</span>':''}</a><div class="gdcb"><b title="${h(x.name)}">${h(x.name)}</b><small>${gdSize(+x.size)}${x.modifiedTime?' · '+fmt(x.modifiedTime.slice(0,10)):''}</small><div class="row" style="gap:10px"><a class="lnk xs" href="${h(x.webViewLink||'#')}" target="_blank" rel="noopener">Open</a><button class="lnk xs" data-a="gdCopy" data-u="${h(x.webViewLink||'')}">Copy link</button></div></div></div>`};
+ const body=GD.items===null?'<div class="note">Loading…</div>':!L.length?`<div class="note">${GD.q?'No file matches “'+h(GD.q)+'”.':'This folder is empty. Use “Upload here” to add files.'}</div>`:
+  `${F.length?`<div class="gdsec">Folders · ${F.length}</div><div class="gdfs">${F.map(card).join('')}</div>`:''}${Fi.length?`<div class="gdsec">Files · ${Fi.length}</div><div class="gdgrid">${Fi.map(card).join('')}</div>`:''}`;
+ return head+bar+`<div class="gdwrap ${GD.tree?'':'one'}">${gdTreeHtml()}<div class="gdmain" data-gddrop="1">${crumbs}${srch}${body}</div></div>`};
+
+A.gdConn=()=>gdConnect();A.gdSet=()=>gdSetup();A.gdSync=()=>gdSync();A.gdUpClr=()=>{GD.up=GD.up.filter(u=>u.st==='up');render()};
+A.gdSaveCid=()=>{const v=val('gdcid').trim();if(!/\.apps\.googleusercontent\.com$/.test(v))return toast('That does not look like a Client ID (should end with .apps.googleusercontent.com)');try{localStorage.setItem(GDK,v)}catch(e){}GD.tc=null;closeM();gdConnect()};
+A.gdIn=e=>{GD.path.push({id:e.dataset.id,n:e.dataset.n});GD.q='';gdOpen(e.dataset.id)};
+A.gdCr=e=>{GD.path=GD.path.slice(0,+e.dataset.i+1);gdOpen(GD.path[GD.path.length-1].id)};
+A.gdGo=e=>{const id=e.dataset.id;GD.path=id==='root'?[{id:'root',n:'My Drive'}]:gdPathTo(id);S.gdOpen=S.gdOpen||{};S.gdOpen[id]=true;if(gdOn())gdOpen(id);else render()};
+A.gdTg=e=>{S.gdOpen=S.gdOpen||{};S.gdOpen[e.dataset.id]=!S.gdOpen[e.dataset.id];render()};
+A.gdFind=()=>{const i=document.querySelector('.gdq');GD.q=i?i.value:'';gdSearch()};A.gdClr=()=>{GD.q='';gdOpen(GD.path[GD.path.length-1].id)};
+A.gdCopy=async e=>{try{await navigator.clipboard.writeText(e.dataset.u);toast('Link copied')}catch(x){sheet(`<h2>Link</h2><textarea rows="3" style="width:100%">${h(e.dataset.u)}</textarea>`)}};
+document.addEventListener('change',ev=>{const t=ev.target;if(!t||!t.dataset)return;if(t.dataset.ch==='gdUp'&&t.files&&t.files.length){if(!gdOn())return gdConnect();gdUpload(t.files);t.value=''}});
+document.addEventListener('keydown',ev=>{const t=ev.target;if(ev.key==='Enter'&&t&&t.classList&&t.classList.contains('gdq')){ev.preventDefault();A.gdFind()}});
+['dragover','drop'].forEach(n=>document.addEventListener(n,ev=>{const m=ev.target&&ev.target.closest&&ev.target.closest('[data-gddrop]');if(!m||S.v!=='crlt')return;ev.preventDefault();if(n==='drop'&&ev.dataTransfer&&ev.dataTransfer.files.length){if(!gdOn())return gdConnect();gdUpload(ev.dataTransfer.files)}}));
+document.head.insertAdjacentHTML('beforeend',`<style>
+.gdbar{border:1.5px dashed #DC2626;background:#FFF9F9}.gdok{color:#1F9D55;font-size:12px;font-weight:700;margin-left:6px}.gdno{color:#98A2B3;font-size:12px;font-weight:700;margin-left:6px}
+.gderr{margin-top:10px;background:#FDECEC;color:#9B1C1C;border-radius:8px;padding:8px 12px;font-size:13px}.gdbusy{margin-top:10px;font-size:13px;color:#1E3A6E;display:flex;gap:8px;align-items:center}.gdbusy i{width:14px;height:14px;border:2px solid #C7D2FE;border-top-color:#2F6BE0;border-radius:50%;animation:gdsp .8s linear infinite}@keyframes gdsp{to{transform:rotate(360deg)}}
+.gdups{margin-top:10px;display:grid;gap:6px}.gdu{display:grid;grid-template-columns:minmax(0,1fr) 160px 90px;gap:10px;align-items:center;font-size:12.5px}.gdu span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.gdpb{height:6px;background:#E5E7EB;border-radius:99px;overflow:hidden}.gdpb i{display:block;height:100%;background:#2F6BE0;transition:width .2s}
+.gdwrap{display:grid;grid-template-columns:260px 1fr;gap:14px;margin-top:14px;align-items:start}.gdwrap.one{grid-template-columns:1fr}
+.gdtree{background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px;max-height:calc(100vh - 260px);overflow:auto;position:sticky;top:10px}.gdth{display:flex;flex-direction:column;margin-bottom:6px}
+.gdtn{display:flex;align-items:center}.gdtg{width:18px;border:0;background:none;color:#64748B;cursor:pointer;font-size:12px;flex:none}.gdtl{flex:1;min-width:0;text-align:left;border:0;background:none;padding:5px 6px;border-radius:6px;font:500 13px Inter;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block;width:100%}.gdtl:hover{background:#F1F5F9}.gdtl.on{background:#E0E7FF;color:#1E3A8A;font-weight:700}.gdtl small{color:#94A3B8}
+.gdmain{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px;min-height:300px}.gdcr{font-size:14px}.gdq{flex:1;margin:0!important}
+.gdsec{font:700 12px Inter;color:#64748B;text-transform:uppercase;letter-spacing:.04em;margin:12px 0 8px}.gdfs{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:8px}
+.gdf{display:flex;gap:8px;align-items:center;border:1px solid var(--line);background:#F8FAFC;border-radius:10px;padding:10px 12px;font:600 13px Inter;cursor:pointer;text-align:left;min-width:0}.gdf span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.gdf:hover{border-color:#2F6BE0;background:#EEF4FF}
+.gdgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px}.gdc{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#fff}.gdth2{position:relative;display:block;aspect-ratio:4/3;background:#F1F5F9}.gdth2 img{width:100%;height:100%;object-fit:cover;position:relative;z-index:1}.gdk{position:absolute;inset:0;display:grid;place-items:center;font-size:34px}.gdplay{position:absolute;z-index:2;right:8px;top:8px;background:rgba(0,0,0,.55);color:#fff;border-radius:50%;width:26px;height:26px;display:grid;place-items:center;font-size:11px}
+.gdcb{padding:8px 10px}.gdcb b{display:block;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.gdcb small{color:#64748B;font-size:11.5px}
+@media(max-width:820px){.gdwrap{grid-template-columns:1fr}.gdtree{position:static;max-height:260px}.gdu{grid-template-columns:1fr 90px}.gdu small{display:none}}
+</style>`);
