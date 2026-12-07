@@ -907,7 +907,7 @@ html.in-frame #vbar{display:none!important}
 <body>
 <div id="app"></div>
 <script>
-const PANEL_BUILD='20261207132549';
+const PANEL_BUILD='20261207134342';
 
 'use strict';
 /* =================== helpers =================== */
@@ -13270,14 +13270,14 @@ document.head.insertAdjacentHTML('beforeend',`<style>.tkb{-webkit-overflow-scrol
 /* while the board is scrolling, cards don't react to the mouse (no hover lift/shadow repaint on every card passed) */
 {let tkT=0;document.addEventListener('scroll',e=>{const b=e.target;if(!b||!b.classList||!b.classList.contains('tkb'))return;b.classList.add('tkscr');clearTimeout(tkT);tkT=setTimeout(()=>b.classList.remove('tkscr'),160)},{capture:true,passive:true})}
 document.head.insertAdjacentHTML('beforeend',`<style>.tkb.tkscr .kc{pointer-events:none}.tkb .kc{transition:none!important}.tkb .kc:hover{transform:none!important}</style>`);
-/* ===== Creative Library (TEST) — Google Drive of design.jdc@gmail.com =====
+/* ===== Creative Library (TEST) — Google Drive of design.jdac@gmail.com =====
    Test branch only. Admins only (Darshan, Nameera).
    Browser-only: Google sign-in gives a 1-hour access token; files go straight between the browser and Google Drive.
    Nothing is sent to the JDAC server. The Client ID (not secret) is kept in this browser. */
 const _tabsCT=tabsFor;tabsFor=function(who){let T=_tabsCT(who);if(isAdm()&&!T.some(x=>x[0]==='crlt')){const i=T.findIndex(x=>x[0]==='crl');T.splice(i>=0?i+1:T.length,0,['crlt','Creative Library (TEST)','pic'])}return T};
 const _allowedCT=allowed;allowed=function(v){if(v==='crlt')return isAdm();return _allowedCT(v)};
 
-const GD={acct:'design.jdc@gmail.com',tok:null,exp:0,tc:null,busy:'',err:'',path:[{id:'root',n:'My Drive'}],items:null,tree:null,q:'',up:[],gis:false};
+const GD={acct:'design.jdac@gmail.com',tok:null,exp:0,tc:null,busy:'',err:'',path:[{id:'root',n:'My Drive'}],items:null,tree:null,q:'',up:[],gis:false};
 const GDK='jdac-gd-cid',GDT='jdac-gd-tree';
 const gdCid=()=>{try{return localStorage.getItem(GDK)||''}catch(e){return ''}};
 try{const t=JSON.parse(localStorage.getItem(GDT)||'null');if(t&&t.f)GD.tree=t}catch(e){}

@@ -1,11 +1,11 @@
-/* ===== Creative Library (TEST) — Google Drive of design.jdc@gmail.com =====
+/* ===== Creative Library (TEST) — Google Drive of design.jdac@gmail.com =====
    Test branch only. Admins only (Darshan, Nameera).
    Browser-only: Google sign-in gives a 1-hour access token; files go straight between the browser and Google Drive.
    Nothing is sent to the JDAC server. The Client ID (not secret) is kept in this browser. */
 const _tabsCT=tabsFor;tabsFor=function(who){let T=_tabsCT(who);if(isAdm()&&!T.some(x=>x[0]==='crlt')){const i=T.findIndex(x=>x[0]==='crl');T.splice(i>=0?i+1:T.length,0,['crlt','Creative Library (TEST)','pic'])}return T};
 const _allowedCT=allowed;allowed=function(v){if(v==='crlt')return isAdm();return _allowedCT(v)};
 
-const GD={acct:'design.jdc@gmail.com',tok:null,exp:0,tc:null,busy:'',err:'',path:[{id:'root',n:'My Drive'}],items:null,tree:null,q:'',up:[],gis:false};
+const GD={acct:'design.jdac@gmail.com',tok:null,exp:0,tc:null,busy:'',err:'',path:[{id:'root',n:'My Drive'}],items:null,tree:null,q:'',up:[],gis:false};
 const GDK='jdac-gd-cid',GDT='jdac-gd-tree';
 const gdCid=()=>{try{return localStorage.getItem(GDK)||''}catch(e){return ''}};
 try{const t=JSON.parse(localStorage.getItem(GDT)||'null');if(t&&t.f)GD.tree=t}catch(e){}
