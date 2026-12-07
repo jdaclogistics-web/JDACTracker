@@ -180,7 +180,12 @@ document.addEventListener('click',e=>{const s=e.target.closest&&e.target.closest
 
 /* ---- phone: List tab — compact rows grouped by stage: task · team · who · due ---- */
 function tkMList(){const pid=S.kp&&S.kp!=='all'&&!S.tkpj?S.kp:'all',ST=tkStages(pid),L=tkScope();
- const row=t=>{const late=t.st!=='Done'&&t.due&&t.due<TODAY,p=tkPj(t.pj);return `<button class="mlr" data-a="tOpen" data-id="${t.id}"><span class="mlr-t"><b>${h(t.t)}</b>${p?`<small>📁 ${h(p.n)}</small>`:''}</span><span class="mlr-tm"><i style="background:${projCol(t.proj)}"></i>${h(projN(t.proj))}</span><span class="mlr-o">${t.o?h(nmF(t.o))+((t.with||[]).length?` +${t.with.length}`:''):'—'}</span><span class="mlr-d ${late?'bad':''}">${t.due?fmt(t.due):'—'}</span></button>`};
+ const PPL=typeof tkAllPeople==='function'?tkAllPeople():STAFF;
+ const row=t=>{const late=t.st!=='Done'&&t.due&&t.due<TODAY,p=tkPj(t.pj),can=isAdm()||t.o===S.me||t.by===S.me,W=(t.with||[]).length;
+  const who=`${t.o?h(nmF(t.o)):'—'}${W?` +${W}`:''}`,due=t.due?fmt(t.due):'—';
+  return `<div class="mlr"><button class="mlr-t" data-a="tOpen" data-id="${t.id}"><b>${h(t.t)}</b>${p?`<small>📁 ${h(p.n)}</small>`:''}</button><span class="mlr-tm"><i style="background:${projCol(t.proj)}"></i>${h(projN(t.proj))}</span>
+  ${can?`<label class="mlr-o mlr-ed"><span>${who}</span><em>▾</em><select class="tkg-ed" data-tkge="o" data-id="${t.id}" aria-label="Assigned to">${[...new Set([...(t.o?[t.o]:[]),...PPL])].map(k=>`<option value="${k}" ${k===t.o?'selected':''}>${h(nmF(k))}</option>`).join('')}</select></label>`:`<span class="mlr-o">${who}</span>`}
+  ${can?`<label class="mlr-d mlr-ed ${late?'bad':''}"><span>${due}</span><em>▾</em><input type="date" class="tkg-ed" data-tkge="due" data-id="${t.id}" value="${t.due||''}" aria-label="Due date"></label>`:`<span class="mlr-d ${late?'bad':''}">${due}</span>`}</div>`};
  const G=ST.map(s=>{const T=L.filter(t=>tkStageOf(t,ST).k===s.k).sort((a,b)=>String(a.due||'9').localeCompare(String(b.due||'9')));return T.length?`<div class="mlg" style="--c:${s.c}"><i></i>${h(s.n)} <span>${T.length}</span></div>${T.map(row).join('')}`:''}).join('');
  return `<div class="mtklist"><div class="mlh"><span>Task</span><span>Team</span><span>Who</span><span>Due</span></div>${G||'<div class="mtke">No tasks here</div>'}</div>`}
 /* ---- phone: List tab ---- */
@@ -257,3 +262,25 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 .tkpjr-g{flex:none;width:32px;height:32px;border:1px solid var(--line);background:#fff;border-radius:9px;font-size:15px;cursor:pointer}
 .tkpjo .tkpjp-g{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:#fff}
 </style>`);
+
+/* phone list: Who / Due are tap-to-change pickers (same saving as the web list) */
+document.head.insertAdjacentHTML('beforeend',`<style>
+.mlh,.mlr{grid-template-columns:minmax(0,1fr) 70px 78px 66px!important}
+div.mlr{cursor:default}.mlr-t{border:0;background:none;font:inherit;text-align:left;padding:0;cursor:pointer;min-width:0;color:inherit}
+.mlr-ed{position:relative;display:flex!important;align-items:center;gap:3px;border:1px solid #E4E7EC;border-radius:8px;padding:5px 6px;background:#fff;min-width:0;margin:0}
+.mlr-ed span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12px;font-weight:600;color:#344054}.mlr-ed em{font-style:normal;font-size:9px;color:#98A2B3;flex:none}
+.mlr-ed.bad span{color:#C0392B;font-weight:700}.mlr-ed:active{background:#EEF3FF;border-color:#24408E}
+.mlr-ed select,.mlr-ed input{position:absolute;inset:0;width:100%;height:100%;opacity:0;margin:0;border:0;padding:0;font-size:16px;cursor:pointer}
+</style>`);
+/* phone: the 🎙 speak-task button sits neatly beside "+ Task" (same height, app colours), never on top of the list */
+document.head.insertAdjacentHTML('beforeend',`<style>@media (max-width:760px){
+.vt-fab{width:50px!important;height:50px!important;right:14px!important;bottom:calc(96px + env(safe-area-inset-bottom))!important;border-radius:16px!important;background:#fff!important;color:#24408E!important;border:1.5px solid #C7D2FE!important;box-shadow:0 8px 20px rgba(36,64,142,.18)!important;font-size:0!important;display:grid!important;place-items:center}
+.vt-fab:before{content:'';width:22px;height:22px;background:#24408E;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='9' y='2' width='6' height='12' rx='3'/%3E%3Cpath d='M5 10a7 7 0 0 0 14 0M12 17v5M8 22h8'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='9' y='2' width='6' height='12' rx='3'/%3E%3Cpath d='M5 10a7 7 0 0 0 14 0M12 17v5M8 22h8'/%3E%3C/svg%3E") center/contain no-repeat}
+body:has(.mtkfab) .vt-fab{right:calc(14px + 112px)!important}
+.mtkfab{height:50px;padding:0 18px!important;border-radius:16px!important}
+}</style>`);
+/* Home quick actions: "Speak task" as a normal tile (icon + label), like New task / My day / Chat */
+{const MIC='<svg class="ico " viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"></rect><path d="M5 10a7 7 0 0 0 14 0M12 17v5M8 22h8"></path></svg>';
+ const fix=()=>{document.querySelectorAll('.vt-btn').forEach(v=>{const p=v.previousElementSibling;if(!p||p.dataset.a!=='tNew'||p.classList.contains('btn'))return;
+  v.className='';v.removeAttribute('title');v.setAttribute('aria-label','Speak a task');v.innerHTML=`<i style="background:#6D28D914;color:#6D28D9">${MIC}</i><span>Speak task</span>`})};
+ const _r=render;render=function(){const o=_r.apply(this,arguments);try{fix()}catch(x){}return o}}
