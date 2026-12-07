@@ -682,3 +682,83 @@ export async function franchiseKitSplit(env, legacyPut, nowIso) {
   for (const c of results) { const x = JSON.parse(c.data); if (/^presentation/i.test(String(x.title || ''))) await env.DB.prepare("DELETE FROM legacy_records WHERE tbl = 'task_checklist' AND legacy_id = ?").bind(c.legacy_id).run() }
   return true
 }
+
+// 7 Dec 2026 (Darshan, voice call): Franchise Development plan, step by step with one owner + date per task.
+// Marketing tasks sit in T15's team (Marketing), Mohin/Aman tasks in T17's team (Alliances); all carry jp.pj = pj_franchise.
+export async function franchisePlan7Dec(env, legacyPut, nowIso) {
+  const DB = env.DB
+  if (await DB.prepare("SELECT 1 AS x FROM legacy_records WHERE tbl = 'tasks' AND json_extract(data, '$.cid') = 'fd-video-plan'").first()) return true
+  const get = (cid) => DB.prepare("SELECT legacy_id, data FROM legacy_records WHERE tbl = 'tasks' AND json_extract(data, '$.cid') = ?").bind(cid).first()
+  const r15 = await get('aman-dec-T15'), r17 = await get('aman-dec-T17'); if (!r15 || !r17) return false
+  const d15 = JSON.parse(r15.data), d17 = JSON.parse(r17.data)
+  const emp = (q) => DB.prepare('SELECT id, legacy_id, name FROM employees WHERE active = 1 AND name LIKE ? ORDER BY id LIMIT 1').bind(q).first()
+  const P = { om: await emp('Om Parvate%') || await emp('Om P%'), sw: await emp('Swapnil%'), hi: await emp('Himanshu%'), mo: await emp('Mohin%'), am: await emp('Aman%'), da: await emp('Darshan%') }
+  const mkt = d15.projectId, ally = d17.projectId
+  const { results: mm } = await DB.prepare("SELECT data FROM legacy_records WHERE tbl = 'project_members'").all()
+  const have = new Set(mm.map((r) => { const d = JSON.parse(r.data); return String(d.projectId) + ':' + d.emp_id }))
+  const addMem = async (pid, e) => { if (!pid || !e) return; const k = String(pid) + ':' + e.id; if (have.has(k)) return; have.add(k); await legacyPut(env, 'project_members', { projectId: pid, personId: e.legacy_id ?? null, emp_id: e.id, role: 'Member', createdAt: nowIso() }) }
+  const TAG = [{ n: 'Franchise plan', c: '#C0571B' }]
+  const mk = async (cid, title, own, withK, pid, start, due, notes, subs) => {
+    if (await get(cid)) return
+    const o = P[own], W = withK.map((k) => P[k]).filter((e) => e && (!o || e.id !== o.id))
+    for (const e of [o, ...W]) await addMem(pid, e)
+    const names = [o, ...W].filter(Boolean).map((e) => e.name.split(' ')[0])
+    const tid = await legacyPut(env, 'tasks', { title, status: 'To do', type: 'One-time', priority: 'High', start, due, notes: notes + (names.length ? '\n\nWho: ' + names.join(', ') : ''),
+      projectId: pid, assigneeId: o ? o.legacy_id ?? null : null, assignee_emp: o ? o.id : null, cid, tags: TAG,
+      jp: { co: 'log', by: 'darshan', cc: ['darshan'], tags: ['Franchise plan'], st: 'To do', pj: 'pj_franchise', withEmp: W.map((e) => e.id) }, createdAt: nowIso(), createdBy_name: 'Darshan Soni' })
+    for (let k = 0; k < subs.length; k++) { const [t, dd, w] = subs[k]; await legacyPut(env, 'task_checklist', { taskId: tid, title: t, done: 0, pos: k, due: dd, assignee_emp: P[w] ? P[w].id : (o ? o.id : null), createdAt: nowIso() }) }
+    if (o) await pushNewTask(env, { title, due, assignee_emp: o.id, id: cid }, 'Darshan sir')
+  }
+  await mk('fd-video-plan', '1 · Franchise video — plan meeting + script', 'om', ['sw', 'da'], mkt, '2026-12-08', '2026-12-08',
+    'Om holds the planning meeting with Swapnil and Darshan sir: what the franchise video must say (one-stop logistics store, 5 modes, 100+ carriers, year-end launch offer), how many videos, formats for ads. Swapnil writes the script the same day.',
+    [['Planning meeting — Om, Swapnil, Darshan sir', '2026-12-08', 'om'], ['Write the video script', '2026-12-08', 'sw'], ['Script approved by Darshan sir', '2026-12-08', 'da']])
+  await mk('fd-video-make', '2 · Franchise videos — shoot + edit', 'sw', ['om'], mkt, '2026-12-08', '2026-12-09',
+    'Swapnil creates and edits the franchise videos from the approved script (2 days). Hand the final files to Om for the campaign.',
+    [['Shoot / create the videos', '2026-12-08', 'sw'], ['Edit + final export (ad formats)', '2026-12-09', 'sw'], ['Hand final videos to Om', '2026-12-09', 'sw']])
+  await mk('fd-campaign', '3 · Launch online franchise campaign — Pune', 'om', ['mo'], mkt, '2026-12-09', '2026-12-09',
+    'Om launches the online franchise campaign for Pune with the new videos. Every lead goes to Mohin. Check everything before going live (targeting, budget, form, lead delivery).',
+    [['Audience (Pune) + budget set', '2026-12-09', 'om'], ['Lead form — leads go to Mohin', '2026-12-09', 'om'], ['Go live — check targeting, form and lead delivery first', '2026-12-09', 'om']])
+  await mk('fd-aman-brief', '4 · Brief + discussion with Aman (Aman in Pune)', 'mo', ['am'], ally, '2026-12-10', '2026-12-10',
+    'Aman arrives in Pune on 10 Dec. Mohin walks him through the franchise plan, the campaign, the lead flow and the targets (3 branches by 17 Dec, 20 by 31 Dec).',
+    [['Walk Aman through the plan, campaign and targets', '2026-12-10', 'mo']])
+  await mk('fd-lead-calls', '5 · Call franchise leads + filter the interested list', 'mo', [], ally, '2026-12-11', '2026-12-12',
+    'Mohin calls every campaign lead by phone on 11–12 Dec and keeps an "Interested" list. After that, calling new leads continues every day.',
+    [['Call all leads received so far', '2026-12-11', 'mo'], ['Interested list ready', '2026-12-12', 'mo'], ['Book offline meetings for 14–15 Dec', '2026-12-12', 'mo']])
+  await mk('fd-offline-meet', '7 · Offline franchise meetings', 'mo', ['am'], ally, '2026-12-14', '2026-12-15',
+    'Mohin and Aman meet the interested leads in person on 14–15 Dec: explain the model, terms and store setup; close the first franchisee.',
+    [['Meetings day 1', '2026-12-14', 'mo'], ['Meetings day 2', '2026-12-15', 'mo']])
+  await mk('fd-first-onboard', '8 · Onboard the first franchisee', 'mo', ['am'], ally, '2026-12-15', '2026-12-17',
+    'Within 3 days of the meetings: agreement signed, fee + deposit received, owner trained, panel login given.',
+    [['Agreement + terms signed', '2026-12-16', 'am'], ['Fee + deposit received', '2026-12-16', 'mo'], ['Training + panel login', '2026-12-17', 'am']])
+  await mk('fd-first-store', '9 · First franchise store live — layout done, material ordered', 'mo', ['hi', 'sw'], ally, '2026-12-15', '2026-12-17',
+    'Store layout finalised for the first franchisee, all material ordered (boards, banners, boxes, printers, scale) and the store goes live on 17 Dec.',
+    [['Store layout finalised for the branch', '2026-12-15', 'mo'], ['Material ordered', '2026-12-16', 'mo'], ['First franchise store live', '2026-12-17', 'mo']])
+  // 6 · existing Franchise Store Layout: 11–12 Dec, Swapnil leads, Himanshu supports
+  const tail = (s) => (String(s || '').match(/\n\nThe pitch material[\s\S]*?(?=\n\nAssigned:|$)/) || [''])[0]
+  d15.title = '6 · Franchise Store Layout'; d15.start = '2026-12-11'; d15.due = '2026-12-12'; d15.updatedAt = nowIso()
+  if (P.sw) { d15.assignee_emp = P.sw.id; d15.assigneeId = P.sw.legacy_id ?? null }
+  d15.jp = { ...(d15.jp || {}), pj: 'pj_franchise', withEmp: P.hi ? [P.hi.id] : [], tags: [...new Set([...(d15.jp?.tags || []), 'Franchise plan'])] }
+  d15.tags = [...(d15.tags || []).filter((t) => t && t.n !== 'Franchise plan'), ...TAG]
+  d15.notes = 'Swapnil leads, Himanshu supports — 11–12 Dec. The standard JDAC franchise store and everything it needs: layout (500–600 sq ft — counter, packing area, parcel holding, branding wall), a checklist of every item a store needs, pamphlets, banners, store board, merchandising, and JDAC-branded boxes with a fixed supplier.' + tail(d15.notes) + '\n\nWho: Swapnil, Himanshu'
+  await DB.prepare("UPDATE legacy_records SET data = ? WHERE tbl = 'tasks' AND legacy_id = ?").bind(JSON.stringify(d15), r15.legacy_id).run()
+  for (const e of [P.sw, P.hi]) await addMem(mkt, e)
+  const t15 = String(d15.id ?? r15.legacy_id)
+  await DB.prepare("DELETE FROM legacy_records WHERE tbl = 'task_checklist' AND json_extract(data, '$.taskId') IN (?, ?)").bind(t15, Number(t15) || t15).run()
+  const ck15 = [['Store layout (500–600 sq ft)', '2026-12-11', 'sw'], ['Checklist of everything a store needs', '2026-12-11', 'sw'], ['Pamphlets', '2026-12-12', 'hi'], ['Banners', '2026-12-12', 'hi'], ['Store board', '2026-12-12', 'hi'], ['Merchandising', '2026-12-12', 'sw'], ['Box design + supplier', '2026-12-12', 'hi']]
+  for (let k = 0; k < ck15.length; k++) await legacyPut(env, 'task_checklist', { taskId: r15.legacy_id, title: ck15[k][0], done: 0, pos: k, due: ck15[k][1], assignee_emp: P[ck15[k][2]] ? P[ck15[k][2]].id : null, createdAt: nowIso() })
+  if (P.sw) await pushNewTask(env, { title: '6 · Franchise Store Layout', due: '2026-12-12', assignee_emp: P.sw.id, id: 'aman-dec-T15' }, 'Darshan sir')
+  // 10 · FD Target 20: Mohin owns, with Aman
+  d17.title = '10 · FD Target 20 — 20 franchise branches by 31 Dec'; d17.updatedAt = nowIso()
+  if (P.mo) { d17.assignee_emp = P.mo.id; d17.assigneeId = P.mo.legacy_id ?? null }
+  d17.jp = { ...(d17.jp || {}), pj: 'pj_franchise', withEmp: P.am ? [P.am.id] : [], forNames: [], tags: [...new Set([...(d17.jp?.tags || []), 'Franchise plan'])] }
+  d17.tags = [...(d17.tags || []).filter((t) => t && t.n !== 'Franchise plan'), ...TAG]
+  d17.notes = String(d17.notes || '').replace(/\n\nAssigned:[\s\S]*$/, '') + '\n\nMohin owns this with Aman; lead calling and meetings continue every day until 31 Dec.\n\nWho: Mohin, Aman'
+  await DB.prepare("UPDATE legacy_records SET data = ? WHERE tbl = 'tasks' AND legacy_id = ?").bind(JSON.stringify(d17), r17.legacy_id).run()
+  for (const e of [P.mo, P.am]) await addMem(ally, e)
+  if (P.mo) { const t17 = String(d17.id ?? r17.legacy_id); const { results: c17 } = await DB.prepare("SELECT legacy_id, data FROM legacy_records WHERE tbl = 'task_checklist' AND json_extract(data, '$.taskId') IN (?, ?)").bind(t17, Number(t17) || t17).all()
+    for (const c of c17) { const x = JSON.parse(c.data); if (/FDM/.test(String(x.title || '')) || !x.assignee_emp) { x.title = String(x.title || '').replace(/\s*\(FDM(, Aman)?\)/, (m, a) => a ? ' (Mohin, Aman)' : ''); x.assignee_emp = P.mo.id; await DB.prepare("UPDATE legacy_records SET data = ? WHERE tbl = 'task_checklist' AND legacy_id = ?").bind(JSON.stringify(x), c.legacy_id).run() } } }
+  // replaced by the plan above: old "Franchise Onboarding" (T16) and "Franchise Panel" (T14)
+  for (const cid of ['aman-dec-T16', 'aman-dec-T14']) { const r = await get(cid); if (!r) continue; const d = JSON.parse(r.data); d.deleted = true; d.status = 'Closed'; d.closedAt = nowIso(); d.updatedAt = nowIso()
+    await DB.prepare("UPDATE legacy_records SET data = ? WHERE tbl = 'tasks' AND legacy_id = ?").bind(JSON.stringify(d), r.legacy_id).run() }
+  return true
+}
