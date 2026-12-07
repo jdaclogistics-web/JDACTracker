@@ -350,3 +350,18 @@ function tkTeamPPL(t){const act=typeof tkStaffKeys==='function'?tkStaffKeys():[]
 function tkTrimWho(root){(root||document).querySelectorAll('select[data-tkge="o"],#tkreasS').forEach(s=>{const t=(D.tasks||[]).find(x=>x.id===s.dataset.id);if(!t||s.dataset.trim===String(t.proj)+(t.pj||''))return;s.dataset.trim=String(t.proj)+(t.pj||'');
  const ok=new Set(tkTeamPPL(t));if(ok.size<=2)return;[...s.options].forEach(o=>{if(o.value&&!ok.has(o.value)&&o.value!==t.o&&!o.selected)o.remove()})})}
 new MutationObserver(()=>{try{tkTrimWho()}catch(x){}}).observe(document.body,{childList:true,subtree:true});
+
+/* ===================== Chat (8 Dec) =====================
+   • Task updates are NOT chats: they leave the chat list and live in 🔔 notifications (bell count includes them).
+   • Team chats = exactly the current Tasks teams: same names, same members (team members + Darshan sir + Nameera
+     ma'am). A team that is removed (Bahiram, GovaaBazaar) disappears from chat too. Messages are kept. */
+wclTaskRows=function(){return []};
+{const _c=wclChips;wclChips=function(){return _c.apply(this,arguments).replace(/<button class="[^"]*" data-a="wcF" data-t="task">[\s\S]*?<\/button>/,'')}}
+if(S.wcf==='task')S.wcf='all';
+{const _l=wclList;wclList=function(){return _l.apply(this,arguments).replace(/<span><b>\d+<\/b> task updates<\/span>/,'')}}
+const TEAM_GIDS=()=>new Set([...Object.values(PJ2G),...(D.groups||[]).filter(g=>/^pj_/.test(g.id)).map(g=>g.id)]);
+syncTeamGroups=function(){let ch=false;const live=new Set();(D.projects||[]).forEach(p=>{const gid=PJ2G[p.id]||'pj_'+p.id;live.add(gid);let g=D.groups.find(x=>x.id===gid);
+ const m=[...new Set(['darshan','nameera',...(p.m||[])])];
+ if(!g){g={id:gid,n:p.n,m};D.groups.push(g);ch=true}else{if(g.n!==p.n){g.n=p.n;ch=true}if(g.off){delete g.off;ch=true}if(JSON.stringify([...g.m].sort())!==JSON.stringify([...m].sort())){g.m=m;ch=true}}});
+ if((D.projects||[]).length)(D.groups||[]).forEach(g=>{if(TEAM_GIDS().has(g.id)&&!live.has(g.id)&&!g.off){g.off=1;ch=true}});if(ch)save()};
+{const _wr=wclRows;wclRows=function(){return _wr.apply(this,arguments).filter(r=>!(r.g&&r.g.off))}}

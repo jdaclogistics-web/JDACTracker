@@ -64,7 +64,7 @@ const _vChatWCL=V.chat;V.chat=()=>{if(S.v!=='chat'||S.chm!=='team')return _vChat
 function wclMobList(o){const t=document.createElement('template');t.innerHTML=o;const box=t.content.querySelector('.chov');if(!box)return o;
  const c=wclCounts();box.innerHTML=wclSections(c);box.classList.add('wclmob');
  const ch=t.content.querySelector('.mmchips');if(ch){const d=document.createElement('template');d.innerHTML=`<div class="mmchips wclmchips"><button class="mdm" data-a="dmNew">＋ New chat</button>${isAdm()?'<button data-a="grpNew">＋ Group</button>':''}${wclChips(c).replace(/^<div class="wclf">|<\/div>$/g,'')}</div>`;ch.replaceWith(d.content)}
- const pu=t.content.querySelector('.mpulse');if(pu){const bs=pu.querySelectorAll('button');if(bs[2]){bs[2].dataset.a='wcF';bs[2].dataset.t='task';bs[2].innerHTML=`<b>${c.task}</b><span>task updates</span>`}if(bs[0]){bs[0].dataset.a='wcF';bs[0].dataset.t='un'}if(bs[1]){bs[1].dataset.a='wcF';bs[1].dataset.t='ment'}}
+ const pu=t.content.querySelector('.mpulse');if(pu){const bs=pu.querySelectorAll('button');if(bs[2]){bs[2].dataset.a='wcF';bs[2].dataset.t='teams';bs[2].innerHTML=`<b>${c.R.filter(r=>!r.pin&&!r.dm).length}</b><span>teams</span>`}if(bs[0]){bs[0].dataset.a='wcF';bs[0].dataset.t='un'}if(bs[1]){bs[1].dataset.a='wcF';bs[1].dataset.t='ment'}}
  return t.innerHTML}
 /* Chats badge on the phone counts only the user's own groups */
 const wclMyUnread=()=>myGroups().filter(g=>!g.dm||dmMine(g)).reduce((a,g)=>a+unreadG(g),0);
