@@ -26,7 +26,8 @@ const _myTAC=myTasks;myTasks=function(){if(isTop()||isZen())return _myTAC();cons
 const _tHeadAC2=taskHead;taskHead=function(me){const o=_tHeadAC2(me);return isTop()?o:o.replace(/<button[^>]*data-t="forms"[\s\S]*?<\/button>/,'')};
 const _vtAC2=V.tasks;V.tasks=()=>{if(!isTop()&&S.ttab==='forms')S.ttab='proj';return _vtAC2()};
 /* side menu never scrolls: mouse wheel over it does nothing */
-document.addEventListener('wheel',e=>{if(e.target.closest&&e.target.closest('.sb'))e.preventDefault()},{passive:false});
+/* listener sits on the side menu only — one on the whole page made every scroll wait for script (jerky scrolling) */
+{const sbW=e=>e.preventDefault(),sbHook=()=>document.querySelectorAll('.sb').forEach(x=>{if(!x.dataset.nw){x.dataset.nw=1;x.addEventListener('wheel',sbW,{passive:false})}});const _rW=render;render=function(){const o=_rW.apply(this,arguments);try{sbHook()}catch(x){}return o};setTimeout(sbHook,0)}
 /* App blueprint: one Darshan only */
 const _vbpAC=V.blueprint;V.blueprint=()=>{if(Array.isArray(BPL.list)){const ds=BPL.list.filter(e=>/^darshan/i.test(e.name||''));if(ds.length>1){const keep=ds.find(e=>e.username==='darshan'||e.role==='boss')||ds[0];BPL.list=BPL.list.filter(e=>!/^darshan/i.test(e.name||'')||e===keep);keep.name='Darshan Soni'}}return _vbpAC()};
 /* photo from the name card at the top right */
