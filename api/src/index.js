@@ -678,6 +678,7 @@ on('POST', '/api/admin/employees', async (env, req) => {
     await env.DB.prepare("INSERT INTO employees (username, name, phone, pass_hash, role, team, designation, department, work_location, shift_start, shift_end, joining_date, emp_code, salary_inhand, offer_letter, appointment_letter, documents, status) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?, 'Active')")
       .bind(username, String(b.name).trim(), phone || null, b.password ? await hashPassword(String(b.password)) : 'phone', role, b.team === 'Warehouse' ? 'Warehouse' : 'Office', b.designation || null, b.department || null, b.work_location || null, b.shift_start || '10:00', b.shift_end || '19:00', b.joining_date || null, empCode, sal, b.offer_letter || null, b.appointment_letter || null, b.documents || null).run()
   } catch (e) { if (/UNIQUE/i.test(String(e))) throw new HttpError(409, 'This username or mobile already exists'); throw e }
+  if (b.dob) { try { await env.DB.prepare('UPDATE employees SET dob = ? WHERE username = ? COLLATE NOCASE').bind(String(b.dob).slice(0, 10), username).run() } catch {} }
   await audit(env, me.id, 'employee_create', 'employees', username, null, { username, name: b.name, role, team: b.team })
   return json({ ok: true, username, emp_code: empCode })
 })
@@ -726,7 +727,7 @@ on('PATCH', '/api/admin/employees/:id', async (env, req, url, params) => {
   const patch = {}
   if ('username' in b && b.username) { const u = String(b.username).trim().replace(/\s+/g, ''); if (!/^[a-zA-Z0-9._-]{3,30}$/.test(u)) throw bad('Username can only have English letters/numbers (no spaces)'); patch.username = u }
   if ('phone' in b) { const ph = b.phone ? phone10(b.phone) : ''; if (ph && ph.length !== 10) throw bad('Mobile must be 10 digits'); patch.phone = ph || null }
-  for (const k of ['name', 'designation', 'department', 'work_location', 'shift_start', 'shift_end', 'joining_date', 'exit_date', 'emp_code', 'offer_letter', 'appointment_letter', 'documents']) if (k in b) patch[k] = b[k] === '' ? null : b[k]
+  for (const k of ['name', 'designation', 'department', 'work_location', 'shift_start', 'shift_end', 'joining_date', 'exit_date', 'emp_code', 'offer_letter', 'appointment_letter', 'documents', 'dob']) if (k in b) patch[k] = b[k] === '' ? null : b[k]
   if ('salary_inhand' in b) patch.salary_inhand = b.salary_inhand === '' || b.salary_inhand == null ? null : Math.max(0, Number(b.salary_inhand) || 0)
   if ('status' in b && Number(params.id) !== me.id) {
     const st = ['Active', 'Inactive', 'Dropped'].includes(b.status) ? b.status : 'Active'
@@ -1354,7 +1355,7 @@ async function runMigrations(env) {
   if (!(await env.DB.prepare("SELECT 1 AS x FROM pragma_table_info('employees') WHERE name = 'app_login_at'").first())) {
     await env.DB.prepare('ALTER TABLE employees ADD COLUMN app_login_at TEXT').run()
   }
-  for (const [col, def] of [['status', 'TEXT'], ['exit_date', 'TEXT'], ['salary_inhand', 'REAL'], ['emp_code', 'TEXT'], ['offer_letter', 'TEXT'], ['appointment_letter', 'TEXT'], ['documents', 'TEXT'], ['da_local', 'REAL'], ['da_hq', 'REAL'], ['da_up', 'REAL'], ['mobile_allow', 'REAL'], ['ta_rate', 'REAL']]) {
+  for (const [col, def] of [['dob', 'TEXT'], ['status', 'TEXT'], ['exit_date', 'TEXT'], ['salary_inhand', 'REAL'], ['emp_code', 'TEXT'], ['offer_letter', 'TEXT'], ['appointment_letter', 'TEXT'], ['documents', 'TEXT'], ['da_local', 'REAL'], ['da_hq', 'REAL'], ['da_up', 'REAL'], ['mobile_allow', 'REAL'], ['ta_rate', 'REAL']]) {
     if (!(await env.DB.prepare("SELECT 1 AS x FROM pragma_table_info('employees') WHERE name = ?").bind(col).first())) await env.DB.prepare(`ALTER TABLE employees ADD COLUMN ${col} ${def}`).run()
   }
   await env.DB.prepare(`CREATE TABLE IF NOT EXISTS chat_files (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT, mime TEXT, size INTEGER, data TEXT NOT NULL, by_emp INTEGER, created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')))`).run()
@@ -1505,6 +1506,27 @@ async function runMigrations(env) {
     await mark('mig_teams_v4'); dropCache()
   } catch (e) { console.error('teams v4', e?.message) } }
   if (!(await done('mig_aman_dec_v1'))) { try { if (await amanDecember(env, legacyPut, nowIso)) { await mark('mig_aman_dec_v1'); dropCache() } } catch (e) { console.error('aman dec', e?.message) } }
+  // 7 Dec 2026: once Aman's employee record exists (added from the panel), give him his December tasks
+  if (!(await done('mig_aman_join_v1'))) { try {
+    const a = await env.DB.prepare("SELECT id, legacy_id FROM employees WHERE active = 1 AND name LIKE 'Aman %' ORDER BY id DESC LIMIT 1").first()
+    if (a) {
+      const { results } = await env.DB.prepare("SELECT legacy_id, data FROM legacy_records WHERE tbl = 'tasks' AND json_extract(data, '$.cid') LIKE 'aman-dec-%'").all()
+      for (const r of results) {
+        const d = JSON.parse(r.data), jp = d.jp || {}, fn = Array.isArray(jp.forNames) ? jp.forNames : []
+        if (!fn.some((x) => /^aman$/i.test(String(x).trim()))) continue
+        jp.forNames = fn.filter((x) => !/^aman$/i.test(String(x).trim()))
+        if (d.assignee_emp == null) { d.assignee_emp = a.id; d.assigneeId = a.legacy_id ?? null } else jp.withEmp = [...new Set([...(jp.withEmp || []), a.id])]
+        d.notes = String(d.notes || '').replace(/\n\(Not in the tracker yet: ([^)]*)\)/, (m, l) => { const L = l.replace(/ — reassign.*$/, '').split(',').map((x) => x.trim()).filter((x) => x && !/^aman$/i.test(x)); return L.length ? `\n(Not in the tracker yet: ${L.join(', ')} — reassign when they have a login.)` : '' })
+        d.jp = jp
+        await env.DB.prepare("UPDATE legacy_records SET data = ? WHERE tbl = 'tasks' AND legacy_id = ?").bind(JSON.stringify(d), r.legacy_id).run()
+      }
+      const { results: ck } = await env.DB.prepare("SELECT legacy_id, data FROM legacy_records WHERE tbl = 'task_checklist'").all()
+      for (const r of ck) { const d = JSON.parse(r.data); if (d.assignee_emp == null && / \(Aman\)$/.test(String(d.title || ''))) { d.title = d.title.replace(/ \(Aman\)$/, ''); d.assignee_emp = a.id; await env.DB.prepare("UPDATE legacy_records SET data = ? WHERE tbl = 'task_checklist' AND legacy_id = ?").bind(JSON.stringify(d), r.legacy_id).run() } }
+      const al = (await env.DB.prepare("SELECT legacy_id, data FROM legacy_records WHERE tbl = 'projects'").all()).results.find((r) => JSON.parse(r.data).name === 'Alliances Team')
+      if (al) await legacyPut(env, 'project_members', { projectId: Number(al.legacy_id) || al.legacy_id, personId: a.legacy_id ?? null, emp_id: a.id, role: 'Member', createdAt: nowIso() })
+      await mark('mig_aman_join_v1'); dropCache()
+    }
+  } catch (e) { console.error('aman join', e?.message) } }
   if (!(await done('mig_aman_handover_v1'))) { try { if (await amanHandover(env, legacyPut, nowIso)) { await mark('mig_aman_handover_v1'); dropCache() } } catch (e) { console.error('aman handover', e?.message) } }
   if (!(await done('mig_smm_meet_2dec'))) { try { if (await smmMeeting2Dec(env, legacyPut, nowIso)) { await mark('mig_smm_meet_2dec'); dropCache() } } catch (e) { console.error('smm meet', e?.message) } }
   if (!(await done('mig_smm_agenda_2dec')) && (await done('mig_smm_meet_2dec'))) { try { if (await smmMeetingAgenda(env, legacyPut, nowIso)) { await mark('mig_smm_agenda_2dec'); dropCache() } } catch (e) { console.error('smm agenda', e?.message) } }

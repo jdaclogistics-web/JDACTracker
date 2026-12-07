@@ -907,7 +907,7 @@ html.in-frame #vbar{display:none!important}
 <body>
 <div id="app"></div>
 <script>
-const PANEL_BUILD='20261207114516';
+const PANEL_BUILD='20261207121254';
 
 'use strict';
 /* =================== helpers =================== */
@@ -3800,7 +3800,7 @@ function lvKey(e){const n=lvNorm(e.name),f=n.split(' ')[0];let k=Object.keys(P).
  P[k].rid=e.id;if(e.designation)P[k].r=e.designation;return k}
 const MK={Present:'P','Half Day':'HD',Absent:'A',Leave:'L','Week Off':'WO'};
 function lvEmp(e){const k=lvKey(e),old=(D.emp||[]).find(x=>x.rid===e.id)||{};const st=e.status==='Dropped'||e.exit_date&&e.exit_date<TODAY?'Exited':e.active?'Active':'Inactive';
- return Object.assign({},old,{id:e.emp_code||('ID'+e.id),rid:e.id,k,n:e.name,unit:e.department||e.team||'—',st,desig:e.designation||'—',doj:e.joining_date||'2025-01-01',dox:e.exit_date||'',ph:e.phone?'+91 '+e.phone:'—',time:(e.shift_start||'10:00')+' – '+(e.shift_end||'19:00'),shift:e.shift_start||'10:00',city:e.work_location||(e.team==='Warehouse'?'Warehouse':'Office'),sal:e.salary_inhand,offer:e.offer_letter||'Pending',appt:e.appointment_letter||'Pending',docs:e.documents||'Pending',login:e.device_linked?'Logged in':'Not yet',team:e.team,lead:'nameera',wo:old.wo!=null?old.wo:0})}
+ return Object.assign({},old,{id:e.emp_code||('ID'+e.id),rid:e.id,k,n:e.name,unit:e.department||e.team||'—',st,desig:e.designation||'—',doj:e.joining_date||'2025-01-01',dox:e.exit_date||'',ph:e.phone?'+91 '+e.phone:'—',time:(e.shift_start||'10:00')+' – '+(e.shift_end||'19:00'),shift:e.shift_start||'10:00',city:e.work_location||(e.team==='Warehouse'?'Warehouse':'Office'),sal:e.salary_inhand,offer:e.offer_letter||'Pending',appt:e.appointment_letter||'Pending',docs:e.documents||'Pending',login:e.device_linked?'Logged in':'Not yet',team:e.team,lead:'nameera',wo:old.wo!=null?old.wo:0,dob:e.dob||old.dob||''})}
 function lvFill(E,mon,ses,marks,leaves){const [y,m]=mon.split('-').map(Number),dim=new Date(y,m,0).getDate();
  const S2=new Map(ses.map(s=>[s.emp_id+'|'+s.date,s])),M2=new Map(marks.map(x=>[x.emp_id+'|'+x.date,x.status])),L2=new Map(leaves.map(x=>[x.emp_id+'|'+x.date,x]));
  E.forEach(e=>{const ax=D.attx[e.id]=D.attx[e.id]||{};for(let d=1;d<=dim;d++){const ds=mon+'-'+String(d).padStart(2,'0');if(ds>=TODAY)break;if(ds<e.doj||(e.dox&&ds>e.dox)){delete ax[ds];continue}
@@ -9776,6 +9776,32 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 .tlx-b{overflow:visible!important}.tlx-b span{overflow:hidden}.tlx-lk{position:absolute;right:-6px;top:50%;width:11px;height:11px;margin-top:-5.5px;border-radius:50%;background:#fff;border:2px solid #2F6BE0;cursor:crosshair;opacity:0;transition:opacity .12s;z-index:5}
 .tlx-b:hover .tlx-lk,body.tlx-linking .tlx-lk{opacity:1}.tlx-b.lkover{outline:2px solid #2F6BE0;outline-offset:2px}.tlx-b.waits span::before{content:'🔗 ';font-size:10px}
 </style>`);
+/* ===================== Employee Master ↔ server =====================
+   • Department: pick from the list or "＋ Other…" to type any department. Designation is free text (suggestions only).
+   • Date of birth field.
+   • In the live panel, Add / Edit employee is saved on the server too (new employee gets a login: User ID = Employee ID, password = mobile). */
+const EF_DEPTS_X=['Alliances','IT / Tech','Business Development','Franchise Development','Vendor Development'];
+function efEnhance(){const sh=document.querySelector('#ov .sheet')||document.querySelector('.sheet');if(!sh)return;const u=sh.querySelector('#ef-u');if(!u||u.dataset.x)return;u.dataset.x=1;
+ const have=new Set([...u.options].map(o=>o.value));EF_DEPTS_X.forEach(d=>{if(!have.has(d))u.insertAdjacentHTML('beforeend',`<option>${h(d)}</option>`)});
+ const id=(sh.querySelector('[data-a="empSave"]')||{dataset:{}}).dataset.id,x=id&&D.emp.find(y=>y.id===id);
+ if(x&&x.unit&&![...u.options].some(o=>o.value===x.unit))u.insertAdjacentHTML('beforeend',`<option selected>${h(x.unit)}</option>`);
+ u.insertAdjacentHTML('beforeend','<option value="__other">＋ Other… (type it)</option>');
+ u.insertAdjacentHTML('afterend','<input id="ef-u2" placeholder="Type the department" style="display:none;margin-top:6px">');
+ u.addEventListener('change',()=>{const o=document.getElementById('ef-u2');o.style.display=u.value==='__other'?'':'none';if(u.value==='__other')o.focus()});
+ const j=sh.querySelector('#ef-j');if(j&&!sh.querySelector('#ef-dob')){const box=j.closest('div');box.insertAdjacentHTML('afterend',`<div><label for="ef-dob">Date of birth</label><input id="ef-dob" type="date" value="${x&&x.dob||''}"></div>`)}
+ const d=sh.querySelector('#ef-d');if(d)d.placeholder='Type any designation';}
+{const _n=A.empNew,_e=A.empEdit;A.empNew=function(){const o=_n.apply(this,arguments);efEnhance();return o};A.empEdit=function(){const o=_e.apply(this,arguments);efEnhance();return o}}
+{const _s=A.empSave;A.empSave=function(el){const g=i=>{const z=document.getElementById(i);return z?String(z.value||'').trim():''};
+ let dept=g('ef-u');if(dept==='__other'){dept=g('ef-u2');if(!dept)return toast('Type the department');const u=document.getElementById('ef-u');u.insertAdjacentHTML('beforeend',`<option selected>${h(dept)}</option>`);u.value=dept}
+ const v={name:g('ef-n'),designation:g('ef-d'),department:dept,joining_date:g('ef-j'),exit_date:g('ef-x'),phone:g('ef-p').replace(/\D/g,'').slice(-10),salary_inhand:g('ef-s'),dob:g('ef-dob'),work_location:g('ef-c2')},id=el&&el.dataset&&el.dataset.id,n0=D.emp.length;
+ const r=_s.apply(this,arguments);const x=(id?D.emp.find(y=>y.id===id):null)||(D.emp.length>n0?D.emp[D.emp.length-1]:D.emp.find(y=>y.n===v.name));if(x&&v.dob){x.dob=v.dob;save()}
+ if(typeof LIVE!=='undefined'&&LIVE&&LV.ok&&v.name)efServer(x,v);return r}}
+async function efServer(x,v){const body={name:v.name,designation:v.designation||'',department:v.department||'',joining_date:v.joining_date||'',exit_date:v.exit_date||'',salary_inhand:v.salary_inhand,dob:v.dob||'',work_location:v.work_location||''};
+ try{if(x&&x.rid){if(v.phone.length===10)body.phone=v.phone;await lapi('PATCH','/api/admin/employees/'+x.rid,body);toast('Saved on the server ✓')}
+  else{if(v.phone.length!==10)return toast('Saved here only — add a 10-digit mobile to create the login');const r=await lapi('POST','/api/admin/employees',{...body,phone:v.phone,team:/warehouse/i.test(v.department)?'Warehouse':'Office'});
+   toast('Employee added · User ID '+r.emp_code+' · password = mobile');}
+  if(typeof lvLoad==='function')setTimeout(()=>lvLoad().then(()=>render()).catch(()=>{}),300)}
+ catch(e){toast('Not saved on the server: '+e.message)}}
 /* =====================================================================
    PHONE POLISH (audit 29 Nov) — applies to every login on screens ≤820px
    · profile button moved into More (no floating bubble over content)
