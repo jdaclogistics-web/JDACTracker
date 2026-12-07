@@ -144,7 +144,7 @@ function tkPjClean(){let ch=0;const L=D.tkProj||[],drop=L.filter(tkPjDropped);if
  for(let i=(D.tasks||[]).length-1;i>=0;i--){const t=D.tasks[i];
   if(t.pj&&xmas.includes(t.pj)){D.trash.push({t,at:new Date().toISOString(),delBy:S.me||'darshan',why:'Christmas campaign cancelled'});D.tasks.splice(i,1);ch=1;continue}
   if(t.pj&&goa.includes(t.pj)&&acc){t.proj=acc.id}
-  if(t.pj&&!live.has(t.pj)){delete t.pj;ch=1}
+  if(t.pj&&(TKPJ_GONE.includes(t.pj)||/^gen_/.test(t.pj)||drop.some(p=>p.id===t.pj))){delete t.pj;ch=1}  /* only removed projects — never an id that just hasn't loaded yet */
   if(t.proj&&teams.size&&!teams.has(t.proj)&&(t.proj==='bahiram'||t.proj==='gb')){const hm=tkHomeOf(t.o);if(hm){t.proj=hm;ch=1}}}
  if(ch){try{save()}catch(x){}}return ch}
 setTimeout(()=>{if(tkPjClean()&&S.v==='tasks'&&!document.querySelector('.sheet'))render()},800);
@@ -218,3 +218,42 @@ A.appSync=async()=>{if(window.__syncing)return;window.__syncing=1;const b=docume
 if(typeof mtkHead==='function'){const _h3=mtkHead;mtkHead=function(){return _h3.apply(this,arguments).replace('<button class="mtkib','<button class="mtkib mtksync" data-a="appSync" aria-label="Sync now" title="Sync now">⟳</button><button class="mtkib')}}
 {const _h=tkHeadHTML;tkHeadHTML=function(){const o=_h.apply(this,arguments);return o.replace('<span class="sp"></span>','<span class="sp"></span><button class="btn sm sec tksyncb" data-a="appSync" title="Sync now — get the latest tasks and app version">⟳ Sync</button>')}}
 document.head.insertAdjacentHTML('beforeend',`<style>.mtksync{font-size:22px;font-weight:700}.spin{animation:tkspin .8s linear infinite}@keyframes tkspin{to{transform:rotate(360deg)}}.tksyncb.spin{animation:none;opacity:.6}</style>`);
+
+/* ===================== 7 Dec, 10:20 pm — compact projects (Darshan) =====================
+   • No big summary box above the tasks: picking a project just filters; settings live in 📁 Projects.
+   • 📁 Projects = a compact list (works for 50+ projects): one row each — name, owner · deadline · days left,
+     progress — with two buttons: Select and ⚙ settings. Search on top when there are many. */
+tkPjBand=function(){return ''};
+tkPjCard=function(p){const s=tkPjStat(p),o=tkPjOwn(p),n=tkPjDays(p.due),on=S.tkpj===p.id;
+ const left=p.st==='Done'?'<span class="tkpj-ok">Done</span>':n===null?'':n<0?`<span class="tkpj-bad">${-n}d late</span>`:n===0?'<span class="tkpj-warn">today</span>':`${n}d left`;
+ return `<div class="tkpjr ${on?'on':''}" data-n="${h(String(p.n).toLowerCase())}"><button class="tkpjr-m" data-a="tkPjGo" data-t="${p.id}"><i style="background:${projCol(p.team)}"></i>
+ <span class="tkpjr-n"><b>${h(p.n)}</b><small>${o?h(nmF(o)):'No owner'}${p.due?' · '+fmt(p.due):''}${left?' · '+left:''}${tkPjTeams(p).length>1?' · '+tkPjTeams(p).length+' teams':''}</small></span>
+ <span class="tkpjr-p"><b>${s.dn}/${s.n}</b><span class="tkpjr-bar"><em style="width:${s.pc}%"></em></span>${s.late?`<small class="tkpj-bad">${s.late} late</small>`:''}</span></button>
+ <button class="tkpjr-b ${on?'on':''}" data-a="tkPjGo" data-t="${on?'':p.id}">${on?'✓ Selected':'Select'}</button>${isAdm()?`<button class="tkpjr-g" data-a="tkPjSet" data-id="${p.id}" aria-label="Project settings" title="Project settings">⚙</button>`:''}</div>`};
+A.tkPjSet=e=>{const id=e.dataset.id;closeM();setTimeout(()=>A.tkPjEdit({dataset:{id}}),60)};
+A.tkPj=()=>{const L=(D.tkProj||[]).filter(tkPjVisible).sort((a,b)=>(a.st==='Done')-(b.st==='Done')||String(a.due||'9').localeCompare(String(b.due||'9')));
+ const act=L.filter(p=>p.st!=='Done'),T=act.flatMap(p=>tkPjTasks(p)),open=T.filter(t=>t.st!=='Done').length,late=T.filter(t=>t.st!=='Done'&&t.due&&t.due<TODAY).length;
+ const mine=L.filter(tkPjOwnsMe),rest=L.filter(p=>!tkPjOwnsMe(p));
+ sheet(`<div class="tkpjp"><div class="tkpjp-h"><h2>📁 Projects</h2>${isAdm()?`<button class="btn sm" data-a="tkPjNew">${ic('plus')}New</button>`:''}</div>
+ <div class="tkpjp-sum">${act.length} active · ${open} open task${open===1?'':'s'}${late?` · <span class="tkpj-bad">${late} late</span>`:''}</div>
+ ${L.length>6?`<input class="tkpjq" placeholder="Search projects…" oninput="const v=this.value.toLowerCase();document.querySelectorAll('.tkpjr').forEach(r=>r.style.display=r.dataset.n.includes(v)?'':'none')">`:''}
+ <div class="tkpjl"><button class="tkpjr-all ${S.tkpj?'':'on'}" data-a="tkPjGo" data-t="">All tasks — no project filter</button>
+ ${mine.length&&rest.length?'<div class="tkpjp-s">Projects you own</div>':''}${mine.map(tkPjCard).join('')}
+ ${mine.length&&rest.length?'<div class="tkpjp-s">Other projects</div>':''}${rest.map(tkPjCard).join('')}
+ ${L.length?'':'<div class="mut" style="padding:16px;text-align:center">No projects yet</div>'}</div></div>`)};
+document.head.insertAdjacentHTML('beforeend',`<style>
+.tkpjp-h h2{font-size:20px}.tkpjp-sum{font-size:12.5px;color:#667085;margin:2px 0 10px;font-weight:600}
+.tkpjq{width:100%;height:38px;border:1px solid var(--line);border-radius:10px;padding:0 12px;font:inherit;margin-bottom:8px}
+.tkpjl{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:#fff}
+.tkpjr-all{border:0;border-bottom:1px solid var(--line);background:#F8FAFC;text-align:left;padding:10px 12px;font:inherit;font-size:13px;font-weight:700;color:#24408E;cursor:pointer}.tkpjr-all.on{background:#EEF3FF}
+.tkpjl .tkpjp-s{margin:0;padding:8px 12px 4px;background:#fff}
+.tkpjr{display:flex;align-items:center;gap:6px;padding:6px 8px 6px 4px;border-bottom:1px solid #F2F4F7}.tkpjr:last-child{border-bottom:0}.tkpjr.on{background:#F5F8FF}
+.tkpjr-m{flex:1;min-width:0;display:flex;align-items:center;gap:9px;border:0;background:none;font:inherit;text-align:left;cursor:pointer;padding:4px 6px}
+.tkpjr-m>i{width:9px;height:9px;border-radius:50%;flex:none}
+.tkpjr-n{flex:1;min-width:0}.tkpjr-n b{display:block;font-size:14px;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tkpjr-n small{display:block;font-size:11.5px;color:#667085;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tkpjr-p{display:flex;flex-direction:column;align-items:flex-end;gap:3px;flex:none;width:52px}.tkpjr-p b{font-size:12px}.tkpjr-p small{font-size:10.5px}
+.tkpjr-bar{width:48px;height:4px;border-radius:9px;background:#EAECF0;overflow:hidden}.tkpjr-bar em{display:block;height:100%;background:#1F9D55}
+.tkpjr-b{flex:none;border:1px solid #C7D2FE;background:#fff;color:#24408E;border-radius:9px;padding:6px 10px;font:inherit;font-size:12.5px;font-weight:700;cursor:pointer}.tkpjr-b.on{background:#24408E;color:#fff;border-color:#24408E}
+.tkpjr-g{flex:none;width:32px;height:32px;border:1px solid var(--line);background:#fff;border-radius:9px;font-size:15px;cursor:pointer}
+.tkpjo .tkpjp-g{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:#fff}
+</style>`);

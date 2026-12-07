@@ -853,3 +853,20 @@ export async function restructure7Dec(env, legacyPut, nowIso) {
   }
   return true
 }
+
+// 7 Dec 2026 10:20 pm: a panel bug stripped the project from tasks (jp.pj). Put back the projects of the December
+// plan tasks (Franchise / Regional / Business Development) from their source rows.
+export async function restoreProjectLinks(env, nowIso, ROWS, PJ) {
+  const keep = { 'Franchise Development': 'pj_franchise', 'Regional Carriers': 'pj_regional', 'Business Development': 'pj_bizdev' }
+  const want = {}
+  for (const r of ROWS || []) if (!r.par && r.pj && keep[r.pj]) want['aman-dec-' + r.id] = keep[r.pj]
+  const { results } = await env.DB.prepare("SELECT legacy_id, data FROM legacy_records WHERE tbl = 'tasks'").all()
+  for (const r of results) {
+    const d = JSON.parse(r.data); if (d.deleted) continue
+    const cid = String(d.cid || ''), pj = want[cid] || (/^fd-/.test(cid) || cid === 'franchise-creative-kit' ? 'pj_franchise' : null)
+    if (!pj || (d.jp && d.jp.pj === pj)) continue
+    d.jp = { ...(d.jp || {}), pj }; d.updatedAt = nowIso()
+    await env.DB.prepare("UPDATE legacy_records SET data = ? WHERE tbl = 'tasks' AND legacy_id = ?").bind(JSON.stringify(d), r.legacy_id).run()
+  }
+  return true
+}
