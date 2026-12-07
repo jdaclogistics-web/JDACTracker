@@ -73,3 +73,13 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 .tlx-b{overflow:visible!important}.tlx-b span{overflow:hidden}.tlx-lk{position:absolute;right:-6px;top:50%;width:11px;height:11px;margin-top:-5.5px;border-radius:50%;background:#fff;border:2px solid #2F6BE0;cursor:crosshair;opacity:0;transition:opacity .12s;z-index:5}
 .tlx-b:hover .tlx-lk,body.tlx-linking .tlx-lk{opacity:1}.tlx-b.lkover{outline:2px solid #2F6BE0;outline-offset:2px}.tlx-b.waits span::before{content:'🔗 ';font-size:10px}
 </style>`);
+/* ---- task window: change who is doing it ---- */
+{const _o2=A.tOpen;A.tOpen=function(e){const r=_o2.apply(this,arguments);try{const t=tdT(e&&e.dataset&&e.dataset.id),w=document.querySelector('#ov .sheet .tkw')||document.querySelector('.sheet .tkw');
+ if(t&&w&&!w.querySelector('#tkreas')&&(isAdm()||t.by===S.me||t.o===S.me)){const L=tkAllPeople();
+  const html=`<div class="tkreas" id="tkreas"><label for="tkreasS">Assigned to</label><select id="tkreasS" data-id="${t.id}">${[...new Set([...(t.o?[t.o]:[]),...L])].map(k=>`<option value="${k}" ${k===t.o?'selected':''}>${h(nmF(k))}</option>`).join('')}</select><small>Change to hand this task to someone else</small></div>`;
+  const tm=[...w.querySelectorAll('label')].find(l=>/^team$/i.test(l.textContent.trim()));const row=tm&&tm.closest('div')&&tm.closest('div').parentElement;
+  (row||w.firstElementChild).insertAdjacentHTML(row?'beforebegin':'afterend',html)}}catch(x){}return r}}
+document.addEventListener('change',e=>{if(!e.target||e.target.id!=='tkreasS')return;const t=tdT(e.target.dataset.id),v=e.target.value;if(!t||!v||v===t.o)return;const old=t.o;t.o=v;
+ if(old)t.cc=[...new Set([...(t.cc||[]),old])].filter(k=>k!==v);t.with=(t.with||[]).filter(k=>k!==v);try{tkLog(t,{k:'ev',e:'own',t:'Assigned to '+nmF(v)+(old?' (was '+nmF(old)+')':'')})}catch(x){}
+ save();toast('Assigned to '+nmF(v));const sh=document.querySelector('#ov .sheet');A.tOpen({dataset:{id:t.id}});render()});
+document.head.insertAdjacentHTML('beforeend',`<style>.tkreas{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;align-items:center;background:#F5F8FF;border:1px solid #D9E3FF;border-radius:12px;padding:9px 12px;margin:0 0 10px}.tkreas label{font-size:11px;font-weight:800;color:#1E2B6B;text-transform:uppercase;letter-spacing:.04em}.tkreas select{font-weight:600}.tkreas small{grid-column:2;font-size:11px;color:#667085}</style>`);

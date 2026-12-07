@@ -907,7 +907,7 @@ html.in-frame #vbar{display:none!important}
 <body>
 <div id="app"></div>
 <script>
-const PANEL_BUILD='20261207121254';
+const PANEL_BUILD='20261207122120';
 
 'use strict';
 /* =================== helpers =================== */
@@ -9776,6 +9776,16 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 .tlx-b{overflow:visible!important}.tlx-b span{overflow:hidden}.tlx-lk{position:absolute;right:-6px;top:50%;width:11px;height:11px;margin-top:-5.5px;border-radius:50%;background:#fff;border:2px solid #2F6BE0;cursor:crosshair;opacity:0;transition:opacity .12s;z-index:5}
 .tlx-b:hover .tlx-lk,body.tlx-linking .tlx-lk{opacity:1}.tlx-b.lkover{outline:2px solid #2F6BE0;outline-offset:2px}.tlx-b.waits span::before{content:'🔗 ';font-size:10px}
 </style>`);
+/* ---- task window: change who is doing it ---- */
+{const _o2=A.tOpen;A.tOpen=function(e){const r=_o2.apply(this,arguments);try{const t=tdT(e&&e.dataset&&e.dataset.id),w=document.querySelector('#ov .sheet .tkw')||document.querySelector('.sheet .tkw');
+ if(t&&w&&!w.querySelector('#tkreas')&&(isAdm()||t.by===S.me||t.o===S.me)){const L=tkAllPeople();
+  const html=`<div class="tkreas" id="tkreas"><label for="tkreasS">Assigned to</label><select id="tkreasS" data-id="${t.id}">${[...new Set([...(t.o?[t.o]:[]),...L])].map(k=>`<option value="${k}" ${k===t.o?'selected':''}>${h(nmF(k))}</option>`).join('')}</select><small>Change to hand this task to someone else</small></div>`;
+  const tm=[...w.querySelectorAll('label')].find(l=>/^team$/i.test(l.textContent.trim()));const row=tm&&tm.closest('div')&&tm.closest('div').parentElement;
+  (row||w.firstElementChild).insertAdjacentHTML(row?'beforebegin':'afterend',html)}}catch(x){}return r}}
+document.addEventListener('change',e=>{if(!e.target||e.target.id!=='tkreasS')return;const t=tdT(e.target.dataset.id),v=e.target.value;if(!t||!v||v===t.o)return;const old=t.o;t.o=v;
+ if(old)t.cc=[...new Set([...(t.cc||[]),old])].filter(k=>k!==v);t.with=(t.with||[]).filter(k=>k!==v);try{tkLog(t,{k:'ev',e:'own',t:'Assigned to '+nmF(v)+(old?' (was '+nmF(old)+')':'')})}catch(x){}
+ save();toast('Assigned to '+nmF(v));const sh=document.querySelector('#ov .sheet');A.tOpen({dataset:{id:t.id}});render()});
+document.head.insertAdjacentHTML('beforeend',`<style>.tkreas{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;align-items:center;background:#F5F8FF;border:1px solid #D9E3FF;border-radius:12px;padding:9px 12px;margin:0 0 10px}.tkreas label{font-size:11px;font-weight:800;color:#1E2B6B;text-transform:uppercase;letter-spacing:.04em}.tkreas select{font-weight:600}.tkreas small{grid-column:2;font-size:11px;color:#667085}</style>`);
 /* ===================== Employee Master ↔ server =====================
    • Department: pick from the list or "＋ Other…" to type any department. Designation is free text (suggestions only).
    • Date of birth field.
@@ -11424,6 +11434,8 @@ document.head.insertAdjacentHTML('beforeend',`<style>
    Pick how the list is split: Stage · Assigned to · Due date · Team · Priority · No grouping.
    Drag a column heading (Assigned to, Due, Team, Priority, Stage) onto the "Group by" bar — or tap a chip.
    The column you group by is hidden from the table, so nothing is shown twice. Groups fold open/closed. */
+/* everyone who can get a task: assignable people + every active employee (new joiners included) */
+function tkAllPeople(){const A0=(typeof assignable==='function'?assignable():STAFF)||[],E=(D.emp||[]).filter(e=>e.st==='Active'&&e.k&&P[e.k]).map(e=>e.k);return [...new Set([...A0,...E])].filter(k=>P[k]&&!(typeof isGone==='function'&&isGone(k))).sort((a,b)=>nmF(a).localeCompare(nmF(b)))}
 const TKG=[['stage','Stage'],['who','Assigned to'],['due','Due date'],['team','Team'],['pj','Project'],['tag','Tag'],['pri','Priority']];
 const tkgName=k=>(TKG.find(x=>x[0]===k)||[0,k])[1];
 /* group levels, in order (empty = plain list). Saved on this device. */
@@ -11439,7 +11451,7 @@ tkList=function(){const pid=S.kp&&S.kp!=='all'?S.kp:'all',ST=tkStages(pid),L=tkS
  const pjN=id=>((D.projects||[]).find(p=>p.id===id)||{}).n||'No team';
  const cols=[['task','Task'],...[['pj','Project'],['team','Team'],['who','Assigned to'],['due','Due'],['pri','Priority'],['stage','Stage']].filter(([k])=>!GL.includes(k)&&(k!=='team'||all||GL.length))];
  const can=t=>isAdm()||t.o===S.me||t.by===S.me;
- const PPL=(typeof assignable==='function'?assignable():STAFF).filter(k=>P[k]);
+ const PPL=tkAllPeople();
  const cell={task:t=>{const ck=t.check||[],dn=ck.filter(c=>c.done).length,tg=GL.includes('tag')?[]:(t.tags||[]);
    return `<td class="tkl-t"><div class="tkg-line"><button class="tkg-open" data-a="tOpen" data-id="${t.id}" title="${h(t.t)} — open full task">${h(t.t)}</button>${ck.length?`<span class="tkg-cnt ${dn===ck.length?'ok':''}" title="${dn} of ${ck.length} subtasks done">${dn}/${ck.length}</span>`:''}${tg.length?`<span class="tkg-tg" title="Tags: ${h(tg.join(', '))}">#${h(tg[0])}${tg.length>1?` <b>+${tg.length-1}</b>`:''}</span>`:''}</div></td>`},
   pj:t=>{const p=t.pj&&typeof tkPj==='function'?tkPj(t.pj):null;if(!can(t)||typeof tkPjOf!=='function')return `<td>${p?h(p.n):'<span class="mut">—</span>'}</td>`;const L=tkPjOf(t.proj);

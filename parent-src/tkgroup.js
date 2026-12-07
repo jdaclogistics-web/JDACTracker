@@ -2,6 +2,8 @@
    Pick how the list is split: Stage · Assigned to · Due date · Team · Priority · No grouping.
    Drag a column heading (Assigned to, Due, Team, Priority, Stage) onto the "Group by" bar — or tap a chip.
    The column you group by is hidden from the table, so nothing is shown twice. Groups fold open/closed. */
+/* everyone who can get a task: assignable people + every active employee (new joiners included) */
+function tkAllPeople(){const A0=(typeof assignable==='function'?assignable():STAFF)||[],E=(D.emp||[]).filter(e=>e.st==='Active'&&e.k&&P[e.k]).map(e=>e.k);return [...new Set([...A0,...E])].filter(k=>P[k]&&!(typeof isGone==='function'&&isGone(k))).sort((a,b)=>nmF(a).localeCompare(nmF(b)))}
 const TKG=[['stage','Stage'],['who','Assigned to'],['due','Due date'],['team','Team'],['pj','Project'],['tag','Tag'],['pri','Priority']];
 const tkgName=k=>(TKG.find(x=>x[0]===k)||[0,k])[1];
 /* group levels, in order (empty = plain list). Saved on this device. */
@@ -17,7 +19,7 @@ tkList=function(){const pid=S.kp&&S.kp!=='all'?S.kp:'all',ST=tkStages(pid),L=tkS
  const pjN=id=>((D.projects||[]).find(p=>p.id===id)||{}).n||'No team';
  const cols=[['task','Task'],...[['pj','Project'],['team','Team'],['who','Assigned to'],['due','Due'],['pri','Priority'],['stage','Stage']].filter(([k])=>!GL.includes(k)&&(k!=='team'||all||GL.length))];
  const can=t=>isAdm()||t.o===S.me||t.by===S.me;
- const PPL=(typeof assignable==='function'?assignable():STAFF).filter(k=>P[k]);
+ const PPL=tkAllPeople();
  const cell={task:t=>{const ck=t.check||[],dn=ck.filter(c=>c.done).length,tg=GL.includes('tag')?[]:(t.tags||[]);
    return `<td class="tkl-t"><div class="tkg-line"><button class="tkg-open" data-a="tOpen" data-id="${t.id}" title="${h(t.t)} — open full task">${h(t.t)}</button>${ck.length?`<span class="tkg-cnt ${dn===ck.length?'ok':''}" title="${dn} of ${ck.length} subtasks done">${dn}/${ck.length}</span>`:''}${tg.length?`<span class="tkg-tg" title="Tags: ${h(tg.join(', '))}">#${h(tg[0])}${tg.length>1?` <b>+${tg.length-1}</b>`:''}</span>`:''}</div></td>`},
   pj:t=>{const p=t.pj&&typeof tkPj==='function'?tkPj(t.pj):null;if(!can(t)||typeof tkPjOf!=='function')return `<td>${p?h(p.n):'<span class="mut">—</span>'}</td>`;const L=tkPjOf(t.proj);
