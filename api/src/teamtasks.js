@@ -870,3 +870,13 @@ export async function restoreProjectLinks(env, nowIso, ROWS, PJ) {
   }
   return true
 }
+
+// 8 Dec 2026 00:15 (Darshan): the task window showed "Regional Carriers" for tasks with no project (dropdown had no
+// "None"), and it got saved on some tasks. Only the four carrier tasks of the December plan belong to Regional Carriers.
+export async function regionalUnlink(env, nowIso) {
+  const ok = new Set(['aman-dec-T3', 'aman-dec-T4', 'aman-dec-T5', 'aman-dec-T6'])
+  const { results } = await env.DB.prepare("SELECT legacy_id, data FROM legacy_records WHERE tbl = 'tasks' AND json_extract(data, '$.jp.pj') = 'pj_regional'").all()
+  for (const r of results) { const d = JSON.parse(r.data); if (ok.has(String(d.cid || ''))) continue; delete d.jp.pj; d.updatedAt = nowIso()
+    await env.DB.prepare("UPDATE legacy_records SET data = ? WHERE tbl = 'tasks' AND legacy_id = ?").bind(JSON.stringify(d), r.legacy_id).run() }
+  return true
+}

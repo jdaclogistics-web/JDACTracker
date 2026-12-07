@@ -284,3 +284,47 @@ body:has(.mtkfab) .vt-fab{right:calc(14px + 112px)!important}
  const fix=()=>{document.querySelectorAll('.vt-btn').forEach(v=>{const p=v.previousElementSibling;if(!p||p.dataset.a!=='tNew'||p.classList.contains('btn'))return;
   v.className='';v.removeAttribute('title');v.setAttribute('aria-label','Speak a task');v.innerHTML=`<i style="background:#6D28D914;color:#6D28D9">${MIC}</i><span>Speak task</span>`})};
  const _r=render;render=function(){const o=_r.apply(this,arguments);try{fix()}catch(x){}return o}}
+
+/* ===================== Task window: Team · Company · Project · Stage (8 Dec) =====================
+   • Project dropdown always has "— No project —"; a task with no project shows that (before, the first project in
+     the list — Regional Carriers — was shown and could get saved by mistake).
+   • Company (JDAC Logistics, GovaaBazaar, Studios…) is its own dropdown, after Team.
+   • Phone: compact layout. */
+{const _w=tkWin;tkWin=function(t){let o=_w.apply(this,arguments);if(!t)return o;const can=isAdm()||t.o===S.me||t.by===S.me;
+ const L=tkFormPjs(t.proj).filter(p=>p.id!==t.pj),cur=tkPj(t.pj),dis=can?'':'disabled';
+ o=o.replace(/(<select data-ch="tkwP"[^>]*>)[\s\S]*?(<\/select>)/,(m,a,c)=>a+`<option value="" ${cur?'':'selected'}>— No project —</option>${cur?`<option value="${cur.id}" selected>📁 ${h(cur.n)}</option>`:''}${L.map(p=>`<option value="${p.id}">📁 ${h(p.n)}</option>`).join('')}`+c);
+ const co=(typeof COK!=='undefined'?COK:Object.keys(CO||{}));
+ if(!/data-ch="tkwCo"/.test(o))o=o.replace(/(<label><span>Project<\/span>)/,`<label><span>Company</span><select data-ch="tkwCo" data-id="${t.id}" ${dis}>${co.map(k=>`<option value="${k}" ${k===t.co?'selected':''}>${h((CO[k]||{}).n||k)}</option>`).join('')}</select></label>$1`);
+ return o.replace('class="tkwhere"','class="tkwhere tkw4"')}}
+document.addEventListener('change',e=>{const x=e.target;if(!x||!x.dataset||x.dataset.ch!=='tkwCo')return;const t=(D.tasks||[]).find(y=>y.id===x.dataset.id);if(!t)return;const from=(CO[t.co]||{}).n||'—';t.co=x.value;
+ try{tkLog(t,{k:'ev',e:'own',t:'Company: '+from+' → '+((CO[t.co]||{}).n||t.co)})}catch(_){}save();toast('Company: '+((CO[t.co]||{}).n||t.co));try{tkRe(t)}catch(_){render()}});
+/* moving a task to another team keeps its project when that team is part of the project */
+{let keep=null;document.addEventListener('change',e=>{const x=e.target;if(x&&x.dataset&&x.dataset.ch==='tkwT'){const t=(D.tasks||[]).find(y=>y.id===x.dataset.id);keep=t?{t,pj:t.pj}:null}},true);
+ document.addEventListener('change',e=>{const x=e.target;if(!keep||!x||!x.dataset||x.dataset.ch!=='tkwT')return;const {t,pj}=keep;keep=null;const p=tkPj(pj);if(p&&!t.pj&&tkPjIn(p,t.proj)){t.pj=pj;save();try{tkRe(t)}catch(_){}}})}
+document.head.insertAdjacentHTML('beforeend',`<style>
+.tkwhere.tkw4{display:grid!important;grid-template-columns:1fr 1fr;gap:8px 10px}.tkwhere.tkw4 label{margin:0;min-width:0}.tkwhere.tkw4 select{width:100%;min-width:0}
+@media (max-width:760px){
+#ov .tkw .tkh h2{font-size:19px;line-height:1.25;margin:6px 0 8px}
+#ov .tkw .tkp .pill{font-size:11.5px;padding:3px 9px}
+#ov .tkw .tkwho{padding:8px 10px;gap:8px;border-radius:12px}#ov .tkw .tkwho .av{width:30px;height:30px;font-size:11px}#ov .tkw .tkwho small{font-size:11px}#ov .tkw .tkwho b{font-size:13.5px}
+#ov .tkw .tkwhere label>span{font-size:10.5px;margin-bottom:3px}#ov .tkw .tkwhere select{height:38px;font-size:14px;padding:0 10px;border-radius:10px}
+#ov .tkw .tkst{margin:8px 0 6px}#ov .tkw .tkst span{font-size:12px}
+#ov .tkw .tkact{gap:6px}#ov .tkw .tkact button{height:40px;font-size:14px;padding:0 12px;border-radius:11px}
+#ov .tkreas{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:4px 10px;padding:8px 10px;margin:10px 0;border-radius:12px}
+#ov .tkreas label{font-size:11px;margin:0}#ov .tkreas select{height:38px;font-size:14px;border-radius:10px}#ov .tkreas small{display:none}
+#ov .tksec,#ov .tdep{padding:10px 12px;margin:8px 0;border-radius:12px}#ov .tksh b,#ov .tdep-h b{font-size:14px}#ov .tkdesc{font-size:13.5px;line-height:1.45;margin:6px 0 0}
+#ov .tdep-e{font-size:12.5px;margin:4px 0}#ov .tdep-add select{height:36px;font-size:13px}
+#ov .sbr{display:grid!important;grid-template-columns:22px minmax(0,1fr) auto auto auto;align-items:center;gap:6px;padding:6px 2px}
+#ov .sbr .sbgrip{display:none}#ov .sbr .sbcb{margin:0;width:20px;height:20px}#ov .sbr .sbt{font-size:13.5px;line-height:1.3;min-width:0;word-break:break-word}
+#ov .sbr .sbx{order:9}#ov .sbic b{font-size:12px}#ov .sbnew{padding:6px 2px}#ov .sbnew input{font-size:14px}
+#ov .tkthr .tkempty{padding:8px;font-size:12.5px}
+#ov .tkc{padding:8px 0}#ov .tkto button{padding:4px 10px;font-size:12.5px}#ov .tkin textarea{min-height:40px;font-size:14px}
+}</style>`);
+document.head.insertAdjacentHTML('beforeend',`<style>
+.tkwhere.tkw4 label{grid-column:auto!important}
+@media (max-width:760px){#ov .tkdesc.tkdc{display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical;overflow:hidden}#ov .tkdmore{border:0;background:none;color:#24408E;font:inherit;font-size:13px;font-weight:700;padding:4px 0 0;cursor:pointer}}
+</style>`);
+/* phone: long description shows 5 lines + "Show more" */
+{const fixD=()=>{if(!(typeof isMob==='function'&&isMob()))return;document.querySelectorAll('#ov .tksec .tkdesc:not(.mut)').forEach(p=>{if(p.dataset.dc)return;p.dataset.dc=1;if(p.textContent.length<260)return;p.classList.add('tkdc');
+ p.insertAdjacentHTML('afterend','<button class="tkdmore" type="button">Show more ▾</button>');p.nextElementSibling.onclick=e=>{const on=p.classList.toggle('tkdc');e.target.textContent=on?'Show more ▾':'Show less ▴'}})};
+ new MutationObserver(()=>{try{fixD()}catch(x){}}).observe(document.body,{childList:true,subtree:true})}
