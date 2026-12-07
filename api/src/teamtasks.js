@@ -7,6 +7,9 @@ const isXen = (p) => /xenmag|zenmeg/i.test(String(p && p.name || ''))
 const DONE = /done|closed|complete/i
 import { pushNewTask, pushToEmployees } from './push.js'
 
+// 7 Dec 2026 (Darshan): projects are real cross-team missions only — no per-team "General", and these were removed
+export const PJ_GONE = ['pj_vid10', 'pj_bahiram', 'pj_gb50', 'pj_vendor']
+export const pjDropped = (x) => !!x.gen || /^gen_/.test(String(x.id || '')) || PJ_GONE.includes(x.id) || /^(christmas campaign|goa reconciliation)$/i.test(String(x.n || '').trim())
 export function registerTeamTasks(on, X) {
   const { json, body, bad, HttpError, ADMIN_ROLES, verifyToken, nowIso, legacyPut, dropCache, audit } = X
   async function who(env, req) {
@@ -39,6 +42,7 @@ export function registerTeamTasks(on, X) {
     const r = await env.DB.prepare("SELECT data FROM legacy_records WHERE tbl = 'team_settings' AND legacy_id = 'main'").first()
     const cur = r ? JSON.parse(r.data) : {}
     for (const k of KEYS) if (k in inp) cur[k] = inp[k]
+    if (Array.isArray(cur.tkProj)) cur.tkProj = cur.tkProj.filter((x) => x && !pjDropped(x))  // no 'General' or removed projects (7 Dec)
     cur.updatedAt = nowIso(); cur.updatedBy = w.name
     const t = JSON.stringify(cur); if (t.length > 400000) throw bad('Settings too large')
     if (r) await env.DB.prepare("UPDATE legacy_records SET data = ? WHERE tbl = 'team_settings' AND legacy_id = 'main'").bind(t).run()
@@ -788,5 +792,64 @@ export async function projectTicksOff(env, nowIso) {
   const cur = JSON.parse(r.data); let ch = false
   for (const p of cur.tkProj || []) if (p.m) { delete p.m; ch = true }
   if (ch) { cur.updatedAt = nowIso(); await env.DB.prepare("UPDATE legacy_records SET data = ? WHERE tbl = 'team_settings' AND legacy_id = 'main'").bind(JSON.stringify(cur)).run() }
+  return true
+}
+
+// 7 Dec 2026 9:45 pm (Darshan): teams = departments only; projects = cross-team missions only.
+// • Bahiram + GovaaBazaar are not teams → their tasks go to the doer's own team; teams archived.
+// • Alliances = Darshan, Nameera, Aman only; others' tasks there go to their own team (project stays).
+// • XENMAG team gets the whole Marketing team.
+// • Projects kept: Franchise Development, Regional Carriers, Business Development (owner Aman, 31 Dec).
+//   Christmas campaign cancelled → its tasks deleted. Everything else (General, One Campaign, Vendor, Bahiram, Goa…)
+//   becomes plain team tasks. Goa reconciliation → Accounts team.
+export async function restructure7Dec(env, legacyPut, nowIso) {
+  const DB = env.DB, all = async (tbl) => (await DB.prepare('SELECT legacy_id, data FROM legacy_records WHERE tbl = ?').bind(tbl).all()).results.map((r) => ({ rid: r.legacy_id, d: JSON.parse(r.data) }))
+  const put = (tbl, x) => DB.prepare('UPDATE legacy_records SET data = ? WHERE tbl = ? AND legacy_id = ?').bind(JSON.stringify(x.d), tbl, x.rid).run()
+  const emps = (await DB.prepare('SELECT id, legacy_id, name FROM employees WHERE active = 1').all()).results
+  const E = (re) => emps.find((e) => re.test(e.name))
+  const da = E(/^darshan/i), nm = E(/^nam(e|i)e?ra/i), am = E(/^aman/i)
+  const P = await all('projects'), live = P.filter((x) => !/archiv|closed/i.test(String(x.d.status || '')))
+  const T = (re) => live.find((x) => re.test(String(x.d.name || '').trim()))
+  const bah = T(/^bahiram/i), gb = T(/^govaa/i), ally = T(/^alliances/i), xen = T(/^xenmag/i), mkt = T(/^marketing/i), acc = T(/^accounts?\b/i)
+  const tid = (x) => x ? (Number(x.rid) || x.rid) : null, same = (a, b) => a != null && b != null && String(a) === String(b)
+  let M = await all('project_members')
+  const gone = [bah, gb].filter(Boolean)
+  const skip = new Set([...gone, ally, xen, T(/^admin$/i)].filter(Boolean).map((x) => String(x.rid)))
+  const order = [/^marketing/i, /^accounts?/i, /^operation/i, /^cse/i, /^hr/i, /^it/i, /^warehouse/i]
+  const home = (empId) => { if (empId == null) return tid(mkt); const mine = M.filter((m) => same(m.d.emp_id, empId)).map((m) => String(m.d.projectId)).filter((id) => !skip.has(id))
+    const C = live.filter((x) => mine.includes(String(x.rid))); for (const re of order) { const f = C.find((x) => re.test(x.d.name)); if (f) return tid(f) } return C.length ? tid(C[0]) : tid(mkt) }
+  const tasks = await all('tasks')
+  // 1 · Bahiram + GovaaBazaar teams → tasks to the doer's team, team archived
+  for (const g of gone) {
+    for (const t of tasks) if (!t.d.deleted && same(t.d.projectId, g.rid)) { t.d.projectId = home(t.d.assignee_emp); t.d.updatedAt = nowIso(); await put('tasks', t) }
+    g.d.status = 'Archived'; g.d.archivedAt = nowIso(); await put('projects', g)
+  }
+  // 2 · Alliances = Darshan, Nameera, Aman
+  if (ally) {
+    const keepIds = [da, nm, am].filter(Boolean).map((e) => String(e.id))
+    for (const m of M) if (same(m.d.projectId, ally.rid) && !keepIds.includes(String(m.d.emp_id))) await DB.prepare("DELETE FROM legacy_records WHERE tbl = 'project_members' AND legacy_id = ?").bind(m.rid).run()
+    M = await all('project_members')
+    for (const e of [da, nm, am].filter(Boolean)) if (!M.some((m) => same(m.d.projectId, ally.rid) && same(m.d.emp_id, e.id))) await legacyPut(env, 'project_members', { projectId: tid(ally), personId: e.legacy_id ?? null, emp_id: e.id, role: 'Member', createdAt: nowIso() })
+    for (const t of tasks) if (!t.d.deleted && same(t.d.projectId, ally.rid) && t.d.assignee_emp != null && !keepIds.includes(String(t.d.assignee_emp))) { t.d.projectId = home(t.d.assignee_emp); t.d.updatedAt = nowIso(); await put('tasks', t) }
+  }
+  // 3 · XENMAG gets the Marketing team
+  if (xen && mkt) { M = await all('project_members'); for (const m of M.filter((m) => same(m.d.projectId, mkt.rid)))
+    if (!M.some((x) => same(x.d.projectId, xen.rid) && same(x.d.emp_id, m.d.emp_id))) await legacyPut(env, 'project_members', { projectId: tid(xen), personId: m.d.personId ?? null, emp_id: m.d.emp_id, role: 'Member', createdAt: nowIso() }) }
+  // 4 · projects: only the three of Aman
+  const r = await DB.prepare("SELECT data FROM legacy_records WHERE tbl = 'team_settings' AND legacy_id = 'main'").first()
+  const cur = r ? JSON.parse(r.data) : {}, KEEP = ['pj_franchise', 'pj_regional', 'pj_bizdev']
+  const xmas = (cur.tkProj || []).filter((x) => /christmas/i.test(String(x.n || ''))).map((x) => x.id)
+  cur.tkProj = (cur.tkProj || []).filter((x) => KEEP.includes(x.id))
+  for (const x of cur.tkProj) { if (am && !x.ownEmp) { x.ownEmp = am.id; delete x.own } x.due = x.due || '2026-12-31'; x.st = x.st || 'Active'; delete x.m }
+  cur.updatedAt = nowIso(); cur.updatedBy = 'Darshan Soni'
+  if (r) await DB.prepare("UPDATE legacy_records SET data = ? WHERE tbl = 'team_settings' AND legacy_id = 'main'").bind(JSON.stringify(cur)).run()
+  for (const t of await all('tasks')) {
+    if (t.d.deleted) continue
+    const pj = t.d.jp && t.d.jp.pj; let ch = false
+    if (pj && xmas.includes(pj)) { t.d.deleted = true; t.d.status = 'Closed'; t.d.closedAt = nowIso(); ch = true }
+    else if (pj && !KEEP.includes(pj)) { delete t.d.jp.pj; ch = true }
+    if (acc && /goa/i.test(String(t.d.title || '')) && /reconcil/i.test(String(t.d.title || '')) && !same(t.d.projectId, acc.rid)) { t.d.projectId = tid(acc); ch = true }
+    if (ch) { t.d.updatedAt = nowIso(); await put('tasks', t) }
+  }
   return true
 }
