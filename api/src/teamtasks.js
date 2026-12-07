@@ -661,3 +661,24 @@ export async function amanHandover(env, legacyPut, nowIso) {
   await pushNewTask(env, { title: 'Aman handover', due: '2026-12-07', assignee_emp: nm.id, id: CID }, 'Darshan sir')
   return true
 }
+
+// 7 Dec 2026 (Darshan): Franchise Sales Kit → "Franchise Store Layout" (17 Dec); the kit made today becomes a done task "Franchise Creative kit" with its link
+export async function franchiseKitSplit(env, legacyPut, nowIso) {
+  const r = await env.DB.prepare("SELECT legacy_id, data FROM legacy_records WHERE tbl = 'tasks' AND json_extract(data, '$.cid') = 'aman-dec-T15'").first(); if (!r) return false
+  const d = JSON.parse(r.data), tid = String(d.id ?? r.legacy_id), LINK = 'https://jdacstudios.com/jdac-franchise-kit/'
+  if (!(await env.DB.prepare("SELECT 1 AS x FROM legacy_records WHERE tbl = 'tasks' AND json_extract(data, '$.cid') = 'franchise-creative-kit'").first())) {
+    const kid = await legacyPut(env, 'tasks', { title: 'Franchise Creative kit', status: 'Done', type: 'One-time', priority: 'High', due: '2026-12-07', start: '2026-12-05', closedAt: nowIso(), doneAt: nowIso(),
+      notes: 'Done on 7 Dec 2026. Everything to pitch a JDAC franchise: presentation, catalog, creatives and a sample live website.\n\nLink: ' + LINK,
+      projectId: d.projectId, assigneeId: d.assigneeId ?? null, assignee_emp: d.assignee_emp ?? null, cid: 'franchise-creative-kit', tags: d.tags || [], links: [{ n: 'JDAC Franchise Kit', u: LINK }],
+      jp: { ...(d.jp || {}), st: 'Done', xid: 'T15K', link: LINK }, createdAt: nowIso(), createdBy_name: 'Darshan Soni' })
+    const ck = ['Presentation', 'Catalog', 'Creatives', 'Sample live website — ' + LINK]
+    for (let k = 0; k < ck.length; k++) await legacyPut(env, 'task_checklist', { taskId: kid, title: ck[k], done: 1, pos: k, due: '2026-12-07', assignee_emp: d.assignee_emp ?? null, createdAt: nowIso() })
+  }
+  d.title = 'Franchise Store Layout'; d.due = '2026-12-17'; d.updatedAt = nowIso()
+  d.notes = 'Planned for 17 Dec. The standard JDAC franchise store: layout (500–600 sq ft — counter, packing area, parcel holding, branding wall) and JDAC-branded boxes in standard sizes with a fixed supplier.\n\nThe pitch material (presentation, catalog, creatives, sample website) is done — see the task "Franchise Creative kit": ' + LINK + (String(d.notes || '').match(/\n\nAssigned:[\s\S]*/) || [''])[0]
+  await env.DB.prepare("UPDATE legacy_records SET data = ? WHERE tbl = 'tasks' AND legacy_id = ?").bind(JSON.stringify(d), r.legacy_id).run()
+  // "Presentation & guide" moved to the Creative kit
+  const { results } = await env.DB.prepare("SELECT legacy_id, data FROM legacy_records WHERE tbl = 'task_checklist' AND json_extract(data, '$.taskId') = ?").bind(tid).all()
+  for (const c of results) { const x = JSON.parse(c.data); if (/^presentation/i.test(String(x.title || ''))) await env.DB.prepare("DELETE FROM legacy_records WHERE tbl = 'task_checklist' AND legacy_id = ?").bind(c.legacy_id).run() }
+  return true
+}
