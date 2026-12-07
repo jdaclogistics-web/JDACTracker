@@ -31,10 +31,11 @@ jobs:
       - run: |
           if [ -f test-src/web/public/parent/index.html ]; then
             mkdir -p web/dist/test
-            sed 's#<body\([^>]*\)>#<body\1><div style="position:fixed;top:0;left:0;right:0;z-index:99999;background:#DC2626;color:#fff;text-align:center;font:700 12px sans-serif;padding:3px">TEST VERSION · Test branch · uses live data · not for staff</div>#' test-src/web/public/parent/index.html > web/dist/test/index.html
+            python3 -c "import re,sys;s=open('test-src/web/public/parent/index.html').read();bar='<div style=\"position:fixed;top:0;left:0;right:0;z-index:99999;background:rgb(220,38,38);color:#fff;text-align:center;font:700 12px sans-serif;padding:3px;pointer-events:none\">TEST VERSION - Test branch - uses live data - not for staff</div>';s=re.sub(r'(<body[^>]*>)',lambda m:m.group(1)+bar,s,count=1);open('web/dist/test/index.html','w').write(s)"
             cp web/dist/*.png web/dist/manifest.webmanifest web/dist/test/ 2>/dev/null || true
             echo "Test build added at /test/"
           fi
+        continue-on-error: true
       - uses: actions/upload-pages-artifact@v3
         with: { path: web/dist }
   deploy:
