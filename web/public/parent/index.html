@@ -907,7 +907,7 @@ html.in-frame #vbar{display:none!important}
 <body>
 <div id="app"></div>
 <script>
-const PANEL_BUILD='20261205133631';
+const PANEL_BUILD='20261207114516';
 
 'use strict';
 /* =================== helpers =================== */
@@ -4253,7 +4253,7 @@ V.blueprint=()=>{if(BPL.list===null&&!BPL.busy)setTimeout(bpLoad,0);const T=tabs
  <details class="bpsec bpdd" ${op('s')}><summary class="bph" data-a="bpO" data-k="s"><span class="bpsi">${ic2.s}</span>Sections in the menu <span class="bpcount">${sec.length}</span></summary><div class="bpgrid">${sec.map(([v,n])=>{const hd=bpHeads(v),c=BPC[v]||['#1B2A41','#34507A','•'];return `<button class="bpc" style="--c1:${c[0]};--c2:${c[1]}" data-a="go" data-v="${v}"><span class="bpi">${c[2]}</span><b>${h(n)}</b><span class="bpd2">${h(BPX[v]||'')}</span>${hd.length?`<ul>${hd.map(t=>`<li>${h(t)}</li>`).join('')}</ul>`:''}<span class="bpgo">Open →</span></button>`}).join('')}
  </div></details>
  ${COK.length&&isAdm()?`<details class="bpsec bpdd" ${op('c')}><summary class="bph" data-a="bpO" data-k="c"><span class="bpsi">${ic2.c}</span>Companies <span class="bpcount">${COK.length}</span></summary><div class="bpgrid">${COK.map((k,i)=>{const c=[['#0B1F3A','#24477F'],['#5B1530','#8C2A4D'],['#5C4410','#B08A2E'],['#0E4D3F','#16765F'],['#33205E','#5B3A9E'],['#263445','#41566E']][i%6];return `<button class="bpc" style="--c1:${c[0]};--c2:${c[1]}" data-a="coGo" data-k="${k}"><span class="bpi">🏢</span><b>${h(CO[k].n)}</b><ul>${(CO[k].tabs||[]).map(t=>`<li>${h(t[1])}</li>`).join('')}</ul><span class="bpgo">Open →</span></button>`}).join('')}</div></details>`:''}
- ${isAdm()?`<details class="bpsec bpdd bplog" ${op('l')}><summary class="bph" data-a="bpO" data-k="l"><span class="bpsi">${ic2.l}</span>Login credentials <span class="bpcount">${L.length}</span></summary><div class="row" style="flex-wrap:wrap;gap:10px;margin-bottom:10px"><span style="flex:1"></span><input class="bpq" placeholder="Search name, ID, mobile" value="${h(S.bpQ||'')}" data-ch="bpQ" aria-label="Search logins"></div>
+ ${isAdm()?`<details class="bpsec bpdd bplog" ${op('l')}><summary class="bph" data-a="bpO" data-k="l"><span class="bpsi">${ic2.l}</span>Login credentials <span class="bpcount">${L.length}</span></summary><div class="row" style="flex-wrap:wrap;gap:10px;margin-bottom:10px"><button class="btn sm" data-a="bpSheet">⬇ Download login sheet (Excel)</button><span style="flex:1"></span><input class="bpq" placeholder="Search name, ID, mobile" value="${h(S.bpQ||'')}" data-ch="bpQ" aria-label="Search logins"></div>
  <div class="bpinfo"><span>🔗 Login link: <b>jdaclogistics-web.github.io/JDACTracker</b></span><span>${Object.entries(roles).map(([r,n])=>`${h(r)} ${n}`).join(' · ')}</span><span class="xs">New logins appear here automatically.</span></div>
  <div class="xsheet bptab"><table><thead><tr><th class="stk">Name</th><th>User ID</th><th>Password</th><th>Role</th><th>Phone app</th><th></th></tr></thead><tbody>${L2.map(e=>`<tr><td class="stk"><b>${h(e.name)}</b><span>${h(e.designation||'')}</span></td><td><b class="bpid">${h(e.username)}</b></td><td>${pw(e)}</td><td>${h(e.role)}</td><td>${e.device_linked?'✅ Linked':'<span class="mut">Not linked</span>'}</td><td>${e.id&&typeof LIVE!=='undefined'&&LIVE&&e.login_mode!=='phone'?`<button class="lnk" data-a="bpReset" data-id="${e.id}">Reset to mobile</button>`:''}</td></tr>`).join('')||`<tr><td colspan="6">${empty(BPL.busy?'Loading logins…':BPL.err||'No logins yet','')}</td></tr>`}</tbody></table></div>
  <p class="xs mut" style="margin-top:8px">Passwords people set themselves are stored locked and can’t be shown. Use Reset to mobile: the password becomes their 10-digit mobile number.</p></details>`:''}`};
@@ -4505,6 +4505,11 @@ A.t4C=e=>{const k=e.dataset.k;S.tl4c=S.tl4c||{};S.tl4c[k]=!S.tl4c[k];render()};
   toast(`${t.t.length>36?t.t.slice(0,36)+'…':t.t}: ${s===u?fmt(u):fmt(s)+' → '+fmt(u)}`)};
  document.addEventListener('pointerup',end);document.addEventListener('pointercancel',()=>{if(G){G.b.classList.remove('drag');G=null;render()}});
 })();
+
+A.bpSheet=()=>{const L=(BPL.list||[]).filter(e=>e.active!==false).slice().sort((a,b)=>String(a.username).localeCompare(String(b.username)));if(!L.length)return toast('Login list is still loading — try again in a moment');
+ const ph=e=>String(e.phone||'').replace(/\D/g,'').slice(-10),pwd=e=>e.login_mode==='phone'?(ph(e)||'Mobile number'):e.login_mode==='locked'?'Locked':e.login_mode==='demo'?'Demo login':'Own password (use "Reset to mobile" to reset)';
+ const rows=[['#','Name','Designation','Team','User ID','Password','Mobile','Role','Phone app','Login link']].concat(L.map((e,i)=>[i+1,e.name,e.designation||'',e.team||'',e.username,pwd(e),ph(e),e.role||'',e.device_linked?'Linked':'Not linked','https://jdaclogistics-web.github.io/JDACTracker/']));
+ saveFile('JDAC_Login_Sheet_'+TODAY+'.csv','﻿'+csv(rows))};
 /* ===================== COMMUNICATION = CRM communication, company-wise =====================
    Top bar:  [Company ▸ Logistics | GovaaBazaar | Jupiter | HR | Studios]   CRM · WhatsApp · Calls   |   Personal: Email · Chat
    • CRM, WhatsApp and Calls follow the company you pick (each company has its own number). Shared inbox: everyone in the
