@@ -9,4 +9,4 @@
   const cur=await U.current().catch(()=>null);if(cur&&cur.bundle&&cur.bundle.version===v.version){say('App is up to date ✓');return false}
   try{toast('New update downloading…')}catch(x){}const b=await U.download({url:v.url,version:v.version});try{toast('Updated — app is restarting')}catch(x){}await U.set(b);return true}catch(e){console.warn('apk update',e);say('Update failed: '+((e&&e.message)||e)+' — install the latest APK from Settings');return false}finally{busy=false}}
  window.apkUpdateNow=chk;
- setTimeout(chk,2500);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')chk()})})();
+ setTimeout(chk,2500);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')chk()});setInterval(()=>{if(document.visibilityState==='visible')chk()},300000)})();
