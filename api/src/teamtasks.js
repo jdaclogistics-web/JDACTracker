@@ -770,3 +770,14 @@ export async function franchiseTitleClean(env, nowIso) {
     d.title = t; d.updatedAt = nowIso(); await env.DB.prepare("UPDATE legacy_records SET data = ? WHERE tbl = 'tasks' AND legacy_id = ?").bind(JSON.stringify(d), r.legacy_id).run() }
   return true
 }
+
+// 7 Dec 2026 8:50 pm (Darshan): projects have an owner + deadline. Franchise Development → owner Aman, 31 Dec.
+export async function franchiseOwner(env, nowIso) {
+  const am = await env.DB.prepare("SELECT id FROM employees WHERE active = 1 AND name LIKE 'Aman%' ORDER BY id LIMIT 1").first(); if (!am) return false
+  const r = await env.DB.prepare("SELECT data FROM legacy_records WHERE tbl = 'team_settings' AND legacy_id = 'main'").first(); if (!r) return false
+  const cur = JSON.parse(r.data), p = (cur.tkProj || []).find((x) => x.id === 'pj_franchise'); if (!p) return false
+  p.ownEmp = am.id; delete p.own; p.due = '2026-12-31'; p.goal = p.goal || '20 JDAC franchise branches live in Pune by 31 Dec'; p.st = p.st || 'Active'
+  cur.updatedAt = nowIso(); cur.updatedBy = 'Darshan Soni'
+  await env.DB.prepare("UPDATE legacy_records SET data = ? WHERE tbl = 'team_settings' AND legacy_id = 'main'").bind(JSON.stringify(cur)).run()
+  return true
+}
