@@ -354,6 +354,14 @@ on('GET', '/api/admin/today', async (env, req, url) => {
     if (s && !s.end_at) status = tracked(e) && (mins == null || mins > NO_SIGNAL_MIN) ? 'no_signal' : 'on_duty'
     return { emp: pub(e), session: s || null, last: loc && loc.recorded_at.slice(0, 10) >= date ? loc : null, last_min: mins, late, leave: lvBy.get(e.id) || null, mark: mBy.get(e.id) || null, status }
   })
+  // why someone shows "not started": when their app last opened (and which build), and their last marked day
+  try {
+    await env.DB.prepare(APPDEV).run()
+    const { results: dv } = await env.DB.prepare('SELECT emp_id, build, apk, last_seen, device_id FROM app_devices ORDER BY last_seen DESC').all()
+    const { results: ld } = await env.DB.prepare('SELECT emp_id, MAX(date) AS d FROM day_sessions GROUP BY emp_id').all()
+    const lastD = new Map(ld.map((x) => [x.emp_id, x.d]))
+    for (const r of rows) { const d = dv.find((x) => x.emp_id === r.emp.id && !/^web-/.test(x.device_id)) || dv.find((x) => x.emp_id === r.emp.id); r.app = d ? { build: d.build, apk: d.apk, seen: d.last_seen, web: /^web-/.test(d.device_id) } : null; r.last_day = lastD.get(r.emp.id) || null }
+  } catch (e) { console.error('today app info', e?.message) }
   const count = (k) => rows.filter((r) => r.status === k).length
   return json({ date, rows, summary: { total: rows.length, in: rows.filter((r) => r.session).length, late: rows.filter((r) => r.late).length, leave: count('leave'), absent: count('absent'), off: count('off'), no_signal: count('no_signal'),
     warehouse: { total: rows.filter((r) => r.emp.team === 'Warehouse').length, in: rows.filter((r) => r.emp.team === 'Warehouse' && r.session).length },
@@ -658,7 +666,6 @@ on('POST', '/api/admin/employees', async (env, req) => {
   if (phone && phone.length !== 10) throw bad('Mobile must be 10 digits')
   if (!b.name) throw bad('Enter the name')
   if (b.password && String(b.password).length < 6) throw bad('Password must be at least 6 characters')
-  if (!b.password && !phone) throw bad('Enter the 10-digit mobile number (it is the password) or set a password')
   // Employee ID: next JD number unless given; login User ID = Employee ID
   let empCode = String(b.emp_code || '').trim().toUpperCase()
   if (!empCode) { const r = await env.DB.prepare("SELECT MAX(CAST(SUBSTR(emp_code, 3) AS INTEGER)) AS n FROM employees WHERE emp_code LIKE 'JD%'").first(); empCode = 'JD' + ((r?.n || 1000) + 1) }
@@ -680,6 +687,7 @@ on('POST', '/api/admin/employees', async (env, req) => {
   } catch (e) { if (/UNIQUE/i.test(String(e))) throw new HttpError(409, 'This username or mobile already exists'); throw e }
   if (b.dob) { try { await env.DB.prepare('UPDATE employees SET dob = ? WHERE username = ? COLLATE NOCASE').bind(String(b.dob).slice(0, 10), username).run() } catch {} }
   await audit(env, me.id, 'employee_create', 'employees', username, null, { username, name: b.name, role, team: b.team })
+  try { await amanJoin(env) } catch (e) { console.error('aman join', e?.message) }
   return json({ ok: true, username, emp_code: empCode })
 })
 // Team directory: upload an Excel / CSV sheet → update or add people (matched by Employee ID, then name)
@@ -750,6 +758,7 @@ on('PATCH', '/api/admin/employees/:id', async (env, req, url, params) => {
   await env.DB.prepare(`UPDATE employees SET ${keys.map((k) => `${k} = ?`).join(', ')} WHERE id = ?`).bind(...keys.map((k) => patch[k]), e.id).run()
   const safe = (o) => Object.fromEntries(Object.entries(o).filter(([k]) => k !== 'pass_hash'))
   await audit(env, me.id, 'employee_update', 'employees', e.id, safe(Object.fromEntries(keys.map((k) => [k, e[k]]))), { ...safe(patch), ...(b.new_password ? { password: 'reset' } : b.password_phone ? { password: 'mobile number' } : {}) })
+  try { await amanJoin(env) } catch (e) { console.error('aman join', e?.message) }
   return json({ ok: true })
 })
 
@@ -1338,7 +1347,7 @@ async function tokenSecret(env) {
 // SCHEMA_STATEMENTS bundle के समय api/schema.sql से भरता है; tests में schema पहले से होता है.
 let schemaReady = false
 async function ensureSchema(env) {
-  if (schemaReady) return
+  if (schemaReady) { if (amanTry && Date.now() - amanTry > 60000) { amanTry = Date.now(); try { await amanJoin(env) } catch (e) { console.error('aman join', e?.message) } } return }
   // GitHub (wrangler) deploy में SCHEMA_STATEMENTS नहीं होता — तब भी migrations ज़रूर चलें
   if (typeof SCHEMA_STATEMENTS !== 'undefined') {
     const has = await env.DB.prepare("SELECT 1 AS x FROM sqlite_master WHERE type='table' AND name='app_settings'").first()
@@ -1346,6 +1355,61 @@ async function ensureSchema(env) {
   }
   await runMigrations(env)
   schemaReady = true
+}
+
+// Aman's December tasks: runs at start-up, after any employee add/edit, and every minute until done
+let amanTry = 0
+async function amanJoin(env) {
+  const done = async (k) => !!(await env.DB.prepare('SELECT 1 AS x FROM app_settings WHERE key = ?').bind(k).first())
+  const mark = (k) => env.DB.prepare('INSERT OR IGNORE INTO app_settings (key, value) VALUES (?, ?)').bind(k, new Date().toISOString()).run()
+  amanTry = Date.now()
+  // 7 Dec 2026 (2): every December-plan task that sat with Darshan sir (no login for the doer yet) → Aman; remove look-alike duplicates assigned to Darshan
+  if (!(await done('mig_aman_join_v2'))) {
+    const a = await env.DB.prepare("SELECT id, legacy_id FROM employees WHERE active = 1 AND (lower(trim(name)) = 'aman' OR lower(name) LIKE 'aman %') ORDER BY id DESC LIMIT 1").first()
+    if (a) {
+      const ds = (await env.DB.prepare("SELECT id FROM employees WHERE name LIKE 'Darshan%'").all()).results.map((r) => r.id)
+      const { results: T } = await env.DB.prepare("SELECT legacy_id, data FROM legacy_records WHERE tbl = 'tasks'").all()
+      const plan = T.map((r) => ({ r, d: JSON.parse(r.data) })).filter((x) => String(x.d.cid || '').startsWith('aman-dec-') && !x.d.deleted)
+      const ids = new Set()
+      for (const { r, d } of plan) {
+        if (d.assignee_emp == null || ds.includes(Number(d.assignee_emp))) {
+          d.assignee_emp = a.id; d.assigneeId = a.legacy_id ?? null; const jp = d.jp || {}; jp.forNames = (jp.forNames || []).filter((x) => !/^aman$/i.test(String(x).trim())); jp.withEmp = (jp.withEmp || []).filter((x) => x !== a.id); d.jp = jp
+          await env.DB.prepare("UPDATE legacy_records SET data = ? WHERE tbl = 'tasks' AND legacy_id = ?").bind(JSON.stringify(d), r.legacy_id).run()
+        }
+        ids.add(String(r.legacy_id)); ids.add(Number(r.legacy_id))
+      }
+      const { results: C } = await env.DB.prepare("SELECT legacy_id, data FROM legacy_records WHERE tbl = 'task_checklist'").all()
+      for (const r of C) { const d = JSON.parse(r.data); if (!ids.has(d.taskId) && !ids.has(String(d.taskId))) continue
+        if (d.assignee_emp == null || ds.includes(Number(d.assignee_emp))) { d.assignee_emp = a.id; d.title = String(d.title || '').replace(/ \(Aman\)$/, ''); await env.DB.prepare("UPDATE legacy_records SET data = ? WHERE tbl = 'task_checklist' AND legacy_id = ?").bind(JSON.stringify(d), r.legacy_id).run() } }
+      const titles = new Set(plan.map((x) => String(x.d.title || '').trim().toLowerCase()))
+      for (const r of T) { const d = JSON.parse(r.data); if (d.deleted || String(d.cid || '').startsWith('aman-dec-')) continue
+        const mine = d.assignee_emp == null || ds.includes(Number(d.assignee_emp)), t = String(d.title || '').trim().toLowerCase()
+        if (mine && (titles.has(t) || /aman (handover|onboarding)/.test(t))) { d.deleted = 1; await env.DB.prepare("UPDATE legacy_records SET data = ? WHERE tbl = 'tasks' AND legacy_id = ?").bind(JSON.stringify(d), r.legacy_id).run() } }
+      await mark('mig_aman_join_v2'); dropCache()
+    }
+  }
+  // 7 Dec 2026: once Aman's employee record exists (added from the panel), give him his December tasks
+  if (!(await done('mig_aman_join_v1'))) {
+    const a = await env.DB.prepare("SELECT id, legacy_id FROM employees WHERE active = 1 AND (lower(trim(name)) = 'aman' OR lower(name) LIKE 'aman %') ORDER BY id DESC LIMIT 1").first()
+    if (a) {
+      const { results } = await env.DB.prepare("SELECT legacy_id, data FROM legacy_records WHERE tbl = 'tasks' AND json_extract(data, '$.cid') LIKE 'aman-dec-%'").all()
+      for (const r of results) {
+        const d = JSON.parse(r.data), jp = d.jp || {}, fn = Array.isArray(jp.forNames) ? jp.forNames : []
+        if (!fn.some((x) => /^aman$/i.test(String(x).trim()))) continue
+        jp.forNames = fn.filter((x) => !/^aman$/i.test(String(x).trim()))
+        if (d.assignee_emp == null) { d.assignee_emp = a.id; d.assigneeId = a.legacy_id ?? null } else jp.withEmp = [...new Set([...(jp.withEmp || []), a.id])]
+        d.notes = String(d.notes || '').replace(/\n\(Not in the tracker yet: ([^)]*)\)/, (m, l) => { const L = l.replace(/ — reassign.*$/, '').split(',').map((x) => x.trim()).filter((x) => x && !/^aman$/i.test(x)); return L.length ? `\n(Not in the tracker yet: ${L.join(', ')} — reassign when they have a login.)` : '' })
+        d.jp = jp
+        await env.DB.prepare("UPDATE legacy_records SET data = ? WHERE tbl = 'tasks' AND legacy_id = ?").bind(JSON.stringify(d), r.legacy_id).run()
+      }
+      const { results: ck } = await env.DB.prepare("SELECT legacy_id, data FROM legacy_records WHERE tbl = 'task_checklist'").all()
+      for (const r of ck) { const d = JSON.parse(r.data); if (d.assignee_emp == null && / \(Aman\)$/.test(String(d.title || ''))) { d.title = d.title.replace(/ \(Aman\)$/, ''); d.assignee_emp = a.id; await env.DB.prepare("UPDATE legacy_records SET data = ? WHERE tbl = 'task_checklist' AND legacy_id = ?").bind(JSON.stringify(d), r.legacy_id).run() } }
+      const al = (await env.DB.prepare("SELECT legacy_id, data FROM legacy_records WHERE tbl = 'projects'").all()).results.find((r) => JSON.parse(r.data).name === 'Alliances Team')
+      if (al) await legacyPut(env, 'project_members', { projectId: Number(al.legacy_id) || al.legacy_id, personId: a.legacy_id ?? null, emp_id: a.id, role: 'Member', createdAt: nowIso() })
+      await mark('mig_aman_join_v1'); dropCache()
+    }
+  }
+  if ((await done('mig_aman_join_v2')) && (await done('mig_aman_join_v1'))) amanTry = 0
 }
 
 // One-time data fixes (हर एक सिर्फ एक बार, audit के साथ)
@@ -1506,52 +1570,7 @@ async function runMigrations(env) {
     await mark('mig_teams_v4'); dropCache()
   } catch (e) { console.error('teams v4', e?.message) } }
   if (!(await done('mig_aman_dec_v1'))) { try { if (await amanDecember(env, legacyPut, nowIso)) { await mark('mig_aman_dec_v1'); dropCache() } } catch (e) { console.error('aman dec', e?.message) } }
-  // 7 Dec 2026 (2): every December-plan task that sat with Darshan sir (no login for the doer yet) → Aman; remove look-alike duplicates assigned to Darshan
-  if (!(await done('mig_aman_join_v2'))) { try {
-    const a = await env.DB.prepare("SELECT id, legacy_id FROM employees WHERE active = 1 AND name LIKE 'Aman %' ORDER BY id DESC LIMIT 1").first()
-    if (a) {
-      const ds = (await env.DB.prepare("SELECT id FROM employees WHERE name LIKE 'Darshan%'").all()).results.map((r) => r.id)
-      const { results: T } = await env.DB.prepare("SELECT legacy_id, data FROM legacy_records WHERE tbl = 'tasks'").all()
-      const plan = T.map((r) => ({ r, d: JSON.parse(r.data) })).filter((x) => String(x.d.cid || '').startsWith('aman-dec-') && !x.d.deleted)
-      const ids = new Set()
-      for (const { r, d } of plan) {
-        if (d.assignee_emp == null || ds.includes(Number(d.assignee_emp))) {
-          d.assignee_emp = a.id; d.assigneeId = a.legacy_id ?? null; const jp = d.jp || {}; jp.forNames = (jp.forNames || []).filter((x) => !/^aman$/i.test(String(x).trim())); jp.withEmp = (jp.withEmp || []).filter((x) => x !== a.id); d.jp = jp
-          await env.DB.prepare("UPDATE legacy_records SET data = ? WHERE tbl = 'tasks' AND legacy_id = ?").bind(JSON.stringify(d), r.legacy_id).run()
-        }
-        ids.add(String(r.legacy_id)); ids.add(Number(r.legacy_id))
-      }
-      const { results: C } = await env.DB.prepare("SELECT legacy_id, data FROM legacy_records WHERE tbl = 'task_checklist'").all()
-      for (const r of C) { const d = JSON.parse(r.data); if (!ids.has(d.taskId) && !ids.has(String(d.taskId))) continue
-        if (d.assignee_emp == null || ds.includes(Number(d.assignee_emp))) { d.assignee_emp = a.id; d.title = String(d.title || '').replace(/ \(Aman\)$/, ''); await env.DB.prepare("UPDATE legacy_records SET data = ? WHERE tbl = 'task_checklist' AND legacy_id = ?").bind(JSON.stringify(d), r.legacy_id).run() } }
-      const titles = new Set(plan.map((x) => String(x.d.title || '').trim().toLowerCase()))
-      for (const r of T) { const d = JSON.parse(r.data); if (d.deleted || String(d.cid || '').startsWith('aman-dec-')) continue
-        const mine = d.assignee_emp == null || ds.includes(Number(d.assignee_emp)), t = String(d.title || '').trim().toLowerCase()
-        if (mine && (titles.has(t) || /aman (handover|onboarding)/.test(t))) { d.deleted = 1; await env.DB.prepare("UPDATE legacy_records SET data = ? WHERE tbl = 'tasks' AND legacy_id = ?").bind(JSON.stringify(d), r.legacy_id).run() } }
-      await mark('mig_aman_join_v2'); dropCache()
-    }
-  } catch (e) { console.error('aman join v2', e?.message) } }
-  // 7 Dec 2026: once Aman's employee record exists (added from the panel), give him his December tasks
-  if (!(await done('mig_aman_join_v1'))) { try {
-    const a = await env.DB.prepare("SELECT id, legacy_id FROM employees WHERE active = 1 AND name LIKE 'Aman %' ORDER BY id DESC LIMIT 1").first()
-    if (a) {
-      const { results } = await env.DB.prepare("SELECT legacy_id, data FROM legacy_records WHERE tbl = 'tasks' AND json_extract(data, '$.cid') LIKE 'aman-dec-%'").all()
-      for (const r of results) {
-        const d = JSON.parse(r.data), jp = d.jp || {}, fn = Array.isArray(jp.forNames) ? jp.forNames : []
-        if (!fn.some((x) => /^aman$/i.test(String(x).trim()))) continue
-        jp.forNames = fn.filter((x) => !/^aman$/i.test(String(x).trim()))
-        if (d.assignee_emp == null) { d.assignee_emp = a.id; d.assigneeId = a.legacy_id ?? null } else jp.withEmp = [...new Set([...(jp.withEmp || []), a.id])]
-        d.notes = String(d.notes || '').replace(/\n\(Not in the tracker yet: ([^)]*)\)/, (m, l) => { const L = l.replace(/ — reassign.*$/, '').split(',').map((x) => x.trim()).filter((x) => x && !/^aman$/i.test(x)); return L.length ? `\n(Not in the tracker yet: ${L.join(', ')} — reassign when they have a login.)` : '' })
-        d.jp = jp
-        await env.DB.prepare("UPDATE legacy_records SET data = ? WHERE tbl = 'tasks' AND legacy_id = ?").bind(JSON.stringify(d), r.legacy_id).run()
-      }
-      const { results: ck } = await env.DB.prepare("SELECT legacy_id, data FROM legacy_records WHERE tbl = 'task_checklist'").all()
-      for (const r of ck) { const d = JSON.parse(r.data); if (d.assignee_emp == null && / \(Aman\)$/.test(String(d.title || ''))) { d.title = d.title.replace(/ \(Aman\)$/, ''); d.assignee_emp = a.id; await env.DB.prepare("UPDATE legacy_records SET data = ? WHERE tbl = 'task_checklist' AND legacy_id = ?").bind(JSON.stringify(d), r.legacy_id).run() } }
-      const al = (await env.DB.prepare("SELECT legacy_id, data FROM legacy_records WHERE tbl = 'projects'").all()).results.find((r) => JSON.parse(r.data).name === 'Alliances Team')
-      if (al) await legacyPut(env, 'project_members', { projectId: Number(al.legacy_id) || al.legacy_id, personId: a.legacy_id ?? null, emp_id: a.id, role: 'Member', createdAt: nowIso() })
-      await mark('mig_aman_join_v1'); dropCache()
-    }
-  } catch (e) { console.error('aman join', e?.message) } }
+  if (!(await done('mig_aman_join_v2')) || !(await done('mig_aman_join_v1'))) { try { await amanJoin(env) } catch (e) { console.error('aman join', e?.message) } }
   if (!(await done('mig_aman_handover_v1'))) { try { if (await amanHandover(env, legacyPut, nowIso)) { await mark('mig_aman_handover_v1'); dropCache() } } catch (e) { console.error('aman handover', e?.message) } }
   if (!(await done('mig_smm_meet_2dec'))) { try { if (await smmMeeting2Dec(env, legacyPut, nowIso)) { await mark('mig_smm_meet_2dec'); dropCache() } } catch (e) { console.error('smm meet', e?.message) } }
   if (!(await done('mig_smm_agenda_2dec')) && (await done('mig_smm_meet_2dec'))) { try { if (await smmMeetingAgenda(env, legacyPut, nowIso)) { await mark('mig_smm_agenda_2dec'); dropCache() } } catch (e) { console.error('smm agenda', e?.message) } }

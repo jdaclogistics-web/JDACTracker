@@ -1,0 +1,14 @@
+/* ===================== Tasks board: stage headers stay on top =====================
+   The board scrolls inside its own box, so To do / Planning / Working / Stuck / Review / Done
+   headers stay visible while scrolling a long column. Dragging a card near the top or bottom edge scrolls the board. */
+document.head.insertAdjacentHTML('beforeend',`<style>
+@media (min-width:761px){
+.tkb{display:grid!important;grid-auto-flow:column;grid-auto-columns:minmax(264px,1fr);max-height:calc(100vh - 190px);overflow:auto!important;align-items:stretch!important;overscroll-behavior:contain}.tkb .kcol{max-width:none!important}.tkb>.tkaddst{align-self:start;width:150px}
+.tkb .kcol{display:flex;flex-direction:column;padding-top:0!important}
+.tkb .kh{position:sticky!important;top:0;z-index:5;margin-top:0!important;box-shadow:0 6px 10px -6px rgba(16,24,40,.35)}
+.tkb .kcol .kl{flex:1;padding-top:8px}
+}</style>`);
+{let tkSc=null,tkY=0;
+ document.addEventListener('pointermove',e=>{if(typeof KD==='undefined'||!KD||!KD.g){tkSc=null;return}const b=document.querySelector('.tkb');if(!b){tkSc=null;return}tkY=e.clientY;tkSc=b});
+ setInterval(()=>{if(!tkSc||typeof KD==='undefined'||!KD||!KD.g)return;const r=tkSc.getBoundingClientRect(),m=70;
+  if(tkY<r.top+m)tkSc.scrollTop-=Math.ceil((r.top+m-tkY)/4);else if(tkY>r.bottom-m)tkSc.scrollTop+=Math.ceil((tkY-(r.bottom-m))/4)},16)}

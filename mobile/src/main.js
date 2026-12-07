@@ -281,7 +281,7 @@ function renderHome(v) {
   tick = setInterval(async () => {
     const d = document.getElementById('dur'); if (d) d.textContent = duration(session.start_at)
     const s = trackingState(); const l = document.getElementById('lastgps'); if (l && s.lastSavedAt) l.textContent = agoText(s.lastSavedAt)
-    try { const r = await get('/api/day/today'); if (r.session) { session = r.session; const k = document.getElementById('km'); if (k) k.textContent = (session.total_km || 0).toFixed(1) } } catch { /* offline */ }
+    try { const r = await get('/api/day/today'); if (r.session) { session = r.session; const k = document.getElementById('km'); if (k) k.textContent = (session.total_km || 0).toFixed(1) } else if (session && r.today && session.date !== r.today) { session = null; await syncTracking(); render() } } catch { /* offline */ }
   }, 30_000)
 }
 

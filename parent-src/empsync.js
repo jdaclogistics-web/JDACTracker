@@ -20,7 +20,7 @@ function efEnhance(){const sh=document.querySelector('#ov .sheet')||document.que
  if(typeof LIVE!=='undefined'&&LIVE&&LV.ok&&v.name)efServer(x,v);return r}}
 async function efServer(x,v){const body={name:v.name,designation:v.designation||'',department:v.department||'',joining_date:v.joining_date||'',exit_date:v.exit_date||'',salary_inhand:v.salary_inhand,dob:v.dob||'',work_location:v.work_location||''};
  try{if(x&&x.rid){if(v.phone.length===10)body.phone=v.phone;await lapi('PATCH','/api/admin/employees/'+x.rid,body);toast('Saved on the server ✓')}
-  else{if(v.phone.length!==10)return toast('Saved here only — add a 10-digit mobile to create the login');const r=await lapi('POST','/api/admin/employees',{...body,phone:v.phone,team:/warehouse/i.test(v.department)?'Warehouse':'Office'});
+  else{const r=await lapi('POST','/api/admin/employees',{...body,...(v.phone.length===10?{phone:v.phone}:{}),team:/warehouse/i.test(v.department)?'Warehouse':'Office'});
    toast('Employee added · User ID '+r.emp_code+' · password = mobile');}
   if(typeof lvLoad==='function')setTimeout(()=>lvLoad().then(()=>render()).catch(()=>{}),300)}
  catch(e){toast('Not saved on the server: '+e.message)}}
