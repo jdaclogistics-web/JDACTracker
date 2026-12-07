@@ -1,0 +1,11 @@
+name: Test branch → /test/ preview
+on:
+  push: { branches: [Test] }
+  workflow_dispatch:
+permissions: { actions: write, contents: read }
+jobs:
+  redeploy:
+    runs-on: ubuntu-latest
+    steps:
+      - run: gh workflow run web.yml --ref main -R ${{ github.repository }}
+        env: { GH_TOKEN: '${{ github.token }}' }
