@@ -907,7 +907,7 @@ html.in-frame #vbar{display:none!important}
 <body>
 <div id="app"></div>
 <script>
-const PANEL_BUILD='20261207152211';
+const PANEL_BUILD='20261207154059';
 
 'use strict';
 /* =================== helpers =================== */
@@ -13373,4 +13373,27 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 .tkpjo{margin-bottom:12px}
 @media (max-width:600px){.tkpjb-a{margin-left:0}.tkpjb-l{width:100%}}
 </style>`);
+
+/* ---- Darshan's answers (7 Dec, 9 pm) ----
+   1. Owner may ADD tasks to his project (for anyone in its teams) and comment; he can't edit other people's tasks.
+   2. Only Darshan + Nameera create / edit projects.
+   3. No "who is in this project" tick list: team sees its team's tasks; a project shows for its owner + people given its tasks.
+   4. A team still sees all its own tasks, project or not. */
+{const _o=tkPjOptions;tkPjOptions=function(team,cur){const o=_o.apply(this,arguments);const own=(D.tkProj||[]).filter(p=>!p.gen&&p.st!=='Done'&&tkPjOwnsMe(p)&&!o.includes(`value="${p.id}"`));
+ return own.length?`<optgroup label="Projects you own">${own.map(p=>`<option value="${p.id}" ${p.id===cur?'selected':''}>${h(p.n)}</option>`).join('')}</optgroup>`+o:o}}
+{const _tf=taskForm;taskForm=function(d){d=d||{};const p=tkPj(d.pj||S.tkpj);if(p&&tkPjOwnsMe(p)&&!d.pj)d=Object.assign({},d,{pj:p.id});return _tf.call(this,d)}}
+{const _n=A.tkPjNew;A.tkPjNew=function(){if(!isAdm())return toast('Only Darshan sir or Nameera ma\'am can create a project');return _n.apply(this,arguments)}}
+{const _e=A.tkPjEdit;A.tkPjEdit=function(){if(!isAdm())return toast('Only Darshan sir or Nameera ma\'am can change a project');return _e.apply(this,arguments)}}
+const tkPjNoTicks=()=>{['tkpmw'].forEach(id=>{const w=document.getElementById(id);if(w)w.remove()})};
+{const _n=A.tkPjNew;A.tkPjNew=function(){const r=_n.apply(this,arguments);tkPjNoTicks();return r}}
+{const _e=A.tkPjEdit;A.tkPjEdit=function(){const r=_e.apply(this,arguments);tkPjNoTicks();return r}}
+/* the team picker in the form re-creates the tick list — keep it gone */
+document.addEventListener('change',e=>{if(e.target&&e.target.closest&&e.target.closest('#tpj-ts'))setTimeout(tkPjNoTicks,0)});
+/* old tick lists saved on projects no longer limit anyone */
+setInterval(()=>{let ch=0;(D.tkProj||[]).forEach(p=>{if(p.m){delete p.m;ch=1}});if(ch&&isAdm())try{save()}catch(x){}},2000);
+/* owner can give project tasks to anyone in the project's teams (normally staff only assign inside their own team) */
+{const _w=tkWhoPj;tkWhoPj=function(p,cur){if(!p||isAdm()||!tkPjOwnsMe(p))return _w.apply(this,arguments);
+ const L=[];tkPjTeams(p).forEach(tm=>((D.projects||[]).find(x=>x.id===tm)||{m:[]}).m.forEach(k=>{if(P[k]&&!L.includes(k)&&!(typeof isGone==='function'&&isGone(k)))L.push(k)}));if(!L.includes(S.me))L.push(S.me);
+ const o=L.includes(cur)?cur:(L.find(k=>!['darshan','nameera'].includes(k)&&k!==S.me)||L[0]);
+ return [`<div class="chips wrap2" id="nwho" data-multi="1">${L.map(k=>`<button type="button" data-a="pick" data-k="${k}" class="${k===o?'on':''}" aria-pressed="${k===o}">${h(nmF(k))}${!['darshan','nameera'].includes(k)?`<small class="tkwt">${h(projN(tkHomeTeam(k,p)))}</small>`:''}</button>`).join('')}</div>`,o]}}
 </script></body></html>

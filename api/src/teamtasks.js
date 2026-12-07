@@ -781,3 +781,12 @@ export async function franchiseOwner(env, nowIso) {
   await env.DB.prepare("UPDATE legacy_records SET data = ? WHERE tbl = 'team_settings' AND legacy_id = 'main'").bind(JSON.stringify(cur)).run()
   return true
 }
+
+// 7 Dec 2026 9 pm (Darshan): no per-project tick list any more — strip old member lists from projects
+export async function projectTicksOff(env, nowIso) {
+  const r = await env.DB.prepare("SELECT data FROM legacy_records WHERE tbl = 'team_settings' AND legacy_id = 'main'").first(); if (!r) return true
+  const cur = JSON.parse(r.data); let ch = false
+  for (const p of cur.tkProj || []) if (p.m) { delete p.m; ch = true }
+  if (ch) { cur.updatedAt = nowIso(); await env.DB.prepare("UPDATE legacy_records SET data = ? WHERE tbl = 'team_settings' AND legacy_id = 'main'").bind(JSON.stringify(cur)).run() }
+  return true
+}
