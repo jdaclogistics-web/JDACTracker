@@ -4,7 +4,7 @@
    The column you group by is hidden from the table, so nothing is shown twice. Groups fold open/closed. */
 /* everyone who can get a task: assignable people + every active employee (new joiners included) */
 function tkAllPeople(){const A0=(typeof assignable==='function'?assignable():STAFF)||[],E=(D.emp||[]).filter(e=>e.st==='Active'&&e.k&&P[e.k]).map(e=>e.k);return [...new Set([...A0,...E])].filter(k=>P[k]&&!(typeof isGone==='function'&&isGone(k))).sort((a,b)=>nmF(a).localeCompare(nmF(b)))}
-const TKG=[['stage','Stage'],['who','Assigned to'],['due','Due date'],['team','Team'],['pj','Project'],['tag','Tag'],['pri','Priority']];
+const TKG=[['co','Company'],['stage','Stage'],['who','Assigned to'],['due','Due date'],['team','Team'],['pj','Project'],['tag','Tag'],['pri','Priority']];
 const tkgName=k=>(TKG.find(x=>x[0]===k)||[0,k])[1];
 /* group levels, in order (empty = plain list). Saved on this device. */
 const tkgGet=()=>{if(Array.isArray(S.tkgL))return S.tkgL;let v=[];try{v=JSON.parse(localStorage.getItem('tkgL')||'[]')}catch(e){}S.tkgL=Array.isArray(v)?v.filter(k=>TKG.some(x=>x[0]===k)):[];return S.tkgL};
@@ -17,10 +17,11 @@ function tkgDueKey(t){if(t.st==='Done')return [9,'Completed','#1F9D55'];if(!t.du
  if(d<TODAY)return [0,'Overdue','#C0392B'];if(d===TODAY)return [1,'Due today','#B8860B'];if(d===tm)return [2,'Tomorrow','#E8772E'];if(d<=we)return [3,'This week','#2F6BE0'];return [4,'Later','#7A2E8E']}
 tkList=function(){const pid=S.kp&&S.kp!=='all'?S.kp:'all',ST=tkStages(pid),L=tkScope(),all=pid==='all',GL=tkgGet();
  const pjN=id=>((D.projects||[]).find(p=>p.id===id)||{}).n||'No team';
- const cols=[['task','Task'],...[['pj','Project'],['team','Team'],['who','Assigned to'],['due','Due'],['pri','Priority'],['stage','Stage']].filter(([k])=>!GL.includes(k)&&(k!=='team'||all||S.tkpj||GL.length))];
+ const cols=[['task','Task'],...[['co','Company'],['pj','Project'],['team','Team'],['who','Assigned to'],['due','Due'],['pri','Priority'],['stage','Stage']].filter(([k])=>!GL.includes(k)&&(k!=='team'||all||S.tkpj||GL.length))];
  const can=t=>isAdm()||t.o===S.me||t.by===S.me;
  const PPL=tkAllPeople();
- const cell={task:t=>{const ck=t.check||[],dn=ck.filter(c=>c.done).length,tg=GL.includes('tag')?[]:(t.tags||[]);
+ const cell={co:t=>{const k=tkCoOf(t),c=(CO[k]||{}).c||'#98A2B3';return can(t)?`<td><span class="tkg-tmw" style="--pc:${c}"><select class="tkg-ed" data-ch="tkwCo" data-id="${t.id}" aria-label="Company">${k?'':'<option value="" selected>—</option>'}${COK.map(x=>`<option value="${x}" ${x===k?'selected':''}>${h(CO[x].n)}</option>`).join('')}</select></span></td>`:`<td>${k?h(CO[k].n):'<span class="mut">—</span>'}</td>`},
+  task:t=>{const ck=t.check||[],dn=ck.filter(c=>c.done).length,tg=GL.includes('tag')?[]:(t.tags||[]);
    return `<td class="tkl-t"><div class="tkg-line"><button class="tkg-open" data-a="tOpen" data-id="${t.id}" title="${h(t.t)} — open full task">${h(t.t)}</button>${ck.length?`<span class="tkg-cnt ${dn===ck.length?'ok':''}" title="${dn} of ${ck.length} subtasks done">${dn}/${ck.length}</span>`:''}${tg.length?`<span class="tkg-tg" title="Tags: ${h(tg.join(', '))}">#${h(tg[0])}${tg.length>1?` <b>+${tg.length-1}</b>`:''}</span>`:''}</div></td>`},
   pj:t=>{const p=t.pj&&typeof tkPj==='function'?tkPj(t.pj):null;if(!can(t)||typeof tkPjOf!=='function')return `<td>${p?h(p.n):'<span class="mut">—</span>'}</td>`;const L=tkPjOf(t.proj);
    return `<td><select class="tkg-ed" data-tkge="pj" data-id="${t.id}" aria-label="Project"><option value="">—</option>${L.map(x=>`<option value="${x.id}" ${x.id===t.pj?'selected':''}>${h(x.n)}</option>`).join('')}${p&&!L.includes(p)?`<option value="${p.id}" selected>${h(p.n)}</option>`:''}</select></td>`},
@@ -32,7 +33,8 @@ tkList=function(){const pid=S.kp&&S.kp!=='all'?S.kp:'all',ST=tkStages(pid),L=tkS
   pri:t=>can(t)?`<td><button class="tkg-pri ${t.pri==='High'?'hi':''}" data-a="tkgPri" data-id="${t.id}" title="Tap to change">${t.pri==='High'?'High':'Normal'}</button></td>`:`<td>${t.pri==='High'?'<span class="tkl-hi">High</span>':'<span class="mut">Normal</span>'}</td>`,
   stage:t=>{const s=tkStageOf(t,ST);return `<td>${can(t)?`<select class="tkg-ed tkg-st" data-ch="tkstg" data-id="${t.id}" aria-label="Stage" style="--sc:${s.c}">${ST.map(x=>`<option value="${x.k}" ${x.k===s.k?'selected':''}>${h(x.n)}</option>`).join('')}</select>`:`<span class="tkl-b">${h(s.n)}</span>`}</td>`}};
  const row=(t,lv,cs)=>`<tr class="tkg-r${t.st==='Done'?' tkldone':''}" data-tid="${t.id}" style="--sc:${tkStageOf(t,ST).c};--lv:${lv};--gc:${(cs&&cs[0])||'#2F6BE0'};--gc2:${(cs&&cs[cs.length-1])||(cs&&cs[0])||'#2F6BE0'}">${cols.map(([k])=>cell[k](t)).join('')}</tr>`;
- const keyOf=(g,t)=>{if(g==='stage'){const s=tkStageOf(t,ST);return [s.k,s.n,s.c,ST.indexOf(s)]}
+ const keyOf=(g,t)=>{if(g==='co'){const k=tkCoOf(t);return k?[k,CO[k].n,CO[k].c,COK.indexOf(k)]:['_','No company','#98A2B3',99]}
+  if(g==='stage'){const s=tkStageOf(t,ST);return [s.k,s.n,s.c,ST.indexOf(s)]}
   if(g==='who'){const k=t.o||'_';return [k,k==='_'?'Not assigned':nmF(k),k==='_'?'#98A2B3':tkgCol(k),k==='_'?'~':nmF(k)]}
   if(g==='due'){const dir=tkgDir()==='asc'?1:-1;if(!t.due)return ['nd','No due date','#98A2B3',dir>0?'9999-99-99':'0000-00-00'];const late=t.st!=='Done'&&t.due<TODAY,dt=new Date(t.due+'T12:00:00');
    const l=dt.toLocaleDateString('en-IN',{weekday:'short',day:'numeric',month:'short',year:t.due.slice(0,4)!==TODAY.slice(0,4)?'numeric':undefined})+(t.due===TODAY?' · Today':t.due===addD(TODAY,1)?' · Tomorrow':'');return [t.due,l,late?'#C0392B':t.due===TODAY?'#B8860B':'#2F6BE0',t.due]}
@@ -168,3 +170,6 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 .tkg-t .tkg-r.tkldone td{background:#F6F7F9!important}.tkg-t .tkg-r.tkldone .tkg-open{color:#98A2B3}
 .tkg-t thead th{background:#1E2B6B!important;color:#fff!important}.tkg-t thead th:first-child{border-radius:10px 0 0 10px}.tkg-t thead th:last-child{border-radius:0 10px 10px 0}.tkg-t thead .tkg-grip{color:rgba(255,255,255,.6)}
 </style>`);
+
+/* company of a task: set on the task, else its project's company */
+function tkCoOf(t){if(t.co&&CO[t.co])return t.co;const p=t.pj&&typeof tkPj==='function'?tkPj(t.pj):null;return p&&p.co&&CO[p.co]?p.co:''}

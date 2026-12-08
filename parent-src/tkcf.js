@@ -3,11 +3,11 @@
      counts. Untick what you don't want to see; it is remembered on this device. A ⏷ on the heading shows it is filtered.
    • Completed tasks are hidden by default (Stage → tick "Completed" to see them again).
    • ☑ Select: tick boxes appear on every row; tap anywhere on a row to select it. */
-const TKCF_COLS={stage:'Stage',team:'Team',who:'Assigned to',pj:'Project',due:'Due',pri:'Priority'};
+const TKCF_COLS={co:'Company',stage:'Stage',team:'Team',who:'Assigned to',pj:'Project',due:'Due',pri:'Priority'};
 function tkcfGet(){if(S.tkcf)return S.tkcf;let v=null;try{v=JSON.parse(localStorage.getItem('tkcf')||'null')}catch(e){}S.tkcf=v&&typeof v==='object'?v:{stage:['Completed']};return S.tkcf}
 const tkcfSave=()=>{try{localStorage.setItem('tkcf',JSON.stringify(S.tkcf))}catch(e){}};
 function tkcfVal(k,t){const pid=t.proj,ST=tkStages(S.kp&&S.kp!=='all'?S.kp:'all');
- switch(k){case 'stage':return t.st==='Done'?'Completed':tkStageOf(t,ST).n;case 'team':return projN(t.proj)||'No team';case 'who':return t.o?nmF(t.o):'Nobody';
+ switch(k){case 'co':{const c=tkCoOf(t);return c?CO[c].n:'No company'}case 'stage':return t.st==='Done'?'Completed':tkStageOf(t,ST).n;case 'team':return projN(t.proj)||'No team';case 'who':return t.o?nmF(t.o):'Nobody';
   case 'pj':{const p=t.pj&&tkPj(t.pj);return p?p.n:'No project'}case 'pri':return t.pri==='High'?'High':'Normal';case 'due':return tkgDueKey(t)[1]}return ''}
 const tkcfOn=k=>(tkcfGet()[k]||[]).length>0;
 /* filter the list only (board, calendar etc. unchanged) */

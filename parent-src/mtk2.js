@@ -46,8 +46,8 @@ mtkHead=function(){const PR=myProjects(),cur=PR.find(p=>p.id===S.kp),v=mtkView()
  const open=tkOpenL(tkScope()).length;
  return `<div class="m2hd"><div class="m2h1"><button class="m2team" data-a="tkPick2"><i style="background:${projCol(cur?cur.id:'all')}"></i><b>${h(cur?cur.n:'All teams')}</b><span>▾</span></button>
  <button class="m2ib" data-a="appSync" aria-label="Sync">⟳</button><button class="m2ib ${b.late?'hot':''}" data-a="tkBell" aria-label="Notifications">${sfi('bell',19)}${b.n?`<i>${b.n>99?'99+':b.n}</i>`:''}</button>${isAdm()?`<button class="m2ib" data-a="tkMenu" aria-label="Settings">⚙</button>`:''}</div>
- <div class="m2q">${ic('search')}<input id="tkq" placeholder="Search tasks, people…" value="${h(S.tkq||'')}" autocomplete="off"></div>
- <div class="m2tabs">${MTKV.map(([k,l])=>`<button class="${v===k?'on':''}" data-a="mtkV" data-t="${k}">${l}${k==='tasks'?` <em>${open}</em>`:''}</button>`).join('')}</div>
+ <div class="m2qr"><div class="m2q">${ic('search')}<input id="tkq" placeholder="Search…" value="${h(S.tkq||'')}" autocomplete="off"></div>
+ <div class="m2vw"><button class="m2vb" data-a="m2VPick" aria-haspopup="true">${M2VI[v]||'📋'} <b>${h((MTKV.find(x=>x[0]===v)||[0,'View'])[1])}</b> ▾</button><div class="m2vm" hidden>${MTKV.map(([k,l])=>`<button class="${v===k?'on':''}" data-a="mtkV" data-t="${k}"><span>${M2VI[k]||'•'}</span>${l}${k==='tasks'?` <em>${open}</em>`:''}</button>`).join('')}</div></div></div>
  ${v==='mine'?'':`<div class="m2fl"><button class="${pj?'on':''}" data-a="tkPj">📁 ${pj?h(pj.n):'Projects'}</button>${pj?'<button class="x" data-a="tkPjGo" data-t="" aria-label="Clear project">✕</button>':''}
  <button class="${dOn?'on':''}" data-a="tkDt">📅 ${h(tkdLabel())}</button>${dOn?'<button class="x" data-a="tkDtClear" aria-label="All time">✕</button>':''}
  ${isAdm()?`<button class="${who?'on':''}" data-a="mtkWho">👤 ${who?h(nmF(who)):'Everyone'}</button>${who?'<button class="x" data-a="mtkWhoGo" data-k="all" aria-label="Everyone">✕</button>':''}`:''}
@@ -111,3 +111,15 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 document.head.insertAdjacentHTML('beforeend','<style>body.m2on .ptrb{display:none!important}</style>');
 /* Home "My day" → Tasks › My work */
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-a="go"][data-v="tasks"]');if(!b||!(typeof isMob==='function'&&isMob()))return;if(/my day|my work/i.test(b.textContent||'')){S.mtkv='mine';S.ttab='proj'}},true);
+
+/* views as one button next to a shorter search (like Notifications / Settings) */
+const M2VI={mine:'✅',tasks:'📋',list:'☰',cal:'📅',time:'⏱',ins:'📊'};
+A.m2VPick=e=>{const m=e.closest('.m2vw').querySelector('.m2vm');m.hidden=!m.hidden};
+document.addEventListener('click',e=>{const m=document.querySelector('.m2vm:not([hidden])');if(m&&!e.target.closest('.m2vb'))setTimeout(()=>{m.hidden=true},0)},true);
+document.head.insertAdjacentHTML('beforeend',`<style>
+.m2qr{display:flex;gap:8px;align-items:center}.m2qr .m2q{flex:1;min-width:0}
+.m2vw{position:relative;flex:none}.m2vb{display:flex;align-items:center;gap:6px;height:40px;padding:0 12px;border-radius:12px;border:1px solid #DDE3F0;background:#24408E;color:#fff;font:inherit;font-size:14px;cursor:pointer;white-space:nowrap}.m2vb b{font-weight:700}
+.m2vm{position:absolute;right:0;top:calc(100% + 6px);z-index:80;min-width:200px;background:#fff;border-radius:14px;box-shadow:0 18px 40px -12px rgba(16,24,40,.4);border:1px solid #E6E9F0;padding:6px}
+.m2vm button{display:flex;align-items:center;gap:10px;width:100%;padding:11px 12px;border:0;background:none;border-radius:10px;font:inherit;font-size:15px;font-weight:600;color:#101828;text-align:left}.m2vm button.on{background:#EEF2FF;color:#24408E}.m2vm button span{width:22px;text-align:center}
+.m2vm em{margin-left:auto;font-style:normal;font-size:11px;background:#EEF2FF;color:#24408E;border-radius:9px;padding:1px 7px}
+</style>`);
