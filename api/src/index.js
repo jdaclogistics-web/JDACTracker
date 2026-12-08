@@ -1624,6 +1624,18 @@ async function runMigrations(env) {
     if (vl) { vl.d.start = '2026-12-10'; vl.d.due = '2026-12-15'; await save(vl); await subDue(vl, { 'get the valentine': '2026-12-10', 'draft': '2026-12-13', 'budget': '2026-12-14', 'plan approved': '2026-12-15' }); n++ }
     if (n) { await mark('mig_plan_dates_8dec_b'); dropCache() }
   } catch (e) { console.error('plan dates 8dec b', e?.message) } }
+  // 8 Dec (Darshan, call): old "Pune Campaigns" task (from the 5 Dec plan) deleted; Vendor Development goal = 20 vendors live in Pune by 31 Dec, owner Aman, with Operations + Admin
+  if (!(await done('mig_vendor_goal_8dec'))) { try {
+    const DB = env.DB
+    const pc = await DB.prepare("SELECT legacy_id, data FROM legacy_records WHERE tbl = 'tasks' AND json_extract(data, '$.cid') = 'aman-dec-T7'").first()
+    if (pc) { const d = JSON.parse(pc.data); d.deleted = 1; d.updatedAt = nowIso(); await DB.prepare("UPDATE legacy_records SET data = ? WHERE tbl = 'tasks' AND legacy_id = ?").bind(JSON.stringify(d), pc.legacy_id).run() }
+    const r = await DB.prepare("SELECT data FROM legacy_records WHERE tbl = 'team_settings' AND legacy_id = 'main'").first()
+    if (r) { const cur = JSON.parse(r.data); const p = (cur.tkProj || []).find((x) => x.id === 'pj_vendor')
+      if (p) { const am = await DB.prepare("SELECT id FROM employees WHERE active = 1 AND name LIKE 'Aman%' ORDER BY id LIMIT 1").first()
+        p.goal = '20 vendors live in Pune'; p.due = '2026-12-31'; p.co = 'log'; p.team = 'ally'; p.teams = [...new Set([...(p.teams || []), 'ally', 'ops', 'admin'])]; if (am) { p.ownEmp = am.id; delete p.own }
+        cur.updatedAt = nowIso(); await DB.prepare("UPDATE legacy_records SET data = ? WHERE tbl = 'team_settings' AND legacy_id = 'main'").bind(JSON.stringify(cur)).run() } }
+    await mark('mig_vendor_goal_8dec'); dropCache()
+  } catch (e) { console.error('vendor goal 8dec', e?.message) } }
   // 8 Dec (Darshan, call): Vendor tasks with "No project" → Vendor Development; Vendor Sales Kit belongs to Alliances Team, owner Aman (not Marketing)
   if (!(await done('mig_vendor_pj_8dec_b'))) { try {
     const DB = env.DB
