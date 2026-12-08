@@ -913,3 +913,30 @@ export async function himanshuTeams(env, legacyPut, nowIso) {
     await legacyPut(env, 'project_members', { projectId: pid, personId: e.legacy_id ?? null, emp_id: e.id, role: 'Member', createdAt: nowIso() }) }
   return true
 }
+
+// 8 Dec 2026 11:40 (Darshan): our IT work is done by XENMAG → IT/Tech team merges into XENMAG.
+// All IT/Tech tasks move to XENMAG, the IT/Tech team is archived, projects that listed IT now list XENMAG.
+// Himanshu stays in Marketing + XENMAG. People who only got into IT through tasks are not added to XENMAG.
+export async function mergeItIntoXenmag(env, legacyPut, nowIso) {
+  const DB = env.DB
+  const { results: P } = await DB.prepare("SELECT legacy_id, data FROM legacy_records WHERE tbl = 'projects'").all()
+  const live = P.map((r) => ({ rid: r.legacy_id, d: JSON.parse(r.data) })).filter((x) => !/archiv|closed/i.test(String(x.d.status || '')))
+  const it = live.find((x) => /^it\b/i.test(String(x.d.name || '').trim())), xen = live.find((x) => /^xenmag/i.test(String(x.d.name || '').trim()))
+  if (!xen) return false
+  const xid = Number(xen.rid) || xen.rid
+  if (it) {
+    const { results: T } = await DB.prepare("SELECT legacy_id, data FROM legacy_records WHERE tbl = 'tasks'").all()
+    for (const r of T) { const d = JSON.parse(r.data); if (String(d.projectId) !== String(it.rid)) continue; d.projectId = xid; d.updatedAt = nowIso()
+      await DB.prepare("UPDATE legacy_records SET data = ? WHERE tbl = 'tasks' AND legacy_id = ?").bind(JSON.stringify(d), r.legacy_id).run() }
+    it.d.status = 'Archived'; it.d.archivedAt = nowIso(); it.d.mergedInto = 'XENMAG'
+    await DB.prepare("UPDATE legacy_records SET data = ? WHERE tbl = 'projects' AND legacy_id = ?").bind(JSON.stringify(it.d), it.rid).run()
+  }
+  const hi = await DB.prepare("SELECT id, legacy_id FROM employees WHERE active = 1 AND name LIKE 'Himanshu%' ORDER BY id LIMIT 1").first()
+  if (hi) { const m = await DB.prepare("SELECT 1 AS x FROM legacy_records WHERE tbl = 'project_members' AND CAST(json_extract(data, '$.projectId') AS TEXT) = ? AND json_extract(data, '$.emp_id') = ?").bind(String(xid), hi.id).first()
+    if (!m) await legacyPut(env, 'project_members', { projectId: xid, personId: hi.legacy_id ?? null, emp_id: hi.id, role: 'Member', createdAt: nowIso() }) }
+  const r = await DB.prepare("SELECT data FROM legacy_records WHERE tbl = 'team_settings' AND legacy_id = 'main'").first()
+  if (r) { const cur = JSON.parse(r.data); let ch = false
+    for (const p of cur.tkProj || []) { if (Array.isArray(p.teams) && p.teams.includes('it')) { p.teams = [...new Set(p.teams.map((k) => k === 'it' ? 'xenmag' : k))]; ch = true } if (p.team === 'it') { p.team = 'xenmag'; ch = true } }
+    if (ch) { cur.updatedAt = nowIso(); await DB.prepare("UPDATE legacy_records SET data = ? WHERE tbl = 'team_settings' AND legacy_id = 'main'").bind(JSON.stringify(cur)).run() } }
+  return true
+}
