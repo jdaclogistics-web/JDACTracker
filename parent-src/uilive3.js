@@ -13,7 +13,7 @@ const SBTH={money:['₹','🪙','₹'],chat:['💬','✉️','💬'],people:['�
   /* one set of counts on Today */
   const st=document.querySelector('#main .stats');if(st&&document.querySelector('#main .tdacc')){st.classList.add('hrhide');const act=[...st.children].find(d=>/active staff/i.test(d.textContent));const first=document.querySelector('#main .tdacc');if(act&&first&&!document.querySelector('.hract'))first.insertAdjacentHTML('beforebegin',`<div class="hract">👥 <b>${act.querySelector('b')?.textContent||''}</b> active staff today · tap a row to see names</div>`)}}
  /* Communication: chat/mail glide instead of bubbles */
- document.querySelectorAll('.uilv.v-chat').forEach(l=>{if(!l.querySelector('.chfx'))l.insertAdjacentHTML('beforeend','<span class="chfx"><i>💬</i><i>✉️</i><i>💬</i><i>📨</i><i>💬</i></span>')});
+ document.querySelectorAll('.uilv.v-chat').forEach(l=>{if(!l.querySelector('.chfx'))l.insertAdjacentHTML('beforeend',`<span class="chfx"><svg class="ch1" viewBox="0 0 48 40"><path d="M6 4h36a4 4 0 0 1 4 4v18a4 4 0 0 1-4 4H18l-9 7v-7H6a4 4 0 0 1-4-4V8a4 4 0 0 1 4-4z" fill="none" stroke="#C7D2FE" stroke-width="2"/><circle class="d1" cx="16" cy="17" r="2.6" fill="#C7D2FE"/><circle class="d2" cx="24" cy="17" r="2.6" fill="#C7D2FE"/><circle class="d3" cx="32" cy="17" r="2.6" fill="#C7D2FE"/></svg><svg class="ch2" viewBox="0 0 48 36"><rect x="2" y="4" width="44" height="28" rx="4" fill="none" stroke="#BAE6FD" stroke-width="2"/><path class="fl" d="M3 6l21 15L45 6" fill="none" stroke="#BAE6FD" stroke-width="2"/><circle class="nt" cx="43" cy="5" r="5" fill="#F472B6"/></svg><svg class="ch3" viewBox="0 0 40 40"><circle cx="20" cy="20" r="16" fill="none" stroke="#86EFAC" stroke-width="2"/><path d="M8 34l2.5-7" stroke="#86EFAC" stroke-width="2"/><path d="M15 13c0 7 5 12 12 12l2-3-4-2-2 2c-2-1-4-3-5-5l2-2-2-4z" fill="#86EFAC"/></svg></span>`)});
 }catch(x){}return o}}
 /* Company filter in the list: logos */
 {const _p=A.tkcfOpen||null}
@@ -24,11 +24,16 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 .sbfx i{position:absolute;bottom:-14px;font-style:normal;font-size:12px;opacity:0;animation:sbup 3.6s ease-in infinite;filter:saturate(1.2)}
 .sbfx i:nth-child(1){right:44px}.sbfx i:nth-child(2){right:26px;animation-delay:1.2s;font-size:10px}.sbfx i:nth-child(3){right:10px;animation-delay:2.4s}
 @keyframes sbup{0%{transform:translateY(0);opacity:0}20%{opacity:.85}100%{transform:translateY(-44px);opacity:0}}
-/* Communication bar: chat + mail gliding across */
+/* Communication bar: small faint chat / mail / WhatsApp clip-art in one corner (like the Accounts money corner) */
 .uilv.v-chat:before,.uilv.v-chat:after{display:none!important}
-.chfx{position:absolute;inset:0}.chfx i{position:absolute;font-style:normal;font-size:15px;opacity:0;left:-30px;animation:chgl 9s linear infinite}
-.chfx i:nth-child(1){top:18%}.chfx i:nth-child(2){top:55%;animation-delay:1.8s;font-size:13px}.chfx i:nth-child(3){top:30%;animation-delay:3.6s;font-size:12px}.chfx i:nth-child(4){top:62%;animation-delay:5.4s}.chfx i:nth-child(5){top:12%;animation-delay:7.2s;font-size:11px}
-@keyframes chgl{0%{transform:translateX(0) translateY(0);opacity:0}10%{opacity:.75}50%{transform:translateX(55vw) translateY(-6px)}90%{opacity:.6}100%{transform:translateX(110vw) translateY(4px);opacity:0}}
+.chfx{position:absolute;right:380px;top:50%;transform:translateY(-50%);display:flex;gap:14px;align-items:center;opacity:.55}
+.chfx svg{display:block}.chfx .ch1{width:34px;animation:chbob 3s ease-in-out infinite}.chfx .ch2{width:30px;animation:chbob 3s ease-in-out 1s infinite}.chfx .ch3{width:26px;animation:chbob 3s ease-in-out 2s infinite}
+.chfx .d1,.chfx .d2,.chfx .d3{animation:chdot 1.4s ease-in-out infinite}.chfx .d2{animation-delay:.2s}.chfx .d3{animation-delay:.4s}
+.chfx .nt{animation:chnt 2s ease-in-out infinite;transform-origin:43px 5px}
+@keyframes chbob{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+@keyframes chdot{0%,100%{opacity:.25}50%{opacity:1}}
+@keyframes chnt{0%,100%{transform:scale(.7);opacity:.5}50%{transform:scale(1.1);opacity:1}}
+@media (max-width:1100px){.chfx{display:none}}
 /* HR heading theme */
 .hrfx{position:absolute;right:230px;top:0;width:260px;height:56px;pointer-events:none;opacity:.28}
 .hrfx svg{position:absolute;right:0;bottom:2px;width:140px;height:40px}
@@ -38,7 +43,7 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 .hract{margin:4px 0 8px;padding:9px 14px;border-radius:14px;background:linear-gradient(90deg,#ECFDF5,#F0F9FF);color:#0F766E;font-size:13.5px;box-shadow:0 8px 18px -14px #0F766E}
 /* Accounts left menu */
 .axnav button,.axnav a{border-radius:12px!important;transition:transform .15s,box-shadow .15s,background .15s!important;position:relative;overflow:hidden}
-.axnav button:hover,.axnav a:hover{transform:translateX(3px);background:linear-gradient(90deg,#ECFDF5,#FEFCE8)!important;box-shadow:0 10px 20px -14px #0F766E}
+.axnav button:hover,.axnav a:hover{transform:translateX(3px) scale(1.04);background:linear-gradient(90deg,#ECFDF5,#FEFCE8)!important;box-shadow:0 10px 20px -14px #0F766E}
 .axnav .on{background:linear-gradient(120deg,#0F766E,#10B981,#0EA5E9,#0F766E)!important;background-size:300% 300%!important;animation:uiflow2 10s ease infinite;color:#fff!important;box-shadow:0 12px 22px -12px #0F766E!important}
 .axnav .on svg,.axnav .on .ico{color:#fff!important;stroke:#fff}
 .axnav .on:after{content:'';position:absolute;inset:0 auto 0 0;width:40%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.3),transparent);animation:uisw2 5s ease-in-out infinite}
