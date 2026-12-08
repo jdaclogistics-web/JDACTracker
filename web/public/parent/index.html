@@ -907,7 +907,7 @@ html.in-frame #vbar{display:none!important}
 <body>
 <div id="app"></div>
 <script>
-const PANEL_BUILD='20261208063422';
+const PANEL_BUILD='20261208063747';
 
 'use strict';
 /* =================== helpers =================== */
@@ -13170,7 +13170,7 @@ function mwPage(){const who=S.mw.who||S.me,f=S.mw.f,{tasks,subs}=mwData(who);
  const card=(k,l,c,ex)=>`<div class="mwsum ${k}"><div class="mwsl">${l}</div><div class="mwsn">${c.open}<small>pending</small></div><div class="mwsc"><span class="${c.late?'bad':''}">⚠ ${c.late} overdue</span><span>📅 ${c.today} today</span><span>🗓 ${c.week} next 7 days</span>${ex||''}</div></div>`;
  const all=tasks.length+subs.length,dueN=cT.late+cS.late+cT.today+cS.today,hr=new Date().getHours(),hi=hr<12?'Good morning':hr<17?'Good afternoon':'Good evening';
  const tile=(k,ic,l,n,sub)=>`<button class="mwtile ${k} ${f===k?'on':''}" data-a="mwF" data-k="${k}"><span class="mwti">${ic}</span><b>${n}</b><span class="mwtl">${l}</span><small>${sub}</small></button>`;
- return `<div class="mwpage"><div class="mwhero"><div><div class="mwhi">${who===S.me?hi+', '+h(String(nmF(S.me)).split(' ')[0]):h(nmF(who))+'’s work'}</div><h2>${dueN?`<button class="mwhl2" data-a="mwF" data-k="due" title="Show them">${dueN} thing${dueN>1?'s':''} need${dueN>1?'':'s'} attention today <span>Show ›</span></button>`:all?'You are on track — nothing due today ✨':'All clear — no pending work 🎉'}</h2><p>${tasks.length} task${tasks.length===1?'':'s'} · ${subs.length} subtask${subs.length===1?'':'s'} pending${cT.late+cS.late?` · <b>${cT.late+cS.late} overdue</b>`:''}</p></div>${ppl.length?`<select class="mwsel" data-ch="mwWho">${ppl.map(k=>`<option value="${k}" ${k===who?'selected':''}>${h(nmF(k))}</option>`).join('')}</select>`:''}</div>
+ return `<div class="mwpage"><div class="mwhero"><div><div class="mwhi">${who===S.me?hi+', '+h(String(nmF(S.me)).split(' ')[0]):h(nmF(who))+'’s work'}</div><h2>${dueN?`<button class="mwhl2" data-a="mwF" data-k="due" title="Show them">${dueN} thing${dueN>1?'s':''} need${dueN>1?'':'s'} attention today <span>Show ›</span></button>`:all?'You are on track — nothing due today ✨':'All clear — no pending work 🎉'}</h2><p>${tasks.length} task${tasks.length===1?'':'s'} · ${subs.length} subtask${subs.length===1?'':'s'} pending${cT.late+cS.late?` · <b>${cT.late+cS.late} overdue</b>`:''}</p></div>${ppl.length?mwPickBtn(who,ppl):''}</div>
  <div class="mwtiles">${tile('due','🔥','Due now',dueN,'overdue + today')}${tile('late','⚠️','Overdue',cT.late+cS.late,`${cT.late} tasks · ${cS.late} subtasks`)}${tile('today','📅','Today',cT.today+cS.today,`${cT.today} tasks · ${cS.today} subtasks`)}${tile('week','🗓️','Next 7 days',cT.week+cS.week,'coming up')}${tile('open','📋','All open',all,`${cS.nod} subtasks without date`)}</div>
  <div class="mwhd">${{open:'All open tasks',due:'Due now — overdue + today',late:'Overdue',today:'Due today',week:'Next 7 days'}[f]||'Tasks'} <span>${T.length}</span></div>
  ${T.length?Object.entries(G).sort((a,b)=>String(projN(a[0])||'~').localeCompare(String(projN(b[0])||'~'))).map(([k,xs])=>`<div class="mwgrp"><i class="mwdot" style="--pc:${typeof projCol==='function'?projCol(k):'#64748B'}"></i>${h(projN(k)||'No team')} · ${xs.length}</div>${xs.map(taskCard).join('')}`).join(''):'<div class="taempty">No tasks here 🎉</div>'}
@@ -13262,10 +13262,10 @@ function tkStaffKeys(){const E=(typeof TS!=='undefined'&&TS.emp)||{};const ks=Ob
 
 /* ===== My work — new look (8 Dec 2026): greeting banner, colour tiles that filter, team-coloured task cards, due items glow ===== */
 document.head.insertAdjacentHTML('beforeend',`<style>
-.mwpage{max-width:1100px}
-.mwhero{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;background:linear-gradient(120deg,#1E2B6B 0%,#2F4BB8 55%,#6C4BD8 100%);color:#fff;border-radius:18px;padding:22px 24px;box-shadow:0 14px 30px -16px rgba(30,43,107,.7);position:relative;overflow:hidden}
-.mwhero:after{content:'';position:absolute;right:-60px;top:-60px;width:220px;height:220px;border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.18),transparent 70%)}
-.mwhi{font-size:13px;opacity:.85;font-weight:600}.mwhero h2{margin:4px 0 6px;font-size:24px;font-weight:800;color:#fff;letter-spacing:-.2px}.mwhero p{margin:0;font-size:13.5px;opacity:.9}.mwhero p b{background:#fff;color:#C0392B;border-radius:999px;padding:1px 8px}
+.mwpage{max-width:none!important;width:100%}
+.mwhero{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;background:linear-gradient(130deg,#1F2A4D 0%,#3B2F5C 60%,#5B3F6E 100%);color:#F4EBDD;border-radius:18px;padding:22px 24px;box-shadow:0 14px 30px -16px rgba(30,43,107,.7);position:relative;overflow:hidden}
+.mwhero:after{content:'';position:absolute;right:-60px;top:-60px;width:220px;height:220px;border-radius:50%;background:radial-gradient(circle,rgba(212,175,122,.35),transparent 70%)}.mwhi{color:#D9C29B!important;opacity:1!important}
+.mwhi{font-size:13px;opacity:.85;font-weight:600}.mwhero h2{margin:4px 0 6px;font-size:24px;font-weight:800;color:#fff;letter-spacing:-.2px}.mwhero p{margin:0;font-size:13.5px;opacity:.9}.mwhero p b{background:#E9C98F;color:#3B2F5C;border-radius:999px;padding:1px 8px}
 .mwhero .mwsel{position:relative;z-index:1;background:rgba(255,255,255,.15);color:#fff;border:1px solid rgba(255,255,255,.35);border-radius:10px;padding:6px 10px}.mwhero .mwsel option{color:#101828}
 .mwtiles{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin:14px 0 18px}
 .mwtile{all:unset;cursor:pointer;display:flex;flex-direction:column;gap:2px;padding:14px 16px;border-radius:14px;background:#fff;border:1px solid #E6E9F0;box-shadow:0 2px 6px rgba(16,24,40,.05);transition:transform .15s,box-shadow .15s;position:relative;overflow:hidden}
@@ -13273,8 +13273,8 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 .mwtile:hover{transform:translateY(-2px);box-shadow:0 10px 20px -10px var(--tc)}
 .mwtile .mwti{font-size:18px}.mwtile b{font-size:28px;font-weight:800;color:var(--tc);line-height:1.1}.mwtile .mwtl{font-weight:700;font-size:13px;color:#101828}.mwtile small{font-size:11.5px;color:#667085}
 .mwtile.on{background:var(--tc);border-color:var(--tc);box-shadow:0 12px 24px -12px var(--tc)}.mwtile.on b,.mwtile.on .mwtl,.mwtile.on small{color:#fff}.mwtile.on:before{display:none}
-.mwtile.due{--tc:#E8590C}.mwtile.late{--tc:#D92D20}.mwtile.today{--tc:#B8860B}.mwtile.week{--tc:#2F6BE0}.mwtile.open{--tc:#1E2B6B}
-.mwhd{font-size:15px!important;font-weight:800!important;color:#1E2B6B!important;margin:18px 0 8px!important;display:flex;align-items:center;gap:8px}.mwhd span{background:#1E2B6B;color:#fff;border-radius:999px;padding:1px 9px;font-size:12px}
+.mwtile.due{--tc:#A8553A;--tb:#FBF0EA}.mwtile.late{--tc:#9B3D46;--tb:#FBEFEF}.mwtile.today{--tc:#8C6A2B;--tb:#FBF4E6}.mwtile.week{--tc:#3F6B57;--tb:#ECF3EF}.mwtile.open{--tc:#4F4485;--tb:#EFEDF7}.mwtile{background:var(--tb)!important;border-color:transparent!important}.mwtile.on{background:linear-gradient(135deg,var(--tc),color-mix(in srgb,var(--tc) 70%,#D9C29B))!important}
+.mwhd{font-size:15px!important;font-weight:800!important;color:#1E2B6B!important;margin:18px 0 8px!important;display:flex;align-items:center;gap:8px}.mwhd span{background:#3B2F5C;color:#fff;border-radius:999px;padding:1px 9px;font-size:12px}
 .mwgrp{background:linear-gradient(90deg,var(--pc,#64748B),color-mix(in srgb,var(--pc,#64748B) 60%,#fff));color:#fff;font-weight:800;border-radius:10px;padding:8px 12px;margin:12px 0 8px;display:flex;align-items:center;gap:8px}
 .mwgrp .mwdot{display:none}
 .mwtask{border-radius:14px!important;border:1px solid color-mix(in srgb,var(--pc,#64748B) 22%,#fff)!important;box-shadow:inset 5px 0 0 var(--pc,#64748B),0 2px 8px -4px rgba(16,24,40,.12)!important;background:color-mix(in srgb,var(--pc,#64748B) 3%,#fff)!important;margin-bottom:10px;transition:box-shadow .2s}
@@ -13286,9 +13286,36 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 .mwdt.late{background:#D92D20!important;color:#fff!important}.mwdt.tod{background:#E0A100!important;color:#fff!important}
 @keyframes mwglow{0%,100%{box-shadow:0 0 0 0 rgba(232,89,12,0)}50%{box-shadow:0 0 0 4px rgba(232,89,12,.55),0 0 22px rgba(232,89,12,.45)}}
 .mwglow{animation:mwglow 1.2s ease-in-out 3;outline:2px solid #E8590C;outline-offset:1px}
-button.mwhl2{all:unset;cursor:pointer;color:#fff;border-bottom:2px dashed rgba(255,255,255,.5)}button.mwhl2:hover{border-bottom-color:#fff}button.mwhl2 span{font-size:13px;font-weight:700;background:#fff;color:#1E2B6B;border-radius:999px;padding:3px 10px;margin-left:8px;vertical-align:middle}
+button.mwhl2{all:unset;cursor:pointer;color:#fff;border-bottom:2px dashed rgba(255,255,255,.5)}button.mwhl2:hover{border-bottom-color:#fff}button.mwhl2 span{font-size:13px;font-weight:700;background:#E9C98F;color:#3B2F5C;border-radius:999px;padding:3px 10px;margin-left:8px;vertical-align:middle}
 @media(max-width:900px){.mwtiles{grid-template-columns:repeat(2,1fr)}}
 </style>`);
+
+/* person picker for My work — a styled card list (photo, name, role, open + late counts) instead of a plain dropdown */
+/* only active employees from HR (no exited staff, HR clients or job-seekers) */
+function mwActive(ppl){const act=(D.emp||[]).filter(e=>e.st==='Active'&&e.k&&P[e.k]&&!/^h[cp]_/.test(e.k)&&P[e.k].kind!=='partner'&&!(typeof isGone==='function'&&isGone(e.k))).map(e=>e.k);const L=act.length?act:ppl.filter(k=>!/^h[cp]_/.test(k)&&!(typeof isGone==='function'&&isGone(k)));return [...new Set(L)].sort((a,b)=>nmF(a).localeCompare(nmF(b)))}
+function mwPickBtn(who,ppl){ppl=mwActive(ppl);return `<div class="mwpk"><button class="mwpkb" data-a="mwWhoPick" data-ppl="${h(ppl.join(','))}">${av(nm(who),'s')}<span><small>Viewing</small><b>${who===S.me?'My work':h(nmF(who))+'’s work'}</b></span><i>▾</i></button></div>`}
+A.mwWhoPick=e=>{const w=e.closest('.mwpk'),old=w.querySelector('.mwpkm');if(old){old.remove();return}const ppl=(e.dataset.ppl||'').split(',').filter(Boolean),cur=S.mw.who||S.me;
+ const cnt=k=>{try{const d=mwData(k),all=[...d.tasks.map(t=>t.due),...d.subs.map(x=>x.due)];return [all.length,all.filter(x=>x&&x<TODAY).length]}catch(x){return [0,0]}};
+ const L=[S.me,...ppl.filter(k=>k!==S.me)].map(k=>{const [n,l]=cnt(k),r=(typeof P!=='undefined'&&P[k]&&P[k].r)||'';return `<button class="mwpki ${k===cur?'on':''}" data-a="mwWhoSet" data-k="${k}" data-q="${h(nmF(k).toLowerCase())}">${av(nm(k),'s')}<span class="mwpkn"><b>${k===S.me?'Me — '+h(nmF(k)):h(nmF(k))}</b>${r?`<small>${h(r)}</small>`:''}</span><span class="mwpkc">${n?`<em>${n} open</em>`:''}${l?`<em class="l">${l} late</em>`:''}</span></button>`}).join('');
+ w.insertAdjacentHTML('beforeend',`<div class="mwpkm"><div class="mwpks"><input placeholder="Search a name…" data-mwq autocomplete="off"></div><div class="mwpkl">${L}</div></div>`);setTimeout(()=>w.querySelector('[data-mwq]')?.focus(),30)};
+A.mwWhoSet=e=>{S.mw.who=e.dataset.k;render()};
+document.addEventListener('input',e=>{if(e.target.matches&&e.target.matches('[data-mwq]')){const q=e.target.value.trim().toLowerCase();e.target.closest('.mwpkm').querySelectorAll('.mwpki').forEach(b=>b.style.display=!q||b.dataset.q.includes(q)?'':'none')}});
+document.addEventListener('click',e=>{const m=document.querySelector('.mwpkm');if(m&&!e.target.closest('.mwpk'))m.remove()},true);
+document.head.insertAdjacentHTML('beforeend',`<style>
+.mwpk{position:relative;z-index:5}
+.mwpkb{display:flex;align-items:center;gap:10px;padding:8px 12px 8px 8px;border-radius:14px;border:1px solid rgba(217,194,155,.5);background:rgba(255,255,255,.1);color:#fff;cursor:pointer;font:inherit;box-shadow:0 8px 20px -12px rgba(0,0,0,.6);backdrop-filter:blur(4px);min-width:220px;text-align:left}
+.mwpkb:hover{background:rgba(255,255,255,.18)}.mwpkb span{display:flex;flex-direction:column;flex:1;min-width:0}.mwpkb small{font-size:11px;color:#D9C29B;font-weight:700;letter-spacing:.3px}.mwpkb b{font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.mwpkb i{font-style:normal;color:#E9C98F}
+.mwpkm{position:absolute;right:0;top:calc(100% + 8px);width:340px;max-width:92vw;background:#FFFDF9;border-radius:18px;border:1px solid #EFE6D6;box-shadow:0 24px 50px -16px rgba(31,42,77,.45),0 4px 12px -6px rgba(59,47,92,.25);overflow:hidden;color:#101828}
+.mwpks{padding:10px;background:linear-gradient(135deg,#F6F1EA,#EFEDF7)}.mwpks input{width:100%;box-sizing:border-box;border:1px solid #E5DCCB;border-radius:11px;padding:9px 12px;font:inherit;font-size:14px;background:#fff;outline:none}.mwpks input:focus{border-color:#B79A6A;box-shadow:0 0 0 3px rgba(217,194,155,.3)}
+.mwpkl{max-height:min(60vh,420px);overflow:auto;padding:6px}
+.mwpki{display:flex;align-items:center;gap:10px;width:100%;padding:9px 10px;border:0;background:none;border-radius:12px;cursor:pointer;font:inherit;text-align:left;transition:background .15s,box-shadow .15s}
+.mwpki:hover{background:#F6F1EA;box-shadow:0 6px 14px -10px rgba(59,47,92,.5)}.mwpki.on{background:linear-gradient(90deg,#EFEDF7,#F6F1EA);box-shadow:inset 3px 0 0 #B79A6A}
+.mwpkn{display:flex;flex-direction:column;flex:1;min-width:0}.mwpkn b{font-size:14px;color:#1F2A4D}.mwpkn small{font-size:11.5px;color:#8A8399}
+.mwpkc{display:flex;gap:4px}.mwpkc em{font-style:normal;font-size:11px;font-weight:700;background:#EFEDF7;color:#4F4485;border-radius:999px;padding:2px 8px}.mwpkc em.l{background:#FBEFEF;color:#9B3D46}
+.mwpki .av{box-shadow:0 3px 8px -3px rgba(31,42,77,.5)}
+.m2hero .mwpk{margin:6px 0 4px}.m2hero .mwpkb{width:100%}.m2hero .mwpkm{left:0;right:auto;width:100%}
+</style>`);
+document.head.insertAdjacentHTML('beforeend',`<style>.mwhero,.m2mine .m2hero{overflow:visible!important;z-index:6}.mwhero:after,.m2mine .m2hero:after{right:0!important;top:0!important;width:180px!important;height:130px!important;border-radius:0 18px 0 100%!important}.m2mine .m2hero{position:relative}</style>`);
 /* ===== Team chat on the server (2 Dec 2026) =====
    Before: groups + messages lived only in this browser, so nobody else ever got them.
    Now: new / changed messages and groups go to the server within a second and every member's panel pulls them
@@ -13763,7 +13790,10 @@ function m2Mine(){const who=S.mw&&S.mw.who||S.me,f=(S.mw&&S.mw.f)||'open';let d;
  const sub=x=>{const late=x.due&&x.due<TODAY;return `<div class="m2r m2sr" data-a="tOpen" data-id="${x.t.id}"><input type="checkbox" class="m2cb" data-ch="tck" data-id="${x.t.id}" data-i="${x.i}" onclick="event.stopPropagation()" aria-label="Done">
   <div class="m2b"><div class="m2t">${h(String(x.c.t||''))}</div><div class="m2m"><span class="m2in">in ${h(String(x.t.t||'').slice(0,60))}</span></div></div>
   <div class="m2e"><span class="m2d ${late?'late':x.due===TODAY?'tod':x.due?'':'nd'}">${x.due?(x.due===TODAY?'Today':fmt(x.due)):'No date'}</span></div></div>`};
- return `<div class="m2mine">${ppl.length?`<select class="m2who" data-ch="mwWho">${ppl.map(k=>`<option value="${k}" ${k===who?'selected':''}>${k===S.me?'My work':h(nmF(k))+'’s work'}</option>`).join('')}</select>`:''}
+ const hr=new Date().getHours(),hi=hr<12?'Good morning':hr<17?'Good afternoon':'Good evening',dueN=n('late')+n('today');
+ return `<div class="m2mine"><div class="m2hero"><div class="m2hi">${who===S.me?hi+', '+h(String(nmF(S.me)).split(' ')[0]):'Viewing'}</div>
+ ${ppl.length?mwPickBtn(who,ppl):`<div class="m2ht">My work</div>`}
+ <div class="m2hs">${dueN?`<b>${dueN}</b> need${dueN>1?'':'s'} attention today`:'Nothing due today ✨'} · ${d.tasks.length} tasks · ${d.subs.length} subtasks</div></div>
  <div class="m2kp">${[['late','Overdue'],['today','Today'],['week','Next 7 days'],['open','All open']].map(([k,l])=>`<button class="${f===k?'on':''} ${k==='late'&&n('late')?'bad':''}" data-a="mwF" data-k="${k}"><b>${n(k)}</b><span>${l}</span></button>`).join('')}</div>
  ${m2Sec('mw_t','Tasks','#24408E',T,true)}
  <div class="m2s"><button class="m2sh" data-a="m2Fold" data-k="mw_s"><span class="m2ar">${S.m2c.mw_s?'▸':'▾'}</span><i style="background:#7A2E8E"></i><b>Subtasks</b><em>${SB.length}</em></button>${S.m2c.mw_s?'':`<div class="m2sl">${SB.map(sub).join('')||'<div class="m2e0">No subtasks</div>'}</div>`}</div></div>`}
@@ -13848,6 +13878,26 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 .m2vm{position:absolute;right:0;top:calc(100% + 6px);z-index:80;min-width:200px;background:#fff;border-radius:14px;box-shadow:0 18px 40px -12px rgba(16,24,40,.4);border:1px solid #E6E9F0;padding:6px}
 .m2vm button{display:flex;align-items:center;gap:10px;width:100%;padding:11px 12px;border:0;background:none;border-radius:10px;font:inherit;font-size:15px;font-weight:600;color:#101828;text-align:left}.m2vm button.on{background:#EEF2FF;color:#24408E}.m2vm button span{width:22px;text-align:center}
 .m2vm em{margin-left:auto;font-style:normal;font-size:11px;background:#EEF2FF;color:#24408E;border-radius:9px;padding:1px 7px}
+</style>`);
+
+/* My work (phone) — soft luxury look: midnight → plum banner with champagne accents, pastel tiles */
+document.head.insertAdjacentHTML('beforeend',`<style>
+.m2mine .m2hero{background:linear-gradient(135deg,#1F2A4D 0%,#3B2F5C 60%,#5B3F6E 100%);border-radius:18px;padding:16px 16px 14px;color:#F4EBDD;margin:4px 0 12px;position:relative;overflow:hidden;box-shadow:0 14px 28px -18px rgba(31,42,77,.8)}
+.m2mine .m2hero:after{content:'';position:absolute;right:-40px;top:-50px;width:160px;height:160px;border-radius:50%;background:radial-gradient(circle,rgba(212,175,122,.35),transparent 70%)}
+.m2hi{font-size:12.5px;letter-spacing:.3px;color:#D9C29B;font-weight:600}.m2ht{font-size:22px;font-weight:800;margin:2px 0}
+.m2hero .m2who{position:relative;z-index:1;margin:6px 0 4px;width:100%;background:rgba(255,255,255,.1);color:#fff;border:1px solid rgba(217,194,155,.45);border-radius:12px;padding:9px 12px;font:inherit;font-size:16px;font-weight:700;appearance:auto}.m2hero .m2who option{color:#101828}
+.m2hs{font-size:13px;opacity:.92;margin-top:4px}.m2hs b{color:#E9C98F;font-size:15px}
+.m2mine .m2kp{display:grid!important;grid-template-columns:repeat(4,1fr);gap:8px}
+.m2mine .m2kp button{border-radius:14px!important;border:1px solid transparent!important;padding:10px 4px!important;display:flex;flex-direction:column;align-items:center;gap:2px}
+.m2mine .m2kp button b{font-size:22px!important}
+.m2mine .m2kp button:nth-child(1){background:#FBEFEF!important;color:#9B3D46!important}
+.m2mine .m2kp button:nth-child(2){background:#FBF4E6!important;color:#8C6A2B!important}
+.m2mine .m2kp button:nth-child(3){background:#ECF3EF!important;color:#3F6B57!important}
+.m2mine .m2kp button:nth-child(4){background:#EFEDF7!important;color:#4F4485!important}
+.m2mine .m2kp button.on{border-color:currentColor!important;box-shadow:0 8px 18px -10px currentColor}
+.m2mine .m2kp button span{font-size:11.5px;font-weight:700;opacity:.85}
+.m2mine .m2s{border-radius:16px;overflow:hidden;background:#fff;box-shadow:0 4px 14px -10px rgba(31,42,77,.4)}
+.m2mine .m2sh{background:linear-gradient(90deg,#F6F1EA,#fff)!important}
 </style>`);
 /* ===================== List view: column filters + row selection (Darshan, 8 Dec) =====================
    • Click a column heading (Stage, Team, Assigned to, Project, Due, Priority) → a small tick list of its values with

@@ -37,7 +37,10 @@ function m2Mine(){const who=S.mw&&S.mw.who||S.me,f=(S.mw&&S.mw.f)||'open';let d;
  const sub=x=>{const late=x.due&&x.due<TODAY;return `<div class="m2r m2sr" data-a="tOpen" data-id="${x.t.id}"><input type="checkbox" class="m2cb" data-ch="tck" data-id="${x.t.id}" data-i="${x.i}" onclick="event.stopPropagation()" aria-label="Done">
   <div class="m2b"><div class="m2t">${h(String(x.c.t||''))}</div><div class="m2m"><span class="m2in">in ${h(String(x.t.t||'').slice(0,60))}</span></div></div>
   <div class="m2e"><span class="m2d ${late?'late':x.due===TODAY?'tod':x.due?'':'nd'}">${x.due?(x.due===TODAY?'Today':fmt(x.due)):'No date'}</span></div></div>`};
- return `<div class="m2mine">${ppl.length?`<select class="m2who" data-ch="mwWho">${ppl.map(k=>`<option value="${k}" ${k===who?'selected':''}>${k===S.me?'My work':h(nmF(k))+'’s work'}</option>`).join('')}</select>`:''}
+ const hr=new Date().getHours(),hi=hr<12?'Good morning':hr<17?'Good afternoon':'Good evening',dueN=n('late')+n('today');
+ return `<div class="m2mine"><div class="m2hero"><div class="m2hi">${who===S.me?hi+', '+h(String(nmF(S.me)).split(' ')[0]):'Viewing'}</div>
+ ${ppl.length?mwPickBtn(who,ppl):`<div class="m2ht">My work</div>`}
+ <div class="m2hs">${dueN?`<b>${dueN}</b> need${dueN>1?'':'s'} attention today`:'Nothing due today ✨'} · ${d.tasks.length} tasks · ${d.subs.length} subtasks</div></div>
  <div class="m2kp">${[['late','Overdue'],['today','Today'],['week','Next 7 days'],['open','All open']].map(([k,l])=>`<button class="${f===k?'on':''} ${k==='late'&&n('late')?'bad':''}" data-a="mwF" data-k="${k}"><b>${n(k)}</b><span>${l}</span></button>`).join('')}</div>
  ${m2Sec('mw_t','Tasks','#24408E',T,true)}
  <div class="m2s"><button class="m2sh" data-a="m2Fold" data-k="mw_s"><span class="m2ar">${S.m2c.mw_s?'▸':'▾'}</span><i style="background:#7A2E8E"></i><b>Subtasks</b><em>${SB.length}</em></button>${S.m2c.mw_s?'':`<div class="m2sl">${SB.map(sub).join('')||'<div class="m2e0">No subtasks</div>'}</div>`}</div></div>`}
@@ -122,4 +125,24 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 .m2vm{position:absolute;right:0;top:calc(100% + 6px);z-index:80;min-width:200px;background:#fff;border-radius:14px;box-shadow:0 18px 40px -12px rgba(16,24,40,.4);border:1px solid #E6E9F0;padding:6px}
 .m2vm button{display:flex;align-items:center;gap:10px;width:100%;padding:11px 12px;border:0;background:none;border-radius:10px;font:inherit;font-size:15px;font-weight:600;color:#101828;text-align:left}.m2vm button.on{background:#EEF2FF;color:#24408E}.m2vm button span{width:22px;text-align:center}
 .m2vm em{margin-left:auto;font-style:normal;font-size:11px;background:#EEF2FF;color:#24408E;border-radius:9px;padding:1px 7px}
+</style>`);
+
+/* My work (phone) — soft luxury look: midnight → plum banner with champagne accents, pastel tiles */
+document.head.insertAdjacentHTML('beforeend',`<style>
+.m2mine .m2hero{background:linear-gradient(135deg,#1F2A4D 0%,#3B2F5C 60%,#5B3F6E 100%);border-radius:18px;padding:16px 16px 14px;color:#F4EBDD;margin:4px 0 12px;position:relative;overflow:hidden;box-shadow:0 14px 28px -18px rgba(31,42,77,.8)}
+.m2mine .m2hero:after{content:'';position:absolute;right:-40px;top:-50px;width:160px;height:160px;border-radius:50%;background:radial-gradient(circle,rgba(212,175,122,.35),transparent 70%)}
+.m2hi{font-size:12.5px;letter-spacing:.3px;color:#D9C29B;font-weight:600}.m2ht{font-size:22px;font-weight:800;margin:2px 0}
+.m2hero .m2who{position:relative;z-index:1;margin:6px 0 4px;width:100%;background:rgba(255,255,255,.1);color:#fff;border:1px solid rgba(217,194,155,.45);border-radius:12px;padding:9px 12px;font:inherit;font-size:16px;font-weight:700;appearance:auto}.m2hero .m2who option{color:#101828}
+.m2hs{font-size:13px;opacity:.92;margin-top:4px}.m2hs b{color:#E9C98F;font-size:15px}
+.m2mine .m2kp{display:grid!important;grid-template-columns:repeat(4,1fr);gap:8px}
+.m2mine .m2kp button{border-radius:14px!important;border:1px solid transparent!important;padding:10px 4px!important;display:flex;flex-direction:column;align-items:center;gap:2px}
+.m2mine .m2kp button b{font-size:22px!important}
+.m2mine .m2kp button:nth-child(1){background:#FBEFEF!important;color:#9B3D46!important}
+.m2mine .m2kp button:nth-child(2){background:#FBF4E6!important;color:#8C6A2B!important}
+.m2mine .m2kp button:nth-child(3){background:#ECF3EF!important;color:#3F6B57!important}
+.m2mine .m2kp button:nth-child(4){background:#EFEDF7!important;color:#4F4485!important}
+.m2mine .m2kp button.on{border-color:currentColor!important;box-shadow:0 8px 18px -10px currentColor}
+.m2mine .m2kp button span{font-size:11.5px;font-weight:700;opacity:.85}
+.m2mine .m2s{border-radius:16px;overflow:hidden;background:#fff;box-shadow:0 4px 14px -10px rgba(31,42,77,.4)}
+.m2mine .m2sh{background:linear-gradient(90deg,#F6F1EA,#fff)!important}
 </style>`);
