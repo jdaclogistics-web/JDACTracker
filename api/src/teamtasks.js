@@ -1227,3 +1227,20 @@ export async function amanVisits8Dec(env, legacyPut, nowIso) {
   await mk('rc-visit-mumbai', 'Regional visit — Mumbai (and back)', '2026-12-11', '2026-12-12', 'Aman visits Mumbai on 11–12 Dec and travels back on 12 Dec.', [['Mumbai meetings — day 1', '2026-12-11'], ['Mumbai meetings — day 2, travel back', '2026-12-12'], ['Share visit report with Darshan sir (who you met, outcome, next step)', '2026-12-12']])
   return true
 }
+
+// 8 Dec (Darshan): kit links — VRL kit, new carrier kit, franchise kit — into the visit, Carrier Kits and franchise meeting tasks.
+const KIT_VRL = 'https://jdacstudios.com/jdac-vrl-kit/', KIT_CAR = 'https://jdacstudios.com/jdac-carrier-kit/', KIT_FR = 'https://jdacstudios.com/jdac-franchise-kit/'
+export async function kitLinks8Dec(env, nowIso) {
+  const DB = env.DB
+  const add = { 'rc-visit-satara': `\n\nMeetings: ACPL (Satara).\nCarrier kit to show: ${KIT_CAR}`,
+    'rc-visit-pune': `\n\nCarrier kit: ${KIT_CAR}\nFranchise kit: ${KIT_FR}`,
+    'rc-visit-mumbai': `\n\nCarriers: Om Logistics, Safexpress, Shree Maruti, Trackon.\nCarrier kit to show: ${KIT_CAR}`,
+    'aman-dec-T3': `\n\nKits ready (links):\n• VRL creative kit: ${KIT_VRL}\n• New carrier kit (ACPL, Mumbai carriers, Prasanna): ${KIT_CAR}`,
+    'fd-aman-brief': `\n\nFranchise creative kit: ${KIT_FR}`, 'fd-offline-meet': `\n\nFranchise creative kit to show: ${KIT_FR}` }
+  let n = 0
+  for (const [cid, txt] of Object.entries(add)) { const r = await DB.prepare("SELECT legacy_id, data FROM legacy_records WHERE tbl = 'tasks' AND json_extract(data, '$.cid') = ?").bind(cid).first(); if (!r) continue
+    const d = JSON.parse(r.data); if (String(d.notes || '').includes('jdacstudios.com/jdac-')) { n++; continue }
+    d.notes = String(d.notes || '').replace(/\n\nWho:[\s\S]*$/, (m) => txt + m) ; if (!d.notes.includes('jdacstudios.com')) d.notes += txt
+    d.updatedAt = nowIso(); await DB.prepare("UPDATE legacy_records SET data = ? WHERE tbl = 'tasks' AND legacy_id = ?").bind(JSON.stringify(d), r.legacy_id).run(); n++ }
+  return n >= 3
+}
