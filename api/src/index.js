@@ -1606,6 +1606,13 @@ async function runMigrations(env) {
   if (!(await done('mig_it_tasks_8dec')) && (await done('mig_it_xenmag_8dec'))) { try { if (await itTasks8Dec(env, legacyPut, nowIso)) { await mark('mig_it_tasks_8dec'); dropCache() } } catch (e) { console.error('it tasks', e?.message) } }
   if (!(await done('mig_tracker_pj_8dec')) && (await done('mig_it_xenmag_8dec'))) { try { if (await trackerProject8Dec(env, legacyPut, nowIso)) { await mark('mig_tracker_pj_8dec'); dropCache() } } catch (e) { console.error('tracker project', e?.message) } }
   if (!(await done('mig_gb_ads_8dec'))) { try { if (await govaaAds8Dec(env, legacyPut, nowIso)) { await mark('mig_gb_ads_8dec'); dropCache() } } catch (e) { console.error('gb ads tasks', e?.message) } }
+  // 8 Dec (Darshan): the subtask "Script approved by Darshan sir" in "1 · Franchise video — plan meeting + script" is wrong — delete it
+  if (!(await done('mig_fd_script_approve_del'))) { try {
+    const t = await env.DB.prepare("SELECT legacy_id, data FROM legacy_records WHERE tbl = 'tasks' AND json_extract(data, '$.cid') = 'fd-video-plan'").first()
+    if (t) { const id = String(JSON.parse(t.data).id ?? t.legacy_id)
+      await env.DB.prepare("DELETE FROM legacy_records WHERE tbl = 'task_checklist' AND CAST(json_extract(data, '$.taskId') AS TEXT) IN (?, ?) AND lower(json_extract(data, '$.title')) LIKE 'script approved by darshan%'").bind(id, String(t.legacy_id)).run()
+      await mark('mig_fd_script_approve_del'); dropCache() }
+  } catch (e) { console.error('fd script approve del', e?.message) } }
   if (!(await done('mig_desks_v1'))) { try { await migrateDesks(env, (await env.DB.prepare('SELECT id, legacy_id FROM employees').all()).results); await mark('mig_desks_v1') } catch (e) { console.error('desk migration', e?.message) } }
   await env.DB.prepare('CREATE TABLE IF NOT EXISTS usage_daily (day TEXT PRIMARY KEY, requests INTEGER NOT NULL DEFAULT 0)').run()
   await env.DB.prepare('CREATE TABLE IF NOT EXISTS legacy_records (tbl TEXT NOT NULL, legacy_id TEXT NOT NULL, data TEXT NOT NULL, PRIMARY KEY (tbl, legacy_id))').run()
