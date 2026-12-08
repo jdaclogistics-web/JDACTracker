@@ -1360,3 +1360,21 @@ export async function vendorMeet8Dec(env, legacyPut, nowIso) {
   for (const e of [own, ...W]) await pushNewTask(env, { title, due: day, assignee_emp: e.id, id: 'vd-kickoff' }, 'Darshan sir')
   return true
 }
+
+// 8 Dec (Darshan): Nameera's daily morning workload check in the admin panel — company → project → team → each employee.
+export async function nameeraCheck8Dec(env, legacyPut, nowIso) {
+  const DB = env.DB
+  if (await DB.prepare("SELECT 1 AS x FROM legacy_records WHERE tbl = 'tasks' AND json_extract(data, '$.cid') = 'na-daily-check'").first()) return true
+  const na = await DB.prepare("SELECT id, legacy_id FROM employees WHERE active = 1 AND (name LIKE 'Nameera%' OR name LIKE 'Namira%') ORDER BY id LIMIT 1").first(); if (!na) return false
+  const { results: P } = await DB.prepare("SELECT legacy_id, data FROM legacy_records WHERE tbl = 'projects'").all()
+  const adm = P.map((r) => ({ rid: r.legacy_id, d: JSON.parse(r.data) })).filter((x) => !/archiv|closed/i.test(String(x.d.status || ''))).find((x) => /^admin/i.test(String(x.d.name || '').trim()))
+  const title = 'Every morning: team workload check — company, project, team, then each person'
+  const tid = await legacyPut(env, 'tasks', { title, status: 'To do', type: 'Daily', priority: 'High', start: '2026-12-09', due: '2026-12-09',
+    notes: 'Every morning, in the admin panel (Tasks), check that work is moving and nobody is overloaded.\n\nCheck flow, in this order:\n1. Company-wise — Tasks → 🏢 Company: one company at a time (JDAC Logistics, HR Consultancy, GovaaBazaar, Jupiter, Studios). What is moving, what is late, what is stuck?\n2. Project-wise — 📁 Projects: each project (Franchise, Vendor Development, Regional Carriers…). Is every project on track for its goal and deadline?\n3. Team-wise — the team picker at the top: each team\'s board. Anything stuck or overdue?\n4. Person-wise — Menu → Today (Who\'s doing what) and My work → pick the person: how much each employee has today and this week.\n\nIf someone has too much (several tasks on the same day, many overdue): talk to that person first, then move a due date, split the task, or hand part of it to someone with less work. Write the reason in the task.\n\nIf something is stuck or late with no reason written: ask the person and note it in the task.\n\nDone each day when: all four checks are done and any overload is fixed or flagged to Darshan sir.',
+    projectId: adm ? (Number(adm.rid) || adm.rid) : null, assigneeId: na.legacy_id ?? null, assignee_emp: na.id, cid: 'na-daily-check', tags: [{ n: 'Daily check', c: '#24408E' }],
+    jp: { co: 'log', by: 'darshan', cc: ['darshan'], tags: ['Daily check'], st: 'To do', withEmp: [] }, createdAt: nowIso(), createdBy_name: 'Darshan Soni' })
+  const S = ['Company-wise check (all 5 companies)', 'Project-wise check (each project vs goal + deadline)', 'Team-wise check (each team board: stuck / overdue)', 'Person-wise check (Today + My work for each employee)', 'Fix overload: talk to the person, move dates / split / re-assign, note why', 'Flag anything serious to Darshan sir']
+  for (let k = 0; k < S.length; k++) await legacyPut(env, 'task_checklist', { taskId: tid, title: S[k], done: 0, pos: k, due: '2026-12-09', assignee_emp: na.id, createdAt: nowIso() })
+  await pushNewTask(env, { title, due: '2026-12-09', assignee_emp: na.id, id: 'na-daily-check' }, 'Darshan sir')
+  return true
+}
