@@ -1116,3 +1116,22 @@ export async function swapnilVideos8Dec(env, legacyPut, nowIso) {
   if (old) { const d = JSON.parse(old.data); if (!d.deleted) { d.deleted = 1; d.updatedAt = nowIso(); await DB.prepare("UPDATE legacy_records SET data = ? WHERE tbl = 'tasks' AND legacy_id = ?").bind(JSON.stringify(d), old.legacy_id).run() } }
   return true
 }
+
+// 8 Dec (Darshan, call): Himanshu — Firebase set up so task alerts reach every employee's phone.
+export async function himanshuFirebase8Dec(env, legacyPut, nowIso) {
+  const DB = env.DB
+  if (await DB.prepare("SELECT 1 AS x FROM legacy_records WHERE tbl = 'tasks' AND json_extract(data, '$.cid') = 'hi-firebase'").first()) return true
+  const hi = await DB.prepare("SELECT id, legacy_id, name FROM employees WHERE active = 1 AND name LIKE 'Himanshu%' ORDER BY id LIMIT 1").first(); if (!hi) return false
+  const { results: P } = await DB.prepare("SELECT legacy_id, data FROM legacy_records WHERE tbl = 'projects'").all()
+  const xen = P.map((r) => ({ rid: r.legacy_id, d: JSON.parse(r.data) })).filter((x) => !/archiv|closed/i.test(String(x.d.status || ''))).find((x) => /xenmag|zenmeg/i.test(String(x.d.name || '')))
+  const title = 'Firebase — task notifications reach every employee\'s phone'
+  const due = '2026-12-10'
+  const tid = await legacyPut(env, 'tasks', { title, status: 'To do', type: 'One-time', priority: 'High', start: '2026-12-09', due,
+    notes: 'Set up Firebase so the JDAC employee app gets instant notifications (new task, due today, overdue, messages) on every employee\'s phone.\n\nThe Tracker already has the code for it: the phone app registers itself for alerts, and the server sends them once the Firebase key is added (FCM service account). What is missing is the Firebase project and the key, and every phone being registered.\n\nWhere to check: HR Desk → devices list shows "alerts" on/off for each person.\n\nDone when: every active employee shows alerts ON, and a test notification reaches each phone.\n\nWho: Himanshu',
+    projectId: xen ? (Number(xen.rid) || xen.rid) : null, assigneeId: hi.legacy_id ?? null, assignee_emp: hi.id, cid: 'hi-firebase', tags: [{ n: 'Notifications', c: '#2563C9' }],
+    jp: { co: 'log', by: 'darshan', cc: ['darshan'], tags: ['Notifications'], st: 'To do', withEmp: [] }, createdAt: nowIso(), createdBy_name: 'Darshan Soni' })
+  const S = [['Create the Firebase project for the JDAC employee app', '2026-12-09'], ['Add the Android app in Firebase (google-services) and share the service account key with Darshan sir to put on the server', '2026-12-09'], ['Every employee opens the new app and allows notifications', '2026-12-10'], ['Check HR Desk devices list: alerts ON for every active employee', '2026-12-10'], ['Send a test notification and confirm it reaches each phone', '2026-12-10']]
+  for (let k = 0; k < S.length; k++) await legacyPut(env, 'task_checklist', { taskId: tid, title: S[k][0], done: 0, pos: k, due: S[k][1], assignee_emp: hi.id, createdAt: nowIso() })
+  await pushNewTask(env, { title, due, assignee_emp: hi.id, id: 'hi-firebase' }, 'Darshan sir')
+  return true
+}
