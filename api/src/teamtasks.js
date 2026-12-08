@@ -1036,3 +1036,42 @@ export async function trackerProject8Dec(env, legacyPut, nowIso) {
     ['Google Meet connected to the Tracker', 'Every meeting recorded with the list of attendees', 'Meeting analysed: summary, decisions and action points', 'Improve the Meet section in the Tracker'])
   return true
 }
+
+// 8 Dec 2026 14:54 (Darshan, after the GovaaBazaar Meta ads review): five Marketing Team tasks, company GovaaBazaar,
+// owner Om Parvate (performance marketing), Swapnil + Himanshu on creatives. Christmas = same 6 @ ₹999 offer, Christmas look.
+export async function govaaAds8Dec(env, legacyPut, nowIso) {
+  const DB = env.DB
+  if (await DB.prepare("SELECT 1 AS x FROM legacy_records WHERE tbl = 'tasks' AND json_extract(data, '$.cid') = 'gb-ads-offer'").first()) return true
+  const { results: P } = await DB.prepare("SELECT legacy_id, data FROM legacy_records WHERE tbl = 'projects'").all()
+  const mkt = P.map((r) => ({ rid: r.legacy_id, d: JSON.parse(r.data) })).filter((x) => !/archiv|closed/i.test(String(x.d.status || ''))).find((x) => /^marketing/i.test(String(x.d.name || '').trim()))
+  if (!mkt) return false
+  const mid = Number(mkt.rid) || mkt.rid
+  const emp = (q) => DB.prepare('SELECT id, legacy_id, name FROM employees WHERE active = 1 AND name LIKE ? ORDER BY id LIMIT 1').bind(q).first()
+  const om = await emp('Om Parvate%') || await emp('Om P%'), sw = await emp('Swapnil%'), hi = await emp('Himanshu%')
+  if (!om) return false
+  const TAG = [{ n: 'Meta ads', c: '#E8772E' }]
+  const mk = async (cid, title, pri, start, due, notes, subs, withEmp) => {
+    const W = withEmp.filter(Boolean)
+    const tid = await legacyPut(env, 'tasks', { title, status: 'To do', type: 'One-time', priority: pri, start, due, notes,
+      projectId: mid, assigneeId: om.legacy_id ?? null, assignee_emp: om.id, cid, tags: TAG,
+      jp: { co: 'gb', by: 'darshan', cc: ['darshan'], tags: ['Meta ads', 'GovaaBazaar'], st: 'To do', withEmp: W.map((e) => e.id) }, createdAt: nowIso(), createdBy_name: 'Darshan Soni' })
+    for (let k = 0; k < subs.length; k++) await legacyPut(env, 'task_checklist', { taskId: tid, title: subs[k][0], done: 0, pos: k, due: subs[k][1] || due, assignee_emp: (subs[k][2] || om).id, createdAt: nowIso() })
+    for (const e of [om, ...W]) await pushNewTask(env, { title, due, assignee_emp: e.id, id: cid }, 'Darshan sir')
+  }
+  await mk('gb-ads-offer', 'GovaaBazaar: offer-focused creatives and new testing campaign', 'High', '2026-12-08', '2026-12-10',
+    'In the 7-day trial, the "Buy 6 @ ₹999" offer creative brought the most orders. Build the next round of creatives around that offer and launch a fresh testing campaign.\n\nOm plans the ad sets (same way as the JDAC Logistics ad set plan) and briefs Swapnil and Himanshu; they make the creatives. Better shoot and more creative angles, since CTR is low today.\n\nNumbers now: ₹379 per order today, ₹450–500 average. Target: ₹300 per order (break-even) first, then ₹100.\n\nDone when: new offer creatives are live in a testing campaign and Om shares cost per order daily.',
+    [['Ad set plan for the new testing campaign (Om)', '2026-12-09'], ['Creative brief to Swapnil + Himanshu: angles around Buy 6 @ ₹999', '2026-12-09'], ['Shoot + make offer creatives (statics + videos)', '2026-12-10', sw], ['Edit and hand over creatives to Om', '2026-12-10', hi], ['Launch testing campaign', '2026-12-10'], ['Report cost per order daily', '2026-12-15']], [sw, hi])
+  await mk('gb-ads-retarget', 'GovaaBazaar: retargeting campaign for add-to-cart users', 'High', '2026-12-08', '2026-12-09',
+    '320 people added to cart in the last ~10 days (about 32 a day) but did not buy. Run a retargeting campaign at ₹500/day on them with the offer creative.\n\nDone when: the retargeting campaign is live and its cost per order is reported with the others.',
+    [['Custom audience: add-to-cart, no purchase (last 10–30 days)', '2026-12-09'], ['Retargeting ad set at ₹500/day with the offer creative', '2026-12-09'], ['Launch and report cost per order daily', '2026-12-09']], [])
+  await mk('gb-ads-bidcap', 'GovaaBazaar: bid cap test campaign', 'High', '2026-12-09', '2026-12-15',
+    'Test a bid cap campaign so Meta knows the cost per order we can bear. Do not drop straight to ₹100: start around ₹250–300 per order and step down as creatives and CTR improve (e.g. ₹220 → ₹200 → ₹180 → ₹160).\n\nShare learnings with Darshan sir: at which bid cap orders still come, and how spend behaves.\n\nDone when: results for each bid cap level are compared and the best level is chosen (review on the 15 Dec milestone).',
+    [['Set up bid cap campaign starting at ₹250–300 per order', '2026-12-10'], ['Step the cap down level by level as results allow', '2026-12-14'], ['Compare levels and share learnings with Darshan sir', '2026-12-15']], [])
+  await mk('gb-ads-xmas', 'GovaaBazaar: Christmas look on the 6 @ ₹999 offer', 'High', '2026-12-10', '2026-12-25',
+    'No separate Christmas product or offer: the manufacturer cannot take small orders in the festive rush, and stock taken for Christmas would be stuck with us if orders are low.\n\nRun the SAME offer (Buy 6 @ ₹999) with Christmas-themed creatives and copy, live from 11 Dec until 25 Dec, and take Christmas orders through it.\n\nDone when: Christmas-styled offer creatives are live from 11 Dec and run until 25 Dec.',
+    [['Christmas-styled creatives + copy for the 6 @ ₹999 offer', '2026-12-10', sw], ['Christmas creatives live in the campaigns', '2026-12-11'], ['Switch back to regular creatives after 25 Dec', '2026-12-25']], [sw, hi])
+  await mk('gb-ads-valentine', 'GovaaBazaar: Valentine\'s Day marketing plan', 'Normal', '2026-12-14', '2026-12-19',
+    'Valentine\'s Day is the best next occasion: bouquets and chocolates are ready with us. Make a 1–1.5 month marketing plan with a budget, so the campaign can start early January.\n\nDarshan sir will send the Valentine\'s calendar.\n\nDone when: the plan (campaigns, creatives, timeline, budget) is shared with Darshan sir and approved.',
+    [['Get the Valentine\'s calendar from Darshan sir', '2026-12-14'], ['Draft 1–1.5 month plan: campaigns, creatives, timeline', '2026-12-17'], ['Budget for the plan', '2026-12-18'], ['Plan approved by Darshan sir', '2026-12-19']], [sw, hi])
+  return true
+}
