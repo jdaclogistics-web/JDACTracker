@@ -940,3 +940,40 @@ export async function mergeItIntoXenmag(env, legacyPut, nowIso) {
     if (ch) { cur.updatedAt = nowIso(); await DB.prepare("UPDATE legacy_records SET data = ? WHERE tbl = 'team_settings' AND legacy_id = 'main'").bind(JSON.stringify(cur)).run() } }
   return true
 }
+
+// 8 Dec — four IT Team tasks for Nayan (+ Krisam), due 9–12 Dec
+export async function itTasks8Dec(env, legacyPut, nowIso) {
+  const DB = env.DB
+  if (await DB.prepare("SELECT 1 AS x FROM legacy_records WHERE tbl = 'tasks' AND json_extract(data, '$.cid') = 'it-wa'").first()) return true
+  const { results: P } = await DB.prepare("SELECT legacy_id, data FROM legacy_records WHERE tbl = 'projects'").all()
+  const xen = P.map((r) => ({ rid: r.legacy_id, d: JSON.parse(r.data) })).filter((x) => !/archiv|closed/i.test(String(x.d.status || ''))).find((x) => /^xenmag/i.test(String(x.d.name || '').trim()))
+  if (!xen) return false
+  const xid = Number(xen.rid) || xen.rid
+  const emp = (q) => DB.prepare('SELECT id, legacy_id, name FROM employees WHERE active = 1 AND name LIKE ? ORDER BY id LIMIT 1').bind(q).first()
+  const ny = await emp('Nayan%'), kr = await emp('Krisam%') || await emp('Krisham%')
+  for (const e of [ny, kr]) { if (!e) continue
+    const m = await DB.prepare("SELECT 1 AS x FROM legacy_records WHERE tbl = 'project_members' AND CAST(json_extract(data, '$.projectId') AS TEXT) = ? AND json_extract(data, '$.emp_id') = ?").bind(String(xid), e.id).first()
+    if (!m) await legacyPut(env, 'project_members', { projectId: xid, personId: e.legacy_id ?? null, emp_id: e.id, role: 'Member', createdAt: nowIso() }) }
+  const forNames = [ny ? null : 'Nayan', kr ? null : 'Krisam'].filter(Boolean)
+  const TAG = [{ n: 'IT', c: '#1F3780' }]
+  const mk = async (cid, title, due, notes, subs) => {
+    const tid = await legacyPut(env, 'tasks', { title, status: 'To do', type: 'One-time', priority: 'High', start: '2026-12-09', due, notes: notes + '\n\nWho: Nayan, Krisam',
+      projectId: xid, assigneeId: ny ? ny.legacy_id ?? null : null, assignee_emp: ny ? ny.id : null, cid, tags: TAG,
+      jp: { co: 'log', by: 'darshan', cc: ['darshan'], tags: ['IT'], st: 'To do', withEmp: kr ? [kr.id] : [], ...(forNames.length ? { forNames } : {}) }, createdAt: nowIso(), createdBy_name: 'Darshan Soni' })
+    for (let k = 0; k < subs.length; k++) await legacyPut(env, 'task_checklist', { taskId: tid, title: subs[k], done: 0, pos: k, due, assignee_emp: ny ? ny.id : null, createdAt: nowIso() })
+    for (const e of [ny, kr]) if (e) await pushNewTask(env, { title, due, assignee_emp: e.id, id: cid }, 'Darshan sir')
+  }
+  await mk('it-wa', 'Connect WhatsApp to the JDAC Tracker', '2026-12-09',
+    'Connect our company WhatsApp number to the Tracker so the team can send and receive WhatsApp messages from inside the Tracker, and customers/leads who message us land in the Tracker automatically.\n\nScope:\n• Choose the route — Meta WhatsApp Cloud API directly or an approved partner (BSP); compare cost per conversation and setup effort.\n• Register and verify the business number (Meta Business verification, display name).\n• Incoming WhatsApp messages show in the Tracker (chat / CRM lead) against the right customer or lead.\n• Staff can reply from the Tracker; the message goes out from the company number.\n• Approved message templates for common messages (enquiry reply, quote sent, task alerts).\n• Test end to end with 2–3 staff before handing over.\n\nDone when: a message sent to our WhatsApp number appears in the Tracker and a reply from the Tracker reaches the customer.',
+    ['Choose provider (Meta Cloud API / BSP) — cost + setup compared', 'Business number registered and verified', 'Incoming messages land in the Tracker (chat / CRM lead)', 'Reply from the Tracker goes out on WhatsApp', 'Message templates submitted and approved', 'End-to-end test with 2–3 staff'])
+  await mk('it-call', 'Buy a calling service and add calling inside the Tracker', '2026-12-10',
+    'Buy a business calling (cloud telephony) service and connect it to the Tracker so staff can call customers, leads and vendors directly from the app, with every call logged.\n\nScope:\n• Compare providers (e.g. Exotel, Knowlarity, MyOperator, Tata Tele) — cost per minute, monthly rent, virtual number, call recording, API for integration. Share the comparison with Darshan sir before buying.\n• Buy the chosen plan and a company virtual number.\n• Click-to-call from a lead / contact / task in the Tracker (web and phone app); the call connects through the company number, not the staff member\'s personal number.\n• Every call is logged on the lead/contact: who called, when, duration, recording link.\n• Test with 2–3 staff.\n\nDone when: a staff member taps Call in the Tracker, the customer sees the company number, and the call log + recording appear on that lead.',
+    ['Compare providers — cost, number, recording, API', 'Comparison approved by Darshan sir', 'Plan + virtual number bought', 'Click-to-call from leads / contacts in web + app', 'Call log + recording saved on the lead', 'Test with 2–3 staff'])
+  await mk('it-mail', 'Connect our mail server — company email inside the Tracker', '2026-12-11',
+    'Connect the company mail server to the Tracker so every employee sends and receives company email inside the Tracker instead of using Gmail.\n\nScope:\n• Collect the mail server and domain details (IMAP/SMTP host, ports, SSL, DNS records — SPF, DKIM, DMARC) from the current provider.\n• Each employee\'s company mailbox linked to their Tracker login.\n• Inbox, read, reply, compose and attachments work in the Tracker Mail section (web and phone app).\n• Mail passwords / tokens stored securely on the server — never visible in the app.\n• Sent mail delivered without landing in spam (check SPF/DKIM).\n• Test with 3 staff, then roll out to everyone.\n\nDone when: 3 staff send and receive their company mail only from the Tracker for one full day with no problems.',
+    ['Mail server + domain details collected (IMAP/SMTP, DNS)', 'Mailbox linked to each employee login', 'Inbox / reply / compose / attachments working in the Tracker', 'Credentials stored securely on the server', 'SPF / DKIM / DMARC checked — no spam', 'Test with 3 staff, then roll out to all'])
+  await mk('it-server', 'Move the Tracker from GitHub to our own server and domain', '2026-12-12',
+    'As advised by Krisam, move the JDAC Tracker (website, API and database) off GitHub/the current hosting onto our own cloud server and domain, so company data stays under our control — while keeping the same easy way of changing designs and pushing updates live.\n\nScope:\n• Choose the cloud server (provider, plan, region — India) and the domain/sub-domain for the Tracker; share cost with Darshan sir.\n• Take a full backup of all data before anything is moved.\n• Move the web panel, the API and the database to the new server; copy all data and files.\n• SSL certificate, firewall, daily automatic backups, access only for authorised people.\n• Keep the update flow working: a design or code change is pushed and goes live automatically, as it does today.\n• Point the phone app to the new address (and its live updates).\n• Switch over at a quiet time; check logins, tasks, chat, attendance and files after the move — no data lost.\n\nDone when: everyone uses the Tracker on our own domain, all old data is there, and a design change still goes live the same way.',
+    ['Server + domain chosen, cost approved by Darshan sir', 'Full data backup taken', 'Web + API + database moved and data copied', 'SSL, firewall, daily backups set up', 'Update flow (push → live) working on the new server', 'Phone app pointed to the new address', 'Switch-over done — logins, tasks, chat, files checked'])
+  return true
+}
