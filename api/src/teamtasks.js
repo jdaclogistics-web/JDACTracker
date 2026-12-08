@@ -1303,3 +1303,20 @@ export async function amanVisitsFix8Dec(env, legacyPut, nowIso) {
       [`Meeting with ${n}`, 'Share outcome with Darshan sir (who you met, interest, next step)'], 'rc-prep-mumbai')
   return true
 }
+
+// 8 Dec (Darshan, call): AI sales agent voice calls (Superfone) — trial with the team 8–9 Dec, live 10 Dec as first level on all calls. CSE team.
+export async function salesAgent8Dec(env, legacyPut, nowIso) {
+  const DB = env.DB
+  if (await DB.prepare("SELECT 1 AS x FROM legacy_records WHERE tbl = 'tasks' AND json_extract(data, '$.cid') = 'cse-sales-agent'").first()) return true
+  const { results: P } = await DB.prepare("SELECT legacy_id, data FROM legacy_records WHERE tbl = 'projects'").all()
+  const cse = P.map((r) => ({ rid: r.legacy_id, d: JSON.parse(r.data) })).filter((x) => !/archiv|closed/i.test(String(x.d.status || ''))).find((x) => /^cse/i.test(String(x.d.name || '').trim()))
+  const da = await DB.prepare("SELECT id, legacy_id FROM employees WHERE active = 1 AND name LIKE 'Darshan%' ORDER BY id LIMIT 1").first()
+  const title = 'AI sales agent on Superfone — team trial, fix mistakes, go live 10 Dec'
+  const tid = await legacyPut(env, 'tasks', { title, status: 'To do', type: 'One-time', priority: 'High', start: '2026-12-08', due: '2026-12-10',
+    notes: 'The AI sales agent voice call is ready on Superfone. Before it goes live, test it with our own team and fix what it gets wrong.\n\n8–9 Dec (development + trial): the agent calls every team member\'s mobile; everyone notes what went wrong (wrong answers, tone, missing info, call flow). Discuss the mistakes with the whole CSE team and the Operations team, and fix them.\n\n10 Dec (go live): every incoming call is handled first by the AI sales agent; the team takes over after it.\n\nDone when: the agent is live on 10 Dec as the first level on all calls.',
+    projectId: cse ? (Number(cse.rid) || cse.rid) : null, assigneeId: da ? da.legacy_id ?? null : null, assignee_emp: da ? da.id : null, cid: 'cse-sales-agent', tags: [{ n: 'AI sales agent', c: '#7C3AED' }],
+    jp: { co: 'log', by: 'darshan', cc: ['darshan'], tags: ['AI sales agent'], st: 'To do', withEmp: [] }, createdAt: nowIso(), createdBy_name: 'Darshan Soni' })
+  const S = [['Trial calls: the agent calls every team member\'s mobile', '2026-12-08'], ['Everyone lists the mistakes they heard', '2026-12-08'], ['Discussion with the CSE team + Operations team', '2026-12-09'], ['Fix the agent (answers, flow, tone)', '2026-12-09'], ['Final test call', '2026-12-09'], ['Go live: all calls handled first by the AI sales agent', '2026-12-10']]
+  for (let k = 0; k < S.length; k++) await legacyPut(env, 'task_checklist', { taskId: tid, title: S[k][0], done: 0, pos: k, due: S[k][1], assignee_emp: da ? da.id : null, createdAt: nowIso() })
+  return true
+}
