@@ -907,7 +907,7 @@ html.in-frame #vbar{display:none!important}
 <body>
 <div id="app"></div>
 <script>
-const PANEL_BUILD='20261208063747';
+const PANEL_BUILD='20261208063905';
 
 'use strict';
 /* =================== helpers =================== */
@@ -14154,5 +14154,17 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 .tkcom{position:absolute;top:calc(100% + 6px);left:0;z-index:60;min-width:240px;background:#fff;border-radius:14px;box-shadow:0 18px 40px -12px rgba(16,24,40,.35);padding:6px;border:1px solid #E6E9F0}
 .tkcom button{display:flex;align-items:center;gap:9px;width:100%;padding:9px 11px;border:0;background:none;border-radius:9px;cursor:pointer;font-size:13.5px;font-weight:600;color:#101828;text-align:left}.tkcom button:hover,.tkcom button.on{background:#F2F5FF}
 .tkcom i{width:10px;height:10px;border-radius:50%}.tkcom em{margin-left:auto;font-style:normal;color:#667085;font-size:12px}
+</style>`);
+/* Menu + Company lists: soft tile look like the My work tiles (pastel, colour edge, lift + shadow on hover) */
+document.head.insertAdjacentHTML('beforeend',`<style>
+.tkhubm,.tkcom{background:#FFFDF9!important;border:1px solid #EFE6D6!important;border-radius:18px!important;padding:8px!important;box-shadow:0 24px 50px -16px rgba(31,42,77,.45),0 4px 12px -6px rgba(59,47,92,.25)!important;display:flex;flex-direction:column;gap:6px}
+.tkhubm[hidden]{display:none!important}
+.tkmi,.tkcom button{position:relative;overflow:hidden;border-radius:13px!important;background:var(--tb,#F6F1EA)!important;color:var(--tc,#1F2A4D)!important;transition:transform .15s,box-shadow .15s!important;padding-left:16px!important}
+.tkmi:before,.tkcom button:before{content:'';position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--tc,#B79A6A)}
+.tkmi:hover,.tkcom button:hover,.tkcom button.on{transform:translateY(-2px);box-shadow:0 10px 20px -10px var(--tc,#3B2F5C)}
+.tkmi .tkmi-l{color:var(--tc)}
+.tkmi[data-a="tkMenu"]{--tc:#4F4485;--tb:#EFEDF7}.tkmi[data-a="taOpenPanel"]{--tc:#3F6B57;--tb:#ECF3EF}.tkmi[data-a="tkBell"]{--tc:#8C6A2B;--tb:#FBF4E6}.tkmi[data-a="mwOpenPanel"]{--tc:#9B3D46;--tb:#FBEFEF}.tkmi[data-a="wdtPanel"]{--tc:#A8553A;--tb:#FBF0EA}
+.tkmi em{background:var(--tc)!important}
+.tkcom button{--tb:#F6F1EA;--tc:#1F2A4D}
 </style>`);
 </script></body></html>
