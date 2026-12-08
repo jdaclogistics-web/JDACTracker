@@ -160,7 +160,7 @@ document.head.insertAdjacentHTML('beforeend',`<style>
  if(!Object.keys(by).length)return o.replace(/(<span class="sp"><\/span>)/,'$1<span class="xs tcsleg"><i></i>Subtask</span>');
  const tp=document.createElement('template');tp.innerHTML=o;const cells=[...tp.content.querySelectorAll('.tcx:not(.out)')];
  cells.forEach((el,k)=>{const d=addD(m,k),L=by[d];if(!L)return;el.classList.add('has');
-  el.insertAdjacentHTML('beforeend',L.slice(0,3).map(x=>`<button class="tcs" data-a="tOpen" data-id="${x.t.id}" title="Subtask · ${h(x.c.t)} — in “${h(x.t.t)}”${x.c.o?' · '+h(nmF(x.c.o)):''}">☑ ${h(x.c.t)}</button>`).join('')+(L.length>3?`<div class="xs tcsmore">+${L.length-3} more subtasks</div>`:''))});
+  el.insertAdjacentHTML('beforeend',L.slice(0,3).map(x=>`<button class="tcs" data-a="tOpen" data-id="${x.t.id}" title="Subtask · ${h(x.c.t)} — in “${h(x.t.t)}”${x.c.o?' · '+h(nmF(x.c.o)):''}">☑ ${h(x.c.t)}</button>`).join('')+(L.length>3?`<button class="xs tcsmore tcmore" data-a="tcDay" data-d="${d}">+${L.length-3} more subtasks ▾</button>`:''))});
  return tp.innerHTML.replace(/(<span class="sp"><\/span>)/,'$1<span class="xs tcsleg"><i></i>Subtask</span>')}}
 document.head.insertAdjacentHTML('beforeend',`<style>
 .tcs{position:relative;display:block;width:100%;margin-top:5px;border:1px solid #ABEFC6;border-radius:9px;padding:5px 8px;text-align:left;font:600 11.5px Inter,sans-serif;color:#05603A;background:linear-gradient(135deg,#ECFDF3,#D1FADF);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
@@ -250,4 +250,19 @@ button.mwhl2 span{background:#fff!important;color:#7C3AED!important;box-shadow:0
 .m2mine .m2kp button:nth-child(3){background:linear-gradient(135deg,#E9FBF7,#D3F5EE)!important;color:#0D9488!important}
 .m2mine .m2kp button:nth-child(4){background:linear-gradient(135deg,#F3EEFF,#E7DDFF)!important;color:#7C3AED!important}
 @media (prefers-reduced-motion:reduce){.mwhero,.m2mine .m2hero,.mwhero:before,.mwhero:after,.m2mine .m2hero:before,.m2mine .m2hero:after{animation:none!important}}
+</style>`);
+
+/* Calendar: '+N more' opens a drop-down with every task and subtask due that day */
+A.tcDay=e=>{const d=e.dataset.d;const T=myTasks().filter(t=>((S.kp||'all')==='all'||t.proj===S.kp)&&!t.del);
+ const tk=T.filter(t=>t.due===d&&t.st!=='Done'),sb=[];T.forEach(t=>{if(t.st==='Done')return;(t.check||[]).forEach((c,i)=>{if(!c.d&&c.due===d)sb.push({t,c})})});
+ const dl=new Date(d+'T12:00:00').toLocaleDateString('en-IN',{weekday:'long',day:'numeric',month:'long'});
+ sheet(`<div class="tcdd"><div class="tcddh">${dl}<span>${tk.length+sb.length}</span></div>${tk.length?`<div class="tcdds">Tasks · ${tk.length}</div>${tk.map(t=>`<button class="tcddi" data-a="tcDayOpen" data-id="${t.id}"><i style="background:${projCol(t.proj)}"></i><span><b>${h(t.t)}</b><small>${h(projN(t.proj)||'')}${t.o?' · '+h(nmF(t.o)):''}</small></span></button>`).join('')}`:''}${sb.length?`<div class="tcdds">Subtasks · ${sb.length}</div>${sb.map(x=>`<button class="tcddi" data-a="tcDayOpen" data-id="${x.t.id}"><i style="background:#7C3AED"></i><span><b>☑ ${h(x.c.t)}</b><small>in ${h(String(x.t.t).slice(0,60))}${x.c.o?' · '+h(nmF(x.c.o)):''}</small></span></button>`).join('')}`:''}</div>`);document.querySelector('#ov .sheet')?.classList.add('tcsh')};
+A.tcDayOpen=e=>{closeM();A.tOpen(e)};
+document.head.insertAdjacentHTML('beforeend',`<style>
+.tcmore{all:unset;cursor:pointer;display:block;margin-top:3px;font-size:11.5px;font-weight:700;color:#7C3AED;border-radius:6px;padding:2px 5px}.tcmore:hover{background:#F3EEFF}
+.sheet.tcsh{max-width:520px!important}.tcdd{padding:2px}.tcddh{padding-right:52px!important}
+.tcddh{display:flex;justify-content:space-between;align-items:center;font-weight:800;color:#312E81;padding:4px 6px 8px}.tcddh span{background:linear-gradient(90deg,#7C3AED,#DB2777);color:#fff;border-radius:999px;padding:1px 9px;font-size:12px}
+.tcdds{font-size:10.5px;font-weight:800;letter-spacing:.5px;color:#98A2B3;text-transform:uppercase;padding:6px 6px 3px}
+.tcddi{display:flex;gap:9px;align-items:flex-start;width:100%;border:0;background:none;text-align:left;padding:7px 8px;border-radius:10px;cursor:pointer;font:inherit}.tcddi:hover{background:#F5F3FF;box-shadow:0 6px 14px -10px #7C3AED}
+.tcddi i{width:8px;height:8px;border-radius:50%;margin-top:6px;flex:none}.tcddi span{display:flex;flex-direction:column;min-width:0}.tcddi b{font-size:13px;color:#101828;font-weight:600}.tcddi small{font-size:11.5px;color:#667085}
 </style>`);

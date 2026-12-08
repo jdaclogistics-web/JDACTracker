@@ -907,7 +907,7 @@ html.in-frame #vbar{display:none!important}
 <body>
 <div id="app"></div>
 <script>
-const PANEL_BUILD='20261208064039';
+const PANEL_BUILD='20261208064459';
 
 'use strict';
 /* =================== helpers =================== */
@@ -3023,7 +3023,7 @@ CP['hr:wallet']=(f=>()=>{let o=f();HR.C.filter(c=>!c.internal).forEach(c=>{o=o.r
 const _veme=V.eme;V.eme=()=>{const c=myC(),o=_veme(),card=`<div class="card" style="margin:14px 0"><b>Billing & MIS</b><div class="xs mut">Staff placed with you, instalments, invoices and wallet history</div><div style="margin-top:10px">${hrBillHTML(c.id,true)}</div></div>`,i=o.indexOf(st('My login'));return i>0?o.slice(0,i)+card+o.slice(i):o+card};
 /* ===== Tasks: real Calendar (month grid) + Timeline (Gantt by project) ===== */
 function taskCal(){const T=myTasks().filter(t=>(S.kp||'all')==='all'||t.proj===S.kp);const m=S.tcm||monStart(TODAY),first=(new Date(m+'T12:00:00').getDay()+6)%7,en=monEnd(m);let cells='';for(let i=0;i<first;i++)cells+='<div class="tcx out"></div>';
- for(let d=m;d<=en;d=addD(d,1)){const L=T.filter(t=>t.due===d);cells+=`<div class="tcx ${d===TODAY?'td':''} ${d<TODAY?'past':''}"><div class="tcd">${+d.slice(8)}</div>${L.slice(0,4).map(t=>{const c=KCOL.find(x=>x[0]===colOf(t));return `<button class="tcc" style="--kc:${c[2]}" data-a="tOpen" data-id="${t.id}" title="${h(t.t)} · ${h(nmF(t.o))} · ${c[1]}">${h(t.t)}</button>`}).join('')}${L.length>4?`<div class="xs mut">+${L.length-4} more</div>`:''}</div>`}
+ for(let d=m;d<=en;d=addD(d,1)){const L=T.filter(t=>t.due===d);cells+=`<div class="tcx ${d===TODAY?'td':''} ${d<TODAY?'past':''}"><div class="tcd">${+d.slice(8)}</div>${L.slice(0,4).map(t=>{const c=KCOL.find(x=>x[0]===colOf(t));return `<button class="tcc" style="--kc:${c[2]}" data-a="tOpen" data-id="${t.id}" title="${h(t.t)} · ${h(nmF(t.o))} · ${c[1]}">${h(t.t)}</button>`}).join('')}${L.length>4?`<button class="xs tcmore" data-a="tcDay" data-d="${d}">+${L.length-4} more ▾</button>`:''}</div>`}
  const lbl=new Date(m+'T12:00:00').toLocaleDateString('en-IN',{month:'long',year:'numeric'});
  return `<div class="row" style="margin-bottom:10px"><button class="btn sm sec" data-a="tcm" data-n="-1" aria-label="Previous month">${ic('back')}</button><b style="min-width:160px;text-align:center">${lbl}</b><button class="btn sm sec" data-a="tcm" data-n="1" aria-label="Next month">${ic('right')}</button><button class="lnk" data-a="tcm" data-n="0">This month</button><span class="sp"></span>${KCOL.map(c=>`<span class="xs" style="display:inline-flex;align-items:center;gap:4px;margin-left:8px"><i style="width:9px;height:9px;border-radius:50%;background:${c[2]};display:inline-block"></i>${c[1]}</span>`).join('')}</div>
  <div class="tcal">${['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map(x=>`<div class="tch">${x}</div>`).join('')}${cells}</div>`}
@@ -13246,7 +13246,7 @@ document.head.insertAdjacentHTML('beforeend',`<style>
  if(!Object.keys(by).length)return o.replace(/(<span class="sp"><\/span>)/,'$1<span class="xs tcsleg"><i></i>Subtask</span>');
  const tp=document.createElement('template');tp.innerHTML=o;const cells=[...tp.content.querySelectorAll('.tcx:not(.out)')];
  cells.forEach((el,k)=>{const d=addD(m,k),L=by[d];if(!L)return;el.classList.add('has');
-  el.insertAdjacentHTML('beforeend',L.slice(0,3).map(x=>`<button class="tcs" data-a="tOpen" data-id="${x.t.id}" title="Subtask · ${h(x.c.t)} — in “${h(x.t.t)}”${x.c.o?' · '+h(nmF(x.c.o)):''}">☑ ${h(x.c.t)}</button>`).join('')+(L.length>3?`<div class="xs tcsmore">+${L.length-3} more subtasks</div>`:''))});
+  el.insertAdjacentHTML('beforeend',L.slice(0,3).map(x=>`<button class="tcs" data-a="tOpen" data-id="${x.t.id}" title="Subtask · ${h(x.c.t)} — in “${h(x.t.t)}”${x.c.o?' · '+h(nmF(x.c.o)):''}">☑ ${h(x.c.t)}</button>`).join('')+(L.length>3?`<button class="xs tcsmore tcmore" data-a="tcDay" data-d="${d}">+${L.length-3} more subtasks ▾</button>`:''))});
  return tp.innerHTML.replace(/(<span class="sp"><\/span>)/,'$1<span class="xs tcsleg"><i></i>Subtask</span>')}}
 document.head.insertAdjacentHTML('beforeend',`<style>
 .tcs{position:relative;display:block;width:100%;margin-top:5px;border:1px solid #ABEFC6;border-radius:9px;padding:5px 8px;text-align:left;font:600 11.5px Inter,sans-serif;color:#05603A;background:linear-gradient(135deg,#ECFDF3,#D1FADF);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
@@ -13337,6 +13337,21 @@ button.mwhl2 span{background:#fff!important;color:#7C3AED!important;box-shadow:0
 .m2mine .m2kp button:nth-child(4){background:linear-gradient(135deg,#F3EEFF,#E7DDFF)!important;color:#7C3AED!important}
 @media (prefers-reduced-motion:reduce){.mwhero,.m2mine .m2hero,.mwhero:before,.mwhero:after,.m2mine .m2hero:before,.m2mine .m2hero:after{animation:none!important}}
 </style>`);
+
+/* Calendar: '+N more' opens a drop-down with every task and subtask due that day */
+A.tcDay=e=>{const d=e.dataset.d;const T=myTasks().filter(t=>((S.kp||'all')==='all'||t.proj===S.kp)&&!t.del);
+ const tk=T.filter(t=>t.due===d&&t.st!=='Done'),sb=[];T.forEach(t=>{if(t.st==='Done')return;(t.check||[]).forEach((c,i)=>{if(!c.d&&c.due===d)sb.push({t,c})})});
+ const dl=new Date(d+'T12:00:00').toLocaleDateString('en-IN',{weekday:'long',day:'numeric',month:'long'});
+ sheet(`<div class="tcdd"><div class="tcddh">${dl}<span>${tk.length+sb.length}</span></div>${tk.length?`<div class="tcdds">Tasks · ${tk.length}</div>${tk.map(t=>`<button class="tcddi" data-a="tcDayOpen" data-id="${t.id}"><i style="background:${projCol(t.proj)}"></i><span><b>${h(t.t)}</b><small>${h(projN(t.proj)||'')}${t.o?' · '+h(nmF(t.o)):''}</small></span></button>`).join('')}`:''}${sb.length?`<div class="tcdds">Subtasks · ${sb.length}</div>${sb.map(x=>`<button class="tcddi" data-a="tcDayOpen" data-id="${x.t.id}"><i style="background:#7C3AED"></i><span><b>☑ ${h(x.c.t)}</b><small>in ${h(String(x.t.t).slice(0,60))}${x.c.o?' · '+h(nmF(x.c.o)):''}</small></span></button>`).join('')}`:''}</div>`);document.querySelector('#ov .sheet')?.classList.add('tcsh')};
+A.tcDayOpen=e=>{closeM();A.tOpen(e)};
+document.head.insertAdjacentHTML('beforeend',`<style>
+.tcmore{all:unset;cursor:pointer;display:block;margin-top:3px;font-size:11.5px;font-weight:700;color:#7C3AED;border-radius:6px;padding:2px 5px}.tcmore:hover{background:#F3EEFF}
+.sheet.tcsh{max-width:520px!important}.tcdd{padding:2px}.tcddh{padding-right:52px!important}
+.tcddh{display:flex;justify-content:space-between;align-items:center;font-weight:800;color:#312E81;padding:4px 6px 8px}.tcddh span{background:linear-gradient(90deg,#7C3AED,#DB2777);color:#fff;border-radius:999px;padding:1px 9px;font-size:12px}
+.tcdds{font-size:10.5px;font-weight:800;letter-spacing:.5px;color:#98A2B3;text-transform:uppercase;padding:6px 6px 3px}
+.tcddi{display:flex;gap:9px;align-items:flex-start;width:100%;border:0;background:none;text-align:left;padding:7px 8px;border-radius:10px;cursor:pointer;font:inherit}.tcddi:hover{background:#F5F3FF;box-shadow:0 6px 14px -10px #7C3AED}
+.tcddi i{width:8px;height:8px;border-radius:50%;margin-top:6px;flex:none}.tcddi span{display:flex;flex-direction:column;min-width:0}.tcddi b{font-size:13px;color:#101828;font-weight:600}.tcddi small{font-size:11.5px;color:#667085}
+</style>`);
 /* ===== Team chat on the server (2 Dec 2026) =====
    Before: groups + messages lived only in this browser, so nobody else ever got them.
    Now: new / changed messages and groups go to the server within a second and every member's panel pulls them
@@ -13405,6 +13420,23 @@ document.head.insertAdjacentHTML('beforeend',`<style>.tkb.tkscr .kc{pointer-even
 
 /* List view: the column heading row (Task · Project · Team · Assigned to · Due · Priority · Stage) stays on top while scrolling */
 document.head.insertAdjacentHTML('beforeend',`<style>@media (min-width:761px){.tkl.tkg-t{overflow:auto!important}.tkl.tkg-t thead th{position:sticky!important;top:0;z-index:6}}</style>`);
+/* ===== Board: lively, luxurious touches (8 Dec, Darshan) =====
+   soft moving aurora behind the board, a light sweep across stage headers, empty columns glow and breathe */
+document.head.insertAdjacentHTML('beforeend',`<style>
+@keyframes tkaur{0%{background-position:0% 0%}50%{background-position:100% 100%}100%{background-position:0% 0%}}
+@keyframes tksw{0%{transform:translateX(-130%)}55%,100%{transform:translateX(260%)}}
+@keyframes tkbr{0%,100%{box-shadow:0 0 0 0 rgba(124,58,237,.0);border-color:#D8CCF7}50%{box-shadow:0 0 22px 2px rgba(124,58,237,.18);border-color:#B79CF2}}
+@keyframes tkfl{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+@media (min-width:761px){
+.tkb{background:linear-gradient(120deg,#F5F3FF,#FDF2F8,#ECFEFF,#FFF7ED,#F5F3FF)!important;background-size:300% 300%!important;animation:tkaur 22s ease infinite;border-radius:18px;padding:0 10px 10px!important}
+.tkb .kcol{background:rgba(255,255,255,.72)!important;backdrop-filter:blur(6px);border:1px solid rgba(255,255,255,.9)!important;box-shadow:0 10px 28px -18px rgba(67,56,202,.35)!important;border-radius:16px!important}
+.tkb .kh{overflow:hidden}.tkb .kh:after{content:'';position:absolute;inset:0 auto 0 0;width:40%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.45),transparent);animation:tksw 6s ease-in-out infinite;pointer-events:none}
+.tkb .kempty{border:2px dashed #D8CCF7!important;border-radius:14px!important;background:linear-gradient(135deg,rgba(245,243,255,.9),rgba(253,242,248,.9))!important;color:#7C3AED!important;font-weight:700!important;padding:26px 10px!important;text-align:center;animation:tkbr 3.2s ease-in-out infinite}
+.tkb .kempty:before{content:'✦';display:block;font-size:20px;margin-bottom:4px;animation:tkfl 2.6s ease-in-out infinite;color:#C084FC}
+.tkb .kc{box-shadow:0 4px 14px -10px rgba(67,56,202,.45)!important;transition:box-shadow .2s!important}.tkb .kc:hover{box-shadow:0 12px 24px -12px rgba(124,58,237,.55)!important}
+}
+@media (prefers-reduced-motion:reduce){.tkb,.tkb .kh:after,.tkb .kempty,.tkb .kempty:before{animation:none!important}}
+</style>`);
 /* ===================== Tasks · Projects across teams (Darshan, 7 Dec) =====================
    Team = department (Marketing, Alliances, CSE…). Project = one mission that people from several teams work on
    together, e.g. "Franchise Development". Every project has:

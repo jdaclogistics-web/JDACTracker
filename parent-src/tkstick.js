@@ -32,3 +32,20 @@ document.head.insertAdjacentHTML('beforeend',`<style>.tkb.tkscr .kc{pointer-even
 
 /* List view: the column heading row (Task · Project · Team · Assigned to · Due · Priority · Stage) stays on top while scrolling */
 document.head.insertAdjacentHTML('beforeend',`<style>@media (min-width:761px){.tkl.tkg-t{overflow:auto!important}.tkl.tkg-t thead th{position:sticky!important;top:0;z-index:6}}</style>`);
+/* ===== Board: lively, luxurious touches (8 Dec, Darshan) =====
+   soft moving aurora behind the board, a light sweep across stage headers, empty columns glow and breathe */
+document.head.insertAdjacentHTML('beforeend',`<style>
+@keyframes tkaur{0%{background-position:0% 0%}50%{background-position:100% 100%}100%{background-position:0% 0%}}
+@keyframes tksw{0%{transform:translateX(-130%)}55%,100%{transform:translateX(260%)}}
+@keyframes tkbr{0%,100%{box-shadow:0 0 0 0 rgba(124,58,237,.0);border-color:#D8CCF7}50%{box-shadow:0 0 22px 2px rgba(124,58,237,.18);border-color:#B79CF2}}
+@keyframes tkfl{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+@media (min-width:761px){
+.tkb{background:linear-gradient(120deg,#F5F3FF,#FDF2F8,#ECFEFF,#FFF7ED,#F5F3FF)!important;background-size:300% 300%!important;animation:tkaur 22s ease infinite;border-radius:18px;padding:0 10px 10px!important}
+.tkb .kcol{background:rgba(255,255,255,.72)!important;backdrop-filter:blur(6px);border:1px solid rgba(255,255,255,.9)!important;box-shadow:0 10px 28px -18px rgba(67,56,202,.35)!important;border-radius:16px!important}
+.tkb .kh{overflow:hidden}.tkb .kh:after{content:'';position:absolute;inset:0 auto 0 0;width:40%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.45),transparent);animation:tksw 6s ease-in-out infinite;pointer-events:none}
+.tkb .kempty{border:2px dashed #D8CCF7!important;border-radius:14px!important;background:linear-gradient(135deg,rgba(245,243,255,.9),rgba(253,242,248,.9))!important;color:#7C3AED!important;font-weight:700!important;padding:26px 10px!important;text-align:center;animation:tkbr 3.2s ease-in-out infinite}
+.tkb .kempty:before{content:'✦';display:block;font-size:20px;margin-bottom:4px;animation:tkfl 2.6s ease-in-out infinite;color:#C084FC}
+.tkb .kc{box-shadow:0 4px 14px -10px rgba(67,56,202,.45)!important;transition:box-shadow .2s!important}.tkb .kc:hover{box-shadow:0 12px 24px -12px rgba(124,58,237,.55)!important}
+}
+@media (prefers-reduced-motion:reduce){.tkb,.tkb .kh:after,.tkb .kempty,.tkb .kempty:before{animation:none!important}}
+</style>`);
