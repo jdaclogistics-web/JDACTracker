@@ -7,7 +7,7 @@ const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+Stri
 const TODAY=iso(new Date());
 const addD=(s,n)=>{const d=new Date(s+'T12:00:00');d.setDate(d.getDate()+n);return iso(d)};
 const dAgo=n=>addD(TODAY,-n);
-const fmt=s=>s?new Date(s+'T12:00:00').toLocaleDateString('en-IN',{day:'numeric',month:'short'}):'—';
+const fmt=s=>s?new Date(s+'T12:00:00').toLocaleDateString('en-IN',{weekday:'short',day:'numeric',month:'short'}):'—';
 const fmtY=s=>s?new Date(s+'T12:00:00').toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'}):'—';
 const daysTo=s=>Math.round((new Date(s+'T12:00:00')-new Date(TODAY+'T12:00:00'))/864e5);
 const nid=p=>p+Math.random().toString(36).slice(2,8);

@@ -1172,3 +1172,13 @@ export async function himanshuDiwali8Dec(env, legacyPut, nowIso) {
   await pushNewTask(env, { title, due, assignee_emp: hi.id, id: 'hi-diwali-clips' }, 'Darshan sir')
   return true
 }
+
+// 8 Dec (Darshan): video task titles without day/date — the due date (with weekday) shows the day.
+export async function videoTitles8Dec(env, nowIso) {
+  const DB = env.DB
+  const { results } = await DB.prepare("SELECT legacy_id, data FROM legacy_records WHERE tbl = 'tasks' AND json_extract(data, '$.cid') LIKE 'sv-%'").all()
+  if (!results.length) return false
+  for (const r of results) { const d = JSON.parse(r.data); const t = String(d.title || '').replace(/^Videos · \w{3} \d{1,2} Dec — /, '')
+    if (t !== d.title) { d.title = t; d.updatedAt = nowIso(); await DB.prepare("UPDATE legacy_records SET data = ? WHERE tbl = 'tasks' AND legacy_id = ?").bind(JSON.stringify(d), r.legacy_id).run() } }
+  return true
+}
