@@ -1,5 +1,6 @@
 name: Attendance check (read-only)
-# Read-only: today's punches and app activity by employee number only (no names/phones — this repo is public)
+# Read-only (Darshan approved): today's punches + app activity by employee number only (no names/phones — public repo).
+# Sets a random one-time key on the server, reads /api/diag/att, then removes the key again.
 on: { workflow_dispatch: {} }
 jobs:
   check:
@@ -11,10 +12,8 @@ jobs:
         with: { node-version: 22 }
       - env: { CLOUDFLARE_API_TOKEN: '${{ secrets.CLOUDFLARE_API_TOKEN }}' }
         run: |
-          D=$(TZ=Asia/Kolkata date +%F); echo "Today (IST) = $D"
-          q(){ echo "== $1"; npx wrangler@4 d1 execute jdac-tracker --remote --json --command "$2" 2>/dev/null | jq -c 'if type=="array" then .[0].results[] else {err:(.error.text // .error // .)} end' | head -80; }
-          q "punches per day (last 5 days)" "SELECT date, COUNT(*) n FROM day_sessions WHERE date >= date('$D','-4 day') GROUP BY date ORDER BY date"
-          q "punches newest" "SELECT id, emp_id, date, started_at, ended_at FROM day_sessions ORDER BY id DESC LIMIT 25"
-          q "active employees" "SELECT id, role, (phone IS NOT NULL) has_phone, (lower(name) LIKE 'aman%') is_aman FROM employees WHERE active=1 ORDER BY id"
-          q "app opened in last 2 days" "SELECT emp_id, build, apk, last_seen, substr(device_id,1,4) dev FROM app_devices WHERE last_seen >= datetime('now','-2 day') ORDER BY last_seen DESC"
-          q "aman flags" "SELECT key FROM app_settings WHERE key LIKE 'mig_aman%'"
+          K=$(openssl rand -hex 24); echo "::add-mask::$K"
+          printf '%s' "$K" | npx wrangler@4 secret put DIAG_KEY >/dev/null 2>&1 && echo "key set"
+          sleep 20
+          for i in 1 2 3; do curl -sS -m 30 -H "x-diag: $K" https://jdac-tracker-api.jdaclogistics.workers.dev/api/diag/att | jq . && break; sleep 15; done
+          echo y | npx wrangler@4 secret delete DIAG_KEY >/dev/null 2>&1 && echo "key removed"

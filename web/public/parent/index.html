@@ -907,7 +907,7 @@ html.in-frame #vbar{display:none!important}
 <body>
 <div id="app"></div>
 <script>
-const PANEL_BUILD='20261208053515';
+const PANEL_BUILD='20261208054117';
 
 'use strict';
 /* =================== helpers =================== */
@@ -13138,25 +13138,26 @@ function mwPage(){const who=S.mw.who||S.me,f=S.mw.f,{tasks,subs}=mwData(who);
  const ppl=isAdm()?tkStaffKeys().sort((a,b)=>nmF(a).localeCompare(nmF(b))):[];
  const dchip=(d,late)=>`<span class="mwdt ${late?'late':d===TODAY?'tod':''}">${d?(late?'⚠ ':'')+fmt(d):'No date'}</span>`;
  const subRow=x=>`<div class="mwsub${x.due&&x.due<=TODAY?' mwhl':''}" data-a="tOpen" data-id="${x.t.id}"><span class="mwtag s">SUBTASK</span><input type="checkbox" data-ch="tck" data-id="${x.t.id}" data-i="${x.i}" onclick="event.stopPropagation()"><span class="mwst">${h(String(x.c.t||''))}</span>${x.c.o?`<span class="mwav" title="${h(nmF(x.c.o))}">${av(nm(x.c.o),'s')}</span>`:''}${dchip(x.due,x.due&&x.due<TODAY)}</div>`;
- const T=tasks.filter(t=>mwPass(t.due,f)).sort((a,b)=>String(a.due||'9').localeCompare(String(b.due||'9')));
+ const subPass=t=>subs.some(x=>x.t.id===t.id&&mwPass(x.due,f));
+ const T=tasks.filter(t=>mwPass(t.due,f)||(f!=='open'&&subPass(t))).sort((a,b)=>String(a.due||'9').localeCompare(String(b.due||'9')));
  const G={};T.forEach(t=>{(G[t.proj||'']=G[t.proj||'']||[]).push(t)});
  const taskCard=t=>{const C=t.check||[],n=C.length,dn=C.filter(c=>c.d).length,pend=subs.filter(x=>x.t.id===t.id&&mwPass(x.due,f==='open'?'open':'open')),op=S.mw.open[t.id]!==false,late=t.due&&t.due<TODAY;
   const urg=late?'late':t.due===TODAY?'tod':t.due&&t.due<=mwWk()?'wk':'';
   return `<div class="mwtask ${urg}${t.due&&t.due<=TODAY?' mwhl':''}" style="--pc:${typeof projCol==='function'?projCol(t.proj||''):'#64748B'}"><div class="mwth"><span class="mwtag t">TASK</span><button class="mwtt" data-a="tOpen" data-id="${t.id}">${h(String(t.t||'Untitled'))}</button>${dchip(t.due,late)}</div>
   <div class="mwtm"><span class="mwst2">${h(t.st)}</span>${n?`<span class="mwpb"><i style="width:${Math.round(dn/n*100)}%"></i></span><span class="mwpc">${dn}/${n} subtasks done</span>${n-dn?`<button class="mwtog" data-a="mwTog" data-id="${t.id}">${op?'▾':'▸'} ${n-dn} pending</button>`:'<span class="mwok">✓ all subtasks done</span>'}`:'<span class="mwpc mut">No subtasks</span>'}</div>
-  ${n&&op?`<div class="mwsubs">${C.map((c,i)=>c.d?'':subRow({t,c,i,due:c.due||''})).join('')}</div>`:''}</div>`};
+  ${n&&op?`<div class="mwsubs">${C.map((c,i)=>c.d||(f!=='open'&&!mwPass(c.due||'',f)&&!mwPass(t.due,f))?'':subRow({t,c,i,due:c.due||''})).join('')}</div>`:''}</div>`};
  const others=subs.filter(x=>x.t.o!==who&&mwPass(x.due,f)).sort((a,b)=>String(a.due||'9').localeCompare(String(b.due||'9')));
  const card=(k,l,c,ex)=>`<div class="mwsum ${k}"><div class="mwsl">${l}</div><div class="mwsn">${c.open}<small>pending</small></div><div class="mwsc"><span class="${c.late?'bad':''}">⚠ ${c.late} overdue</span><span>📅 ${c.today} today</span><span>🗓 ${c.week} next 7 days</span>${ex||''}</div></div>`;
  const all=tasks.length+subs.length,dueN=cT.late+cS.late+cT.today+cS.today,hr=new Date().getHours(),hi=hr<12?'Good morning':hr<17?'Good afternoon':'Good evening';
  const tile=(k,ic,l,n,sub)=>`<button class="mwtile ${k} ${f===k?'on':''}" data-a="mwF" data-k="${k}"><span class="mwti">${ic}</span><b>${n}</b><span class="mwtl">${l}</span><small>${sub}</small></button>`;
  return `<div class="mwpage"><div class="mwhero"><div><div class="mwhi">${who===S.me?hi+', '+h(String(nmF(S.me)).split(' ')[0]):h(nmF(who))+'’s work'}</div><h2>${dueN?`<button class="mwhl2" data-a="mwF" data-k="due" title="Show them">${dueN} thing${dueN>1?'s':''} need${dueN>1?'':'s'} attention today <span>Show ›</span></button>`:all?'You are on track — nothing due today ✨':'All clear — no pending work 🎉'}</h2><p>${tasks.length} task${tasks.length===1?'':'s'} · ${subs.length} subtask${subs.length===1?'':'s'} pending${cT.late+cS.late?` · <b>${cT.late+cS.late} overdue</b>`:''}</p></div>${ppl.length?`<select class="mwsel" data-ch="mwWho">${ppl.map(k=>`<option value="${k}" ${k===who?'selected':''}>${h(nmF(k))}</option>`).join('')}</select>`:''}</div>
  <div class="mwtiles">${tile('due','🔥','Due now',dueN,'overdue + today')}${tile('late','⚠️','Overdue',cT.late+cS.late,`${cT.late} tasks · ${cS.late} subtasks`)}${tile('today','📅','Today',cT.today+cS.today,`${cT.today} tasks · ${cS.today} subtasks`)}${tile('week','🗓️','Next 7 days',cT.week+cS.week,'coming up')}${tile('open','📋','All open',all,`${cS.nod} subtasks without date`)}</div>
- <div class="mwhd">Tasks <span>${T.length}</span></div>
+ <div class="mwhd">${{open:'All open tasks',due:'Due now — overdue + today',late:'Overdue',today:'Due today',week:'Next 7 days'}[f]||'Tasks'} <span>${T.length}</span></div>
  ${T.length?Object.entries(G).sort((a,b)=>String(projN(a[0])||'~').localeCompare(String(projN(b[0])||'~'))).map(([k,xs])=>`<div class="mwgrp"><i class="mwdot" style="--pc:${typeof projCol==='function'?projCol(k):'#64748B'}"></i>${h(projN(k)||'No team')} · ${xs.length}</div>${xs.map(taskCard).join('')}`).join(''):'<div class="taempty">No tasks here 🎉</div>'}
  <div class="mwhd">Subtasks in other people’s tasks <span>${others.length}</span></div>
  ${others.length?`<div class="mwtask">${others.map(x=>`${subRow(x)}<div class="mwin">in <button class="lnk" data-a="tOpen" data-id="${x.t.id}">${h(String(x.t.t||'').slice(0,80))}</button> · ${h(projN(x.t.proj)||'No team')} · owner ${h(nmF(x.t.o))}</div>`).join('')}</div>`:'<div class="taempty">None</div>'}
  </div>`}
-A.mwF=e=>{S.mw.f=e.dataset.k;render();if(/due|late|today/.test(e.dataset.k))mwFlash()};A.mwTog=e=>{S.mw.open[e.dataset.id]=S.mw.open[e.dataset.id]===false;render()};
+A.mwF=e=>{S.mw.f=e.dataset.k;render();if(/due|late|today/.test(e.dataset.k))mwFlash();else setTimeout(()=>{const x=document.querySelector('.mwpage .mwhd');x&&x.scrollIntoView({behavior:'smooth',block:'start'})},60)};A.mwTog=e=>{S.mw.open[e.dataset.id]=S.mw.open[e.dataset.id]===false;render()};
 A.mwOpenPanel=()=>{S.tkview='mine';S.ttab='proj';S.v='tasks';if(mwN())S.mw.f='due';mwMarkSeen();render();scrollTo(0,0);mwFlash()};
 /* the due items glow for a few seconds and the first one is brought into view */
 function mwFlash(){setTimeout(()=>{const x=document.querySelectorAll('.mwpage .mwhl');if(!x.length)return;x.forEach(e=>e.classList.add('mwglow'));x[0].scrollIntoView({behavior:'smooth',block:'center'});setTimeout(()=>x.forEach(e=>e.classList.remove('mwglow')),4200)},60)}
@@ -13319,20 +13320,23 @@ document.head.insertAdjacentHTML('beforeend',`<style>
   if(mv){if(typeof kFrame==='function')kFrame();tkRaf=requestAnimationFrame(step)}};
  document.addEventListener('pointermove',e=>{if(typeof KD==='undefined'||!KD||!KD.g)return;const b=document.querySelector('.tkb');if(!b)return;tkX=e.clientX;tkY=e.clientY;tkSc=b;if(!tkRaf)tkRaf=requestAnimationFrame(step)},{passive:true})}
 /* the board box fills exactly the rest of the screen, so the page itself does not scroll as well (one scroll, not two fighting) */
-function tkFit(){const b=document.querySelector('.tkb');if(!b||innerWidth<761)return;const top=b.getBoundingClientRect().top+scrollY;b.style.maxHeight=Math.max(320,innerHeight-top-14)+'px'}
+function tkFit(){if(innerWidth<761)return;document.querySelectorAll('.tkb,.tkl.tkg-t').forEach(b=>{const top=b.getBoundingClientRect().top+scrollY;b.style.maxHeight=Math.max(320,innerHeight-top-14)+'px'})}
 {const _rF=render;render=function(){const o=_rF.apply(this,arguments);try{tkFit()}catch(x){}return o};addEventListener('resize',()=>{try{tkFit()}catch(x){}},{passive:true})}
 /* smoother scrolling: cards off screen are not drawn; each card paints on its own */
 document.head.insertAdjacentHTML('beforeend',`<style>.tkb{-webkit-overflow-scrolling:touch}.tkb .kc{contain:layout style}body.kdragging,body.kdragging *{cursor:grabbing!important;user-select:none!important}body.kdragging .tkb .kc{pointer-events:none}</style>`);
 /* the board keeps its place: after a drag-and-drop, opening/closing a task or any refresh, the board and page stay
    scrolled where they were instead of jumping back to the top */
-{const _rK=render;render=function(){const b=document.querySelector('.tkb'),m=document.getElementById('main');
+{const _rK=render;render=function(){const b=document.querySelector('.tkb')||document.querySelector('.tkl.tkg-t'),m=document.getElementById('main');
  const st=b?{t:b.scrollTop,l:b.scrollLeft,y:window.scrollY,m:m?m.scrollTop:0,v:S.v}:null;
  const o=_rK.apply(this,arguments);
- if(st&&S.v===st.v){const put=()=>{const nb=document.querySelector('.tkb');if(nb){if(Math.abs(nb.scrollTop-st.t)>2)nb.scrollTop=st.t;nb.scrollLeft=st.l;const nm=document.getElementById('main');if(nm&&st.m)nm.scrollTop=st.m;if(st.y&&Math.abs(window.scrollY-st.y)>2)window.scrollTo(0,st.y)}};put();requestAnimationFrame(put);setTimeout(put,60)}
+ if(st&&S.v===st.v){const put=()=>{const nb=document.querySelector('.tkb')||document.querySelector('.tkl.tkg-t');if(nb){if(Math.abs(nb.scrollTop-st.t)>2)nb.scrollTop=st.t;nb.scrollLeft=st.l;const nm=document.getElementById('main');if(nm&&st.m)nm.scrollTop=st.m;if(st.y&&Math.abs(window.scrollY-st.y)>2)window.scrollTo(0,st.y)}};put();requestAnimationFrame(put);setTimeout(put,60)}
  return o}}
 /* while the board is scrolling, cards don't react to the mouse (no hover lift/shadow repaint on every card passed) */
 {let tkT=0;document.addEventListener('scroll',e=>{const b=e.target;if(!b||!b.classList||!b.classList.contains('tkb'))return;b.classList.add('tkscr');clearTimeout(tkT);tkT=setTimeout(()=>b.classList.remove('tkscr'),160)},{capture:true,passive:true})}
 document.head.insertAdjacentHTML('beforeend',`<style>.tkb.tkscr .kc{pointer-events:none}.tkb .kc{transition:none!important}.tkb .kc:hover{transform:none!important}</style>`);
+
+/* List view: the column heading row (Task · Project · Team · Assigned to · Due · Priority · Stage) stays on top while scrolling */
+document.head.insertAdjacentHTML('beforeend',`<style>@media (min-width:761px){.tkl.tkg-t{overflow:auto!important}.tkl.tkg-t thead th{position:sticky!important;top:0;z-index:6}}</style>`);
 /* ===================== Tasks · Projects across teams (Darshan, 7 Dec) =====================
    Team = department (Marketing, Alliances, CSE…). Project = one mission that people from several teams work on
    together, e.g. "Franchise Development". Every project has:
@@ -13866,85 +13870,46 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 .tkcf-cb{width:17px;height:17px;margin:0 10px 0 0;vertical-align:middle;accent-color:#24408E;float:left;position:relative;top:2px}tr.tkcf-sel td.tkl-t{white-space:nowrap}
 tr.tkcf-sel{cursor:pointer}tr.tkcf-sel select,tr.tkcf-sel button,tr.tkcf-sel label,tr.tkcf-sel input{pointer-events:none}tr.tkcf-sel.on td{background:#EEF3FF!important}
 </style>`);
-/* ===================== Web My work — full width (Darshan, 8 Dec) =====================
-   Left: compact work list — my tasks (with their pending subtasks, foldable) grouped by team, then subtasks I own
-   inside other people's tasks. Right (sticky): agenda for the next 7 days (overdue → today → each day), and how my
-   open work splits by team / project. Same data and filters as before; phone uses its own My work tab. */
-{const _mp=mwPage;mwPage=function(){if(typeof isMob==='function'&&isMob())return _mp.apply(this,arguments);
- const who=S.mw.who||S.me,f=S.mw.f||'open',{tasks,subs}=mwData(who),wk=addD(TODAY,6),pass=d=>mwPass(d,f);
- const cnt=k=>tasks.filter(t=>mwPass(t.due,k)).length+subs.filter(x=>mwPass(x.due,k)).length;
- const late=tasks.filter(t=>t.due&&t.due<TODAY).length+subs.filter(x=>x.due&&x.due<TODAY).length,tod=tasks.filter(t=>t.due===TODAY).length+subs.filter(x=>x.due===TODAY).length;
- const ppl=isAdm()&&typeof tkStaffKeys==='function'?tkStaffKeys().sort((a,b)=>nmF(a).localeCompare(nmF(b))):[];
- const dt=d=>{if(!d)return '<span class="w2d nd">No date</span>';const l=d<TODAY;return `<span class="w2d ${l?'late':d===TODAY?'tod':''}">${l?'⚠ ':''}${d===TODAY?'Today':d===addD(TODAY,1)?'Tomorrow':fmt(d)}</span>`};
- const T=tasks.filter(t=>pass(t.due)).sort((a,b)=>String(a.due||'9').localeCompare(String(b.due||'9')));
- const G={};T.forEach(t=>{(G[t.proj||'']=G[t.proj||'']||[]).push(t)});
- const subLine=(t,c,i,inOther)=>`<div class="w2s" data-a="tOpen" data-id="${t.id}"><input type="checkbox" data-ch="tck" data-id="${t.id}" data-i="${i}" ${c.d?'checked':''} onclick="event.stopPropagation()" aria-label="Done"><span class="w2st">${h(String(c.t||''))}</span>${inOther?`<span class="w2in">in ${h(String(t.t||'').slice(0,50))} · ${h(nmF(t.o))}</span>`:''}${c.o&&c.o!==who?`<span class="w2av">${av(nm(c.o),'s')}</span>`:''}${dt(c.due||'')}</div>`;
- const row=t=>{const C=t.check||[],n=C.length,dn=C.filter(c=>c.d).length,op=S.mw.open[t.id]!==false,pend=C.map((c,i)=>[c,i]).filter(([c])=>!c.d),p=t.pj&&tkPj(t.pj);
-  return `<div class="w2t ${t.due&&t.due<TODAY?'late':''}"><div class="w2r">
-  ${n-dn?`<button class="w2tog" data-a="mwTog" data-id="${t.id}" aria-label="Show subtasks">${op?'▾':'▸'}</button>`:'<span class="w2tog0"></span>'}
-  <button class="w2tt" data-a="tOpen" data-id="${t.id}">${h(String(t.t||'Untitled'))}${p?`<small>📁 ${h(p.n)}</small>`:''}</button>
-  <span class="w2stg">${h(t.st)}</span>
-  <span class="w2pg">${n?`<span class="w2bar"><i style="width:${Math.round(dn/n*100)}%"></i></span><em>${dn}/${n}</em>`:'<em class="mut">—</em>'}</span>
-  ${dt(t.due)}</div>${n-dn&&op?`<div class="w2subs">${pend.map(([c,i])=>subLine(t,c,i)).join('')}</div>`:''}</div>`};
- const others=subs.filter(x=>x.t.o!==who&&pass(x.due)).sort((a,b)=>String(a.due||'9').localeCompare(String(b.due||'9')));
- /* agenda: next 7 days incl. overdue */
- const items=[...tasks.map(t=>({d:t.due,t,lab:t.t,k:'Task'})),...subs.map(x=>({d:x.due,t:x.t,lab:x.c.t,k:'Subtask'}))].filter(x=>x.d&&x.d<=wk);
- const days=[['late','Overdue',x=>x.d<TODAY]];for(let i=0;i<7;i++){const d=addD(TODAY,i);days.push([d,i===0?'Today':i===1?'Tomorrow':new Date(d+'T00:00').toLocaleDateString('en-IN',{weekday:'long',day:'numeric',month:'short'}),x=>x.d===d])}
- const agenda=days.map(([k,l,fn])=>{const L=items.filter(fn);if(!L.length&&k!==TODAY)return '';return `<div class="w2ag ${k==='late'?'late':k===TODAY?'tod':''}"><div class="w2agh">${l}<span>${L.length}</span></div>${L.length?L.slice(0,8).map(x=>`<button class="w2agi" data-a="tOpen" data-id="${x.t.id}"><em>${x.k==='Task'?'●':'○'}</em>${h(String(x.lab||'').slice(0,70))}</button>`).join('')+(L.length>8?`<div class="w2more">+${L.length-8} more</div>`:''):'<div class="w2agi0">Nothing due today</div>'}</div>`}).join('');
- /* split by team / project */
- const by=new Map();tasks.forEach(t=>{const k=t.pj&&tkPj(t.pj)?'📁 '+tkPj(t.pj).n:projN(t.proj)||'No team';by.set(k,(by.get(k)||0)+1+(t.check||[]).filter(c=>!c.d&&(!c.o||c.o===who)).length)});
- subs.filter(x=>x.t.o!==who).forEach(x=>{const k=projN(x.t.proj)||'No team';by.set(k,(by.get(k)||0)+1)});
- const mx=Math.max(1,...by.values());
- const split=[...by.entries()].sort((a,b)=>b[1]-a[1]).map(([k,n])=>`<div class="w2by"><span>${h(k)}</span><i><b style="width:${Math.round(n/mx*100)}%"></b></i><em>${n}</em></div>`).join('')||'<div class="w2agi0">No open work</div>';
- const tile=(k,l,n)=>`<button class="w2tile ${f===k?'on':''} ${k==='late'&&n?'bad':''}" data-a="mwF" data-k="${k}"><b>${n}</b><span>${l}</span></button>`;
- const hr=new Date().getHours(),hi=hr<12?'Good morning':hr<17?'Good afternoon':'Good evening';
- return `<div class="w2"><div class="w2main">
- <div class="w2hd"><div><div class="w2hi">${who===S.me?hi+', '+h(String(nmF(S.me)).split(' ')[0]):h(nmF(who))+'’s work'}</div><h2>${late+tod?`${late+tod} thing${late+tod>1?'s':''} need attention today`:tasks.length+subs.length?'On track — nothing due today ✨':'All clear 🎉'}</h2></div>${ppl.length?`<select class="w2sel" data-ch="mwWho">${ppl.map(k=>`<option value="${k}" ${k===who?'selected':''}>${k===S.me?'My work':h(nmF(k))}</option>`).join('')}</select>`:''}</div>
- <div class="w2tiles">${tile('due','Due now',late+tod)}${tile('late','Overdue',late)}${tile('today','Today',tod)}${tile('week','Next 7 days',cnt('week'))}${tile('open','All open',tasks.length+subs.length)}</div>
- <div class="w2sec">My tasks <span>${T.length}</span><small>▸ shows the pending subtasks</small></div>
- <div class="w2list"><div class="w2lh"><span></span><span>Task</span><span>Stage</span><span>Subtasks</span><span>Due</span></div>
- ${T.length?Object.entries(G).sort((a,b)=>String(projN(a[0])||'~').localeCompare(String(projN(b[0])||'~'))).map(([k,xs])=>`<div class="w2g"><i style="background:${projCol(k)}"></i>${h(projN(k)||'No team')}<span>${xs.length}</span></div>${xs.map(row).join('')}`).join(''):'<div class="w2e">No tasks here 🎉</div>'}</div>
- <div class="w2sec">My subtasks in other people’s tasks <span>${others.length}</span></div>
- <div class="w2list">${others.length?others.map(x=>subLine(x.t,x.c,x.i,true)).join(''):'<div class="w2e">None</div>'}</div>
- </div><aside class="w2side"><div class="w2card"><div class="w2ct">📅 Next 7 days</div>${agenda||'<div class="w2agi0">Nothing due this week</div>'}</div>
- <div class="w2card"><div class="w2ct">Where my work is</div>${split}</div></aside></div>`}}
+/* ===================== Who's doing what today (8 Dec 2026) =====================
+   Button in the Tasks header (List, Board and every web view): one screen with each person's work for TODAY only —
+   tasks due today and subtasks due today (no overdue). Click any line to open the task.
+   Board: Completed column shows each task on one line. */
+function wdtData(){const P={};const add=(k,x)=>{(P[k]=P[k]||{t:[],s:[]})[x.s?'s':'t'].push(x)};
+ (typeof isAdm==='function'&&isAdm()?D.tasks:myTasks()).forEach(t=>{if(t.del)return;
+  if(t.due===TODAY)add(t.o||'_',{t,done:t.st==='Done'});
+  (t.check||[]).forEach((c,i)=>{if(c.due===TODAY)add(c.o||t.o||'_',{s:1,t,c,i,done:!!c.d})})});
+ return Object.entries(P).map(([k,v])=>({k,...v,n:v.t.length+v.s.length,open:v.t.filter(x=>!x.done).length+v.s.filter(x=>!x.done).length})).sort((a,b)=>b.open-a.open||nmF(a.k).localeCompare(nmF(b.k)))}
+function wdtBody(){const L=wdtData(),tot=L.reduce((a,p)=>a+p.n,0),op=L.reduce((a,p)=>a+p.open,0);
+ const dl=new Date(TODAY+'T12:00:00').toLocaleDateString('en-IN',{weekday:'long',day:'numeric',month:'long'});
+ const line=(x)=>x.s?`<div class="wdl ${x.done?'dn':''}" data-a="wdtOpen" data-id="${x.t.id}"><span class="wdk s">SUBTASK</span><span class="wdtt">${h(String(x.c.t||''))}</span><span class="wdin">in ${h(String(x.t.t||'').slice(0,60))}</span>${x.done?'<span class="wdok">✓ Done</span>':''}</div>`
+  :`<div class="wdl ${x.done?'dn':''}" data-a="wdtOpen" data-id="${x.t.id}"><span class="wdk t">TASK</span><span class="wdtt">${h(String(x.t.t||'Untitled'))}</span><span class="wdin">${h(typeof projN==='function'?projN(x.t.proj)||'':'')}${x.t.done?'':' · '+h(x.t.st||'')}</span>${x.done?'<span class="wdok">✓ Done</span>':''}</div>`;
+ const card=p=>{const c=p.k==='_'?'#98A2B3':(typeof tkgCol==='function'?tkgCol(p.k):'#2F6BE0'),pc=p.n?Math.round((p.n-p.open)/p.n*100):0;
+  return `<div class="wdc" style="--gc:${c}"><div class="wdh">${p.k==='_'?'<b>Not assigned</b>':`${av(nm(p.k),'s')}<b>${h(nmF(p.k))}</b>`}<span class="wdn">${p.open} open</span>${p.n-p.open?`<span class="wdn ok">${p.n-p.open} done</span>`:''}<span class="wdbar"><i style="width:${pc}%"></i></span></div>
+  <div class="wdb">${p.t.map(line).join('')}${p.s.map(line).join('')}</div></div>`};
+ return `<div class="wdhd"><div><h2>Who’s doing what today</h2><p>${dl} · ${L.length} people · ${op} open · ${tot-op} done — only work due today</p></div></div>
+ ${L.length?`<div class="wdgrid">${L.map(card).join('')}</div>`:'<div class="taempty">Nothing is due today for anyone.</div>'}`}
+A.wdtOpen=e=>{closeM();A.tOpen(e)};
+A.wdtPanel=()=>{sheet(`<div class="wdwrap">${wdtBody()}</div>`);document.querySelector('#ov .sheet')?.classList.add('wdsh')};
+{const _h=tkHeadHTML;tkHeadHTML=function(){let o=_h.apply(this,arguments);if(isMob())return o;let n=0;try{n=wdtData().reduce((a,p)=>a+p.open,0)}catch(e){}
+ const btn=`<button class="tkbell wdic" data-a="wdtPanel" title="Who’s doing what today" aria-label="Who’s doing what today">👥<span class="wdlab">Today</span>${n?`<em style="background:#2F6BE0">${n>99?'99+':n}</em>`:''}</button>`;
+ return o.replace('<div class="tkhs">',btn+'<div class="tkhs">')}}
 document.head.insertAdjacentHTML('beforeend',`<style>
-.w2{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:18px;align-items:start}
-@media (max-width:1100px){.w2{grid-template-columns:1fr}}
-.w2hd{display:flex;align-items:center;justify-content:space-between;gap:12px;background:linear-gradient(120deg,#1F3780,#4B4FCF);color:#fff;border-radius:16px;padding:16px 18px;margin-bottom:12px}
-.w2hi{font-size:12.5px;opacity:.85;font-weight:600}.w2hd h2{margin:2px 0 0;font-size:20px;color:#fff}
-.w2sel{height:36px;border-radius:10px;border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.14);color:#fff;font:inherit;font-weight:600;padding:0 10px}.w2sel option{color:#101828}
-.w2tiles{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-bottom:14px}
-.w2tile{display:flex;align-items:baseline;gap:8px;border:1px solid var(--line);background:#fff;border-radius:12px;padding:10px 12px;font:inherit;cursor:pointer;text-align:left}
-.w2tile b{font-size:22px;color:#101828}.w2tile span{font-size:12.5px;color:#667085;font-weight:600}.w2tile.on{border-color:#24408E;background:#EEF3FF;box-shadow:inset 0 0 0 1px #24408E}.w2tile.bad b{color:#D92D20}
-.w2sec{display:flex;align-items:baseline;gap:8px;font-size:15px;font-weight:800;color:#101828;margin:6px 0 8px}.w2sec span{font-size:12px;background:#E0E7FF;color:#24408E;border-radius:9px;padding:1px 8px}.w2sec small{margin-left:auto;font-size:11.5px;color:#98A2B3;font-weight:500}
-.w2list{background:#fff;border:1px solid var(--line);border-radius:14px;overflow:hidden;margin-bottom:16px}
-.w2lh,.w2r{display:grid;grid-template-columns:28px minmax(0,1fr) 110px 130px 96px;align-items:center;gap:10px;padding:0 14px}
-.w2lh{height:34px;background:#F8FAFC;border-bottom:1px solid var(--line);font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.04em;color:#98A2B3}
-.w2g{display:flex;align-items:center;gap:8px;padding:7px 14px;background:#FAFBFC;border-bottom:1px solid #F2F4F7;font-size:12px;font-weight:800;color:#475467;text-transform:uppercase;letter-spacing:.03em}.w2g i{width:8px;height:8px;border-radius:50%}.w2g span{color:#98A2B3}
-.w2t{border-bottom:1px solid #F2F4F7}.w2t:last-child{border-bottom:0}.w2r{min-height:48px}.w2t.late{box-shadow:inset 3px 0 0 #D92D20}
-.w2tog,.w2tog0{width:24px;height:24px;border:0;background:#F2F4F7;border-radius:7px;color:#475467;cursor:pointer;font-size:11px}.w2tog0{background:none}
-.w2tt{border:0;background:none;text-align:left;font:inherit;font-size:14px;font-weight:600;color:#101828;cursor:pointer;padding:8px 0;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.w2tt:hover{color:#24408E}
-.w2tt small{margin-left:8px;font-size:11.5px;color:#24408E;font-weight:600}
-.w2stg{font-size:12px;font-weight:600;color:#475467;background:#F2F4F7;border-radius:999px;padding:3px 10px;justify-self:start;white-space:nowrap}
-.w2pg{display:flex;align-items:center;gap:6px}.w2bar{flex:1;height:5px;border-radius:9px;background:#EAECF0;overflow:hidden}.w2bar i{display:block;height:100%;background:#1F9D55}.w2pg em{font-style:normal;font-size:12px;color:#667085;font-weight:600}
-.w2d{font-size:12.5px;font-weight:600;color:#475467;white-space:nowrap}.w2d.late{color:#D92D20}.w2d.tod{color:#B54708}.w2d.nd{color:#98A2B3;font-weight:500}
-.w2subs{padding:0 14px 6px 52px}.w2s{display:flex;align-items:center;gap:10px;padding:7px 10px;border-radius:9px;cursor:pointer;font-size:13.5px;color:#344054}.w2s:hover{background:#F8FAFC}
-.w2list>.w2s{padding:10px 14px;border-bottom:1px solid #F2F4F7;border-radius:0}
-.w2s input{width:16px;height:16px;margin:0;accent-color:#1F9D55;flex:none}.w2st{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.w2in{font-size:11.5px;color:#98A2B3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:40%}.w2av .av{width:22px;height:22px;font-size:9.5px}
-.w2e{padding:18px;text-align:center;color:#98A2B3;font-size:13px}
-.w2side{position:sticky;top:12px;display:flex;flex-direction:column;gap:12px}
-.w2card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 14px}.w2ct{font-size:14px;font-weight:800;color:#101828;margin-bottom:8px}
-.w2ag{margin-bottom:10px}.w2agh{display:flex;justify-content:space-between;font-size:11.5px;font-weight:800;text-transform:uppercase;letter-spacing:.04em;color:#667085;margin-bottom:4px}.w2agh span{color:#98A2B3}
-.w2ag.late .w2agh{color:#D92D20}.w2ag.tod .w2agh{color:#B54708}
-.w2agi{display:flex;gap:7px;width:100%;border:0;background:none;text-align:left;font:inherit;font-size:13px;color:#344054;padding:5px 6px;border-radius:7px;cursor:pointer;line-height:1.3}.w2agi:hover{background:#F5F8FF}.w2agi em{font-style:normal;color:#24408E;font-size:10px;padding-top:2px}
-.w2agi0{font-size:12.5px;color:#98A2B3;padding:4px 6px}.w2more{font-size:12px;color:#667085;padding:2px 6px}
-.w2by{display:grid;grid-template-columns:minmax(0,1fr) 90px 26px;align-items:center;gap:8px;padding:4px 0;font-size:13px;color:#344054}.w2by span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.w2by i{height:7px;border-radius:9px;background:#EEF2F7;overflow:hidden}.w2by b{display:block;height:100%;background:#24408E;border-radius:9px}.w2by em{font-style:normal;font-weight:700;text-align:right}
-.mwpage:has(.w2){max-width:none}
-</style>`);
-document.head.insertAdjacentHTML('beforeend',`<style>
-.w2hd .w2sel{width:auto!important;flex:none;min-width:170px;max-width:240px;height:36px!important;min-height:0!important;margin:0!important}
-.w2s{min-height:0!important;line-height:1.3}.w2s input[type=checkbox]{width:16px!important;height:16px!important;min-height:0!important;padding:0!important;margin:0!important;border-radius:4px}
-.w2subs{padding:2px 14px 8px 52px}
+.wdic{width:auto!important;padding:0 12px!important;gap:6px;display:inline-flex!important;align-items:center;font-size:16px}.wdic .wdlab{font-size:13px;font-weight:700;color:#fff}
+.sheet.wdsh{max-width:1100px!important;width:96vw!important}
+.wdhd{background:linear-gradient(120deg,#1E2B6B,#2F4BB8 60%,#6C4BD8);color:#fff;border-radius:16px;padding:16px 20px;margin:-4px 0 14px}.wdhd h2{margin:0;color:#fff;font-size:21px;font-weight:800}.wdhd p{margin:4px 0 0;opacity:.9;font-size:13px}
+.wdgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:12px}
+.wdc{border:1px solid color-mix(in srgb,var(--gc) 25%,#fff);border-radius:14px;overflow:hidden;background:#fff;box-shadow:0 2px 8px -4px rgba(16,24,40,.12)}
+.wdh{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:10px 12px;background:linear-gradient(90deg,var(--gc),color-mix(in srgb,var(--gc) 65%,#fff));color:#fff}.wdh b{font-size:14.5px;font-weight:800}.wdh .av{box-shadow:0 0 0 2px #fff}
+.wdn{background:#fff;color:var(--gc);border-radius:999px;padding:1px 8px;font-size:11.5px;font-weight:800}.wdn.ok{background:rgba(255,255,255,.25);color:#fff}
+.wdbar{flex:1 0 100%;height:5px;border-radius:9px;background:rgba(255,255,255,.3);overflow:hidden}.wdbar i{display:block;height:100%;background:#fff}
+.wdb{padding:6px}.wdl{display:flex;align-items:center;gap:7px;flex-wrap:wrap;padding:7px 8px;border-radius:9px;cursor:pointer}.wdl:hover{background:color-mix(in srgb,var(--gc) 9%,#fff)}
+.wdk{font-size:9.5px;font-weight:800;border-radius:5px;padding:2px 5px;letter-spacing:.4px}.wdk.t{background:#E8EEFF;color:#2F4BB8}.wdk.s{background:#E6F6EE;color:#1F7A4D}
+.wdtt{font-weight:600;color:#101828;font-size:13px}.wdin{font-size:11.5px;color:#667085;flex:1 0 100%;padding-left:2px}.wdok{font-size:11px;font-weight:700;color:#1F9D55;margin-left:auto}
+.wdl.dn .wdtt{color:#98A2B3;text-decoration:line-through}
+/* Board: Completed column — one line per task */
+.tkb .kcol[data-kcol$="done"] .kc{padding:6px 10px!important;min-height:0!important;margin-bottom:5px!important}
+.tkb .kcol[data-kcol$="done"] .kc>*:not(b){display:none!important}
+.tkb .kcol[data-kcol$="done"] .kc>b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:500;color:#667085;font-size:12.5px}
+.tkb .kcol[data-kcol$="done"] .kc>b:before{content:'✓ ';color:#1F9D55;font-weight:800}
 </style>`);
 </script></body></html>

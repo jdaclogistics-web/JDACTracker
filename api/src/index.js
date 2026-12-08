@@ -107,6 +107,22 @@ async function usageSummary(env) {
 const routes = []
 const on = (method, path, fn) => routes.push({ method, re: new RegExp('^' + path.replace(/:(\w+)/g, '(?<$1>[^/]+)') + '$'), fn })
 
+// Read-only attendance diagnosis (Darshan approved, 8 Dec 2026): employee numbers only, no names/phones.
+// Works only while the DIAG_KEY secret is set (the workflow sets a random one, reads, then deletes it).
+on('GET', '/api/diag/att', async (env, req) => {
+  const k = req.headers.get('x-diag') || ''
+  if (!env.DIAG_KEY || env.DIAG_KEY.length < 20 || k !== env.DIAG_KEY) return json({ error: 'not found' }, 404)
+  const d = istDate(), all = async (q, ...b) => (await env.DB.prepare(q).bind(...b).all()).results
+  let dev = []; try { await env.DB.prepare(APPDEV).run(); dev = await all("SELECT emp_id, build, apk, last_seen, substr(device_id,1,4) dev FROM app_devices WHERE last_seen >= datetime('now','-2 day') ORDER BY last_seen DESC") } catch (e) { dev = [{ err: e.message }] }
+  return json({ today: d,
+    per_day: await all("SELECT date, COUNT(*) n FROM day_sessions WHERE date >= date(?, '-4 day') GROUP BY date ORDER BY date", d),
+    newest: await all('SELECT id, emp_id, date, started_at, ended_at FROM day_sessions ORDER BY id DESC LIMIT 25'),
+    employees: await all("SELECT id, role, active, (phone IS NOT NULL) has_phone, (lower(name) LIKE 'aman%') is_aman FROM employees WHERE active = 1 ORDER BY id"),
+    devices: dev,
+    marked: await all('SELECT emp_id, date, status FROM attendance_marks WHERE date = ?', d),
+    aman_flags: await all("SELECT key FROM app_settings WHERE key LIKE 'mig_aman%'") })
+})
+
 // Health (keep-alive + developer panel)
 on('GET', '/api/health', async (env) => {
   const r = await env.DB.prepare('SELECT (SELECT count(*) FROM employees WHERE active=1) employees, (SELECT count(*) FROM location_pings) pings').first()
