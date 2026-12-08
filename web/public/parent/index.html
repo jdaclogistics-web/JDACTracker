@@ -907,7 +907,7 @@ html.in-frame #vbar{display:none!important}
 <body>
 <div id="app"></div>
 <script>
-const PANEL_BUILD='20261208065226';
+const PANEL_BUILD='20261208070320';
 
 'use strict';
 /* =================== helpers =================== */
@@ -14254,5 +14254,56 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 .uilv:after{content:'';position:absolute;top:0;bottom:0;left:0;width:30%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.16),transparent);animation:uisweep 7s ease-in-out infinite}
 @media (prefers-reduced-motion:reduce){.uilv:before,.uilv:after{animation:none}}
 </style>`);
-{const _rL=render;render=function(){const o=_rL.apply(this,arguments);try{document.querySelectorAll('.tkxh,.c5h,.axhd,.dh6,.m2hd .m2h1').forEach(b=>{if(!b.querySelector(':scope>.uilv'))b.insertAdjacentHTML('afterbegin','<span class="uilv" aria-hidden="true"></span>')})}catch(x){}return o}}
+{const _rL=render;render=function(){const o=_rL.apply(this,arguments);try{const v='v-'+(S.v||'x');document.querySelectorAll('.tkxh,.c5h,.axhd,.dh6,.m2hd .m2h1').forEach(b=>{let l=b.querySelector(':scope>.uilv');if(!l){b.insertAdjacentHTML('afterbegin','<span class="uilv" aria-hidden="true"></span>');l=b.querySelector(':scope>.uilv')}l.className='uilv '+v})}catch(x){}return o}}
+
+/* ===== a different live effect for each panel's bar (8 Dec) =====
+   Tasks: violet-pink glow drifting · CRM: teal light waves · Communication: rising light bubbles ·
+   Accounts: gold shimmer · Dashboard: slow turning aurora · others: soft blue glow */
+document.head.insertAdjacentHTML('beforeend',`<style>
+.tkxh,.c5h,.axhd,.dh6{z-index:50!important}
+@keyframes uiwave{0%{background-position:0 0}100%{background-position:400px 0}}
+@keyframes uibub{0%{transform:translateY(40px);opacity:0}20%{opacity:.9}100%{transform:translateY(-90px);opacity:0}}
+@keyframes uigold{0%{transform:translateX(-150%) skewX(-20deg)}60%,100%{transform:translateX(350%) skewX(-20deg)}}
+@keyframes uiaur{0%{transform:rotate(0deg) scale(1.4)}100%{transform:rotate(360deg) scale(1.4)}}
+/* CRM — teal waves */
+.uilv.v-crm:before{width:200%;left:-50%;top:0;height:100%;filter:none;background:repeating-linear-gradient(100deg,rgba(45,212,191,0) 0 60px,rgba(45,212,191,.16) 60px 90px,rgba(56,189,248,0) 90px 160px);animation:uiwave 9s linear infinite}
+.uilv.v-crm:after{background:linear-gradient(100deg,transparent,rgba(165,243,252,.22),transparent)}
+/* Communication — rising bubbles */
+.uilv.v-chat:before{width:100%;height:100%;top:0;left:0;filter:none;background:radial-gradient(circle at 10% 90%,rgba(147,197,253,.55) 0 3px,transparent 4px),radial-gradient(circle at 30% 80%,rgba(196,181,253,.5) 0 2px,transparent 3px),radial-gradient(circle at 55% 95%,rgba(147,197,253,.5) 0 4px,transparent 5px),radial-gradient(circle at 75% 85%,rgba(244,114,182,.45) 0 2px,transparent 3px),radial-gradient(circle at 90% 92%,rgba(147,197,253,.5) 0 3px,transparent 4px);animation:uibub 5s ease-in infinite}
+.uilv.v-chat:after{display:none}
+/* Accounts — gold shimmer */
+.uilv.v-money:before{width:100%;left:0;top:0;height:100%;filter:none;background:radial-gradient(ellipse at 85% 50%,rgba(250,204,21,.22),transparent 60%);animation:none}
+.uilv.v-money:after{width:22%;background:linear-gradient(100deg,transparent,rgba(253,230,138,.35),transparent);animation:uigold 5s ease-in-out infinite}
+/* Dashboard — turning aurora */
+.uilv.v-dash:before{width:120%;height:400%;top:-150%;left:-10%;filter:blur(18px);background:conic-gradient(from 0deg,rgba(124,58,237,.35),rgba(14,165,233,.3),rgba(16,185,129,.3),rgba(219,39,119,.35),rgba(124,58,237,.35));animation:uiaur 24s linear infinite;opacity:.8}
+/* everything else — soft blue glow */
+.uilv:not(.v-tasks):not(.v-crm):not(.v-chat):not(.v-money):not(.v-dash):before{background:radial-gradient(closest-side,rgba(56,189,248,.35),rgba(99,102,241,.18),transparent)}
+@media (prefers-reduced-motion:reduce){.uilv:before,.uilv:after{animation:none!important}}
+</style>`);
+
+/* ===== Board cards come alive (8 Dec) =====
+   • first time the board opens: cards float in one after another
+   • a task added or moved in shows up with a pop and a soft glow
+   • every card's colour edge has a slow light running along it; hover lifts with a coloured glow */
+const KLIVE={seen:new Set(),first:true};
+{const _rK=render;render=function(){const o=_rK.apply(this,arguments);try{const C=[...document.querySelectorAll('.tkb .kc[data-kid]')];if(!C.length)return o;
+ C.forEach((c,i)=>{const id=c.dataset.kid+'|'+(c.closest('[data-kcol]')||{dataset:{}}).dataset.kcol;
+  if(KLIVE.first){c.classList.add('kcin');c.style.animationDelay=Math.min(i*35,700)+'ms'}else if(!KLIVE.seen.has(id))c.classList.add('kcnew');KLIVE.seen.add(id)});KLIVE.first=false}catch(x){}return o}}
+document.head.insertAdjacentHTML('beforeend',`<style>
+@keyframes kcin{from{opacity:0;transform:translateY(14px) scale(.98)}to{opacity:1;transform:none}}
+@keyframes kcnew{0%{transform:scale(.92);box-shadow:0 0 0 0 rgba(124,58,237,.6)}40%{transform:scale(1.02)}100%{transform:none;box-shadow:0 0 0 14px rgba(124,58,237,0)}}
+@keyframes kcglow{0%,100%{box-shadow:0 0 0 0 rgba(124,58,237,0)}50%{box-shadow:0 0 18px 2px rgba(219,39,119,.28)}}
+@keyframes kcrun{0%{background-position:0 -120%}100%{background-position:0 220%}}
+@media (min-width:761px){
+.tkb .kc.kcin{animation:kcin .45s cubic-bezier(.2,.8,.2,1) both}
+.tkb .kc.kcnew{animation:kcnew .6s cubic-bezier(.2,.8,.2,1),kcglow 1.6s ease-in-out .6s 3}
+.tkb .kc{position:relative}
+.tkb .kc:after{content:'';position:absolute;left:0;top:0;bottom:0;width:4px;border-radius:4px 0 0 4px;background:linear-gradient(180deg,transparent 0%,rgba(255,255,255,.95) 50%,transparent 100%);background-size:100% 40%;background-repeat:no-repeat;animation:kcrun 3.8s linear infinite;pointer-events:none;opacity:.8}
+.tkb .kc:hover{transform:translateY(-3px)!important;box-shadow:0 16px 28px -14px var(--kc,#7C3AED)!important}
+.tkb .kcol[data-kcol$="done"] .kc:after{display:none}
+.tkb .kc{transition:transform .15s,box-shadow .15s!important}
+.ghost,.ghost.kcin,.ghost.kcnew{animation:none!important}.ghost:after{display:none!important}
+}
+@media (prefers-reduced-motion:reduce){.tkb .kc,.tkb .kc:after{animation:none!important}}
+</style>`);
 </script></body></html>
