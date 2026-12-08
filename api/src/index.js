@@ -1606,6 +1606,24 @@ async function runMigrations(env) {
   if (!(await done('mig_it_tasks_8dec')) && (await done('mig_it_xenmag_8dec'))) { try { if (await itTasks8Dec(env, legacyPut, nowIso)) { await mark('mig_it_tasks_8dec'); dropCache() } } catch (e) { console.error('it tasks', e?.message) } }
   if (!(await done('mig_tracker_pj_8dec')) && (await done('mig_it_xenmag_8dec'))) { try { if (await trackerProject8Dec(env, legacyPut, nowIso)) { await mark('mig_tracker_pj_8dec'); dropCache() } } catch (e) { console.error('tracker project', e?.message) } }
   if (!(await done('mig_gb_ads_8dec'))) { try { if (await govaaAds8Dec(env, legacyPut, nowIso)) { await mark('mig_gb_ads_8dec'); dropCache() } } catch (e) { console.error('gb ads tasks', e?.message) } }
+  // 8 Dec (Darshan, call): franchise video plan details; Pune franchise campaign → 10 Dec; GovaaBazaar bid cap → 10 Dec; Valentine's plan → 15 Dec
+  if (!(await done('mig_plan_dates_8dec_b'))) { try {
+    const DB = env.DB
+    const task = async (cid) => { const r = await DB.prepare("SELECT legacy_id, data FROM legacy_records WHERE tbl = 'tasks' AND json_extract(data, '$.cid') = ?").bind(cid).first(); return r ? { id: r.legacy_id, d: JSON.parse(r.data) } : null }
+    const save = (t) => { t.d.updatedAt = nowIso(); return DB.prepare("UPDATE legacy_records SET data = ? WHERE tbl = 'tasks' AND legacy_id = ?").bind(JSON.stringify(t.d), t.id).run() }
+    const subDue = async (t, map) => { const tid = String(t.d.id ?? t.id); const { results } = await DB.prepare("SELECT legacy_id, data FROM legacy_records WHERE tbl = 'task_checklist' AND CAST(json_extract(data, '$.taskId') AS TEXT) IN (?, ?)").bind(tid, String(t.id)).all()
+      for (const r of results) { const c = JSON.parse(r.data); const k = Object.keys(map).find((x) => String(c.title || '').toLowerCase().startsWith(x)); if (k) { c.due = map[k]; await DB.prepare("UPDATE legacy_records SET data = ? WHERE tbl = 'task_checklist' AND legacy_id = ?").bind(JSON.stringify(c), r.legacy_id).run() } } }
+    let n = 0
+    const vp = await task('fd-video-plan')
+    if (vp) { if (!/20 franchise conversions/.test(vp.d.notes || '')) vp.d.notes = String(vp.d.notes || '').replace(/\n\nWho:[\s\S]*$/, '') + '\n\nPlan agreed on 8 Dec:\n• Goal: 20 franchise conversions — this is a big lead campaign with several people involved.\n• Om plans the franchise videos together with Swapnil (what to show, how many, ad formats) and the budget for the campaign.\n• Ads must run at an aggressive level and be live by 11 Dec, when Aman arrives in Pune, so leads start coming in from that day — all prep done before that.\n• Mohin filters the leads and lines up meetings with Aman.\n• Video shoot + edit is Swapnil\'s separate task (task 2).\n\nWho: Om, Swapnil, Darshan sir'; await save(vp); n++ }
+    const cp = await task('fd-campaign')
+    if (cp) { cp.d.start = '2026-12-10'; cp.d.due = '2026-12-10'; await save(cp); await subDue(cp, { 'audience': '2026-12-10', 'lead form': '2026-12-10', 'go live': '2026-12-10' }); n++ }
+    const bc = await task('gb-ads-bidcap')
+    if (bc) { bc.d.due = '2026-12-10'; await save(bc); await subDue(bc, { 'set up bid cap': '2026-12-10', 'step the cap': '2026-12-10', 'compare levels': '2026-12-10' }); n++ }
+    const vl = await task('gb-ads-valentine')
+    if (vl) { vl.d.start = '2026-12-10'; vl.d.due = '2026-12-15'; await save(vl); await subDue(vl, { 'get the valentine': '2026-12-10', 'draft': '2026-12-13', 'budget': '2026-12-14', 'plan approved': '2026-12-15' }); n++ }
+    if (n) { await mark('mig_plan_dates_8dec_b'); dropCache() }
+  } catch (e) { console.error('plan dates 8dec b', e?.message) } }
   // 8 Dec (Darshan): the subtask "Script approved by Darshan sir" in "1 · Franchise video — plan meeting + script" is wrong — delete it
   if (!(await done('mig_fd_script_approve_del'))) { try {
     const t = await env.DB.prepare("SELECT legacy_id, data FROM legacy_records WHERE tbl = 'tasks' AND json_extract(data, '$.cid') = 'fd-video-plan'").first()
