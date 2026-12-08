@@ -1,0 +1,20 @@
+name: Attendance check (read-only)
+# Read-only: today's punches and app activity by employee number only (no names/phones — this repo is public)
+on: { workflow_dispatch: {} }
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: api } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - env: { CLOUDFLARE_API_TOKEN: '${{ secrets.CLOUDFLARE_API_TOKEN }}' }
+        run: |
+          D=$(TZ=Asia/Kolkata date +%F); echo "Today (IST) = $D"
+          q(){ echo "== $1"; npx wrangler@4 d1 execute jdac-tracker --remote --json --command "$2" 2>/dev/null | jq -c '.[0].results[]' | head -80; }
+          q "punches per day (last 5 days)" "SELECT date, COUNT(*) n FROM day_sessions WHERE date >= date('$D','-4 day') GROUP BY date ORDER BY date"
+          q "punches newest" "SELECT id, emp_id, date, started_at, ended_at FROM day_sessions ORDER BY id DESC LIMIT 25"
+          q "active employees" "SELECT id, role, (phone IS NOT NULL) has_phone, (lower(name) LIKE 'aman%') is_aman FROM employees WHERE active=1 ORDER BY id"
+          q "app opened in last 2 days" "SELECT emp_id, build, apk, last_seen, substr(device_id,1,4) dev FROM app_devices WHERE last_seen >= datetime('now','-2 day') ORDER BY last_seen DESC"
+          q "aman flags" "SELECT key FROM app_settings WHERE key LIKE 'mig_aman%'"
