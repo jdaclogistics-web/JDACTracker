@@ -1206,3 +1206,24 @@ export async function himanshuItFix8Dec(env, legacyPut, nowIso) {
     d.projectId = pid; d.deleted = 0; d.updatedAt = nowIso(); await DB.prepare("UPDATE legacy_records SET data = ? WHERE tbl = 'tasks' AND legacy_id = ?").bind(JSON.stringify(d), r.legacy_id).run() }
   return results.length > 0
 }
+
+// 8 Dec (Aman's visit plan, sent to Darshan): Satara 9 Dec, Pune 10 Dec, Mumbai 11–12 Dec and back — Regional Carriers project.
+export async function amanVisits8Dec(env, legacyPut, nowIso) {
+  const DB = env.DB
+  if (await DB.prepare("SELECT 1 AS x FROM legacy_records WHERE tbl = 'tasks' AND json_extract(data, '$.cid') = 'rc-visit-satara'").first()) return true
+  const am = await DB.prepare("SELECT id, legacy_id, name FROM employees WHERE active = 1 AND (lower(name) = 'aman' OR lower(name) LIKE 'aman %') ORDER BY id LIMIT 1").first(); if (!am) return false
+  const r17 = await DB.prepare("SELECT data FROM legacy_records WHERE tbl = 'tasks' AND json_extract(data, '$.cid') = 'aman-dec-T17'").first()
+  const ally = r17 ? JSON.parse(r17.data).projectId : null
+  const mk = async (cid, title, start, due, notes, subs) => {
+    const tid = await legacyPut(env, 'tasks', { title, status: 'To do', type: 'One-time', priority: 'High', start, due, notes: notes + '\n\nWho: Aman',
+      projectId: ally, assigneeId: am.legacy_id ?? null, assignee_emp: am.id, cid, tags: [{ n: 'Regional visit', c: '#0E7490' }],
+      jp: { co: 'log', by: 'darshan', cc: ['darshan'], tags: ['Regional visit'], st: 'To do', pj: 'pj_regional', withEmp: [] }, createdAt: nowIso(), createdBy_name: 'Darshan Soni' })
+    for (let k = 0; k < subs.length; k++) await legacyPut(env, 'task_checklist', { taskId: tid, title: subs[k][0], done: 0, pos: k, due: subs[k][1], assignee_emp: am.id, createdAt: nowIso() })
+    await pushNewTask(env, { title, due, assignee_emp: am.id, id: cid }, 'Darshan sir')
+  }
+  const steps = (d, place) => [[`Meetings in ${place} as planned`, d], [`Share visit report with Darshan sir (who you met, outcome, next step)`, d]]
+  await mk('rc-visit-satara', 'Regional visit — Satara', '2026-12-09', '2026-12-09', 'Aman visits Satara on 9 Dec for the regional carrier work.', steps('2026-12-09', 'Satara'))
+  await mk('rc-visit-pune', 'Regional visit — Pune', '2026-12-10', '2026-12-10', 'Aman is in Pune on 10 Dec.', steps('2026-12-10', 'Pune'))
+  await mk('rc-visit-mumbai', 'Regional visit — Mumbai (and back)', '2026-12-11', '2026-12-12', 'Aman visits Mumbai on 11–12 Dec and travels back on 12 Dec.', [['Mumbai meetings — day 1', '2026-12-11'], ['Mumbai meetings — day 2, travel back', '2026-12-12'], ['Share visit report with Darshan sir (who you met, outcome, next step)', '2026-12-12']])
+  return true
+}
