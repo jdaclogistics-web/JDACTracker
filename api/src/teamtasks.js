@@ -8,7 +8,7 @@ const DONE = /done|closed|complete/i
 import { pushNewTask, pushToEmployees } from './push.js'
 
 // 7 Dec 2026 (Darshan): projects are real cross-team missions only — no per-team "General", and these were removed
-export const PJ_GONE = ['pj_vid10', 'pj_bahiram', 'pj_gb50', 'pj_vendor']
+export const PJ_GONE = ['pj_vid10', 'pj_bahiram', 'pj_gb50']
 export const pjDropped = (x) => !!x.gen || /^gen_/.test(String(x.id || '')) || PJ_GONE.includes(x.id) || /^(christmas campaign|goa reconciliation)$/i.test(String(x.n || '').trim())
 export function registerTeamTasks(on, X) {
   const { json, body, bad, HttpError, ADMIN_ROLES, verifyToken, nowIso, legacyPut, dropCache, audit } = X
@@ -878,5 +878,25 @@ export async function regionalUnlink(env, nowIso) {
   const { results } = await env.DB.prepare("SELECT legacy_id, data FROM legacy_records WHERE tbl = 'tasks' AND json_extract(data, '$.jp.pj') = 'pj_regional'").all()
   for (const r of results) { const d = JSON.parse(r.data); if (ok.has(String(d.cid || ''))) continue; delete d.jp.pj; d.updatedAt = nowIso()
     await env.DB.prepare("UPDATE legacy_records SET data = ? WHERE tbl = 'tasks' AND legacy_id = ?").bind(JSON.stringify(d), r.legacy_id).run() }
+  return true
+}
+
+// 8 Dec 2026 11:12 (Darshan): Vendor Development (local vendors in Pune) is Aman's 4th project — restored, removed by
+// mistake on 7 Dec. Regional Carriers (ACPL etc.) stays separate.
+export async function restoreVendorPj(env, nowIso, ROWS) {
+  const DB = env.DB
+  const am = await DB.prepare("SELECT id FROM employees WHERE active = 1 AND name LIKE 'Aman%' ORDER BY id LIMIT 1").first()
+  const r = await DB.prepare("SELECT data FROM legacy_records WHERE tbl = 'team_settings' AND legacy_id = 'main'").first(); if (!r) return false
+  const cur = JSON.parse(r.data); cur.tkProj = Array.isArray(cur.tkProj) ? cur.tkProj : []
+  let p = cur.tkProj.find((x) => x.id === 'pj_vendor')
+  if (!p) { p = { id: 'pj_vendor', n: 'Vendor Development', team: 'ally', teams: ['ally', 'smm', 'it', 'acc'], co: 'log', by: 'darshan', at: '2026-12-05' }; cur.tkProj.push(p) }
+  p.n = 'Vendor Development'; p.due = p.due || '2026-12-31'; p.goal = p.goal || '50+ local vendors in Pune onboarded by 31 Dec'; p.st = 'Active'; if (am) { p.ownEmp = am.id; delete p.own }
+  cur.updatedAt = nowIso(); cur.updatedBy = 'Darshan Soni'
+  await DB.prepare("UPDATE legacy_records SET data = ? WHERE tbl = 'team_settings' AND legacy_id = 'main'").bind(JSON.stringify(cur)).run()
+  const want = new Set((ROWS || []).filter((x) => !x.par && x.pj === 'Vendor Development').map((x) => 'aman-dec-' + x.id))
+  const { results } = await DB.prepare("SELECT legacy_id, data FROM legacy_records WHERE tbl = 'tasks'").all()
+  for (const row of results) { const d = JSON.parse(row.data); if (d.deleted || !want.has(String(d.cid || ''))) continue
+    if (d.jp && d.jp.pj === 'pj_vendor') continue; d.jp = { ...(d.jp || {}), pj: 'pj_vendor' }; d.updatedAt = nowIso()
+    await DB.prepare("UPDATE legacy_records SET data = ? WHERE tbl = 'tasks' AND legacy_id = ?").bind(JSON.stringify(d), row.legacy_id).run() }
   return true
 }

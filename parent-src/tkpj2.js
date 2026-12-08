@@ -133,7 +133,7 @@ setInterval(()=>{let ch=0;(D.tkProj||[]).forEach(p=>{if(p.m){delete p.m;ch=1}});
      GovaaBazaar 50/day, Vendor Development, Goa reconciliation (→ Accounts team task).
    • Bahiram / GovaaBazaar are no longer teams: their tasks sit in the doer's own team.
    • New task: Team (required) + Project (optional). */
-const TKPJ_GONE=['pj_vid10','pj_bahiram','pj_gb50','pj_vendor'];
+const TKPJ_GONE=['pj_vid10','pj_bahiram','pj_gb50'];
 const tkPjDropped=x=>!!x&&(!!x.gen||/^gen_/.test(String(x.id||''))||TKPJ_GONE.includes(x.id)||/^(christmas campaign|goa reconciliation)$/i.test(String(x.n||'').trim()));
 tkGenFor=function(team){return {id:'',team,n:'',gen:1,virt:1}};
 const tkHomeOf=k=>{const PR=D.projects||[],skip=/^(admin|alliances|xenmag)/i,ord=[/^market|^smm/i,/^account/i,/^operat|^ops/i,/^cse/i,/^hr/i,/^it/i,/^ware/i];const C=PR.filter(p=>(p.m||[]).includes(k)&&!skip.test(p.n||''));for(const re of ord){const f=C.find(p=>re.test(p.n||'')||re.test(p.id));if(f)return f.id}return (C[0]||PR.find(p=>/^market|^smm/i.test(p.n||''))||PR[0]||{}).id};
