@@ -1337,3 +1337,26 @@ export async function salesAgentPeople8Dec(env, nowIso) {
   for (const id of ok) await pushNewTask(env, { title: d.title, due: d.due, assignee_emp: id, id: 'cse-sales-agent' }, 'Darshan sir')
   return true
 }
+
+// 8 Dec (Darshan, call): Vendor Development kick-off meeting the day Aman is back in Pune (12 Dec).
+export async function vendorMeet8Dec(env, legacyPut, nowIso) {
+  const DB = env.DB
+  if (await DB.prepare("SELECT 1 AS x FROM legacy_records WHERE tbl = 'tasks' AND json_extract(data, '$.cid') = 'vd-kickoff'").first()) return true
+  const emp = (q) => DB.prepare('SELECT id, legacy_id, name FROM employees WHERE active = 1 AND name LIKE ? ORDER BY id LIMIT 1').bind(q).first()
+  const am = await DB.prepare("SELECT id, legacy_id FROM employees WHERE active = 1 AND (lower(name) = 'aman' OR lower(name) LIKE 'aman %') ORDER BY id LIMIT 1").first()
+  const om = await emp('Om Parvate%') || await emp('Om P%'), sw = await emp('Swapnil%'), ba = await emp('Balaji%'), da = await emp('Darshan%')
+  const own = am || da; if (!own) return false
+  const r = await DB.prepare("SELECT data FROM legacy_records WHERE tbl = 'tasks' AND json_extract(data, '$.cid') = 'aman-dec-T18'").first()
+  const pid = r ? JSON.parse(r.data).projectId : null
+  const W = [da, om, sw, ba].filter((e) => e && e.id !== own.id)
+  const title = 'Vendor Development meeting with Aman — videos, campaign, links, Balaji\'s calling + market visits'
+  const day = '2026-12-12'
+  const tid = await legacyPut(env, 'tasks', { title, status: 'To do', type: 'One-time', priority: 'High', start: day, due: day,
+    notes: 'Meeting the day Aman is back in Pune. With Darshan sir, Om, Swapnil, Balaji and Aman.\n\nAgenda:\n1. What vendor videos we make (Om + Swapnil).\n2. How the Vendor Development project runs and how we explain it to vendors (the explanation process).\n3. Which links/pages are needed and who builds each one.\n4. Create the tasks for this team in the tracker, then start executing.\n5. Launch the vendor campaign.\n\nPlan after the meeting:\n• Balaji filters the campaign leads.\n• Balaji calls every vendor by phone for 3 days.\n• Then Balaji and Aman go to the market for 3 days and meet more vendors in person.\n\nGoal: 20 vendors live in Pune by 31 Dec.\n\nWho: Aman, Darshan sir, Om, Swapnil, Balaji',
+    projectId: pid, assigneeId: own.legacy_id ?? null, assignee_emp: own.id, cid: 'vd-kickoff', tags: [{ n: 'Vendor plan', c: '#B54708' }],
+    jp: { co: 'log', by: 'darshan', cc: ['darshan'], tags: ['Vendor plan'], st: 'To do', pj: 'pj_vendor', withEmp: W.map((e) => e.id), ...(ba ? {} : { forNames: ['Balaji'] }) }, createdAt: nowIso(), createdBy_name: 'Darshan Soni' })
+  const S = ['Agree which vendor videos to make', 'Agree the project flow + how we explain it to vendors', 'List the links/pages needed and who builds each', 'Create the tasks for this team', 'Campaign launch date fixed', 'Balaji: 3 days of vendor calls, then 3 days of market visits with Aman']
+  for (let k = 0; k < S.length; k++) await legacyPut(env, 'task_checklist', { taskId: tid, title: S[k], done: 0, pos: k, due: day, assignee_emp: own.id, createdAt: nowIso() })
+  for (const e of [own, ...W]) await pushNewTask(env, { title, due: day, assignee_emp: e.id, id: 'vd-kickoff' }, 'Darshan sir')
+  return true
+}
