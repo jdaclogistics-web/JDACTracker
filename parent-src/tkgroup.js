@@ -21,7 +21,7 @@ tkList=function(){const pid=S.kp&&S.kp!=='all'?S.kp:'all',ST=tkStages(pid),L=tkS
  const can=t=>isAdm()||t.o===S.me||t.by===S.me;
  const PPL=tkAllPeople();
  const cell={co:t=>{const k=tkCoOf(t),c=(CO[k]||{}).c||'#98A2B3';return can(t)?`<td><span class="tkg-tmw" style="--pc:${c}"><select class="tkg-ed" data-ch="tkwCo" data-id="${t.id}" aria-label="Company">${k?'':'<option value="" selected>—</option>'}${COK.map(x=>`<option value="${x}" ${x===k?'selected':''}>${h(CO[x].n)}</option>`).join('')}</select></span></td>`:`<td>${k?h(CO[k].n):'<span class="mut">—</span>'}</td>`},
-  task:t=>{const ck=t.check||[],dn=ck.filter(c=>c.done).length,tg=GL.includes('tag')?[]:(t.tags||[]);
+  task:t=>{const ck=t.check||[],dn=ck.filter(c=>c.done).length,tg=[];/* hashtags not shown in the list (Darshan, 8 Dec) */
    return `<td class="tkl-t"><div class="tkg-line"><button class="tkg-open" data-a="tOpen" data-id="${t.id}" title="${h(t.t)} — open full task">${h(t.t)}</button>${ck.length?`<span class="tkg-cnt ${dn===ck.length?'ok':''}" title="${dn} of ${ck.length} subtasks done">${dn}/${ck.length}</span>`:''}${tg.length?`<span class="tkg-tg" title="Tags: ${h(tg.join(', '))}">#${h(tg[0])}${tg.length>1?` <b>+${tg.length-1}</b>`:''}</span>`:''}</div></td>`},
   pj:t=>{const p=t.pj&&typeof tkPj==='function'?tkPj(t.pj):null;if(!can(t)||typeof tkPjOf!=='function')return `<td>${p?h(p.n):'<span class="mut">—</span>'}</td>`;const L=tkPjOf(t.proj);
    return `<td><select class="tkg-ed" data-tkge="pj" data-id="${t.id}" aria-label="Project"><option value="">—</option>${L.map(x=>`<option value="${x.id}" ${x.id===t.pj?'selected':''}>${h(x.n)}</option>`).join('')}${p&&!L.includes(p)?`<option value="${p.id}" selected>${h(p.n)}</option>`:''}</select></td>`},
