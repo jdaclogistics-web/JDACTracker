@@ -12,7 +12,7 @@ jobs:
       - env: { CLOUDFLARE_API_TOKEN: '${{ secrets.CLOUDFLARE_API_TOKEN }}' }
         run: |
           D=$(TZ=Asia/Kolkata date +%F); echo "Today (IST) = $D"
-          q(){ echo "== $1"; npx wrangler@4 d1 execute jdac-tracker --remote --json --command "$2" 2>/dev/null | jq -c '.[0].results[]' | head -80; }
+          q(){ echo "== $1"; npx wrangler@4 d1 execute jdac-tracker --remote --json --command "$2" 2>/dev/null | jq -c 'if type=="array" then .[0].results[] else {err:(.error.text // .error // .)} end' | head -80; }
           q "punches per day (last 5 days)" "SELECT date, COUNT(*) n FROM day_sessions WHERE date >= date('$D','-4 day') GROUP BY date ORDER BY date"
           q "punches newest" "SELECT id, emp_id, date, started_at, ended_at FROM day_sessions ORDER BY id DESC LIMIT 25"
           q "active employees" "SELECT id, role, (phone IS NOT NULL) has_phone, (lower(name) LIKE 'aman%') is_aman FROM employees WHERE active=1 ORDER BY id"
