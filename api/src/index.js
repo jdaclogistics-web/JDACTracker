@@ -1624,6 +1624,11 @@ async function runMigrations(env) {
     if (vl) { vl.d.start = '2026-12-10'; vl.d.due = '2026-12-15'; await save(vl); await subDue(vl, { 'get the valentine': '2026-12-10', 'draft': '2026-12-13', 'budget': '2026-12-14', 'plan approved': '2026-12-15' }); n++ }
     if (n) { await mark('mig_plan_dates_8dec_b'); dropCache() }
   } catch (e) { console.error('plan dates 8dec b', e?.message) } }
+  // 8 Dec (Darshan, call): GovaaBazaar Christmas creatives task due 11 Dec (creatives live from 11 Dec)
+  if (!(await done('mig_gb_xmas_11dec'))) { try {
+    const r = await env.DB.prepare("SELECT legacy_id, data FROM legacy_records WHERE tbl = 'tasks' AND json_extract(data, '$.cid') = 'gb-ads-xmas'").first()
+    if (r) { const d = JSON.parse(r.data); d.due = '2026-12-11'; d.updatedAt = nowIso(); await env.DB.prepare("UPDATE legacy_records SET data = ? WHERE tbl = 'tasks' AND legacy_id = ?").bind(JSON.stringify(d), r.legacy_id).run(); await mark('mig_gb_xmas_11dec'); dropCache() }
+  } catch (e) { console.error('gb xmas 11dec', e?.message) } }
   // 8 Dec (Darshan): the subtask "Script approved by Darshan sir" in "1 · Franchise video — plan meeting + script" is wrong — delete it
   if (!(await done('mig_fd_script_approve_del'))) { try {
     const t = await env.DB.prepare("SELECT legacy_id, data FROM legacy_records WHERE tbl = 'tasks' AND json_extract(data, '$.cid') = 'fd-video-plan'").first()
