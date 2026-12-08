@@ -36,6 +36,18 @@ jobs:
           gh run download "$SOURCE_RUN" --repo "$GITHUB_REPOSITORY" --name github-pages --dir artifact
           mkdir site
           python3 -c 'import tarfile; t = tarfile.open("artifact/artifact.tar"); t.extractall("site", filter="data")'
+          python3 - <<'PY'
+          from pathlib import Path
+          old = r'const LIVE=/github\.io$|^localhost$|^127\./.test(location.hostname)'
+          new = old + " || location.hostname === 'ultimate-darkgoldenrod-elk-26.hostingersite.com'"
+          root = Path('site/index.html')
+          if old not in root.read_text(encoding='utf-8'):
+              raise SystemExit('Expected JDAC login-mode guard missing from Hostinger artifact')
+          for page in Path('site').rglob('*.html'):
+              content = page.read_text(encoding='utf-8')
+              if old in content:
+                  page.write_text(content.replace(old, new), encoding='utf-8')
+          PY
           test -s site/index.html
           test -d site/old
           test -d site/app
