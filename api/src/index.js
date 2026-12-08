@@ -8,7 +8,7 @@ import { DESK_TABLES, migrateDesks, registerDesks } from './desks.js'
 import { registerIt } from './it.js'
 import { savePushToken, pushToEmployees } from './push.js'
 import { registerPChat } from './pchat.js'
-import { registerTeamTasks, seedGoaRecon, setCseMembers, seedOmExitMail, monthlyPayrollTasks, addSnehalToHr, seedChatTasks, CHAT_TASKS_1DEC, CHAT_TASKS_1DEC_B, updateChatTasks1Dec, adminTeamMove, CHAT_TASKS_1DEC_D, CHAT_TASKS_1DEC_E, mohinVendorAdd, goaReconRedate, shubhamOps, goaReconMerge, goaReconTomb, eveningTasks1Dec, adSetsMerge, titleCleanup2Dec, fiberFitHire, smmMeeting2Dec, smmMeetingAgenda, smmMeetingAgenda2, smmMeetingAgenda3, amanHandover, franchiseKitSplit, franchisePlan7Dec, franchiseTitleClean, franchiseOwner, projectTicksOff, restructure7Dec, restoreProjectLinks, regionalUnlink, restoreVendorPj, himanshuTeams, mergeItIntoXenmag, itTasks8Dec, trackerProject8Dec, govaaAds8Dec, swapnilVideos8Dec, himanshuFirebase8Dec, himanshuHrLink8Dec, himanshuDiwali8Dec, videoTitles8Dec } from './teamtasks.js'
+import { registerTeamTasks, seedGoaRecon, setCseMembers, seedOmExitMail, monthlyPayrollTasks, addSnehalToHr, seedChatTasks, CHAT_TASKS_1DEC, CHAT_TASKS_1DEC_B, updateChatTasks1Dec, adminTeamMove, CHAT_TASKS_1DEC_D, CHAT_TASKS_1DEC_E, mohinVendorAdd, goaReconRedate, shubhamOps, goaReconMerge, goaReconTomb, eveningTasks1Dec, adSetsMerge, titleCleanup2Dec, fiberFitHire, smmMeeting2Dec, smmMeetingAgenda, smmMeetingAgenda2, smmMeetingAgenda3, amanHandover, franchiseKitSplit, franchisePlan7Dec, franchiseTitleClean, franchiseOwner, projectTicksOff, restructure7Dec, restoreProjectLinks, regionalUnlink, restoreVendorPj, himanshuTeams, mergeItIntoXenmag, itTasks8Dec, trackerProject8Dec, govaaAds8Dec, swapnilVideos8Dec, himanshuFirebase8Dec, himanshuHrLink8Dec, himanshuDiwali8Dec, videoTitles8Dec, communityToLog8Dec } from './teamtasks.js'
 import { savePhoto, readPhoto, flushPendingPhotos, bytesToB64, saveFile, readFile, deleteFile } from './photos.js'
 
 const ADMIN_ROLES = ['hr', 'boss', 'developer']
@@ -1611,6 +1611,7 @@ async function runMigrations(env) {
   if (!(await done('mig_hi_hr999_8dec'))) { try { if (await himanshuHrLink8Dec(env, legacyPut, nowIso)) { await mark('mig_hi_hr999_8dec'); dropCache() } } catch (e) { console.error('hi hr link', e?.message) } }
   if (!(await done('mig_hi_diwali_8dec'))) { try { if (await himanshuDiwali8Dec(env, legacyPut, nowIso)) { await mark('mig_hi_diwali_8dec'); dropCache() } } catch (e) { console.error('hi diwali', e?.message) } }
   if (!(await done('mig_video_titles_8dec')) && (await done('mig_swapnil_videos_8dec'))) { try { if (await videoTitles8Dec(env, nowIso)) { await mark('mig_video_titles_8dec'); dropCache() } } catch (e) { console.error('video titles', e?.message) } }
+  if (!(await done('mig_comm_log_8dec')) && (await done('mig_swapnil_videos_8dec'))) { try { if (await communityToLog8Dec(env, nowIso)) { await mark('mig_comm_log_8dec'); dropCache() } } catch (e) { console.error('comm log', e?.message) } }
   // 8 Dec (Darshan, call): franchise video plan details; Pune franchise campaign → 10 Dec; GovaaBazaar bid cap → 10 Dec; Valentine's plan → 15 Dec
   if (!(await done('mig_plan_dates_8dec_b'))) { try {
     const DB = env.DB

@@ -1182,3 +1182,12 @@ export async function videoTitles8Dec(env, nowIso) {
     if (t !== d.title) { d.title = t; d.updatedAt = nowIso(); await DB.prepare("UPDATE legacy_records SET data = ? WHERE tbl = 'tasks' AND legacy_id = ?").bind(JSON.stringify(d), r.legacy_id).run() } }
   return true
 }
+
+// 8 Dec (Darshan): community videos are a Logistics topic.
+export async function communityToLog8Dec(env, nowIso) {
+  const DB = env.DB
+  const { results } = await DB.prepare("SELECT legacy_id, data FROM legacy_records WHERE tbl = 'tasks' AND json_extract(data, '$.cid') IN ('sv-comm-10dec', 'sv-comm-11dec')").all()
+  if (!results.length) return false
+  for (const r of results) { const d = JSON.parse(r.data); d.jp = { ...(d.jp || {}), co: 'log' }; d.updatedAt = nowIso(); await DB.prepare("UPDATE legacy_records SET data = ? WHERE tbl = 'tasks' AND legacy_id = ?").bind(JSON.stringify(d), r.legacy_id).run() }
+  return true
+}
