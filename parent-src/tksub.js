@@ -61,7 +61,7 @@ if(typeof TA_TYPES!=='undefined'&&!TA_TYPES.some(x=>x[0]==='sub'))TA_TYPES.splic
 S.mw=S.mw||{who:'',f:'open',open:{}};
 {const _tv=A.tkV;A.tkV=function(e){if(e.dataset.t==='mine'){S.tkview='mine';S.ttab='proj';render();scrollTo(0,0);return}return _tv.apply(this,arguments)}}
 const mwWk=()=>addD(TODAY,6);
-const mwPass=(due,f)=>f==='late'?due&&due<TODAY:f==='today'?due===TODAY:f==='week'?due&&due>=TODAY&&due<=mwWk():true;
+const mwPass=(due,f)=>f==='due'?due&&due<=TODAY:f==='late'?due&&due<TODAY:f==='today'?due===TODAY:f==='week'?due&&due>=TODAY&&due<=mwWk():true;
 function mwData(who){const src=isAdm()?D.tasks:myTasks();
  const tasks=src.filter(t=>t.o===who&&t.st!=='Done');
  const subs=[];src.forEach(t=>{if(t.st==='Done')return;(t.check||[]).forEach((c,i)=>{if(c.d)return;if(c.o===who||(!c.o&&t.o===who))subs.push({t,c,i,due:c.due||'',mine:c.o===who})})});
@@ -71,25 +71,29 @@ function mwPage(){const who=S.mw.who||S.me,f=S.mw.f,{tasks,subs}=mwData(who);
  const cS={open:subs.length,late:subs.filter(x=>x.due&&x.due<TODAY).length,today:subs.filter(x=>x.due===TODAY).length,week:subs.filter(x=>mwPass(x.due,'week')).length,nod:subs.filter(x=>!x.due).length};
  const ppl=isAdm()?tkStaffKeys().sort((a,b)=>nmF(a).localeCompare(nmF(b))):[];
  const dchip=(d,late)=>`<span class="mwdt ${late?'late':d===TODAY?'tod':''}">${d?(late?'⚠ ':'')+fmt(d):'No date'}</span>`;
- const subRow=x=>`<div class="mwsub" data-a="tOpen" data-id="${x.t.id}"><span class="mwtag s">SUBTASK</span><input type="checkbox" data-ch="tck" data-id="${x.t.id}" data-i="${x.i}" onclick="event.stopPropagation()"><span class="mwst">${h(String(x.c.t||''))}</span>${x.c.o?`<span class="mwav" title="${h(nmF(x.c.o))}">${av(nm(x.c.o),'s')}</span>`:''}${dchip(x.due,x.due&&x.due<TODAY)}</div>`;
+ const subRow=x=>`<div class="mwsub${x.due&&x.due<=TODAY?' mwhl':''}" data-a="tOpen" data-id="${x.t.id}"><span class="mwtag s">SUBTASK</span><input type="checkbox" data-ch="tck" data-id="${x.t.id}" data-i="${x.i}" onclick="event.stopPropagation()"><span class="mwst">${h(String(x.c.t||''))}</span>${x.c.o?`<span class="mwav" title="${h(nmF(x.c.o))}">${av(nm(x.c.o),'s')}</span>`:''}${dchip(x.due,x.due&&x.due<TODAY)}</div>`;
  const T=tasks.filter(t=>mwPass(t.due,f)).sort((a,b)=>String(a.due||'9').localeCompare(String(b.due||'9')));
  const G={};T.forEach(t=>{(G[t.proj||'']=G[t.proj||'']||[]).push(t)});
  const taskCard=t=>{const C=t.check||[],n=C.length,dn=C.filter(c=>c.d).length,pend=subs.filter(x=>x.t.id===t.id&&mwPass(x.due,f==='open'?'open':'open')),op=S.mw.open[t.id]!==false,late=t.due&&t.due<TODAY;
-  return `<div class="mwtask"><div class="mwth"><span class="mwtag t">TASK</span><button class="mwtt" data-a="tOpen" data-id="${t.id}">${h(String(t.t||'Untitled'))}</button>${dchip(t.due,late)}</div>
+  const urg=late?'late':t.due===TODAY?'tod':t.due&&t.due<=mwWk()?'wk':'';
+  return `<div class="mwtask ${urg}${t.due&&t.due<=TODAY?' mwhl':''}" style="--pc:${typeof projCol==='function'?projCol(t.proj||''):'#64748B'}"><div class="mwth"><span class="mwtag t">TASK</span><button class="mwtt" data-a="tOpen" data-id="${t.id}">${h(String(t.t||'Untitled'))}</button>${dchip(t.due,late)}</div>
   <div class="mwtm"><span class="mwst2">${h(t.st)}</span>${n?`<span class="mwpb"><i style="width:${Math.round(dn/n*100)}%"></i></span><span class="mwpc">${dn}/${n} subtasks done</span>${n-dn?`<button class="mwtog" data-a="mwTog" data-id="${t.id}">${op?'▾':'▸'} ${n-dn} pending</button>`:'<span class="mwok">✓ all subtasks done</span>'}`:'<span class="mwpc mut">No subtasks</span>'}</div>
   ${n&&op?`<div class="mwsubs">${C.map((c,i)=>c.d?'':subRow({t,c,i,due:c.due||''})).join('')}</div>`:''}</div>`};
  const others=subs.filter(x=>x.t.o!==who&&mwPass(x.due,f)).sort((a,b)=>String(a.due||'9').localeCompare(String(b.due||'9')));
  const card=(k,l,c,ex)=>`<div class="mwsum ${k}"><div class="mwsl">${l}</div><div class="mwsn">${c.open}<small>pending</small></div><div class="mwsc"><span class="${c.late?'bad':''}">⚠ ${c.late} overdue</span><span>📅 ${c.today} today</span><span>🗓 ${c.week} next 7 days</span>${ex||''}</div></div>`;
- return `<div class="mwpage"><div class="mwtop"><div><h2>${who===S.me?'My work':h(nmF(who))+'’s work'}</h2><p class="xs mut">Big tasks first, with their subtasks inside. Subtasks given to ${who===S.me?'you':'them'} in other people’s tasks are listed separately.</p></div>${ppl.length?`<select class="mwsel" data-ch="mwWho">${ppl.map(k=>`<option value="${k}" ${k===who?'selected':''}>${h(nmF(k))}</option>`).join('')}</select>`:''}</div>
- <div class="mwsums">${card('t','TASKS',cT)}${card('s','SUBTASKS',cS,`<span>○ ${cS.nod} no date</span>`)}</div>
- <div class="tatys">${[['open','All open'],['late','Overdue'],['today','Today'],['week','Next 7 days']].map(([k,l])=>`<button class="${f===k?'on':''}" data-a="mwF" data-k="${k}">${l}</button>`).join('')}</div>
+ const all=tasks.length+subs.length,dueN=cT.late+cS.late+cT.today+cS.today,hr=new Date().getHours(),hi=hr<12?'Good morning':hr<17?'Good afternoon':'Good evening';
+ const tile=(k,ic,l,n,sub)=>`<button class="mwtile ${k} ${f===k?'on':''}" data-a="mwF" data-k="${k}"><span class="mwti">${ic}</span><b>${n}</b><span class="mwtl">${l}</span><small>${sub}</small></button>`;
+ return `<div class="mwpage"><div class="mwhero"><div><div class="mwhi">${who===S.me?hi+', '+h(String(nmF(S.me)).split(' ')[0]):h(nmF(who))+'’s work'}</div><h2>${dueN?`${dueN} thing${dueN>1?'s':''} need${dueN>1?'':'s'} attention today`:all?'You are on track — nothing due today ✨':'All clear — no pending work 🎉'}</h2><p>${tasks.length} task${tasks.length===1?'':'s'} · ${subs.length} subtask${subs.length===1?'':'s'} pending${cT.late+cS.late?` · <b>${cT.late+cS.late} overdue</b>`:''}</p></div>${ppl.length?`<select class="mwsel" data-ch="mwWho">${ppl.map(k=>`<option value="${k}" ${k===who?'selected':''}>${h(nmF(k))}</option>`).join('')}</select>`:''}</div>
+ <div class="mwtiles">${tile('due','🔥','Due now',dueN,'overdue + today')}${tile('late','⚠️','Overdue',cT.late+cS.late,`${cT.late} tasks · ${cS.late} subtasks`)}${tile('today','📅','Today',cT.today+cS.today,`${cT.today} tasks · ${cS.today} subtasks`)}${tile('week','🗓️','Next 7 days',cT.week+cS.week,'coming up')}${tile('open','📋','All open',all,`${cS.nod} subtasks without date`)}</div>
  <div class="mwhd">Tasks <span>${T.length}</span></div>
  ${T.length?Object.entries(G).sort((a,b)=>String(projN(a[0])||'~').localeCompare(String(projN(b[0])||'~'))).map(([k,xs])=>`<div class="mwgrp"><i class="mwdot" style="--pc:${typeof projCol==='function'?projCol(k):'#64748B'}"></i>${h(projN(k)||'No team')} · ${xs.length}</div>${xs.map(taskCard).join('')}`).join(''):'<div class="taempty">No tasks here 🎉</div>'}
  <div class="mwhd">Subtasks in other people’s tasks <span>${others.length}</span></div>
  ${others.length?`<div class="mwtask">${others.map(x=>`${subRow(x)}<div class="mwin">in <button class="lnk" data-a="tOpen" data-id="${x.t.id}">${h(String(x.t.t||'').slice(0,80))}</button> · ${h(projN(x.t.proj)||'No team')} · owner ${h(nmF(x.t.o))}</div>`).join('')}</div>`:'<div class="taempty">None</div>'}
  </div>`}
-A.mwF=e=>{S.mw.f=e.dataset.k;render()};A.mwTog=e=>{S.mw.open[e.dataset.id]=S.mw.open[e.dataset.id]===false;render()};
-A.mwOpenPanel=()=>{S.tkview='mine';S.ttab='proj';S.v='tasks';render();scrollTo(0,0)};
+A.mwF=e=>{S.mw.f=e.dataset.k;render();if(/due|late|today/.test(e.dataset.k))mwFlash()};A.mwTog=e=>{S.mw.open[e.dataset.id]=S.mw.open[e.dataset.id]===false;render()};
+A.mwOpenPanel=()=>{S.tkview='mine';S.ttab='proj';S.v='tasks';if(mwN())S.mw.f='due';render();scrollTo(0,0);mwFlash()};
+/* the due items glow for a few seconds and the first one is brought into view */
+function mwFlash(){setTimeout(()=>{const x=document.querySelectorAll('.mwpage .mwhl');if(!x.length)return;x.forEach(e=>e.classList.add('mwglow'));const r=x[0].getBoundingClientRect();if(r.top>innerHeight-80)x[0].scrollIntoView({behavior:'smooth',block:'center'});setTimeout(()=>x.forEach(e=>e.classList.remove('mwglow')),4200)},60)}
 document.addEventListener('change',e=>{if(e.target.dataset&&e.target.dataset.ch==='mwWho'){S.mw.who=e.target.value;render()}});
 {const _v=V.tasks;V.tasks=function(){if(isMob()||tkView()!=='mine')return _v.apply(this,arguments);let body;try{body=mwPage()}catch(err){console.error('My work',err);body=`<div class="mwpage"><h2>My work</h2><p class="mut">Could not load: ${h(String(err&&err.message||err))}</p></div>`}let head='';try{head=tkHeadHTML('')}catch(_){}return head+body}}
 const mwN=()=>{const {tasks,subs}=mwData(S.me);return tasks.filter(t=>t.due&&t.due<=TODAY).length+subs.filter(x=>x.due&&x.due<=TODAY).length};
@@ -164,3 +168,32 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 function tkStaffKeys(){const E=(typeof TS!=='undefined'&&TS.emp)||{};const ks=Object.keys(E).filter(k=>P[k]&&!/^h[cp]_/.test(k)&&E[k]&&(E[k].active===1||E[k].active===true)&&P[k].kind!=='partner'&&!(typeof isZen==='function'&&isZen(k))&&!/partner|vendor/i.test(String(E[k].role||'')));
  if(!ks.length)return (typeof STAFF!=='undefined'?STAFF:Object.keys(P)).filter(k=>P[k]&&P[k].kind!=='partner'&&!['sameer','nayan','krishna'].includes(k));
  if(P.darshan&&!ks.includes('darshan'))ks.push('darshan');return ks}
+
+/* ===== My work — new look (8 Dec 2026): greeting banner, colour tiles that filter, team-coloured task cards, due items glow ===== */
+document.head.insertAdjacentHTML('beforeend',`<style>
+.mwpage{max-width:1100px}
+.mwhero{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;background:linear-gradient(120deg,#1E2B6B 0%,#2F4BB8 55%,#6C4BD8 100%);color:#fff;border-radius:18px;padding:22px 24px;box-shadow:0 14px 30px -16px rgba(30,43,107,.7);position:relative;overflow:hidden}
+.mwhero:after{content:'';position:absolute;right:-60px;top:-60px;width:220px;height:220px;border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.18),transparent 70%)}
+.mwhi{font-size:13px;opacity:.85;font-weight:600}.mwhero h2{margin:4px 0 6px;font-size:24px;font-weight:800;color:#fff;letter-spacing:-.2px}.mwhero p{margin:0;font-size:13.5px;opacity:.9}.mwhero p b{background:#fff;color:#C0392B;border-radius:999px;padding:1px 8px}
+.mwhero .mwsel{position:relative;z-index:1;background:rgba(255,255,255,.15);color:#fff;border:1px solid rgba(255,255,255,.35);border-radius:10px;padding:6px 10px}.mwhero .mwsel option{color:#101828}
+.mwtiles{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin:14px 0 18px}
+.mwtile{all:unset;cursor:pointer;display:flex;flex-direction:column;gap:2px;padding:14px 16px;border-radius:14px;background:#fff;border:1px solid #E6E9F0;box-shadow:0 2px 6px rgba(16,24,40,.05);transition:transform .15s,box-shadow .15s;position:relative;overflow:hidden}
+.mwtile:before{content:'';position:absolute;inset:0 auto 0 0;width:5px;background:var(--tc)}
+.mwtile:hover{transform:translateY(-2px);box-shadow:0 10px 20px -10px var(--tc)}
+.mwtile .mwti{font-size:18px}.mwtile b{font-size:28px;font-weight:800;color:var(--tc);line-height:1.1}.mwtile .mwtl{font-weight:700;font-size:13px;color:#101828}.mwtile small{font-size:11.5px;color:#667085}
+.mwtile.on{background:var(--tc);border-color:var(--tc);box-shadow:0 12px 24px -12px var(--tc)}.mwtile.on b,.mwtile.on .mwtl,.mwtile.on small{color:#fff}.mwtile.on:before{display:none}
+.mwtile.due{--tc:#E8590C}.mwtile.late{--tc:#D92D20}.mwtile.today{--tc:#B8860B}.mwtile.week{--tc:#2F6BE0}.mwtile.open{--tc:#1E2B6B}
+.mwhd{font-size:15px!important;font-weight:800!important;color:#1E2B6B!important;margin:18px 0 8px!important;display:flex;align-items:center;gap:8px}.mwhd span{background:#1E2B6B;color:#fff;border-radius:999px;padding:1px 9px;font-size:12px}
+.mwgrp{background:linear-gradient(90deg,var(--pc,#64748B),color-mix(in srgb,var(--pc,#64748B) 60%,#fff));color:#fff;font-weight:800;border-radius:10px;padding:8px 12px;margin:12px 0 8px;display:flex;align-items:center;gap:8px}
+.mwgrp .mwdot{display:none}
+.mwtask{border-radius:14px!important;border:1px solid color-mix(in srgb,var(--pc,#64748B) 22%,#fff)!important;box-shadow:inset 5px 0 0 var(--pc,#64748B),0 2px 8px -4px rgba(16,24,40,.12)!important;background:color-mix(in srgb,var(--pc,#64748B) 3%,#fff)!important;margin-bottom:10px;transition:box-shadow .2s}
+.mwtask.late{box-shadow:inset 5px 0 0 #D92D20,0 2px 8px -4px rgba(16,24,40,.12)!important;background:#FFF6F5!important;border-color:#F9D2CE!important}
+.mwtask.tod{box-shadow:inset 5px 0 0 #E0A100,0 2px 8px -4px rgba(16,24,40,.12)!important;background:#FFFBEF!important;border-color:#F5E3A8!important}
+.mwtt{font-size:14.5px!important;font-weight:700!important;color:#101828!important}
+.mwpb{background:#E6E9F0!important}.mwpb i{background:linear-gradient(90deg,#12B76A,#2F6BE0)!important}
+.mwsub{border-radius:10px;transition:background .2s}.mwsub:hover{background:color-mix(in srgb,var(--pc,#2F6BE0) 8%,#fff)}
+.mwdt.late{background:#D92D20!important;color:#fff!important}.mwdt.tod{background:#E0A100!important;color:#fff!important}
+@keyframes mwglow{0%,100%{box-shadow:0 0 0 0 rgba(232,89,12,0)}50%{box-shadow:0 0 0 4px rgba(232,89,12,.55),0 0 22px rgba(232,89,12,.45)}}
+.mwglow{animation:mwglow 1.2s ease-in-out 3;outline:2px solid #E8590C;outline-offset:1px}
+@media(max-width:900px){.mwtiles{grid-template-columns:repeat(2,1fr)}}
+</style>`);
