@@ -46,6 +46,5 @@ button[data-a="wRc"]{background:linear-gradient(120deg,#16335E,#3B2F7A,#6D28D9)!
 {const _ic=A.invCfg;A.invCfg=function(){_ic.apply(this,arguments);document.querySelector('#ov .sheet')?.classList.add('invsh')}}
 {const _r=render;render=function(){const o=_r.apply(this,arguments);try{
  const b=document.querySelector('button[data-a="wRc"]');if(b&&!b.querySelector('.wrcoin')){const s=b.querySelector('svg');if(s)s.outerHTML='<span class="wrcoin">₹</span>';else b.insertAdjacentHTML('afterbegin','<span class="wrcoin">₹</span>')}
- const q=document.querySelector('.dh6 .dsearch input#q');if(q&&!q.dataset.cyc){q.dataset.cyc=1;const W=['tasks','orders','shops','people','entries','leads','invoices','employees','shipments','wallets'];let i=0;
-  const tick=()=>{if(!document.body.contains(q))return;if(document.activeElement!==q&&!q.value){i=(i+1)%W.length;q.placeholder='Search '+W[i]+'…'}setTimeout(tick,1800)};q.placeholder='Search '+W[0]+'…';setTimeout(tick,1800)}
+ /* search hint cycling removed in calm mode (8 Dec) */
 }catch(x){}return o}}
