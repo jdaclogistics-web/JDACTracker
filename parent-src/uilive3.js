@@ -5,9 +5,10 @@
    • HR Desk → Today: one set of counts (the tile row is hidden; the expandable rows below keep the counts + names)
    • Tasks list: Company column filter shows logos and looks like the other premium lists */
 document.addEventListener('click',e=>{if(S.v==='money'&&S.axcm&&!e.target.closest('.axcm,.axcob')){S.axcm=false;render()}},true);
+const SBCH=['<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>','<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/></svg>','<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#86EFAC" stroke-width="2"><path d="M3 21l1.6-4.6A9 9 0 1 1 8 20z"/></svg>'];
 const SBTH={money:['₹','🪙','₹'],chat:['💬','✉️','💬'],people:['👤','🪪','👥'],tasks:['✓','✓','★'],crm:['🎯','📞','🎯'],dash:['✦','✦','✦'],wallet:['💳','₹','💳']};
 {const _r=render;render=function(){const o=_r.apply(this,arguments);try{
- const on=document.querySelector('.sb button[data-a="go"].on');if(on&&!on.querySelector('.sbfx')){const G=SBTH[S.v]||['✦','✦','✦'];on.insertAdjacentHTML('beforeend',`<span class="sbfx" aria-hidden="true">${G.map(g=>`<i>${g}</i>`).join('')}</span>`)}
+ const on=document.querySelector('.sb button[data-a="go"].on');if(on&&!on.querySelector('.sbfx')){const G=S.v==='chat'?SBCH:(SBTH[S.v]||['✦','✦','✦']);on.insertAdjacentHTML('beforeend',`<span class="sbfx" aria-hidden="true">${G.map(g=>`<i>${g}</i>`).join('')}</span>`)}
  /* HR Desk heading decoration */
  if(S.v==='people'){const h1=[...document.querySelectorAll('#main h1')].find(x=>/HR Desk/.test(x.textContent));const box=h1&&h1.closest('.row');if(box&&!box.querySelector('.hrfx')){box.style.position='relative';box.insertAdjacentHTML('beforeend','<span class="hrfx" aria-hidden="true"><i>👤</i><i>🪪</i><i>📅</i><i>🤝</i><i>👥</i><svg viewBox="0 0 140 40"><g fill="#0F766E"><circle cx="20" cy="14" r="6"/><rect x="12" y="22" width="16" height="12" rx="6"/><circle cx="70" cy="12" r="7"/><rect x="60" y="21" width="20" height="14" rx="7"/><circle cx="120" cy="14" r="6"/><rect x="112" y="22" width="16" height="12" rx="6"/></g><path d="M26 18 L64 16 M76 16 L114 18" stroke="#0F766E" stroke-width="1.5" stroke-dasharray="3 3"/></svg></span>')}
   /* one set of counts on Today */
@@ -59,7 +60,7 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 @media (prefers-reduced-motion:reduce){.sbfx i,.chfx i,.hrfx i,.axnav .on,.axnav .on:after,.tkcfp-h{animation:none!important}}
 </style>`);
 /* JDAC Logistics header: live transport icons (train · bus · truck · box · plane) in coloured tiles, bobbing along a moving route */
-const LGI={train:'<path d="M7 3h10a3 3 0 0 1 3 3v8a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3z"/><path d="M4 10h16M12 3v7"/><circle cx="8.5" cy="13.5" r=".6"/><circle cx="15.5" cy="13.5" r=".6"/><path d="M8 17l-2 4M16 17l2 4"/>',bus:'<rect x="3" y="5" width="18" height="12" rx="3"/><path d="M3 11h18M8 5v6M16 5v6"/><circle cx="7.5" cy="18.5" r="1.5"/><circle cx="16.5" cy="18.5" r="1.5"/>',truck:'<path d="M2 6h11v10H2z"/><path d="M13 9h4l4 4v3h-8z"/><circle cx="6" cy="18" r="2"/><circle cx="17" cy="18" r="2"/>',box:'<path d="M12 2 3 7v10l9 5 9-5V7z"/><path d="M3 7l9 5 9-5M12 12v10"/>',plane:'<path d="M2 16l20-8-3-2-7 3-6-4-2 1 4 5-4 2-2-1-1 1 3 3z"/>'};
+const LGI={train:'<rect width="16" height="16" x="4" y="3" rx="2"/><path d="M4 11h16"/><path d="M12 3v8"/><path d="m8 19-2 3"/><path d="m18 22-2-3"/><path d="M8 15h.01"/><path d="M16 15h.01"/>',bus:'<path d="M8 6v6"/><path d="M15 6v6"/><path d="M2 12h19.6"/><path d="M18 18h3s.5-1.7.8-2.8c.1-.4.2-.8.2-1.2 0-.4-.1-.8-.2-1.2l-1.4-5C20.1 6.8 19.1 6 18 6H4a2 2 0 0 0-2 2v10h3"/><circle cx="7" cy="18" r="2"/><path d="M9 18h5"/><circle cx="16" cy="18" r="2"/>',truck:'<path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2"/><path d="M15 18H9"/><path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.624l-3.48-4.35A1 1 0 0 0 17.52 8H14"/><circle cx="17" cy="18" r="2"/><circle cx="7" cy="18" r="2"/>',box:'<path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/>',plane:'<path d="M2 22h20"/><path d="M6.36 17.4 4 17l-2-4 1.1-.55a2 2 0 0 1 1.8 0l.17.1a2 2 0 0 0 1.8 0L8 12 5 6l.9-.45a2 2 0 0 1 2.09.2l4.02 3a2 2 0 0 0 2.1.2l4.19-2.06a2.41 2.41 0 0 1 1.73-.17L21 7a1.4 1.4 0 0 1 .87 1.99l-.38.76c-.23.46-.6.84-1.07 1.08L7.58 17.2a2 2 0 0 1-1.22.18Z"/>'};
 const _coHeadLG=coHead;coHead=function(k){const o=_coHeadLG(k);if(k!=='log')return o;const T=[['train','#10B981','#059669'],['bus','#A855F7','#7C3AED'],['truck','#FB923C','#EA580C'],['box','#60A5FA','#2563EB'],['plane','#38BDF8','#0284C7']];
  const fx=`<div class="lgfx" aria-hidden="true"><div class="lgrt"></div>${T.map(([n,a,b],i)=>`<span class="lgt" style="--a:${a};--b:${b};--d:${i*.35}s"><svg viewBox="0 0 24 24" fill="none" stroke="${b}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${LGI[n]}</svg></span>`).join('')}</div>`;
  const i=o.lastIndexOf('</div>');return o.slice(0,i)+fx+o.slice(i)};
@@ -75,3 +76,61 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 @media (max-width:900px){.lgfx{display:none}}
 @media (prefers-reduced-motion:reduce){.lgt,.lgrt{animation:none!important}}
 </style>`);
+/* CRM bar: premium corner (thin funnel + growth line drawing itself + soft target pulse), no dots/stars */
+{const _r=render;render=function(){const o=_r.apply(this,arguments);try{document.querySelectorAll('.uilv.v-crm').forEach(l=>{if(!l.querySelector('.crfx'))l.insertAdjacentHTML('beforeend',`<span class="crfx"><svg class="cf1" viewBox="0 0 60 44"><path d="M4 4h52l-18 18v14l-16 6V22z" fill="none" stroke="#E9D5A1" stroke-width="1.6" stroke-linejoin="round"/><path class="fl1" d="M10 10h40" stroke="#E9D5A1" stroke-width="1.2" stroke-dasharray="3 3"/></svg><svg class="cf2" viewBox="0 0 120 44"><path d="M2 40 C 20 38, 30 30, 45 28 S 70 20, 82 14 S 104 6, 118 3" fill="none" stroke="#99F6E4" stroke-width="2" stroke-linecap="round"/><circle cx="118" cy="3" r="3" fill="#E9D5A1"/></svg><svg class="cf3" viewBox="0 0 40 40"><circle cx="20" cy="20" r="16" fill="none" stroke="#E9D5A1" stroke-width="1.4"/><circle cx="20" cy="20" r="9" fill="none" stroke="#E9D5A1" stroke-width="1.4"/><circle cx="20" cy="20" r="2.5" fill="#E9D5A1"/></svg></span>`)})
+ /* JDAC Wallet: the big card looks like a credit card */
+ const c=document.querySelector('.jwhero1 .jwcard');if(c&&!c.querySelector('.jwcc')){const tot=(c.querySelector('.jwbig')||{}).textContent||'';c.classList.add('jwccard');c.insertAdjacentHTML('beforeend',`<div class="jwcc" aria-hidden="true"><span class="jwchipg"><i></i><i></i><i></i></span><svg class="jwnfc" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round"><path d="M8.5 7.5a6 6 0 0 1 0 9"/><path d="M12 5a10 10 0 0 1 0 14"/><path d="M15.5 2.5a14 14 0 0 1 0 19"/></svg><div class="jwnum">•••• •••• •••• ${(tot.replace(/[^0-9]/g,'')||'0000').slice(-4)}</div><div class="jwholder">JDAC WALLET · ALL COMPANIES</div><span class="jwnet"><i></i><i></i></span></div>`)}
+}catch(x){}return o}}
+document.head.insertAdjacentHTML('beforeend',`<style>
+.uilv.v-crm:before,.uilv.v-crm:after{display:none!important}
+.crfx{position:absolute;right:46%;top:50%;transform:translateY(-50%);display:flex;align-items:center;gap:16px;opacity:.6}
+.crfx .cf1{width:40px}.crfx .cf2{width:90px}.crfx .cf3{width:28px;animation:crp 3s ease-in-out infinite}
+.crfx .cf2 path{stroke-dasharray:180;stroke-dashoffset:180;animation:crdraw 5s ease-in-out infinite}
+.crfx .fl1{animation:crfl 2s linear infinite}
+@keyframes crdraw{0%{stroke-dashoffset:180}55%,100%{stroke-dashoffset:0}}
+@keyframes crfl{to{stroke-dashoffset:-12}}
+@keyframes crp{0%,100%{transform:scale(.9);opacity:.6}50%{transform:scale(1.08);opacity:1}}
+@media (max-width:1200px){.crfx{display:none}}
+/* wallet credit card */
+.jwccard{aspect-ratio:auto;min-height:250px;border-radius:24px!important;background:linear-gradient(135deg,#0B1F3A 0%,#16335E 35%,#3B2F7A 70%,#6D28D9 100%)!important;box-shadow:0 30px 60px -24px rgba(59,47,122,.8),inset 0 1px 0 rgba(255,255,255,.18)!important;padding-bottom:70px!important}
+.jwccard:before{content:'';position:absolute;inset:0;background:radial-gradient(60% 80% at 85% 10%,rgba(255,255,255,.18),transparent 60%),repeating-linear-gradient(115deg,rgba(255,255,255,.03) 0 2px,transparent 2px 9px);pointer-events:none}
+.jwccard:after{content:'';position:absolute;top:0;bottom:0;left:0;width:35%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.16),transparent);animation:uisw2 6s ease-in-out infinite;pointer-events:none}
+.jwcc{position:absolute;inset:0;pointer-events:none}
+.jwchipg{position:absolute;left:22px;top:70px;width:46px;height:34px;border-radius:7px;background:linear-gradient(135deg,#F7E7A9,#D4A64A 45%,#F3D98B 70%,#B98A2E);box-shadow:inset 0 0 0 1px rgba(0,0,0,.15);display:flex;flex-direction:column;justify-content:space-evenly;padding:0 6px;box-sizing:border-box}
+.jwchipg i{display:block;height:1px;background:rgba(80,55,10,.45)}
+.jwnfc{position:absolute;left:78px;top:74px;width:26px;height:26px;opacity:.85}
+.jwnum{position:absolute;left:22px;bottom:34px;font:600 18px 'Courier New',monospace;letter-spacing:3px;color:rgba(255,255,255,.9);text-shadow:0 1px 2px rgba(0,0,0,.4)}
+.jwholder{position:absolute;left:22px;bottom:14px;font-size:10.5px;letter-spacing:2px;color:rgba(255,255,255,.65);font-weight:700}
+.jwnet{position:absolute;right:22px;bottom:16px;display:flex}.jwnet i{width:30px;height:30px;border-radius:50%;background:#EB001B;opacity:.9}.jwnet i+i{background:#F79E1B;margin-left:-12px;opacity:.85}
+.jwccard .jwlbl,.jwccard .jwbig,.jwccard .jwrow{position:relative;z-index:1}
+.jwccard .jwlbl{margin-left:120px}.jwccard .jwbig{margin-left:120px}
+@media (prefers-reduced-motion:reduce){.crfx *,.jwccard:after{animation:none!important}}
+</style>`);
+
+/* Tasks + CRM bars: search box narrower and pinned right; Tasks gets a new effect — a mini board in the free space
+   (three little columns with cards gliding from To do → Working → Done, and a progress ring filling) */
+{const _r=render;render=function(){const o=_r.apply(this,arguments);try{document.querySelectorAll('.uilv.v-tasks').forEach(l=>{if(!l.querySelector('.tkbfx'))l.insertAdjacentHTML('beforeend',`<span class="tkbfx"><span class="tkbmb"><i></i><i></i><i></i><b class="c1"></b><b class="c2"></b><b class="c3"></b></span><svg class="tkring" viewBox="0 0 36 36"><circle cx="18" cy="18" r="14" fill="none" stroke="rgba(255,255,255,.18)" stroke-width="3"/><circle class="rg" cx="18" cy="18" r="14" fill="none" stroke="#A7F3D0" stroke-width="3" stroke-linecap="round" transform="rotate(-90 18 18)"/><path class="tk" d="M12 18.5l4 4 8-9" fill="none" stroke="#A7F3D0" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span>`)})}catch(x){}return o}}
+document.head.insertAdjacentHTML('beforeend',`<style>
+@media (min-width:761px){
+.tkxh .tkhs{flex:0 1 420px!important;max-width:420px!important;margin-left:auto!important}
+.c5h .c5l{flex-wrap:nowrap}.c5h .usq{flex:0 1 420px!important;max-width:420px!important;margin-left:auto!important}
+}
+.uilv.v-tasks:before,.uilv.v-tasks:after{display:none!important}
+.tkbfx{position:absolute;left:52%;top:50%;transform:translate(-50%,-50%);display:flex;align-items:center;gap:18px;opacity:.75}
+.tkbmb{position:relative;display:flex;gap:6px}
+.tkbmb i{display:block;width:30px;height:40px;border-radius:7px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.18)}
+.tkbmb b{position:absolute;top:8px;left:4px;width:22px;height:8px;border-radius:3px;background:linear-gradient(90deg,#C4B5FD,#F9A8D4);animation:tkglide 6s ease-in-out infinite;box-shadow:0 3px 8px -3px #C4B5FD}
+.tkbmb b.c2{top:20px;animation-delay:2s;background:linear-gradient(90deg,#93C5FD,#A7F3D0)}
+.tkbmb b.c3{top:30px;width:16px;animation-delay:4s;background:linear-gradient(90deg,#FDE68A,#FCA5A5)}
+@keyframes tkglide{0%,12%{transform:translateX(0)}38%,50%{transform:translateX(36px)}76%,90%{transform:translateX(72px)}100%{transform:translateX(72px);opacity:0}}
+.tkring{width:34px;height:34px}
+.tkring .rg{stroke-dasharray:88;stroke-dashoffset:88;animation:tkrg 6s ease-in-out infinite}
+.tkring .tk{stroke-dasharray:20;stroke-dashoffset:20;animation:tkck 6s ease-in-out infinite}
+@keyframes tkrg{0%{stroke-dashoffset:88}70%,100%{stroke-dashoffset:0}}
+@keyframes tkck{0%,70%{stroke-dashoffset:20}85%,100%{stroke-dashoffset:0}}
+.crfx{right:auto!important;left:52%!important;transform:translate(-50%,-50%)!important}
+@media (max-width:1100px){.tkbfx{display:none}}
+@media (prefers-reduced-motion:reduce){.tkbmb b,.tkring *{animation:none!important}}
+</style>`);
+/* CRM gets its own icon (target) so it no longer looks like HR Desk (people) — side menu and phone bottom bar */
+{const CRMI='<circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/>';const _r=render;render=function(){const o=_r.apply(this,arguments);try{document.querySelectorAll('.sb button[data-a="go"],.mnav button,.mbar button,.bnav button').forEach(b=>{if(b.dataset.crmi)return;if((b.dataset.v||b.dataset.t)==='crm'||b.textContent.trim()==='CRM'){const s=b.querySelector('svg');if(s){s.innerHTML=CRMI;s.setAttribute('fill','none');b.dataset.crmi=1}}})}catch(x){}return o}}
