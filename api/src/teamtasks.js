@@ -1378,3 +1378,43 @@ export async function nameeraCheck8Dec(env, legacyPut, nowIso) {
   await pushNewTask(env, { title, due: '2026-12-09', assignee_emp: na.id, id: 'na-daily-check' }, 'Darshan sir')
   return true
 }
+
+// 8 Dec (Darshan, team call): leave policy 1 paid leave/month from 1 Jan 2027 (carry forward, lapses at year end);
+// revised appointment letters signed by every active employee at month end; Snehal first finds the PF/ESI enrolment
+// format + monthly cost with Rachit (retainer) by 15 Dec — the appointment-letter task waits on it.
+export async function hrPolicy8Dec(env, legacyPut, nowIso) {
+  const DB = env.DB
+  if (await DB.prepare("SELECT 1 AS x FROM legacy_records WHERE tbl = 'tasks' AND json_extract(data, '$.cid') = 'hr-reappoint'").first()) return true
+  const emp = (q) => DB.prepare('SELECT id, legacy_id, name FROM employees WHERE active = 1 AND name LIKE ? ORDER BY id LIMIT 1').bind(q).first()
+  const na = await emp('Nameera%') || await emp('Namira%'), sn = await emp('Snehal%'), da = await emp('Darshan%')
+  const { results: P } = await DB.prepare("SELECT legacy_id, data FROM legacy_records WHERE tbl = 'projects'").all()
+  const live = P.map((r) => ({ rid: r.legacy_id, d: JSON.parse(r.data) })).filter((x) => !/archiv|closed/i.test(String(x.d.status || '')))
+  const pidOf = (re) => { const x = live.find((p) => re.test(String(p.d.name || '').trim())); return x ? (Number(x.rid) || x.rid) : null }
+  const hr = pidOf(/^hr\b/i), acc = pidOf(/^accounts?\b/i)
+  const own = na || da; if (!own) return false
+  const { results: E } = await DB.prepare("SELECT id, name FROM employees WHERE active = 1 AND (status IS NULL OR status = '' OR status = 'Active') AND (exit_date IS NULL OR exit_date = '') AND role != 'developer' ORDER BY name").all()
+  const staff = E.filter((e) => !/^(darshan|nayan|krisam|krishna|sameer|om adsul)/i.test(String(e.name || '')))
+  const TAG = [{ n: 'HR policy', c: '#6E0F7A' }]
+  const mk = async (cid, who, title, pid, co, start, due, notes, subs, dep, withEmp) => {
+    if (await DB.prepare("SELECT 1 AS x FROM legacy_records WHERE tbl = 'tasks' AND json_extract(data, '$.cid') = ?").bind(cid).first()) return
+    const tid = await legacyPut(env, 'tasks', { title, status: 'To do', type: 'One-time', priority: 'High', start, due, notes, projectId: pid,
+      assigneeId: who.legacy_id ?? null, assignee_emp: who.id, cid, tags: TAG,
+      jp: { co, by: 'darshan', cc: ['darshan'], tags: ['HR policy'], st: 'To do', withEmp: (withEmp || []).filter(Boolean).map((e) => e.id), ...(dep ? { dep } : {}) }, createdAt: nowIso(), createdBy_name: 'Darshan Soni' })
+    for (let k = 0; k < subs.length; k++) await legacyPut(env, 'task_checklist', { taskId: tid, title: subs[k][0], done: 0, pos: k, due: subs[k][1], assignee_emp: (subs[k][2] || who).id, createdAt: nowIso() })
+    await pushNewTask(env, { title, due, assignee_emp: who.id, id: cid }, 'Darshan sir')
+  }
+  // 1 · Snehal: PF/ESI with Rachit, by 15 Dec
+  if (sn) await mk('acc-pf-esi', sn, 'PF / ESI enrolment — format + monthly cost from Rachit, by 15 Dec', acc, 'log', '2026-12-09', '2026-12-15',
+    'Meet Rachit (our retainer) on Google Meet and understand how we enrol the company and employees in PF and ESI: the process, documents, timelines and what it costs.\n\nThen explain it to Darshan sir with a simple formula: how much the company will pay every month (per employee and in total) if he approves.\n\nIf it is feasible, PF/ESI starts together with the new leave policy from 1 Jan 2027, in the revised appointment letters. The appointment-letter task waits on this one.\n\nDone when: Darshan sir has the format and the monthly cost, and has said yes or no.\n\nWho: Snehal',
+    [['Google Meet with Rachit — PF/ESI enrolment format + documents', '2026-12-12'], ['Monthly cost formula: per employee + company total', '2026-12-14'], ['Explain to Darshan sir and get approval (yes / no)', '2026-12-15']], null, [])
+  // 2 · Leave policy (HR team)
+  await mk('hr-leave-policy', own, 'Leave policy: 1 paid leave per month from 1 Jan 2027 — write into the HR policy', hr, 'hr', '2026-12-09', '2026-12-20',
+    'Agreed in the team discussion on 8 Dec: every employee gets 1 paid leave per month (asked for 1.75; the company gives 1). Unused leave carries forward month to month but lapses at year end (December). Starts 1 Jan 2027.\n\nWrite it into the company HR policy so it goes into the revised appointment letters.\n\nDone when: the clause is written, approved by Darshan sir and ready for the letters.\n\nWho: Nameera',
+    [['Write the leave clause: 1/month, carry forward, lapses in December, from 1 Jan 2027', '2026-12-15'], ['Add it to the HR policy document', '2026-12-18'], ['Approved by Darshan sir', '2026-12-20', da]], null, [])
+  // 3 · Revised appointment letters — every active employee (HR team), waits on 1 + 2
+  await mk('hr-reappoint', own, 'Revised appointment letters — every employee signs at month end (team programme)', hr, 'hr', '2026-12-21', '2026-12-31',
+    'At month end, every active employee signs a revised appointment letter, in a short team programme.\n\nIn the programme, remind everyone of:\n• the notice period\n• next year\'s holidays\n• our company policies\n• the new 1 paid leave per month from 1 Jan 2027 (carries forward, lapses at year end)\n• PF / ESI, if Darshan sir approves it\nand get the video/content consent signed.\n\nWaits on: the leave policy and Snehal\'s PF/ESI cost (by 15 Dec).\n\nDone when: every employee below has signed and the signed letters are filed.\n\nWho: HR team',
+    [['Final letter draft (leave clause + PF/ESI if approved)', '2026-12-24'], ['Programme date fixed + everyone told', '2026-12-26'], ['Programme: notice period, holidays 2027, policies, 1 leave/month, video consent', '2026-12-31'],
+      ...staff.map((e) => [`${e.name} — revised letter signed`, '2026-12-31'])], ['hr-leave-policy', ...(sn ? ['acc-pf-esi'] : [])], [])
+  return true
+}
