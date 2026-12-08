@@ -1153,3 +1153,22 @@ export async function himanshuHrLink8Dec(env, legacyPut, nowIso) {
   await pushNewTask(env, { title, due: '2026-12-09', assignee_emp: hi.id, id: 'hi-hr-999' }, 'Darshan sir')
   return true
 }
+
+// 8 Dec (Darshan, call): Himanshu — Diwali video pending since Diwali: 1 full video + 4 short clips for the profile page.
+export async function himanshuDiwali8Dec(env, legacyPut, nowIso) {
+  const DB = env.DB
+  if (await DB.prepare("SELECT 1 AS x FROM legacy_records WHERE tbl = 'tasks' AND json_extract(data, '$.cid') = 'hi-diwali-clips'").first()) return true
+  const hi = await DB.prepare("SELECT id, legacy_id FROM employees WHERE active = 1 AND name LIKE 'Himanshu%' ORDER BY id LIMIT 1").first(); if (!hi) return false
+  const { results: P } = await DB.prepare("SELECT legacy_id, data FROM legacy_records WHERE tbl = 'projects'").all()
+  const mkt = P.map((r) => ({ rid: r.legacy_id, d: JSON.parse(r.data) })).filter((x) => !/archiv|closed/i.test(String(x.d.status || ''))).find((x) => /^marketing/i.test(String(x.d.name || '').trim()))
+  const title = 'Diwali video — 1 full video + 4 short clips (30–45 sec)'
+  const due = '2026-12-10'
+  const tid = await legacyPut(env, 'tasks', { title, status: 'To do', type: 'One-time', priority: 'High', start: '2026-12-09', due,
+    notes: 'Pending since Diwali. The Diwali video is long and has many good moments that show our corporate life — upload-ready pieces are needed for our profile page.\n\nMake exactly 5 videos, no more (do not spend days cutting every possible clip):\n• 1 full Diwali video.\n• 4 short clips — two of about 45 seconds and two of about 30 seconds — each on one strong moment or line.\n\nFor every video: clean edit, captions, good audio, final export. Upload each to Google Drive and add the Drive link in its subtask.\n\nDone when: all 5 videos are in Drive with links here, ready to upload on the profile page.\n\nWho: Himanshu',
+    projectId: mkt ? (Number(mkt.rid) || mkt.rid) : null, assigneeId: hi.legacy_id ?? null, assignee_emp: hi.id, cid: 'hi-diwali-clips', tags: [{ n: 'Daily videos', c: '#0796A6' }], qty: 5,
+    jp: { co: 'log', by: 'darshan', cc: ['darshan'], tags: ['Daily videos'], st: 'To do', withEmp: [] }, createdAt: nowIso(), createdBy_name: 'Darshan Soni' })
+  const S = ['Full Diwali video — edit + close + Drive link', 'Short clip 1 (~45 sec) + Drive link', 'Short clip 2 (~45 sec) + Drive link', 'Short clip 3 (~30 sec) + Drive link', 'Short clip 4 (~30 sec) + Drive link']
+  for (let k = 0; k < S.length; k++) await legacyPut(env, 'task_checklist', { taskId: tid, title: S[k], done: 0, pos: k, due, assignee_emp: hi.id, createdAt: nowIso() })
+  await pushNewTask(env, { title, due, assignee_emp: hi.id, id: 'hi-diwali-clips' }, 'Darshan sir')
+  return true
+}
