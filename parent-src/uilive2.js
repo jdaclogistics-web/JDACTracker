@@ -83,3 +83,17 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 .tkg-t .tkg-r .tkg-open:hover{transform:translateY(-1px);box-shadow:inset 3px 0 0 var(--gc2),0 10px 18px -10px var(--gc2)}
 .tkg-t .tkg-r.tkldone .tkg-open{background:#F2F4F7;color:#98A2B3!important;box-shadow:none}
 </style>`);
+/* Side menu: JDAC logo centred; menu items get a live shaded effect (moving gradient + glow on the open one, soft shade on hover) */
+document.head.insertAdjacentHTML('beforeend',`<style>
+@media (min-width:761px){
+.sb-top{display:flex!important;justify-content:center!important;align-items:center;position:relative}
+.sb-top .sb-tg{position:absolute!important;right:6px;top:50%;transform:translateY(-50%)}
+.sb-top img.sb-logo,.sb-top>img{margin:0 auto!important}
+.sb button[data-a="go"],.sb a[data-a="go"]{position:relative;overflow:hidden;transition:transform .15s,box-shadow .2s,background .2s!important}
+.sb button[data-a="go"]:not(.on):hover{transform:translateX(3px);background:linear-gradient(90deg,#EEF2FF,#FDF2F8)!important;box-shadow:0 8px 18px -12px rgba(124,58,237,.7)}
+.sb button[data-a="go"].on{background:linear-gradient(120deg,#24408E,#4338CA,#7C3AED,#DB2777,#24408E)!important;background-size:300% 300%!important;animation:uiflow2 9s ease infinite;color:#fff!important;box-shadow:0 12px 24px -12px rgba(124,58,237,.85)!important}
+.sb button[data-a="go"].on:after{content:'';position:absolute;inset:0 auto 0 0;width:40%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.3),transparent);animation:uisw2 4.5s ease-in-out infinite;pointer-events:none}
+.sb button[data-a="go"].on svg,.sb button[data-a="go"].on .ico{color:#fff!important;stroke:#fff}
+}
+@media (prefers-reduced-motion:reduce){.sb button[data-a="go"].on,.sb button[data-a="go"].on:after{animation:none!important}}
+</style>`);
