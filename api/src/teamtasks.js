@@ -1244,3 +1244,22 @@ export async function kitLinks8Dec(env, nowIso) {
     d.updatedAt = nowIso(); await DB.prepare("UPDATE legacy_records SET data = ? WHERE tbl = 'tasks' AND legacy_id = ?").bind(JSON.stringify(d), r.legacy_id).run(); n++ }
   return n >= 3
 }
+
+// 8 Dec (Darshan): Himanshu (+ Nameera this once) emails ACPL the supporting material before Aman's Satara visit on 9 Dec.
+export async function acplMail8Dec(env, legacyPut, nowIso) {
+  const DB = env.DB
+  if (await DB.prepare("SELECT 1 AS x FROM legacy_records WHERE tbl = 'tasks' AND json_extract(data, '$.cid') = 'rc-acpl-mail'").first()) return true
+  const emp = (q) => DB.prepare('SELECT id, legacy_id, name FROM employees WHERE active = 1 AND name LIKE ? ORDER BY id LIMIT 1').bind(q).first()
+  const hi = await emp('Himanshu%'), na = await emp('Nameera%') || await emp('Namira%'); if (!hi) return false
+  const r17 = await DB.prepare("SELECT data FROM legacy_records WHERE tbl = 'tasks' AND json_extract(data, '$.cid') = 'aman-dec-T17'").first()
+  const ally = r17 ? JSON.parse(r17.data).projectId : null
+  const title = 'Email ACPL before Aman\'s Satara visit — carrier kit + supporting material'
+  const tid = await legacyPut(env, 'tasks', { title, status: 'To do', type: 'One-time', priority: 'High', start: '2026-12-08', due: '2026-12-08',
+    notes: 'Aman meets ACPL in Satara tomorrow (9 Dec). Today, send ACPL one email with everything they should see before the meeting: the JDAC carrier kit (https://jdacstudios.com/jdac-carrier-kit/), a short intro of JDAC and the partnership options, and the meeting date/time with Aman\'s contact. Copy Aman and Darshan sir.\n\nThis time Himanshu does it with Nameera ma\'am. From next time, whenever Aman asks for a carrier email like this, Himanshu sends it on his own.\n\nDone when: the email is sent to ACPL and a copy is in the IT/Alliances thread.\n\nWho: Himanshu, Nameera',
+    projectId: ally, assigneeId: hi.legacy_id ?? null, assignee_emp: hi.id, cid: 'rc-acpl-mail', tags: [{ n: 'Regional visit', c: '#0E7490' }],
+    jp: { co: 'log', by: 'darshan', cc: ['darshan'], tags: ['Regional visit'], st: 'To do', pj: 'pj_regional', withEmp: na ? [na.id] : [] }, createdAt: nowIso(), createdBy_name: 'Darshan Soni' })
+  const S = [['Get the ACPL contact email from Aman', hi], ['Draft the email: intro, carrier kit link, options, meeting details', hi], ['Check the draft', na || hi], ['Send to ACPL — cc Aman and Darshan sir', hi]]
+  for (let k = 0; k < S.length; k++) await legacyPut(env, 'task_checklist', { taskId: tid, title: S[k][0], done: 0, pos: k, due: '2026-12-08', assignee_emp: S[k][1].id, createdAt: nowIso() })
+  for (const e of [hi, na].filter(Boolean)) await pushNewTask(env, { title, due: '2026-12-08', assignee_emp: e.id, id: 'rc-acpl-mail' }, 'Darshan sir')
+  return true
+}
