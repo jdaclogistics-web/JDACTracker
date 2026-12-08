@@ -907,7 +907,7 @@ html.in-frame #vbar{display:none!important}
 <body>
 <div id="app"></div>
 <script>
-const PANEL_BUILD='20261208075225';
+const PANEL_BUILD='20261208075404';
 
 'use strict';
 /* =================== helpers =================== */
@@ -14507,7 +14507,7 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 @media (prefers-reduced-motion:reduce){.lgt,.lgrt{animation:none!important}}
 </style>`);
 /* CRM bar: premium corner (thin funnel + growth line drawing itself + soft target pulse), no dots/stars */
-{const _r=render;render=function(){const o=_r.apply(this,arguments);try{document.querySelectorAll('.uilv.v-crm').forEach(l=>{if(!l.querySelector('.crfx'))l.insertAdjacentHTML('beforeend',`<span class="crfx"><svg class="cf1" viewBox="0 0 60 44"><path d="M4 4h52l-18 18v14l-16 6V22z" fill="none" stroke="#E9D5A1" stroke-width="1.6" stroke-linejoin="round"/><path class="fl1" d="M10 10h40" stroke="#E9D5A1" stroke-width="1.2" stroke-dasharray="3 3"/></svg><svg class="cf2" viewBox="0 0 120 44"><path d="M2 40 C 20 38, 30 30, 45 28 S 70 20, 82 14 S 104 6, 118 3" fill="none" stroke="#99F6E4" stroke-width="2" stroke-linecap="round"/><circle cx="118" cy="3" r="3" fill="#E9D5A1"/></svg><svg class="cf3" viewBox="0 0 40 40"><circle cx="20" cy="20" r="16" fill="none" stroke="#E9D5A1" stroke-width="1.4"/><circle cx="20" cy="20" r="9" fill="none" stroke="#E9D5A1" stroke-width="1.4"/><circle cx="20" cy="20" r="2.5" fill="#E9D5A1"/></svg></span>`)})
+{const _r=render;render=function(){const o=_r.apply(this,arguments);try{document.querySelectorAll('.uilv.v-crm').forEach(l=>{if(!l.querySelector('.crfx'))l.insertAdjacentHTML('beforeend',`<span class="crfx crpipe"><span class="crline"></span>${['#3B82F6','#14B8A6','#D4A017','#9333EA','#F97316','#22C55E'].map((c,i)=>`<i style="--c:${c};--i:${i}"></i>`).join('')}<b class="crlead"></b><svg class="crph" viewBox="0 0 24 24" fill="none" stroke="#BBF7D0" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg></span>`)})
  /* JDAC Wallet: the big card looks like a credit card */
  const c=document.querySelector('.jwhero1 .jwcard');if(c&&!c.querySelector('.jwcc')){const tot=(c.querySelector('.jwbig')||{}).textContent||'';c.classList.add('jwccard');c.insertAdjacentHTML('beforeend',`<div class="jwcc" aria-hidden="true"><span class="jwchipg"><i></i><i></i><i></i></span><svg class="jwnfc" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round"><path d="M8.5 7.5a6 6 0 0 1 0 9"/><path d="M12 5a10 10 0 0 1 0 14"/><path d="M15.5 2.5a14 14 0 0 1 0 19"/></svg><div class="jwnum">•••• •••• •••• ${(tot.replace(/[^0-9]/g,'')||'0000').slice(-4)}</div><div class="jwholder">JDAC WALLET · ALL COMPANIES</div><span class="jwnet"><i></i><i></i></span></div>`)}
 }catch(x){}return o}}
@@ -14563,7 +14563,7 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 @media (prefers-reduced-motion:reduce){.tkbmb b,.tkring *{animation:none!important}}
 </style>`);
 /* CRM gets its own icon (target) so it no longer looks like HR Desk (people) — side menu and phone bottom bar */
-{const CRMI='<circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/>';const _r=render;render=function(){const o=_r.apply(this,arguments);try{document.querySelectorAll('.sb button[data-a="go"],.mnav button,.mbar button,.bnav button').forEach(b=>{if(b.dataset.crmi)return;if((b.dataset.v||b.dataset.t)==='crm'||b.textContent.trim()==='CRM'){const s=b.querySelector('svg');if(s){s.innerHTML=CRMI;s.setAttribute('fill','none');b.dataset.crmi=1}}})}catch(x){}return o}}
+{const CRMI='<path d="m11 17 2 2a1 1 0 1 0 3-3"/><path d="m14 14 2.5 2.5a1 1 0 1 0 3-3l-3.88-3.88a3 3 0 0 0-4.24 0l-.88.88a1 1 0 1 1-3-3l2.81-2.81a5.79 5.79 0 0 1 7.06-.87l.47.28a2 2 0 0 0 1.42.25L21 4"/><path d="m21 3 1 11h-2"/><path d="M3 3 2 14l6.5 6.5a1 1 0 1 0 3-3"/><path d="M3 4h8"/>';const _r=render;render=function(){const o=_r.apply(this,arguments);try{document.querySelectorAll('.sb button[data-a="go"],.mnav button,.mbar button,.bnav button').forEach(b=>{if(b.dataset.crmi==='2')return;if((b.dataset.v||b.dataset.t)==='crm'||b.textContent.trim()==='CRM'){const s=b.querySelector('svg');if(s){s.innerHTML=CRMI;s.setAttribute('fill','none');b.dataset.crmi='2'}}})}catch(x){}return o}}
 /* Dashboard: lively goal card; Needs-you tiles and This-month profit tiles zoom with a soft shadow on hover */
 document.head.insertAdjacentHTML('beforeend',`<style>
 .tkbfx,.crfx{left:44%!important}
@@ -14585,4 +14585,19 @@ main.wrap>.stats>div:nth-child(5n+4){background:linear-gradient(135deg,#ECFDF5,#
 main.wrap>.stats>div:nth-child(5n+5){background:linear-gradient(135deg,#ECFEFF,#fff)!important;box-shadow:inset 4px 0 0 #0891B2,0 8px 20px -16px #0891B2!important}
 @media (prefers-reduced-motion:reduce){.goal,.goal:before,.goal:after{animation:none!important}}
 </style>`);
+
+/* CRM bar v3: the lead pipeline — six stage dots in the board's colours, a glowing lead travelling New lead → Delivered, phone gently ringing */
+document.head.insertAdjacentHTML('beforeend',`<style>
+.crfx.crpipe{display:flex;align-items:center;gap:22px;opacity:.85}
+.crfx.crpipe>svg:not(.crph){display:none}
+.crpipe .crline{position:absolute;left:4px;right:44px;top:50%;height:2px;background:linear-gradient(90deg,#3B82F6,#14B8A6,#D4A017,#9333EA,#F97316,#22C55E);opacity:.35;border-radius:2px}
+.crpipe i{position:relative;width:10px;height:10px;border-radius:50%;background:var(--c);box-shadow:0 0 0 3px color-mix(in srgb,var(--c) 25%,transparent);animation:crstg 6s ease-in-out infinite;animation-delay:calc(var(--i) * 1s)}
+@keyframes crstg{0%,100%{transform:scale(1);box-shadow:0 0 0 3px color-mix(in srgb,var(--c) 25%,transparent)}8%{transform:scale(1.5);box-shadow:0 0 14px 4px var(--c)}16%{transform:scale(1)}}
+.crpipe .crlead{position:absolute;left:0;top:50%;width:14px;height:14px;margin-top:-7px;border-radius:50%;background:radial-gradient(circle,#fff 0 30%,rgba(255,255,255,.2) 70%);box-shadow:0 0 12px 4px rgba(255,255,255,.45);animation:crmove 6s linear infinite}
+@keyframes crmove{0%{left:-2px;opacity:0}5%{opacity:1}90%{opacity:1}100%{left:calc(100% - 52px);opacity:0}}
+.crpipe .crph{width:20px;height:20px;margin-left:6px;animation:crring 3s ease-in-out infinite;transform-origin:50% 50%}
+@keyframes crring{0%,70%,100%{transform:rotate(0)}74%{transform:rotate(-14deg)}78%{transform:rotate(14deg)}82%{transform:rotate(-10deg)}86%{transform:rotate(8deg)}90%{transform:rotate(0)}}
+@media (prefers-reduced-motion:reduce){.crpipe *{animation:none!important}}
+</style>`);
+document.head.insertAdjacentHTML('beforeend','<style>.crfx.crpipe{left:48%!important}</style>');
 </script></body></html>
