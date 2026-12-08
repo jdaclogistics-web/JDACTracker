@@ -1624,6 +1624,20 @@ async function runMigrations(env) {
     if (vl) { vl.d.start = '2026-12-10'; vl.d.due = '2026-12-15'; await save(vl); await subDue(vl, { 'get the valentine': '2026-12-10', 'draft': '2026-12-13', 'budget': '2026-12-14', 'plan approved': '2026-12-15' }); n++ }
     if (n) { await mark('mig_plan_dates_8dec_b'); dropCache() }
   } catch (e) { console.error('plan dates 8dec b', e?.message) } }
+  // 8 Dec (Darshan, call): Vendor tasks with "No project" → Vendor Development; Vendor Sales Kit belongs to Alliances Team, owner Aman (not Marketing)
+  if (!(await done('mig_vendor_pj_8dec_b'))) { try {
+    const DB = env.DB
+    const al = (await DB.prepare("SELECT legacy_id, data FROM legacy_records WHERE tbl = 'projects'").all()).results.find((r) => JSON.parse(r.data).name === 'Alliances Team')
+    const am = await DB.prepare("SELECT id, legacy_id FROM employees WHERE active = 1 AND name LIKE 'Aman%' ORDER BY id LIMIT 1").first()
+    let n = 0
+    for (const cid of ['aman-dec-T18', 'aman-dec-T19', 'aman-dec-T20']) {
+      const r = await DB.prepare("SELECT legacy_id, data FROM legacy_records WHERE tbl = 'tasks' AND json_extract(data, '$.cid') = ?").bind(cid).first(); if (!r) continue
+      const d = JSON.parse(r.data); d.jp = { ...(d.jp || {}), pj: 'pj_vendor' }
+      if (cid === 'aman-dec-T18') { if (al) d.projectId = Number(al.legacy_id) || al.legacy_id; if (am) { d.assignee_emp = am.id; d.assigneeId = am.legacy_id ?? null; d.jp.withEmp = [] } }
+      d.updatedAt = nowIso(); await DB.prepare("UPDATE legacy_records SET data = ? WHERE tbl = 'tasks' AND legacy_id = ?").bind(JSON.stringify(d), r.legacy_id).run(); n++
+    }
+    if (n) { await mark('mig_vendor_pj_8dec_b'); dropCache() }
+  } catch (e) { console.error('vendor pj 8dec b', e?.message) } }
   // 8 Dec (Darshan, call): Aman arrives in Pune on 11 Dec → brief with Aman on 11 Dec; ads live 10 Dec → franchise lead calls on 11 Dec
   if (!(await done('mig_fd_dates_11dec'))) { try {
     const DB = env.DB; let n = 0
