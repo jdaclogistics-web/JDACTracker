@@ -40,11 +40,11 @@ const L2ST=(d)=>{const s=String(d.status||''),j=(d.jp||{}).st;const col=/done|cl
  if(j&&KCOL.find(c=>c[0]===colOf({st:j}))[1]===col)return j;return {Completed:'Done',Stuck:'Stuck',Planning:'Working','To do':'To do'}[col]};
 const ST2L=t=>KCOL.find(c=>c[0]===colOf(t))[1];
 function fromL(d){const jp=d.jp||{},o=d.assignee_emp!=null&&TS.key[d.assignee_emp]?TS.key[d.assignee_emp]:(jp.o||(d.assigneeId!=null&&TS.keyL[d.assigneeId])||'darshan');
- const t={...jp,id:d.cid||'L'+d._rid,rid:d._rid,t:d.title||'',desc:d.notes||'',o,proj:TS.pkey[String(d.projectId)]||'',due:String(d.due||TODAY).slice(0,10),pri:d.priority||'Normal',type:d.type||'One-time',
+ const t={...jp,id:d.cid||'L'+d._rid,rid:d._rid,ca:d.createdAt||'',cbn:d.createdBy_name||'',t:d.title||'',desc:d.notes||'',o,proj:TS.pkey[String(d.projectId)]||'',due:String(d.due||TODAY).slice(0,10),pri:d.priority||'Normal',type:d.type||'One-time',
   tags:Array.isArray(jp.tags)?jp.tags:(Array.isArray(d.tags)?d.tags.map(x=>x&&x.n||x).filter(Boolean):[]),check:(d.checklist||[]).map(c=>({t:c.title,d:!!c.done,...(c.due?{due:String(c.due).slice(0,10)}:{}),...(c.emp!=null&&TS.key[c.emp]?{o:TS.key[c.emp]}:{})})),st:L2ST(d),co:jp.co||'studios',by:jp.by||'darshan'};
  if(d.start)t.start=String(d.start).slice(0,10);else delete t.start;delete t.o2;
  if(Array.isArray(jp.withEmp)&&jp.withEmp.length&&!(t.with&&t.with.length)){t.with=jp.withEmp.map(id=>TS.key[id]).filter(k=>k&&k!==t.o)}return t}
-function toL(t){const e=TS.emp[t.o];const {id,rid,t:ti,desc,o,proj,due,start,pri,type,tags,check,st,...rest}=t;
+function toL(t){const e=TS.emp[t.o];const {id,rid,t:ti,desc,o,proj,due,start,pri,type,tags,check,st,ca,cbn,...rest}=t;
  return {cid:t.id,title:ti,notes:desc||'',status:ST2L(t),priority:pri||'Normal',due,start:start||null,type:type||'One-time',projectId:TS.pid[proj]||null,assignee_emp:e?e.id:null,assigneeId:e&&e.legacy_id!=null?e.legacy_id:null,
   tags:(tags||[]).map(n=>({n,c:'#64748B'})),jp:{...rest,o,st,tags}}}
 const coreJ=t=>JSON.stringify(toL(t)),chkJ=t=>JSON.stringify((t.check||[]).map(c=>[c.t,!!c.d,c.due||'',c.o||'']));

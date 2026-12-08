@@ -907,7 +907,7 @@ html.in-frame #vbar{display:none!important}
 <body>
 <div id="app"></div>
 <script>
-const PANEL_BUILD='20261208103544';
+const PANEL_BUILD='20261208104634';
 
 'use strict';
 /* =================== helpers =================== */
@@ -3895,11 +3895,11 @@ const L2ST=(d)=>{const s=String(d.status||''),j=(d.jp||{}).st;const col=/done|cl
  if(j&&KCOL.find(c=>c[0]===colOf({st:j}))[1]===col)return j;return {Completed:'Done',Stuck:'Stuck',Planning:'Working','To do':'To do'}[col]};
 const ST2L=t=>KCOL.find(c=>c[0]===colOf(t))[1];
 function fromL(d){const jp=d.jp||{},o=d.assignee_emp!=null&&TS.key[d.assignee_emp]?TS.key[d.assignee_emp]:(jp.o||(d.assigneeId!=null&&TS.keyL[d.assigneeId])||'darshan');
- const t={...jp,id:d.cid||'L'+d._rid,rid:d._rid,t:d.title||'',desc:d.notes||'',o,proj:TS.pkey[String(d.projectId)]||'',due:String(d.due||TODAY).slice(0,10),pri:d.priority||'Normal',type:d.type||'One-time',
+ const t={...jp,id:d.cid||'L'+d._rid,rid:d._rid,ca:d.createdAt||'',cbn:d.createdBy_name||'',t:d.title||'',desc:d.notes||'',o,proj:TS.pkey[String(d.projectId)]||'',due:String(d.due||TODAY).slice(0,10),pri:d.priority||'Normal',type:d.type||'One-time',
   tags:Array.isArray(jp.tags)?jp.tags:(Array.isArray(d.tags)?d.tags.map(x=>x&&x.n||x).filter(Boolean):[]),check:(d.checklist||[]).map(c=>({t:c.title,d:!!c.done,...(c.due?{due:String(c.due).slice(0,10)}:{}),...(c.emp!=null&&TS.key[c.emp]?{o:TS.key[c.emp]}:{})})),st:L2ST(d),co:jp.co||'studios',by:jp.by||'darshan'};
  if(d.start)t.start=String(d.start).slice(0,10);else delete t.start;delete t.o2;
  if(Array.isArray(jp.withEmp)&&jp.withEmp.length&&!(t.with&&t.with.length)){t.with=jp.withEmp.map(id=>TS.key[id]).filter(k=>k&&k!==t.o)}return t}
-function toL(t){const e=TS.emp[t.o];const {id,rid,t:ti,desc,o,proj,due,start,pri,type,tags,check,st,...rest}=t;
+function toL(t){const e=TS.emp[t.o];const {id,rid,t:ti,desc,o,proj,due,start,pri,type,tags,check,st,ca,cbn,...rest}=t;
  return {cid:t.id,title:ti,notes:desc||'',status:ST2L(t),priority:pri||'Normal',due,start:start||null,type:type||'One-time',projectId:TS.pid[proj]||null,assignee_emp:e?e.id:null,assigneeId:e&&e.legacy_id!=null?e.legacy_id:null,
   tags:(tags||[]).map(n=>({n,c:'#64748B'})),jp:{...rest,o,st,tags}}}
 const coreJ=t=>JSON.stringify(toL(t)),chkJ=t=>JSON.stringify((t.check||[]).map(c=>[c.t,!!c.d,c.due||'',c.o||'']));
@@ -14800,4 +14800,13 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 .tkxh .tkhs{flex:1 1 auto!important;max-width:none!important;min-width:320px;margin-left:12px!important}.tkxh .tkhs input{min-height:52px;font-size:15.5px}
 @media(max-width:700px){.tkxh .tkhs{min-width:0;margin-left:0!important}.mwk{padding:0}.mwkh{padding:10px 2px 12px}.mwkh h1{font-size:21px}.mwktabs{width:100%;box-sizing:border-box}.mwktabs button{flex:1 1 0;min-width:0;justify-content:center;padding:8px 4px;font-size:12.5px;gap:5px}.mwktabs button em{padding:1px 6px;min-width:0}.mwkr{padding:11px 12px 11px 14px}}
 </style>`);
+/* 8 Dec (Darshan): every task's history starts with "Task created by X" — when and by whom — even for tasks made on the server
+   (plans added for the team), whose log had no "created" line. Shown as the first (oldest) entry; nothing is saved. */
+function tkCreatedEv(t){if((t.log||[]).some(l=>l&&l.e==='new'))return null;
+ let d='',at='';if(t.ca){const x=new Date(t.ca);if(!isNaN(x)){d=x.toLocaleDateString('en-CA',{timeZone:'Asia/Kolkata'});at=x.toLocaleTimeString('en-IN',{timeZone:'Asia/Kolkata',hour:'numeric',minute:'2-digit'})}}
+ if(!d)d=t.gv||t.start||t.due||TODAY;
+ const by=t.by&&P[t.by]?t.by:'darshan';
+ return {k:'ev',e:'new',d,at,by,t:'created this task'+(t.o?' and gave it to '+nmF(t.o):'')}}
+{const _w=tkWin;tkWin=function(t){if(!t)return _w.apply(this,arguments);const ev=tkCreatedEv(t);if(!ev)return _w.apply(this,arguments);
+ const keep=t.log;t.log=[ev,...(keep||[])];try{return _w.apply(this,arguments)}finally{t.log=keep}}}
 </script></body></html>
