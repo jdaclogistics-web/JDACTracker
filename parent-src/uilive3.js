@@ -79,7 +79,7 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 /* CRM bar: premium corner (thin funnel + growth line drawing itself + soft target pulse), no dots/stars */
 {const _r=render;render=function(){const o=_r.apply(this,arguments);try{document.querySelectorAll('.uilv.v-crm').forEach(l=>{if(!l.querySelector('.crfx'))l.insertAdjacentHTML('beforeend',`<span class="crfx crpipe"><span class="crline"></span>${['#3B82F6','#14B8A6','#D4A017','#9333EA','#F97316','#22C55E'].map((c,i)=>`<i style="--c:${c};--i:${i}"></i>`).join('')}<b class="crlead"></b><svg class="crph" viewBox="0 0 24 24" fill="none" stroke="#BBF7D0" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg></span>`)})
  /* JDAC Wallet: the big card looks like a credit card */
- const c=document.querySelector('.jwhero1 .jwcard');if(c&&!c.querySelector('.jwcc')){const tot=(c.querySelector('.jwbig')||{}).textContent||'';c.classList.add('jwccard');c.insertAdjacentHTML('beforeend',`<div class="jwcc" aria-hidden="true"><span class="jwchipg"><i></i><i></i><i></i></span><svg class="jwnfc" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round"><path d="M8.5 7.5a6 6 0 0 1 0 9"/><path d="M12 5a10 10 0 0 1 0 14"/><path d="M15.5 2.5a14 14 0 0 1 0 19"/></svg><div class="jwnum">•••• •••• •••• ${(tot.replace(/[^0-9]/g,'')||'0000').slice(-4)}</div><div class="jwholder">JDAC WALLET · ALL COMPANIES</div><span class="jwnet"><i></i><i></i></span></div>`)}
+ const c=document.querySelector('.jwhero1 .jwcard');if(c&&!c.querySelector('.jwcc')){const tot=(c.querySelector('.jwbig')||{}).textContent||'';c.classList.add('jwccard');c.insertAdjacentHTML('beforeend',`<div class="jwcc" aria-hidden="true"><span class="jwchipg"><i></i><i></i><i></i></span><svg class="jwnfc" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round"><path d="M8.5 7.5a6 6 0 0 1 0 9"/><path d="M12 5a10 10 0 0 1 0 14"/><path d="M15.5 2.5a14 14 0 0 1 0 19"/></svg><div class="jwnum">•••• •••• •••• ${(tot.replace(/[^0-9]/g,'')||'0000').slice(-4)}</div><div class="jwholder">JDAC WALLET · ALL COMPANIES</div><span class="jwnet jwarr"><img src="${typeof JDAC_ARROW!=='undefined'?JDAC_ARROW:''}" alt=""><em></em><em></em></span></div>`)}
 }catch(x){}return o}}
 document.head.insertAdjacentHTML('beforeend',`<style>
 .uilv.v-crm:before,.uilv.v-crm:after{display:none!important}
@@ -170,3 +170,14 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 @media (prefers-reduced-motion:reduce){.crpipe *{animation:none!important}}
 </style>`);
 document.head.insertAdjacentHTML('beforeend','<style>.crfx.crpipe{left:48%!important}</style>');
+
+/* JD Wallet card: JDAC arrow (like the loading screen) instead of the two circles — it glides in, glows and leaves soft trails */
+document.head.insertAdjacentHTML('beforeend',`<style>
+.jwnet.jwarr{right:20px;bottom:12px;width:70px;height:42px;display:block}
+.jwarr img{position:absolute;right:0;bottom:0;width:62px;filter:drop-shadow(0 0 8px rgba(249,115,22,.65));animation:jwfly 4.5s cubic-bezier(.3,.7,.3,1) infinite}
+.jwarr em{position:absolute;right:30px;height:2px;border-radius:2px;background:linear-gradient(90deg,transparent,rgba(251,146,60,.85));animation:jwtrail 4.5s cubic-bezier(.3,.7,.3,1) infinite}
+.jwarr em:nth-of-type(1){bottom:20px;width:36px}.jwarr em:nth-of-type(2){bottom:12px;width:24px;animation-delay:.12s}
+@keyframes jwfly{0%{transform:translate(-40px,14px) scale(.7);opacity:0}18%{opacity:1}35%,80%{transform:translate(0,0) scale(1);opacity:1}88%{transform:translate(0,-2px) scale(1.06)}100%{transform:translate(0,0) scale(1);opacity:1}}
+@keyframes jwtrail{0%{transform:translateX(-40px);opacity:0}20%{opacity:1}38%{transform:translateX(0);opacity:0}100%{opacity:0}}
+@media (prefers-reduced-motion:reduce){.jwarr img,.jwarr em{animation:none!important}}
+</style>`);
