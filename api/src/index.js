@@ -1624,6 +1624,17 @@ async function runMigrations(env) {
     if (vl) { vl.d.start = '2026-12-10'; vl.d.due = '2026-12-15'; await save(vl); await subDue(vl, { 'get the valentine': '2026-12-10', 'draft': '2026-12-13', 'budget': '2026-12-14', 'plan approved': '2026-12-15' }); n++ }
     if (n) { await mark('mig_plan_dates_8dec_b'); dropCache() }
   } catch (e) { console.error('plan dates 8dec b', e?.message) } }
+  // 8 Dec (Darshan, call): Aman arrives in Pune on 11 Dec → brief with Aman on 11 Dec; ads live 10 Dec → franchise lead calls on 11 Dec
+  if (!(await done('mig_fd_dates_11dec'))) { try {
+    const DB = env.DB; let n = 0
+    const fix = async (cid, start, due, subs) => { const r = await DB.prepare("SELECT legacy_id, data FROM legacy_records WHERE tbl = 'tasks' AND json_extract(data, '$.cid') = ?").bind(cid).first(); if (!r) return
+      const d = JSON.parse(r.data); d.start = start; d.due = due; d.updatedAt = nowIso(); await DB.prepare("UPDATE legacy_records SET data = ? WHERE tbl = 'tasks' AND legacy_id = ?").bind(JSON.stringify(d), r.legacy_id).run(); n++
+      const tid = String(d.id ?? r.legacy_id); const { results } = await DB.prepare("SELECT legacy_id, data FROM legacy_records WHERE tbl = 'task_checklist' AND CAST(json_extract(data, '$.taskId') AS TEXT) IN (?, ?)").bind(tid, String(r.legacy_id)).all()
+      for (const c of results) { const x = JSON.parse(c.data); x.due = subs; await DB.prepare("UPDATE legacy_records SET data = ? WHERE tbl = 'task_checklist' AND legacy_id = ?").bind(JSON.stringify(x), c.legacy_id).run() } }
+    await fix('fd-aman-brief', '2026-12-11', '2026-12-11', '2026-12-11')
+    await fix('fd-lead-calls', '2026-12-11', '2026-12-11', '2026-12-11')
+    if (n) { await mark('mig_fd_dates_11dec'); dropCache() }
+  } catch (e) { console.error('fd dates 11dec', e?.message) } }
   // 8 Dec (Darshan, call): GovaaBazaar Christmas creatives task due 11 Dec (creatives live from 11 Dec)
   if (!(await done('mig_gb_xmas_11dec'))) { try {
     const r = await env.DB.prepare("SELECT legacy_id, data FROM legacy_records WHERE tbl = 'tasks' AND json_extract(data, '$.cid') = 'gb-ads-xmas'").first()
