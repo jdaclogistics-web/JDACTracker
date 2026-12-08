@@ -1135,3 +1135,21 @@ export async function himanshuFirebase8Dec(env, legacyPut, nowIso) {
   await pushNewTask(env, { title, due, assignee_emp: hi.id, id: 'hi-firebase' }, 'Darshan sir')
   return true
 }
+
+// 8 Dec (Darshan, call): Himanshu — HR Consultancy client payment link ₹499 → ₹999.
+export async function himanshuHrLink8Dec(env, legacyPut, nowIso) {
+  const DB = env.DB
+  if (await DB.prepare("SELECT 1 AS x FROM legacy_records WHERE tbl = 'tasks' AND json_extract(data, '$.cid') = 'hi-hr-999'").first()) return true
+  const hi = await DB.prepare("SELECT id, legacy_id FROM employees WHERE active = 1 AND name LIKE 'Himanshu%' ORDER BY id LIMIT 1").first(); if (!hi) return false
+  const { results: P } = await DB.prepare("SELECT legacy_id, data FROM legacy_records WHERE tbl = 'projects'").all()
+  const xen = P.map((r) => ({ rid: r.legacy_id, d: JSON.parse(r.data) })).filter((x) => !/archiv|closed/i.test(String(x.d.status || ''))).find((x) => /xenmag|zenmeg/i.test(String(x.d.name || '')))
+  const title = 'HR Consultancy: payment link ₹499 → ₹999'
+  const tid = await legacyPut(env, 'tasks', { title, status: 'To do', type: 'One-time', priority: 'High', start: '2026-12-09', due: '2026-12-09',
+    notes: 'HR Consultancy clients were charged ₹499 through the payment link. The price is now ₹999.\n\nChange the link (and the amount wherever it shows — website, settings, messages that carry the link) so clients pay ₹999.\n\nDone when: the new ₹999 link works end to end and the old ₹499 link is no longer used anywhere.\n\nWho: Himanshu',
+    projectId: xen ? (Number(xen.rid) || xen.rid) : null, assigneeId: hi.legacy_id ?? null, assignee_emp: hi.id, cid: 'hi-hr-999', tags: [],
+    jp: { co: 'hr', by: 'darshan', cc: ['darshan'], tags: [], st: 'To do', withEmp: [] }, createdAt: nowIso(), createdBy_name: 'Darshan Soni' })
+  const S = ['Make the new ₹999 payment link', 'Replace the ₹499 link everywhere (website, settings, message templates)', 'Test a payment through the new link', 'Turn off the old ₹499 link']
+  for (let k = 0; k < S.length; k++) await legacyPut(env, 'task_checklist', { taskId: tid, title: S[k], done: 0, pos: k, due: '2026-12-09', assignee_emp: hi.id, createdAt: nowIso() })
+  await pushNewTask(env, { title, due: '2026-12-09', assignee_emp: hi.id, id: 'hi-hr-999' }, 'Darshan sir')
+  return true
+}
