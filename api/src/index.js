@@ -107,20 +107,20 @@ async function usageSummary(env) {
 const routes = []
 const on = (method, path, fn) => routes.push({ method, re: new RegExp('^' + path.replace(/:(\w+)/g, '(?<$1>[^/]+)') + '$'), fn })
 
-// Read-only attendance diagnosis (Darshan approved, 8 Dec 2026): employee numbers only, no names/phones.
-// Works only while the DIAG_KEY secret is set (the workflow sets a random one, reads, then deletes it).
-on('GET', '/api/diag/att', async (env, req) => {
-  const k = req.headers.get('x-diag') || ''
-  if (!env.DIAG_KEY || env.DIAG_KEY.length < 20 || k !== env.DIAG_KEY) return json({ error: 'not found' }, 404)
+// Attendance check for the HR Desk (admin login): who punched when, which day the server thinks it is, when each app last opened
+on('GET', '/api/admin/att-diag', async (env, req) => {
+  const me = await authUser(env, req); needAdmin(me)
   const d = istDate(), all = async (q, ...b) => (await env.DB.prepare(q).bind(...b).all()).results
-  let dev = []; try { await env.DB.prepare(APPDEV).run(); dev = await all("SELECT emp_id, build, apk, last_seen, substr(device_id,1,4) dev FROM app_devices WHERE last_seen >= datetime('now','-2 day') ORDER BY last_seen DESC") } catch (e) { dev = [{ err: e.message }] }
-  return json({ today: d,
-    per_day: await all("SELECT date, COUNT(*) n FROM day_sessions WHERE date >= date(?, '-4 day') GROUP BY date ORDER BY date", d),
-    newest: await all('SELECT id, emp_id, date, started_at, ended_at FROM day_sessions ORDER BY id DESC LIMIT 25'),
-    employees: await all("SELECT id, role, active, (phone IS NOT NULL) has_phone, (lower(name) LIKE 'aman%') is_aman FROM employees WHERE active = 1 ORDER BY id"),
-    devices: dev,
-    marked: await all('SELECT emp_id, date, status FROM attendance_marks WHERE date = ?', d),
-    aman_flags: await all("SELECT key FROM app_settings WHERE key LIKE 'mig_aman%'") })
+  let dev = []; try { await env.DB.prepare(APPDEV).run(); dev = await all("SELECT emp_id, build, apk, last_seen, device_id FROM app_devices ORDER BY last_seen DESC") } catch (e) { dev = [] }
+  const emps = await all('SELECT id, name, role, active, username, phone IS NOT NULL AS has_phone FROM employees ORDER BY name')
+  const last = await all('SELECT emp_id, MAX(date) AS d, COUNT(*) AS n FROM day_sessions GROUP BY emp_id')
+  const today = await all('SELECT emp_id, started_at, ended_at, date FROM day_sessions WHERE date = ?', d)
+  return json({ today: d, now: nowIso(),
+    per_day: await all("SELECT date, COUNT(*) n FROM day_sessions WHERE date >= date(?, '-6 day') GROUP BY date ORDER BY date", d),
+    newest: await all('SELECT s.id, s.emp_id, e.name, s.date, s.started_at, s.ended_at FROM day_sessions s LEFT JOIN employees e ON e.id = s.emp_id ORDER BY s.id DESC LIMIT 30'),
+    marks: await all('SELECT emp_id, status FROM attendance_marks WHERE date = ?', d),
+    people: emps.map((e) => { const l = last.find((x) => x.emp_id === e.id), t = today.find((x) => x.emp_id === e.id), v = dev.filter((x) => x.emp_id === e.id), ph = v.find((x) => !/^web-/.test(x.device_id)), wb = v.find((x) => /^web-/.test(x.device_id))
+      return { id: e.id, name: e.name, role: e.role, active: e.active, login: e.username, has_phone: e.has_phone, today: t ? t.started_at : null, last_day: l ? l.d : null, days: l ? l.n : 0, phone_app: ph ? { seen: ph.last_seen, build: ph.build, apk: ph.apk } : null, web: wb ? wb.last_seen : null } }) })
 })
 
 // Health (keep-alive + developer panel)

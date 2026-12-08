@@ -40,7 +40,7 @@ if(LIVE){
 /* Attendance → Today: "Updated 11:42 · Refresh" so HR can pull the latest punches on demand */
 A.alvNow=async()=>{toast('Refreshing attendance…');await alvPull(true);render();toast('Attendance updated')};
 {const _pa=pAtt;pAtt=function(){const o=_pa.apply(this,arguments);if(!LIVE||S.av!=='day')return o;const t=ALV.at?new Date(ALV.at).toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'}):'—';
- return o.replace('<div class="dstats">',`<div class="alvbar"><span>Live from the app · updated ${t}</span><button class="btn sm sec" data-a="alvNow">↻ Refresh</button></div><div class="dstats">`)}}
+ return o.replace('<div class="dstats">',`<div class="alvbar"><span>Live from the app · updated ${t}</span><button class="btn sm sec" data-a="alvNow">↻ Refresh</button><button class="btn sm" data-a="alvDiag">🔍 Check everyone</button></div><div class="dstats">`)}}
 document.head.insertAdjacentHTML('beforeend','<style>.alvwhy{margin-top:10px;padding-top:8px;border-top:1px dashed #E5E9F2}.alvwhy ul{margin:6px 0 0;padding:0;list-style:none}.alvwhy li{display:flex;gap:8px;flex-wrap:wrap;font-size:12.5px;padding:3px 0}.alvcard .alvwhy li span{color:var(--mut);font-weight:500}.alvbar{display:flex;align-items:center;justify-content:flex-end;gap:10px;margin:4px 0 8px;font-size:12.5px;color:var(--mut)}</style>');
 
 /* HR Desk: "Server check" card — what the server says right now, straight from the database, even if a name doesn't match the list below */
@@ -59,3 +59,18 @@ function alvWhy(){const N=(ALV.raw||[]).filter(r=>!r.session&&!['leave','off','m
 {const _r=render;render=function(){const o=_r.apply(this,arguments);try{if(LIVE&&S.v==='people'&&ALV.raw){const m=document.getElementById('main')||document.body;if(!m.querySelector('.alvcard')){const st=m.querySelector('.dstats,.stats');if(st&&/Not started|Not marked/i.test(m.textContent))st.insertAdjacentHTML('beforebegin',alvCard())}}}catch(x){}return o}}
 document.head.insertAdjacentHTML('beforeend',`<style>.alvcard{border:1px solid #CFE3F5;background:#F5FAFF;border-radius:14px;padding:12px 14px;margin:6px 0 12px}.alvh{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.alvh b{flex:1;font-size:14px;color:#1B2A6B}.alvh span{font-size:12px;color:var(--mut)}
 .alvcard ul{list-style:none;margin:10px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:6px}.alvcard li{display:flex;flex-wrap:wrap;gap:6px;align-items:baseline;background:#fff;border:1px solid #E4ECF5;border-radius:10px;padding:6px 10px;font-size:13px}.alvcard li span{color:#067647;font-weight:700}.alvcard li em{width:100%;font-style:normal;font-size:11px;color:#B42318}.alvcard li.bad{border-color:#FECDCA;background:#FFF6F5}</style>`);
+
+/* 🔍 Check everyone: full server picture for every employee — today's punch, last day marked, when their phone app / website last opened */
+A.alvDiag=async()=>{sheet('<div class="adg"><h2>Attendance check</h2><p class="mut">Loading from the server…</p></div>');document.querySelector('#ov .sheet')?.classList.add('adsh');
+ let r;try{r=await lapi('GET','/api/admin/att-diag')}catch(e){document.querySelector('#ov .adg').innerHTML='<h2>Attendance check</h2><p class="bad">Could not load: '+h(String(e&&e.message||e))+'</p>';return}
+ const tm=x=>x?new Date(x).toLocaleString('en-IN',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'—',dd=x=>x?new Date(x+'T12:00:00').toLocaleDateString('en-IN',{day:'numeric',month:'short'}):'never';
+ const P=(r.people||[]).filter(p=>p.active).sort((a,b)=>(!!b.today)-(!!a.today)||String(a.name).localeCompare(String(b.name)));
+ const mk=Object.fromEntries((r.marks||[]).map(m=>[m.emp_id,m.status]));
+ const row=p=>{const st=p.today?'<span class="adok">✓ marked '+h(istHM(p.today))+'</span>':mk[p.id]?'<span class="adok">✓ '+h(mk[p.id])+' (by HR)</span>':'<span class="adno">✗ not on server</span>';
+  const app=p.phone_app?`${tm(p.phone_app.seen)}${p.phone_app.build?' · v'+h(String(p.phone_app.build)).slice(0,14):''}`:'<span class="adno">never opened on a phone</span>';
+  return `<tr class="${p.today||mk[p.id]?'':'bad'}"><td><b>${h(p.name)}</b><small>${h(p.login||'')}${p.has_phone?'':' · no mobile'}</small></td><td>${st}</td><td>${dd(p.last_day)}<small>${p.days} days total</small></td><td>${app}</td><td>${p.web?tm(p.web):'—'}</td></tr>`};
+ document.querySelector('#ov .adg').innerHTML=`<h2>Attendance check · server day ${h(r.today)}</h2>
+ <p class="mut">Server time now ${tm(r.now)} · marks per day: ${(r.per_day||[]).map(x=>dd(x.date)+' <b>'+x.n+'</b>').join(' · ')||'none'}</p>
+ <table class="adt"><thead><tr><th>Person</th><th>Today</th><th>Last marked</th><th>Phone app last opened</th><th>Website last opened</th></tr></thead><tbody>${P.map(row).join('')}</tbody></table>
+ <h3>Latest 30 marks on the server</h3><table class="adt"><tbody>${(r.newest||[]).map(x=>`<tr><td>${h(x.name||'#'+x.emp_id)}</td><td>${h(x.date)}</td><td>${tm(x.started_at)}</td><td>${x.ended_at?tm(x.ended_at):''}</td></tr>`).join('')}</tbody></table>`};
+document.head.insertAdjacentHTML('beforeend',`<style>.sheet.adsh{max-width:1050px!important;width:96vw!important}.adg h2{margin:0 0 4px}.adg h3{margin:16px 0 6px}.adt{width:100%;border-collapse:collapse;font-size:12.5px}.adt th{text-align:left;background:#1E2B6B;color:#fff;padding:6px 8px}.adt td{padding:6px 8px;border-bottom:1px solid #EEF0F4;vertical-align:top}.adt td small{display:block;color:#98A2B3;font-size:11px}.adt tr.bad td{background:#FFF6F5}.adok{color:#1F9D55;font-weight:700}.adno{color:#C0392B;font-weight:700}</style>`);
