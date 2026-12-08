@@ -134,3 +134,24 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 </style>`);
 /* CRM gets its own icon (target) so it no longer looks like HR Desk (people) — side menu and phone bottom bar */
 {const CRMI='<circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/>';const _r=render;render=function(){const o=_r.apply(this,arguments);try{document.querySelectorAll('.sb button[data-a="go"],.mnav button,.mbar button,.bnav button').forEach(b=>{if(b.dataset.crmi)return;if((b.dataset.v||b.dataset.t)==='crm'||b.textContent.trim()==='CRM'){const s=b.querySelector('svg');if(s){s.innerHTML=CRMI;s.setAttribute('fill','none');b.dataset.crmi=1}}})}catch(x){}return o}}
+/* Dashboard: lively goal card; Needs-you tiles and This-month profit tiles zoom with a soft shadow on hover */
+document.head.insertAdjacentHTML('beforeend',`<style>
+.tkbfx,.crfx{left:44%!important}
+@keyframes dgflow{0%{background-position:0% 50%}50%{background-position:100% 50%}100%{background-position:0% 50%}}
+@keyframes dgorb{0%,100%{transform:translate(0,0)}50%{transform:translate(-120px,40px)}}
+.goal{position:relative;overflow:hidden;background:linear-gradient(120deg,#0B4F6C,#0E6B7A,#1E3A8A,#4338CA,#0B4F6C)!important;background-size:300% 300%!important;animation:dgflow 16s ease infinite;box-shadow:0 22px 44px -22px rgba(30,58,138,.8)!important}
+.goal:before{content:'';position:absolute;right:-60px;top:-80px;width:280px;height:280px;border-radius:50%;background:radial-gradient(circle,rgba(56,189,248,.35),transparent 65%);animation:dgorb 14s ease-in-out infinite;pointer-events:none}
+.goal:after{content:'';position:absolute;top:0;bottom:0;left:0;width:30%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.12),transparent);animation:uisw2 7s ease-in-out infinite;pointer-events:none}
+.goal>*{position:relative;z-index:1}
+.goal [class*="gk"],.goal .gs>div,.goal .gstat,.goal .dgk{transition:transform .18s,box-shadow .18s}
+.car .need{transition:transform .18s ease,box-shadow .18s ease!important;will-change:transform}
+.car .need:hover{transform:translateY(-4px) scale(1.04);box-shadow:0 22px 36px -18px rgba(67,56,202,.55)!important;z-index:2}
+main.wrap>.stats>div{position:relative;overflow:hidden;border-radius:16px!important;transition:transform .18s,box-shadow .18s!important;background:linear-gradient(135deg,#fff,#F5F3FF)!important;box-shadow:0 8px 20px -16px rgba(67,56,202,.6)!important}
+main.wrap>.stats>div:hover{transform:translateY(-4px) scale(1.04);box-shadow:0 22px 36px -18px rgba(67,56,202,.6)!important;z-index:2}
+main.wrap>.stats>div:nth-child(5n+1){background:linear-gradient(135deg,#EFF6FF,#fff)!important;box-shadow:inset 4px 0 0 #2563EB,0 8px 20px -16px #2563EB!important}
+main.wrap>.stats>div:nth-child(5n+2){background:linear-gradient(135deg,#FAF5FF,#fff)!important;box-shadow:inset 4px 0 0 #7C3AED,0 8px 20px -16px #7C3AED!important}
+main.wrap>.stats>div:nth-child(5n+3){background:linear-gradient(135deg,#FFF7ED,#fff)!important;box-shadow:inset 4px 0 0 #C2410C,0 8px 20px -16px #C2410C!important}
+main.wrap>.stats>div:nth-child(5n+4){background:linear-gradient(135deg,#ECFDF5,#fff)!important;box-shadow:inset 4px 0 0 #059669,0 8px 20px -16px #059669!important}
+main.wrap>.stats>div:nth-child(5n+5){background:linear-gradient(135deg,#ECFEFF,#fff)!important;box-shadow:inset 4px 0 0 #0891B2,0 8px 20px -16px #0891B2!important}
+@media (prefers-reduced-motion:reduce){.goal,.goal:before,.goal:after{animation:none!important}}
+</style>`);
