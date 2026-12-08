@@ -1418,3 +1418,32 @@ export async function hrPolicy8Dec(env, legacyPut, nowIso) {
       ...staff.map((e) => [`${e.name} — revised letter signed`, '2026-12-31'])], ['hr-leave-policy', ...(sn ? ['acc-pf-esi'] : [])], [])
   return true
 }
+
+// 8 Dec (Darshan): two cost calculators by 15 Dec, both before the month-end appointment letters:
+// Nameera — paid/casual/sick leave cost; Snehal — PF/ESI cost. Leave policy decided by 15 Dec too.
+export async function costCalcs8Dec(env, legacyPut, nowIso) {
+  const DB = env.DB
+  if (await DB.prepare("SELECT 1 AS x FROM legacy_records WHERE tbl = 'tasks' AND json_extract(data, '$.cid') = 'hr-leave-calc'").first()) return true
+  const emp = (q) => DB.prepare('SELECT id, legacy_id, name FROM employees WHERE active = 1 AND name LIKE ? ORDER BY id LIMIT 1').bind(q).first()
+  const na = await emp('Nameera%') || await emp('Namira%'), sn = await emp('Snehal%'), da = await emp('Darshan%')
+  const get = (cid) => DB.prepare("SELECT legacy_id, data FROM legacy_records WHERE tbl = 'tasks' AND json_extract(data, '$.cid') = ?").bind(cid).first()
+  const pidOf = async (cid) => { const r = await get(cid); return r ? JSON.parse(r.data).projectId : null }
+  const hr = await pidOf('hr-leave-policy'), acc = await pidOf('acc-pf-esi')
+  const TAG = [{ n: 'HR policy', c: '#6E0F7A' }]
+  const mk = async (cid, who, title, pid, co, notes, subs) => {
+    if (!who || await get(cid)) return
+    const tid = await legacyPut(env, 'tasks', { title, status: 'To do', type: 'One-time', priority: 'High', start: '2026-12-09', due: '2026-12-15', notes, projectId: pid,
+      assigneeId: who.legacy_id ?? null, assignee_emp: who.id, cid, tags: TAG, jp: { co, by: 'darshan', cc: ['darshan'], tags: ['HR policy'], st: 'To do', withEmp: [] }, createdAt: nowIso(), createdBy_name: 'Darshan Soni' })
+    for (let k = 0; k < subs.length; k++) await legacyPut(env, 'task_checklist', { taskId: tid, title: subs[k][0], done: 0, pos: k, due: subs[k][1], assignee_emp: (subs[k][2] || who).id, createdAt: nowIso() })
+    await pushNewTask(env, { title, due: '2026-12-15', assignee_emp: who.id, id: cid }, 'Darshan sir')
+  }
+  await mk('hr-leave-calc', na || da, 'Leave cost calculator — paid / casual / sick leave: what it adds to yearly CTC', hr, 'hr',
+    'Build a calculator Darshan sir can play with: if we give paid leave (casual + sick) of X days per month (try 1, 1.75, 2), how much does it cost the company?\n\nIt must show: today\'s monthly salary bill and yearly CTC; the cost of the leave (per day = monthly salary ÷ working days); the new yearly CTC; the difference (₹ and %). Use the real salaries of every active employee. Leave carries forward but lapses in December — so also show the cost if only part of the leave is actually taken.\n\nA ready calculator page was made to start from — fill in the real salaries.\n\nDone when: Darshan sir has seen the numbers and decided the leave days per month, before 15 Dec.\n\nWho: Nameera',
+    [['Put every active employee\'s monthly salary in the calculator', '2026-12-11'], ['Show the cost for 1, 1.75 and 2 days per month', '2026-12-12'], ['Walk Darshan sir through it — decision on leave days', '2026-12-15', da]])
+  await mk('acc-pf-esi-calc', sn, 'PF / ESI cost calculator — monthly + yearly cost to the company', acc, 'log',
+    'After the meeting with Rachit, put the PF/ESI rules into a calculator Darshan sir can play with: for every active employee, the company\'s PF share (12% of PF wages up to the ceiling, plus EDLI and admin charges) and ESI share (3.25% of gross for those earning up to ₹21,000), per month and per year, and the employee\'s own deductions.\n\nConfirm with Rachit: the current PF wage ceiling (₹25,000 from 17 Sep 2026), what counts as PF wages (basic + DA) in our salary structure, and whether we must register now or can choose.\n\nA ready calculator page was made to start from — fill in the real salaries.\n\nDone when: Darshan sir has seen the monthly and yearly cost and decided, before 15 Dec.\n\nWho: Snehal',
+    [['Confirm rules + PF wage definition with Rachit', '2026-12-12'], ['Put every employee\'s salary in the calculator', '2026-12-13'], ['Walk Darshan sir through it — yes / no on PF + ESI', '2026-12-15', da]])
+  const lp = await get('hr-leave-policy'); if (lp) { const d = JSON.parse(lp.data); d.due = '2026-12-15'; d.updatedAt = nowIso(); await DB.prepare("UPDATE legacy_records SET data = ? WHERE tbl = 'tasks' AND legacy_id = ?").bind(JSON.stringify(d), lp.legacy_id).run() }
+  const ra = await get('hr-reappoint'); if (ra) { const d = JSON.parse(ra.data); const dep = new Set([...(d.jp?.dep || []), 'hr-leave-calc', 'acc-pf-esi-calc']); d.jp = { ...(d.jp || {}), dep: [...dep] }; d.notes = String(d.notes || '').replace('Waits on: the leave policy and Snehal\'s PF/ESI cost (by 15 Dec).', 'Waits on (all by 15 Dec): the leave policy, Nameera\'s leave cost calculator, Snehal\'s PF/ESI meeting and PF/ESI cost calculator. Once those are decided, HR prepares everything for the month-end programme.'); d.updatedAt = nowIso(); await DB.prepare("UPDATE legacy_records SET data = ? WHERE tbl = 'tasks' AND legacy_id = ?").bind(JSON.stringify(d), ra.legacy_id).run() }
+  return true
+}
