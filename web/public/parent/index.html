@@ -907,7 +907,7 @@ html.in-frame #vbar{display:none!important}
 <body>
 <div id="app"></div>
 <script>
-const PANEL_BUILD='20261208102642';
+const PANEL_BUILD='20261208103040';
 
 'use strict';
 /* =================== helpers =================== */
@@ -14049,6 +14049,12 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 .tkb .kcol[data-kcol$="done"] .kc>b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:500;color:#667085;font-size:12.5px}
 .tkb .kcol[data-kcol$="done"] .kc>b:before{content:'✓ ';color:#1F9D55;font-weight:800}
 </style>`);
+/* Who's doing what today — staff see only their own team's people (8 Dec, Darshan: Himanshu was seeing Darshan sir's and other teams' work).
+   Admins (Darshan sir, Nameera ma'am, HR) still see everyone. Top people are never listed for staff. */
+{const _w=wdtData;wdtData=function(){const L=_w.apply(this,arguments);if((typeof isAdm==='function'&&isAdm())||(typeof isTop==='function'&&isTop()))return L;
+ const mine=new Set([S.me]);(typeof myProjects==='function'?myProjects():[]).forEach(p=>(p.m||[]).forEach(k=>mine.add(k)));
+ const top=typeof TOP!=='undefined'?TOP:['darshan','nameera'];
+ return L.filter(g=>g.k===S.me||(g.k!=='_'&&mine.has(g.k)&&!top.includes(g.k)&&!(P[g.k]&&['boss','hr'].includes(P[g.k].kind))))}}
 /* ===================== Task window tidy (Darshan, 8 Dec 11:12) =====================
    • Task name is editable: click the title (✎) → type → Enter / click outside saves (logged in history).
    • "Assigned to" is one slim line.
