@@ -1263,3 +1263,43 @@ export async function acplMail8Dec(env, legacyPut, nowIso) {
   for (const e of [hi, na].filter(Boolean)) await pushNewTask(env, { title, due: '2026-12-08', assignee_emp: e.id, id: 'rc-acpl-mail' }, 'Darshan sir')
   return true
 }
+
+// 8 Dec (Darshan, call): Aman's visits corrected — VRL today (as planned), ACPL Satara 9 Dec, Mumbai 10–11 Dec
+// (no Pune visit). Mumbai: one task per carrier meeting, all on 10 Dec (Aman moves any delayed one to 11 Dec).
+// Each visit waits on Himanshu's prep task the day before: carrier page + kit verified and sent to Aman.
+export async function amanVisitsFix8Dec(env, legacyPut, nowIso) {
+  const DB = env.DB
+  if (await DB.prepare("SELECT 1 AS x FROM legacy_records WHERE tbl = 'tasks' AND json_extract(data, '$.cid') = 'rc-prep-mumbai'").first()) return true
+  const emp = (q) => DB.prepare('SELECT id, legacy_id, name FROM employees WHERE active = 1 AND name LIKE ? ORDER BY id LIMIT 1').bind(q).first()
+  const am = await DB.prepare("SELECT id, legacy_id FROM employees WHERE active = 1 AND (lower(name) = 'aman' OR lower(name) LIKE 'aman %') ORDER BY id LIMIT 1").first(), hi = await emp('Himanshu%')
+  if (!am || !hi) return false
+  const get = (cid) => DB.prepare("SELECT legacy_id, data FROM legacy_records WHERE tbl = 'tasks' AND json_extract(data, '$.cid') = ?").bind(cid).first()
+  const r17 = await get('aman-dec-T17'), ally = r17 ? JSON.parse(r17.data).projectId : null
+  const upd = async (r, f) => { const d = JSON.parse(r.data); f(d); d.updatedAt = nowIso(); await DB.prepare("UPDATE legacy_records SET data = ? WHERE tbl = 'tasks' AND legacy_id = ?").bind(JSON.stringify(d), r.legacy_id).run() }
+  // no Pune visit; the single Mumbai task is replaced by one task per meeting
+  for (const cid of ['rc-visit-pune', 'rc-visit-mumbai']) { const r = await get(cid); if (r) await upd(r, (d) => { d.deleted = 1 }) }
+  const TAG = [{ n: 'Regional visit', c: '#0E7490' }], KIT = 'https://jdacstudios.com/jdac-carrier-kit/'
+  const mk = async (cid, who, title, day, notes, subs, dep, withEmp) => {
+    if (await get(cid)) return
+    const tid = await legacyPut(env, 'tasks', { title, status: 'To do', type: 'One-time', priority: 'High', start: day, due: day, notes,
+      projectId: ally, assigneeId: who.legacy_id ?? null, assignee_emp: who.id, cid, tags: TAG,
+      jp: { co: 'log', by: 'darshan', cc: ['darshan'], tags: ['Regional visit'], st: 'To do', pj: 'pj_regional', withEmp: (withEmp || []).map((e) => e.id), ...(dep ? { dep: [dep] } : {}) }, createdAt: nowIso(), createdBy_name: 'Darshan Soni' })
+    for (let k = 0; k < subs.length; k++) await legacyPut(env, 'task_checklist', { taskId: tid, title: subs[k], done: 0, pos: k, due: day, assignee_emp: who.id, createdAt: nowIso() })
+    await pushNewTask(env, { title, due: day, assignee_emp: who.id, id: cid }, 'Darshan sir')
+  }
+  // Himanshu's prep tasks (the day before each visit)
+  await mk('rc-prep-acpl', hi, 'Prep for Aman\'s ACPL visit — carrier page + kit verified and sent to Aman', '2026-12-08',
+    `Aman meets ACPL in Satara on 9 Dec. Today: open the carrier kit (${KIT}) and the ACPL carrier page, check every link, detail and number, fix anything wrong, then send the final links to Aman.\n\nAman's visit task waits on this one — it must be done the day before.\n\nWho: Himanshu`,
+    ['Check the carrier kit link and ACPL page — all links, details, numbers', 'Fix anything wrong', 'Send the final links to Aman'])
+  await mk('rc-prep-mumbai', hi, 'Prep for Aman\'s Mumbai meetings — carrier pages + kits for 4 carriers, verified and sent to Aman', '2026-12-09',
+    `Aman meets 4 carriers in Mumbai on 10 Dec: Safexpress, Om Logistics, Trackon Logistics, Shree Maruti Courier. By 9 Dec: a carrier page and kit ready for each, every link checked, final links sent to Aman.\nCarrier kit: ${KIT}\n\nThe 4 meeting tasks wait on this one — it must be done the day before.\n\nWho: Himanshu`,
+    ['Safexpress — page + kit checked', 'Om Logistics — page + kit checked', 'Trackon Logistics — page + kit checked', 'Shree Maruti Courier — page + kit checked', 'Send all final links to Aman'])
+  // Satara visit waits on the ACPL prep
+  const sat = await get('rc-visit-satara'); if (sat) await upd(sat, (d) => { d.title = 'ACPL Logistics meeting — Satara'; d.jp = { ...(d.jp || {}), dep: ['rc-prep-acpl'] } })
+  // Mumbai: one meeting task per carrier, all on 10 Dec
+  for (const [k, n] of [['safex', 'Safexpress'], ['om', 'Om Logistics'], ['trackon', 'Trackon Logistics'], ['maruti', 'Shree Maruti Courier']])
+    await mk('rc-meet-' + k, am, `${n} meeting — Mumbai`, '2026-12-10',
+      `Aman meets ${n} in Mumbai (Mumbai visit 10–11 Dec). Planned for 10 Dec — if it slips, move the due date to 11 Dec.\nCarrier kit to show: ${KIT}\n\nWaits on Himanshu's prep task (pages + kits ready on 9 Dec).\n\nWho: Aman`,
+      [`Meeting with ${n}`, 'Share outcome with Darshan sir (who you met, interest, next step)'], 'rc-prep-mumbai')
+  return true
+}
