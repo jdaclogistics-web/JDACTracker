@@ -900,3 +900,16 @@ export async function restoreVendorPj(env, nowIso, ROWS) {
     await DB.prepare("UPDATE legacy_records SET data = ? WHERE tbl = 'tasks' AND legacy_id = ?").bind(JSON.stringify(d), row.legacy_id).run() }
   return true
 }
+
+// 8 Dec 2026 11:22 (Darshan): Himanshu works in both Marketing and IT/Tech teams.
+export async function himanshuTeams(env, legacyPut, nowIso) {
+  const DB = env.DB
+  const e = await DB.prepare("SELECT id, legacy_id FROM employees WHERE active = 1 AND name LIKE 'Himanshu%' ORDER BY id LIMIT 1").first(); if (!e) return false
+  const { results: P } = await DB.prepare("SELECT legacy_id, data FROM legacy_records WHERE tbl = 'projects'").all()
+  const teams = P.map((r) => ({ id: r.legacy_id, d: JSON.parse(r.data) })).filter((x) => !/archiv|closed/i.test(String(x.d.status || '')) && /^(marketing|it\b|it\/|it tech)/i.test(String(x.d.name || '').trim()))
+  const { results: M } = await DB.prepare("SELECT data FROM legacy_records WHERE tbl = 'project_members'").all()
+  const have = new Set(M.map((r) => { const d = JSON.parse(r.data); return String(d.projectId) + ':' + d.emp_id }))
+  for (const t of teams) { const pid = Number(t.id) || t.id; if (have.has(String(pid) + ':' + e.id)) continue
+    await legacyPut(env, 'project_members', { projectId: pid, personId: e.legacy_id ?? null, emp_id: e.id, role: 'Member', createdAt: nowIso() }) }
+  return true
+}

@@ -907,7 +907,7 @@ html.in-frame #vbar{display:none!important}
 <body>
 <div id="app"></div>
 <script>
-const PANEL_BUILD='20261208055033';
+const PANEL_BUILD='20261208055308';
 
 'use strict';
 /* =================== helpers =================== */
@@ -14023,7 +14023,7 @@ new MutationObserver(()=>{const h2=document.querySelector('#ov .tkw .tkh h2, #ov
 /* person dropdowns: team first, then everyone else (active) */
 tkTrimWho=function(root){(root||document).querySelectorAll('select[data-tkge="o"],#tkreasS').forEach(s=>{const t=(D.tasks||[]).find(x=>x.id===s.dataset.id);if(!t)return;const sig=String(t.proj)+(t.pj||'')+t.o;if(s.dataset.trim===sig)return;s.dataset.trim=sig;
  const team=new Set(tkTeamPPL(t)),act=typeof tkStaffKeys==='function'?tkStaffKeys():[],cur=t.o;const blank=[...s.options].some(o=>o.value==='');
- const A1=[...team].filter(k=>P[k]).sort((a,b)=>nmF(a).localeCompare(nmF(b))),B=(act.length?act:STAFF).filter(k=>P[k]&&!team.has(k)).sort((a,b)=>nmF(a).localeCompare(nmF(b)));
+ const A1=[...team].filter(k=>P[k]).sort((a,b)=>nmF(a).localeCompare(nmF(b))),B=[];  /* team members only (Darshan, 8 Dec 11:22) */
  if(cur&&!A1.includes(cur)&&!B.includes(cur))A1.unshift(cur);
  const tn=(t.pj&&tkPj(t.pj))?'This task’s teams':(projN(t.proj)||'Team');
  s.innerHTML=(blank?'<option value="">—</option>':'')+`<optgroup label="${h(tn)}">${A1.map(k=>`<option value="${k}" ${k===cur?'selected':''}>${h(nmF(k))}</option>`).join('')}</optgroup>`+(B.length?`<optgroup label="Other people">${B.map(k=>`<option value="${k}" ${k===cur?'selected':''}>${h(nmF(k))}</option>`).join('')}</optgroup>`:'')})};
