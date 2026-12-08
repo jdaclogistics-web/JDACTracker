@@ -907,7 +907,7 @@ html.in-frame #vbar{display:none!important}
 <body>
 <div id="app"></div>
 <script>
-const PANEL_BUILD='20261208073407';
+const PANEL_BUILD='20261208073556';
 
 'use strict';
 /* =================== helpers =================== */
@@ -14482,5 +14482,22 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 .tkcfp-l .cobd{flex:none!important;width:24px!important;max-width:24px}.tkcfp-co .tkcfp-l label>span:not(.cobd){flex:1;font-weight:700;color:color-mix(in srgb,var(--cc) 75%,#101828)}
 .tkcfp-f .ok{background:linear-gradient(90deg,#7C3AED,#DB2777)!important;color:#fff!important;border:0!important}
 @media (prefers-reduced-motion:reduce){.sbfx i,.chfx i,.hrfx i,.axnav .on,.axnav .on:after,.tkcfp-h{animation:none!important}}
+</style>`);
+/* JDAC Logistics header: live transport icons (train · bus · truck · box · plane) in coloured tiles, bobbing along a moving route */
+const LGI={train:'<path d="M7 3h10a3 3 0 0 1 3 3v8a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3z"/><path d="M4 10h16M12 3v7"/><circle cx="8.5" cy="13.5" r=".6"/><circle cx="15.5" cy="13.5" r=".6"/><path d="M8 17l-2 4M16 17l2 4"/>',bus:'<rect x="3" y="5" width="18" height="12" rx="3"/><path d="M3 11h18M8 5v6M16 5v6"/><circle cx="7.5" cy="18.5" r="1.5"/><circle cx="16.5" cy="18.5" r="1.5"/>',truck:'<path d="M2 6h11v10H2z"/><path d="M13 9h4l4 4v3h-8z"/><circle cx="6" cy="18" r="2"/><circle cx="17" cy="18" r="2"/>',box:'<path d="M12 2 3 7v10l9 5 9-5V7z"/><path d="M3 7l9 5 9-5M12 12v10"/>',plane:'<path d="M2 16l20-8-3-2-7 3-6-4-2 1 4 5-4 2-2-1-1 1 3 3z"/>'};
+const _coHeadLG=coHead;coHead=function(k){const o=_coHeadLG(k);if(k!=='log')return o;const T=[['train','#10B981','#059669'],['bus','#A855F7','#7C3AED'],['truck','#FB923C','#EA580C'],['box','#60A5FA','#2563EB'],['plane','#38BDF8','#0284C7']];
+ const fx=`<div class="lgfx" aria-hidden="true"><div class="lgrt"></div>${T.map(([n,a,b],i)=>`<span class="lgt" style="--a:${a};--b:${b};--d:${i*.35}s"><svg viewBox="0 0 24 24" fill="none" stroke="${b}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${LGI[n]}</svg></span>`).join('')}</div>`;
+ const i=o.lastIndexOf('</div>');return o.slice(0,i)+fx+o.slice(i)};
+document.head.insertAdjacentHTML('beforeend',`<style>
+.cohead{position:relative;overflow:hidden}
+.lgfx{position:absolute;left:57%;top:50%;transform:translate(-50%,-50%);display:flex;gap:14px;align-items:center;pointer-events:none}
+.lgrt{position:absolute;left:-30px;right:-30px;top:50%;height:2px;background:repeating-linear-gradient(90deg,rgba(255,255,255,.55) 0 10px,transparent 10px 20px);animation:lgrun 1.2s linear infinite;opacity:.6}
+@keyframes lgrun{from{background-position:0 0}to{background-position:-20px 0}}
+.lgt{position:relative;overflow:hidden;width:46px;height:46px;border-radius:14px;display:grid;place-items:center;background:linear-gradient(135deg,var(--a),var(--b));box-shadow:0 10px 22px -10px var(--b),inset 0 1px 0 rgba(255,255,255,.4);animation:lgbob 2.6s ease-in-out var(--d) infinite}
+.lgt svg{width:26px;height:26px;background:#fff;border-radius:10px;padding:5px;box-sizing:content-box;box-shadow:0 4px 10px -4px rgba(0,0,0,.35)}
+.lgt:after{content:'';position:absolute;right:-8px;top:-8px;width:26px;height:26px;border-radius:50%;background:rgba(255,255,255,.22)}
+@keyframes lgbob{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+@media (max-width:900px){.lgfx{display:none}}
+@media (prefers-reduced-motion:reduce){.lgt,.lgrt{animation:none!important}}
 </style>`);
 </script></body></html>
