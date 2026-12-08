@@ -1320,3 +1320,20 @@ export async function salesAgent8Dec(env, legacyPut, nowIso) {
   for (let k = 0; k < S.length; k++) await legacyPut(env, 'task_checklist', { taskId: tid, title: S[k][0], done: 0, pos: k, due: S[k][1], assignee_emp: da ? da.id : null, createdAt: nowIso() })
   return true
 }
+
+// 8 Dec: everyone in the CSE + Operations teams (Neetu, Mohin…) is on the AI sales agent task; Om Adsul has left — never added.
+export async function salesAgentPeople8Dec(env, nowIso) {
+  const DB = env.DB
+  const r = await DB.prepare("SELECT legacy_id, data FROM legacy_records WHERE tbl = 'tasks' AND json_extract(data, '$.cid') = 'cse-sales-agent'").first(); if (!r) return false
+  const { results: P } = await DB.prepare("SELECT legacy_id, data FROM legacy_records WHERE tbl = 'projects'").all()
+  const pids = new Set(P.map((x) => ({ id: String(x.legacy_id), d: JSON.parse(x.data) })).filter((x) => !/archiv|closed/i.test(String(x.d.status || '')) && /^(cse|operation|ops)/i.test(String(x.d.name || '').trim())).map((x) => x.id))
+  const { results: M } = await DB.prepare("SELECT data FROM legacy_records WHERE tbl = 'project_members'").all()
+  const ids = new Set(M.map((x) => JSON.parse(x.data)).filter((m) => pids.has(String(m.projectId)) && m.emp_id != null).map((m) => m.emp_id))
+  for (const q of ['Neetu%', 'Mohin%']) { const e = await DB.prepare('SELECT id FROM employees WHERE active = 1 AND name LIKE ? ORDER BY id LIMIT 1').bind(q).first(); if (e) ids.add(e.id) }
+  const { results: E } = await DB.prepare('SELECT id, name, active FROM employees').all()
+  const ok = E.filter((e) => ids.has(e.id) && Number(e.active) === 1 && !/^om adsul/i.test(String(e.name || '')) && !/^darshan/i.test(String(e.name || ''))).map((e) => e.id)
+  const d = JSON.parse(r.data); d.jp = { ...(d.jp || {}), withEmp: ok }; d.notes = String(d.notes || '').replace(/\n\nWho:[\s\S]*$/, '') + '\n\nWho: ' + E.filter((e) => ok.includes(e.id)).map((e) => String(e.name).split(' ')[0]).join(', ')
+  d.updatedAt = nowIso(); await DB.prepare("UPDATE legacy_records SET data = ? WHERE tbl = 'tasks' AND legacy_id = ?").bind(JSON.stringify(d), r.legacy_id).run()
+  for (const id of ok) await pushNewTask(env, { title: d.title, due: d.due, assignee_emp: id, id: 'cse-sales-agent' }, 'Darshan sir')
+  return true
+}
