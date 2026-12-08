@@ -1191,3 +1191,18 @@ export async function communityToLog8Dec(env, nowIso) {
   for (const r of results) { const d = JSON.parse(r.data); d.jp = { ...(d.jp || {}), co: 'log' }; d.updatedAt = nowIso(); await DB.prepare("UPDATE legacy_records SET data = ? WHERE tbl = 'tasks' AND legacy_id = ?").bind(JSON.stringify(d), r.legacy_id).run() }
   return true
 }
+
+// 8 Dec fix: Himanshu's Firebase + HR link tasks were saved without a team (the IT team is stored as XENMAG or "IT Team") — attach them to it.
+export async function himanshuItFix8Dec(env, legacyPut, nowIso) {
+  const DB = env.DB
+  const { results: P } = await DB.prepare("SELECT legacy_id, data FROM legacy_records WHERE tbl = 'projects'").all()
+  const it = P.map((r) => ({ rid: r.legacy_id, d: JSON.parse(r.data) })).filter((x) => !/archiv|closed/i.test(String(x.d.status || ''))).find((x) => /xenmag|zenmeg|^it\b|it team/i.test(String(x.d.name || '').trim()))
+  if (!it) return false
+  const pid = Number(it.rid) || it.rid
+  if (!(await DB.prepare("SELECT 1 AS x FROM legacy_records WHERE tbl = 'tasks' AND json_extract(data, '$.cid') = 'hi-firebase'").first())) await himanshuFirebase8Dec(env, legacyPut, nowIso)
+  if (!(await DB.prepare("SELECT 1 AS x FROM legacy_records WHERE tbl = 'tasks' AND json_extract(data, '$.cid') = 'hi-hr-999'").first())) await himanshuHrLink8Dec(env, legacyPut, nowIso)
+  const { results } = await DB.prepare("SELECT legacy_id, data FROM legacy_records WHERE tbl = 'tasks' AND json_extract(data, '$.cid') IN ('hi-firebase', 'hi-hr-999')").all()
+  for (const r of results) { const d = JSON.parse(r.data); if (String(d.projectId) === String(pid) && !d.deleted) continue
+    d.projectId = pid; d.deleted = 0; d.updatedAt = nowIso(); await DB.prepare("UPDATE legacy_records SET data = ? WHERE tbl = 'tasks' AND legacy_id = ?").bind(JSON.stringify(d), r.legacy_id).run() }
+  return results.length > 0
+}
