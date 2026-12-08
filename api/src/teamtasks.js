@@ -977,3 +977,62 @@ export async function itTasks8Dec(env, legacyPut, nowIso) {
     ['Server + domain chosen, cost approved by Darshan sir', 'Full data backup taken', 'Web + API + database moved and data copied', 'SSL, firewall, daily backups set up', 'Update flow (push → live) working on the new server', 'Phone app pointed to the new address', 'Switch-over done — logins, tasks, chat, files checked'])
   return true
 }
+
+// 8 Dec 2026 12:54 (Darshan, after the Zenmac meeting): new project "JDAC Tracker" (no company — group-level work),
+// team IT (XENMAG), assignees Nayan Zenmac + Krisam Zenmac, deadlines left for Darshan to set.
+// Replaces this morning's 4 IT tasks (WhatsApp, calling, mail, server), which are soft-deleted.
+export async function trackerProject8Dec(env, legacyPut, nowIso) {
+  const DB = env.DB
+  if (await DB.prepare("SELECT 1 AS x FROM legacy_records WHERE tbl = 'tasks' AND json_extract(data, '$.cid') = 'trk-live'").first()) return true
+  const { results: P } = await DB.prepare("SELECT legacy_id, data FROM legacy_records WHERE tbl = 'projects'").all()
+  const xen = P.map((r) => ({ rid: r.legacy_id, d: JSON.parse(r.data) })).filter((x) => !/archiv|closed/i.test(String(x.d.status || ''))).find((x) => /^xenmag|^it team$/i.test(String(x.d.name || '').trim()))
+  if (!xen) return false
+  const xid = Number(xen.rid) || xen.rid
+  const emp = (q) => DB.prepare('SELECT id, legacy_id, name FROM employees WHERE active = 1 AND name LIKE ? ORDER BY id LIMIT 1').bind(q).first()
+  const ny = await emp('Nayan%'), kr = await emp('Krisam%') || await emp('Krisham%')
+  // Show them as "Nayan Zenmac" / "Krisam Zenmac" (only when the name is a single word)
+  for (const [e, n] of [[ny, 'Nayan Zenmac'], [kr, 'Krisam Zenmac']]) {
+    if (e && !/\s/.test(String(e.name || '').trim())) { await DB.prepare('UPDATE employees SET name = ? WHERE id = ?').bind(n, e.id).run(); e.name = n } }
+  for (const e of [ny, kr]) { if (!e) continue
+    const m = await DB.prepare("SELECT 1 AS x FROM legacy_records WHERE tbl = 'project_members' AND CAST(json_extract(data, '$.projectId') AS TEXT) = ? AND json_extract(data, '$.emp_id') = ?").bind(String(xid), e.id).first()
+    if (!m) await legacyPut(env, 'project_members', { projectId: xid, personId: e.legacy_id ?? null, emp_id: e.id, role: 'Member', createdAt: nowIso() }) }
+  // Project "JDAC Tracker" — no company
+  const r = await DB.prepare("SELECT data FROM legacy_records WHERE tbl = 'team_settings' AND legacy_id = 'main'").first(); if (!r) return false
+  const cur = JSON.parse(r.data); cur.tkProj = Array.isArray(cur.tkProj) ? cur.tkProj : []
+  let p = cur.tkProj.find((x) => x.id === 'pj_tracker')
+  if (!p) { p = { id: 'pj_tracker', by: 'darshan', at: '2026-12-08' }; cur.tkProj.push(p) }
+  Object.assign(p, { n: 'JDAC Tracker', team: 'xenmag', teams: ['xenmag'], co: '', st: 'Active', goal: 'Tracker live on our own server, attendance working for all staff, then WhatsApp, calling, email and meetings inside the Tracker' })
+  if (ny) { p.ownEmp = ny.id; delete p.own }
+  cur.updatedAt = nowIso(); cur.updatedBy = 'Darshan Soni'
+  await DB.prepare("UPDATE legacy_records SET data = ? WHERE tbl = 'team_settings' AND legacy_id = 'main'").bind(JSON.stringify(cur)).run()
+  // Old IT tasks from this morning are replaced by this project
+  const { results: T } = await DB.prepare("SELECT legacy_id, data FROM legacy_records WHERE tbl = 'tasks'").all()
+  for (const row of T) { const d = JSON.parse(row.data); if (d.deleted || !['it-wa', 'it-call', 'it-mail', 'it-server'].includes(String(d.cid || ''))) continue
+    d.deleted = true; d.status = 'Closed'; d.closedAt = nowIso(); d.updatedAt = nowIso(); d.replacedBy = 'pj_tracker'
+    await DB.prepare("UPDATE legacy_records SET data = ? WHERE tbl = 'tasks' AND legacy_id = ?").bind(JSON.stringify(d), row.legacy_id).run() }
+  const forNames = [ny ? null : 'Nayan Zenmac', kr ? null : 'Krisam Zenmac'].filter(Boolean)
+  const TAG = [{ n: 'IT', c: '#1F3780' }]
+  const mk = async (cid, title, pri, notes, subs) => {
+    const tid = await legacyPut(env, 'tasks', { title, status: 'To do', type: 'One-time', priority: pri, notes: notes + '\n\nWho: Nayan Zenmac, Krisam Zenmac',
+      projectId: xid, assigneeId: ny ? ny.legacy_id ?? null : null, assignee_emp: ny ? ny.id : null, cid, tags: TAG,
+      jp: { co: 'none', pj: 'pj_tracker', by: 'darshan', cc: ['darshan'], tags: ['IT'], st: 'To do', withEmp: kr ? [kr.id] : [], ...(forNames.length ? { forNames } : {}) }, createdAt: nowIso(), createdBy_name: 'Darshan Soni' })
+    for (let k = 0; k < subs.length; k++) await legacyPut(env, 'task_checklist', { taskId: tid, title: subs[k], done: 0, pos: k, assignee_emp: ny ? ny.id : null, createdAt: nowIso() })
+    for (const e of [ny, kr]) if (e) await pushNewTask(env, { title, assignee_emp: e.id, id: cid }, 'Darshan sir')
+  }
+  await mk('trk-live', 'Go live and get attendance working for everyone', 'Urgent',
+    'First task for Zenmac. Put the Tracker live on its own server, connected to GitHub so every change we make goes live automatically. Then fix attendance.\n\nAttendance issue: 17 people show "Not started" today and only 2 attendances (with selfie) are coming through, although everyone has clocked in. Find why and fix it so every employee\'s clock-in lands in the Tracker.\n\nDone when: the Tracker runs on our server, a pushed change goes live by itself, and all staff clock-ins show correctly.',
+    ['Server set up and connected to GitHub, so changes go live automatically', 'Fix attendance: 17 people "Not started", only 2 attendances coming through'])
+  await mk('trk-maps-ta', 'Google Maps and TA (travel allowance) calculation', 'High',
+    'Add Google Maps to attendance so we can see where every employee marked attendance today (our team is scattered). For field staff travelling for company work, track the route during the day, count the kilometres and calculate TA from them.\n\nDone when: the attendance page shows a map with each employee\'s clock-in location, and field staff get a daily km count with TA calculated.',
+    ['Google Maps on attendance: see where each employee marked attendance', 'Live location for field staff while travelling for company work', 'Daily kilometres counted from the route', 'TA calculated from the kilometres'])
+  await mk('trk-crm', 'CRM: WhatsApp and calling number integration', 'High',
+    'Get one business number for the CRM that works for both WhatsApp and calls, and connect both inside the Tracker CRM, so we stop depending on Superfone.\n\nWhatsApp: use the official WhatsApp Business (Meta Cloud) API, not unofficial GitHub tools, to avoid the number getting banned. Shared inbox inside the CRM.\nCalling: telephony API connected to the CRM so staff call from the Tracker; every call recorded and logged on the lead. Later this connects to the AI sales agent (Google LLM) that calls new leads and hands genuine ones to the CSEs.\n\nCompare cost (e.g. Wamira ₹20,000/month vs telephony API per minute) and share with Darshan sir before buying.',
+    ['WhatsApp integration in the CRM (official API, shared inbox)', 'Calling integration in the CRM (call from Tracker, recording + call log)'])
+  await mk('trk-email', 'Email integration', 'Normal',
+    'Activate company email on the server and bring it inside the Tracker, so every employee sends and receives mail (e.g. darshan@jdac.in) from the Tracker itself, without logging in to the mail server.\n\nDone when: staff send and receive company mail from the Tracker.',
+    ['Activate company mailboxes on the server', 'Send and receive mail inside the Tracker for each employee'])
+  await mk('trk-meet', 'Meetings integration (Google Meet)', 'Normal',
+    'Integrate Google Meet with the Tracker so every meeting is recorded and analysed properly for everyone: who attended, what was discussed, what was decided and who has to do what. Improve the current simple Meet section in the Tracker as far as possible.\n\nDone when: after a meeting, the recording, attendees, summary and action points are saved in the Tracker under the right project.',
+    ['Google Meet connected to the Tracker', 'Every meeting recorded with the list of attendees', 'Meeting analysed: summary, decisions and action points', 'Improve the Meet section in the Tracker'])
+  return true
+}

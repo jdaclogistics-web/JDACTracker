@@ -8,7 +8,7 @@ import { DESK_TABLES, migrateDesks, registerDesks } from './desks.js'
 import { registerIt } from './it.js'
 import { savePushToken, pushToEmployees } from './push.js'
 import { registerPChat } from './pchat.js'
-import { registerTeamTasks, seedGoaRecon, setCseMembers, seedOmExitMail, monthlyPayrollTasks, addSnehalToHr, seedChatTasks, CHAT_TASKS_1DEC, CHAT_TASKS_1DEC_B, updateChatTasks1Dec, adminTeamMove, CHAT_TASKS_1DEC_D, CHAT_TASKS_1DEC_E, mohinVendorAdd, goaReconRedate, shubhamOps, goaReconMerge, goaReconTomb, eveningTasks1Dec, adSetsMerge, titleCleanup2Dec, fiberFitHire, smmMeeting2Dec, smmMeetingAgenda, smmMeetingAgenda2, smmMeetingAgenda3, amanHandover, franchiseKitSplit, franchisePlan7Dec, franchiseTitleClean, franchiseOwner, projectTicksOff, restructure7Dec, restoreProjectLinks, regionalUnlink, restoreVendorPj, himanshuTeams, mergeItIntoXenmag, itTasks8Dec } from './teamtasks.js'
+import { registerTeamTasks, seedGoaRecon, setCseMembers, seedOmExitMail, monthlyPayrollTasks, addSnehalToHr, seedChatTasks, CHAT_TASKS_1DEC, CHAT_TASKS_1DEC_B, updateChatTasks1Dec, adminTeamMove, CHAT_TASKS_1DEC_D, CHAT_TASKS_1DEC_E, mohinVendorAdd, goaReconRedate, shubhamOps, goaReconMerge, goaReconTomb, eveningTasks1Dec, adSetsMerge, titleCleanup2Dec, fiberFitHire, smmMeeting2Dec, smmMeetingAgenda, smmMeetingAgenda2, smmMeetingAgenda3, amanHandover, franchiseKitSplit, franchisePlan7Dec, franchiseTitleClean, franchiseOwner, projectTicksOff, restructure7Dec, restoreProjectLinks, regionalUnlink, restoreVendorPj, himanshuTeams, mergeItIntoXenmag, itTasks8Dec, trackerProject8Dec } from './teamtasks.js'
 import { savePhoto, readPhoto, flushPendingPhotos, bytesToB64, saveFile, readFile, deleteFile } from './photos.js'
 
 const ADMIN_ROLES = ['hr', 'boss', 'developer']
@@ -1604,6 +1604,7 @@ async function runMigrations(env) {
   if (!(await done('mig_himanshu_it_8dec'))) { try { if (await himanshuTeams(env, legacyPut, nowIso)) { await mark('mig_himanshu_it_8dec'); dropCache() } } catch (e) { console.error('himanshu teams', e?.message) } }
   if (!(await done('mig_it_xenmag_8dec')) && (await done('mig_himanshu_it_8dec'))) { try { if (await mergeItIntoXenmag(env, legacyPut, nowIso)) { await mark('mig_it_xenmag_8dec'); dropCache() } } catch (e) { console.error('it→xenmag', e?.message) } }
   if (!(await done('mig_it_tasks_8dec')) && (await done('mig_it_xenmag_8dec'))) { try { if (await itTasks8Dec(env, legacyPut, nowIso)) { await mark('mig_it_tasks_8dec'); dropCache() } } catch (e) { console.error('it tasks', e?.message) } }
+  if (!(await done('mig_tracker_pj_8dec')) && (await done('mig_it_xenmag_8dec'))) { try { if (await trackerProject8Dec(env, legacyPut, nowIso)) { await mark('mig_tracker_pj_8dec'); dropCache() } } catch (e) { console.error('tracker project', e?.message) } }
   if (!(await done('mig_desks_v1'))) { try { await migrateDesks(env, (await env.DB.prepare('SELECT id, legacy_id FROM employees').all()).results); await mark('mig_desks_v1') } catch (e) { console.error('desk migration', e?.message) } }
   await env.DB.prepare('CREATE TABLE IF NOT EXISTS usage_daily (day TEXT PRIMARY KEY, requests INTEGER NOT NULL DEFAULT 0)').run()
   await env.DB.prepare('CREATE TABLE IF NOT EXISTS legacy_records (tbl TEXT NOT NULL, legacy_id TEXT NOT NULL, data TEXT NOT NULL, PRIMARY KEY (tbl, legacy_id))').run()
