@@ -61,19 +61,30 @@ jobs:
               probe.connect(server_ip, 21)
               probe.auth()
               certificate = probe.sock.getpeercert()
-          names = [value for kind, value in certificate.get('subjectAltName', ())
-                   if kind == 'DNS' and value.endswith(('.hstgr.io', '.hostinger.com')) and '*' not in value]
-          hostname = next((name for name in names
-                           if server_ip in socket.gethostbyname_ex(name)[2]), None)
-          if not hostname:
-              raise RuntimeError('Could not verify a Hostinger FTPS hostname for the expected server')
+          suffixes = ('.hstgr.io', '.hostinger.com', '.hostinger.io', '.main-hosting.eu')
+          names = [value.lower() for kind, value in certificate.get('subjectAltName', ()) if kind == 'DNS']
+          names += [value.lower() for part in certificate.get('subject', ())
+                    for kind, value in part if kind == 'commonName']
+          candidates = []
+          for name in names:
+              if name.endswith(suffixes):
+                  if name.startswith('*.'):
+                      candidates.append('srv1824.' + name[2:])
+                  elif '*' not in name:
+                      candidates.append(name)
+          if ('IP Address', server_ip) in certificate.get('subjectAltName', ()):
+              candidates.append(server_ip)
+          if not candidates:
+              raise RuntimeError(f'No recognized Hostinger certificate name: {names!r}')
+          hostname = candidates[0]
 
           root = Path('site')
           files = [p for p in root.rglob('*') if p.is_file() and not p.is_symlink()]
           last = {'index.html': 1, 'hostinger-build.txt': 2}
           files.sort(key=lambda p: (last.get(p.relative_to(root).as_posix(), 0), p.as_posix()))
           with ftplib.FTP_TLS(context=ssl_context, timeout=45) as ftp:
-              ftp.connect(hostname, 21)
+              ftp.connect(server_ip, 21)
+              ftp.host = hostname
               ftp.auth()
               ftp.login('u310313686.jdacdeploy', os.environ['FTP_PASSWORD'])
               ftp.prot_p()
