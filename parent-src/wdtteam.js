@@ -1,6 +1,7 @@
-/* Who's doing what today — staff see only their own team's people (8 Dec, Darshan: Himanshu was seeing Darshan sir's and other teams' work).
-   Admins (Darshan sir, Nameera ma'am, HR) still see everyone. Top people are never listed for staff. */
-{const _w=wdtData;wdtData=function(){const L=_w.apply(this,arguments);if((typeof isAdm==='function'&&isAdm())||(typeof isTop==='function'&&isTop()))return L;
- const mine=new Set([S.me]);(typeof myProjects==='function'?myProjects():[]).forEach(p=>(p.m||[]).forEach(k=>mine.add(k)));
- const top=typeof TOP!=='undefined'?TOP:['darshan','nameera'];
- return L.filter(g=>g.k===S.me||(g.k!=='_'&&mine.has(g.k)&&!top.includes(g.k)&&!(P[g.k]&&['boss','hr'].includes(P[g.k].kind))))}}
+/* 8 Dec (Darshan): staff see ONLY tasks they are part of — owner, given by, working with, copied, or a subtask assigned to them.
+   A task shared by 2–3 people shows for all of them, and only that task. Admins (Darshan sir, Nameera ma'am, HR) see everything.
+   "Who's doing what today" reads myTasks(), so staff see only people on the tasks they share. */
+const tkInvolved=(t,me)=>t.o===me||t.by===me||(t.with||[]).includes(me)||(t.cc||[]).includes(me)||(t.check||[]).some(c=>c.o===me);
+{const _m=myTasks;myTasks=function(){const L=_m.apply(this,arguments);if(isAdm()||(typeof isTop==='function'&&isTop())||(typeof isZen==='function'&&isZen())||!S.me)return L;
+ const ids=new Set(L.map(t=>t.id));const extra=(D.tasks||[]).filter(t=>!ids.has(t.id)&&!t.del&&tkInvolved(t,S.me));
+ return L.concat(extra).filter(t=>tkInvolved(t,S.me))}}
