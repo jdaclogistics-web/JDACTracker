@@ -1075,3 +1075,44 @@ export async function govaaAds8Dec(env, legacyPut, nowIso) {
     [['Get the Valentine\'s calendar from Darshan sir', '2026-12-14'], ['Draft 1–1.5 month plan: campaigns, creatives, timeline', '2026-12-17'], ['Budget for the plan', '2026-12-18'], ['Plan approved by Darshan sir', '2026-12-19']], [sw, hi])
   return true
 }
+
+// 8 Dec (Darshan, call): Swapnil's video plan for the week — one task per topic per day, one subtask per video.
+const VID_STEPS = '\n\nFor every video:\n• Shoot it properly (good light, steady frame, clean background).\n• Edit properly — cuts, captions, brand look.\n• Audio clean and clear (no noise, level set).\n• Close it: final export in the ad/reel format.\n• Upload the final file to Google Drive and add the Drive link in this task (in the video\'s subtask or as a comment).\n\nDone when: every video below is closed and its Drive link is in this task.'
+export async function swapnilVideos8Dec(env, legacyPut, nowIso) {
+  const DB = env.DB
+  if (await DB.prepare("SELECT 1 AS x FROM legacy_records WHERE tbl = 'tasks' AND json_extract(data, '$.cid') = 'sv-bahiram-8dec'").first()) return true
+  const { results: P } = await DB.prepare("SELECT legacy_id, data FROM legacy_records WHERE tbl = 'projects'").all()
+  const mkt = P.map((r) => ({ rid: r.legacy_id, d: JSON.parse(r.data) })).filter((x) => !/archiv|closed/i.test(String(x.d.status || ''))).find((x) => /^marketing/i.test(String(x.d.name || '').trim()))
+  const emp = (q) => DB.prepare('SELECT id, legacy_id, name FROM employees WHERE active = 1 AND name LIKE ? ORDER BY id LIMIT 1').bind(q).first()
+  const sw = await emp('Swapnil%'), hi = await emp('Himanshu%'), om = await emp('Om Parvate%') || await emp('Om P%')
+  if (!sw) return false
+  const mid = mkt ? (Number(mkt.rid) || mkt.rid) : null
+  const TAG = [{ n: 'Daily videos', c: '#0796A6' }]
+  const subs = (n, label, due) => Array.from({ length: n }, (_, i) => [`Video ${i + 1} — ${label}: shoot, edit, audio, close + Drive link`, due])
+  const mk = async (cid, title, co, pj, day, n, label, notes, withEmp) => {
+    if (await DB.prepare("SELECT 1 AS x FROM legacy_records WHERE tbl = 'tasks' AND json_extract(data, '$.cid') = ?").bind(cid).first()) return
+    const W = withEmp.filter(Boolean)
+    const tid = await legacyPut(env, 'tasks', { title, status: 'To do', type: 'One-time', priority: 'High', start: day, due: day, notes: notes + VID_STEPS + '\n\nWho: ' + [sw, ...W].map((e) => e.name.split(' ')[0]).join(', '),
+      projectId: mid, assigneeId: sw.legacy_id ?? null, assignee_emp: sw.id, cid, tags: TAG, qty: n,
+      jp: { co, by: 'darshan', cc: ['darshan'], tags: ['Daily videos'], st: 'To do', ...(pj ? { pj } : {}), withEmp: W.map((e) => e.id) }, createdAt: nowIso(), createdBy_name: 'Darshan Soni' })
+    const S = subs(n, label, day)
+    for (let k = 0; k < S.length; k++) await legacyPut(env, 'task_checklist', { taskId: tid, title: S[k][0], done: 0, pos: k, due: S[k][1], assignee_emp: sw.id, createdAt: nowIso() })
+    await pushNewTask(env, { title, due: day, assignee_emp: sw.id, id: cid }, 'Darshan sir')
+  }
+  await mk('sv-bahiram-8dec', 'Videos · Tue 8 Dec — Bahiram influencer videos (4): edit + close', 'studios', null, '2026-12-08', 4, 'Bahiram influencer',
+    'Swapnil shot the Bahiram videos with 4 influencers on 7 Dec. Today (8 Dec) Swapnil and Himanshu develop all 4 fully and close them — one finished video per influencer.', [hi])
+  await mk('sv-franchise-9dec', 'Videos · Wed 9 Dec — Franchise videos (4): shoot + edit + close', 'log', 'pj_franchise', '2026-12-09', 4, 'Franchise',
+    'The franchise videos planned today (8 Dec) in the meeting with Om and Darshan sir get shot, edited and closed tomorrow, 9 Dec. Quantity: 4 videos. They go to Om for the Pune franchise campaign, which goes live on 10 Dec.', [om])
+  await mk('sv-hr-9dec', 'Videos · Wed 9 Dec — HR Consultancy videos (2)', 'hr', null, '2026-12-09', 2, 'HR Consultancy',
+    'Plan and make 2 videos for JDAC HR Consultancy on 9 Dec, alongside the franchise videos. Quantity: 2 videos.', [])
+  await mk('sv-gb-10dec', 'Videos · Thu 10 Dec — GovaaBazaar basic set videos (2)', 'gb', null, '2026-12-10', 2, 'GovaaBazaar basic set',
+    'Make 2 GovaaBazaar videos about the basic set on 10 Dec. Quantity: 2 videos.', [])
+  await mk('sv-comm-10dec', 'Videos · Thu 10 Dec — Community videos (2)', 'studios', null, '2026-12-10', 2, 'Community',
+    'If there is room for more videos on 10 Dec after the GovaaBazaar ones, make 2 community videos the same day. Quantity: 2 videos.', [])
+  await mk('sv-comm-11dec', 'Videos · Fri 11 Dec — Community videos (4)', 'studios', null, '2026-12-11', 4, 'Community',
+    'After the first 2 community videos, make 4 more community videos on 11 Dec. Quantity: 4 videos.', [])
+  // the older franchise shoot task is replaced by the 9 Dec task above
+  const old = await DB.prepare("SELECT legacy_id, data FROM legacy_records WHERE tbl = 'tasks' AND json_extract(data, '$.cid') = 'fd-video-make'").first()
+  if (old) { const d = JSON.parse(old.data); if (!d.deleted) { d.deleted = 1; d.updatedAt = nowIso(); await DB.prepare("UPDATE legacy_records SET data = ? WHERE tbl = 'tasks' AND legacy_id = ?").bind(JSON.stringify(d), old.legacy_id).run() } }
+  return true
+}
