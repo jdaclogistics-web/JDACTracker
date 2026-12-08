@@ -907,7 +907,7 @@ html.in-frame #vbar{display:none!important}
 <body>
 <div id="app"></div>
 <script>
-const PANEL_BUILD='20261208055509';
+const PANEL_BUILD='20261208061059';
 
 'use strict';
 /* =================== helpers =================== */
@@ -14038,6 +14038,10 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 #ov .tkreas select{flex:1;min-width:0;height:36px!important;min-height:0!important;font-size:14px!important;border-radius:8px!important;padding:0 10px!important}
 #ov .tkreas small{display:none!important}
 </style>`);
+/* XENMAG team is shown as "IT Team" (Darshan, 8 Dec 11:40) — display name only; the stored name stays XENMAG so
+   XENMAG staff access keeps working. Team list, chips, chat and dropdowns all read p.n. */
+const tkItName=()=>{let ch=0;(D.projects||[]).forEach(p=>{if((p.id==='xenmag'||/^xenmag$/i.test(String(p.n||'')))&&p.n!=='IT Team'){p.n='IT Team';ch=1}});(D.groups||[]).forEach(g=>{if(/^xenmag$/i.test(String(g.n||''))){g.n='IT Team';ch=1}});return ch};
+{const _r=render;render=function(){try{tkItName()}catch(x){}return _r.apply(this,arguments)}}
 /* ===================== Loading screen: the JDAC arrow (Darshan, 8 Dec) =====================
    While live data loads (and while an update installs), the orange JDAC arrow flies on a navy card:
    it draws itself, launches forward with speed trails, lands and pulses — loops until data is ready.
