@@ -45,10 +45,22 @@ async function audit(env, actor, action, tbl, rowId, oldData, newData) {
 async function authUser(env, req) {
   const tok = (req.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '')
   const p = await verifyToken(tok, env.TOKEN_SECRET)
-  if (!p) throw new HttpError(401, 'Login again')
+  if (!p) { await authFail(env, req, null, tok ? 'token invalid or expired' : 'no token'); throw new HttpError(401, 'Login again') }
   const me = await env.DB.prepare('SELECT * FROM employees WHERE id = ?').bind(p.sub).first()
-  if (!me || !me.active || me.token_version !== p.tv) throw new HttpError(401, 'Login again')
+  if (!me || !me.active || me.token_version !== p.tv) {
+    await authFail(env, req, p.sub, !me ? 'employee not found' : !me.active ? 'employee is inactive' : `session ended (login version ${p.tv}, now ${me.token_version})`)
+    throw new HttpError(401, 'Login again')
+  }
   return me
+}
+// Why did someone get logged out? Every refused request is noted (kept 7 days) — HR Desk → Today → Login problems.
+async function authFail(env, req, empId, reason) {
+  try {
+    await env.DB.prepare('CREATE TABLE IF NOT EXISTS auth_fail (id INTEGER PRIMARY KEY AUTOINCREMENT, emp_id INTEGER, reason TEXT, path TEXT, ua TEXT, at TEXT)').run()
+    const u = new URL(req.url)
+    await env.DB.prepare('INSERT INTO auth_fail (emp_id, reason, path, ua, at) VALUES (?,?,?,?,?)').bind(empId, reason, req.method + ' ' + u.pathname, String(req.headers.get('User-Agent') || '').slice(0, 120), new Date().toISOString()).run()
+    if (Math.random() < 0.05) await env.DB.prepare("DELETE FROM auth_fail WHERE at < ?").bind(new Date(Date.now() - 7 * 86400000).toISOString()).run()
+  } catch {}
 }
 const needAdmin = (me) => { if (!ADMIN_ROLES.includes(me.role)) throw new HttpError(403, 'Not allowed') }
 const needDev = (me) => { if (me.role !== 'developer') throw new HttpError(403, 'Developer only') }
@@ -1333,6 +1345,14 @@ on('GET', '/api/dev/audit', async (env, req) => {
   const me = await authUser(env, req); if (!['boss', 'developer'].includes(me.role)) throw new HttpError(403, 'Not allowed')
   const { results } = await env.DB.prepare('SELECT a.*, e.name AS actor_name FROM audit_log a LEFT JOIN employees e ON e.id = a.actor ORDER BY a.id DESC LIMIT 100').all()
   return json({ audit: results })
+})
+on('GET', '/api/admin/auth-fails', async (env, req) => {
+  const me = await authUser(env, req); needAdmin(me)
+  try {
+    const { results } = await env.DB.prepare('SELECT f.*, e.name FROM auth_fail f LEFT JOIN employees e ON e.id = f.emp_id WHERE f.emp_id IS NOT NULL ORDER BY f.id DESC LIMIT 80').all()
+    const { results: out } = await env.DB.prepare("SELECT a.at, a.action, a.row_id, a.new_data, e.name FROM audit_log a LEFT JOIN employees e ON CAST(e.id AS TEXT) = a.row_id WHERE a.action IN ('auto_logout_24h', 'employee_edit', 'employee_update') ORDER BY a.id DESC LIMIT 30").all().catch(() => ({ results: [] }))
+    return json({ fails: results, logouts: out })
+  } catch { return json({ fails: [], logouts: [] }) }
 })
 on('GET', '/api/admin/alerts', async (env, req) => {
   const me = await authUser(env, req); needAdmin(me)
