@@ -21,6 +21,8 @@ function lv2Win(t){const e=t.due;if(!e)return [];let s=t.start&&t.start<=e?t.sta
 const lv2Key=(k,f,t)=>k+'|'+f+'|'+t;
 /* tasks of person k that fall in [f,t] */
 function lv2Tasks(k,f,t){return (D.tasks||[]).filter(x=>x.st!=='Done'&&!x.del&&(x.o===k||(x.with||[]).includes(k))&&lv2Win(x).some(d=>d>=f&&d<=t))}
+/* 9 Dec (Darshan): a task moved past the leave starts the day after the leave, so it is no longer in the leave plan */
+function lv2Past(t,to){if(!to||!t.due||t.due<=to)return;if(!t.start||t.start<=to){const s1=addD(to,1);t.start=s1<=t.due?s1:t.due}}
 const lv2Kept=(x,k,f,t)=>(x.lvKeep||[]).includes(lv2Key(k,f,t));
 const lv2Open=(k,f,t)=>lv2Tasks(k,f,t).filter(x=>!lv2Kept(x,k,f,t));
 /* first working day after the leave (skips Sunday) */
@@ -60,7 +62,7 @@ const lv2Why=g=>nmF(g.k)+' on leave '+lvR(g.from,g.to);
 const lv2T=id=>(D.tasks||[]).find(x=>x.id===id);
 A.lv2Task=e=>{closeM();A.tOpen({dataset:{id:e.dataset.id}})};
 A.lv2Mv=e=>{const t=lv2T(e.dataset.id),g=lv2G(e.dataset.g);if(!t||!g)return;const i=document.querySelector(`[data-lv2mv="${t.id}"]`),v=i&&i.value;if(!v)return toast('Pick a date');
- const old=t.due;t.due=v;if(t.start&&t.start>v)delete t.start;tkLog(t,{k:'ev',e:'due',t:'Due '+fmt(old)+' → '+fmt(v),why:lv2Why(g)});save();toast('Moved to '+fmt(v));lv2Re()};
+ const old=t.due;t.due=v;if(t.start&&t.start>v)delete t.start;lv2Past(t,g.to);tkLog(t,{k:'ev',e:'due',t:'Due '+fmt(old)+' → '+fmt(v),why:lv2Why(g)});save();toast('Moved to '+fmt(v));lv2Re()};
 document.addEventListener('change',e=>{const s=e.target;if(!s||!s.dataset||!s.dataset.lv2to||!s.value)return;const t=lv2T(s.dataset.lv2to),g=lv2G(s.dataset.g);if(!t||!g)return;
  const old=t.o;t.o=s.value;t.with=(t.with||[]).filter(k=>k!==s.value);tkLog(t,{k:'ev',e:'own',t:'Given to '+nmF(s.value)+' (was '+nmF(old)+')',why:lv2Why(g)});save();toast('Given to '+nmF(s.value));lv2Re()});
 A.lv2Rm=e=>{const t=lv2T(e.dataset.id),g=lv2G(e.dataset.g);if(!t||!g)return;t.with=(t.with||[]).filter(k=>k!==g.k);tkLog(t,{k:'ev',e:'cc',t:nmF(g.k)+' taken off this task',why:lv2Why(g)});save();lv2Re()};
@@ -99,7 +101,7 @@ function lv2Warn(w){const g=lv2Groups().find(g=>g.k===w.k&&g.from<=w.from&&g.to>
  document.body.insertAdjacentHTML('beforeend',`<div id="lv2w" role="alert"><b>🌴 ${h(nmF(w.k))} is on leave ${lvR(w.from,w.to)}${w.st==='Pending'?' (waiting for approval)':''}</b><span>“${h(w.t.t.slice(0,70))}” is due ${fmt(w.t.due)}. Move the date, give it to someone else, or keep it if it will be done before the leave.</span>
  <div><button class="btn sm" data-a="lv2WMv" data-id="${w.t.id}" data-d="${lv2After(w.to)}">Move to ${fmt(lv2After(w.to))}</button>${g?`<button class="btn sm sec" data-a="lv2WPlan" data-g="${g.id}">Open leave plan</button>`:''}<button class="btn sm sec" data-a="lv2WKeep" data-id="${w.t.id}" data-k="${w.k}" data-f="${w.from}" data-t="${w.to}">Keep</button></div><button class="lv2wx" data-a="lv2WX" aria-label="Close">✕</button></div>`)}
 A.lv2WX=()=>document.getElementById('lv2w')?.remove();
-A.lv2WMv=e=>{const t=lv2T(e.dataset.id);if(!t)return;const old=t.due;t.due=e.dataset.d;if(t.start&&t.start>t.due)delete t.start;tkLog(t,{k:'ev',e:'due',t:'Due '+fmt(old)+' → '+fmt(t.due),why:'on leave'});A.lv2WX();save();render();try{if(document.querySelector('#ov .tkw'))tkRe(t)}catch(x){}toast('Moved to '+fmt(t.due))};
+A.lv2WMv=e=>{const t=lv2T(e.dataset.id);if(!t)return;const hit=lv2Hits(t),old=t.due;t.due=e.dataset.d;if(t.start&&t.start>t.due)delete t.start;hit.forEach(x=>lv2Past(t,x.to));tkLog(t,{k:'ev',e:'due',t:'Due '+fmt(old)+' → '+fmt(t.due),why:'on leave'});A.lv2WX();save();render();try{if(document.querySelector('#ov .tkw'))tkRe(t)}catch(x){}toast('Moved to '+fmt(t.due))};
 A.lv2WKeep=e=>{const t=lv2T(e.dataset.id);if(!t)return;(t.lvKeep=t.lvKeep||[]).push(lv2Key(e.dataset.k,e.dataset.f,e.dataset.t));tkLog(t,{k:'ev',e:'cc',t:'Stays with '+nmF(e.dataset.k)+' — will finish before the leave'});A.lv2WX();save();render()};
 A.lv2WPlan=e=>{A.lv2WX();A.lv2Plan(e)};
 {const _sv=save;save=function(){const r=_sv.apply(this,arguments);try{lv2Check()}catch(x){console.warn(x)}return r}}
