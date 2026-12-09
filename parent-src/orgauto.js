@@ -16,3 +16,14 @@ orgAman();
 /* 9 Dec (Darshan): Om Adsul has exited — off login credentials, org chart, payroll and every active list */
 function omAdsulExit(){if(!D.emp)return;const e=D.emp.find(x=>x.k==='omadsul'||/^om\s+adsul/i.test(x.n||''));if(e&&(e.st!=='Exited'||e.login!=='Closed')){e.st='Exited';e.login='Closed';e.dox=e.dox||'2026-12-09';save()}}
 omAdsulExit();
+/* 9 Dec (Darshan): Employee Master — Status is a drop-down (Active / Exited) right in the list; saved on the server too.
+   Long designations wrap instead of running over the Joining column. */
+document.addEventListener('change',async ev=>{const t=ev.target;if(!t.dataset||t.dataset.ch!=='empSt')return;const e=(D.emp||[]).find(x=>x.id===t.dataset.id);if(!e)return;const v=t.value;if(e.st===v)return;
+ e.st=v;if(v==='Exited'){e.dox=e.dox||TODAY;e.login='Closed'}else{e.dox='';if(e.login==='Closed')e.login='Logged in'}
+ if(typeof logA==='function')logA((v==='Exited'?'Marked exited: ':'Marked active: ')+e.id);save();render();toast(e.n+' is now '+v);
+ try{if(typeof LIVE!=='undefined'&&LIVE&&LV.ok&&e.rid){await lapi('PATCH','/api/admin/employees/'+e.rid,{active:v==='Active'?1:0,exit_date:v==='Exited'?e.dox:''});toast('Saved on the server ✓')}}catch(x){toast('Not saved on the server: '+x.message)}});
+document.head.insertAdjacentHTML('beforeend',`<style>
+.xsheet.master td.desg{white-space:normal!important;min-width:170px;max-width:240px;line-height:1.3}
+.stsel{min-height:32px!important;min-width:96px!important;width:auto!important;border-radius:20px!important;padding:3px 8px 3px 12px!important;font-weight:700!important;font-size:12.5px!important;font-family:inherit!important;border:1px solid transparent;cursor:pointer;text-indent:0!important}
+.stsel.on{background:#E7F6EE!important;color:#0B7A4B!important;border-color:#BFE6D1!important}.stsel.off{background:#FDECEC!important;color:#B42318!important;border-color:#F6C7C3!important}
+</style>`);

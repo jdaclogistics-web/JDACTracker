@@ -907,7 +907,7 @@ html.in-frame #vbar{display:none!important}
 <body>
 <div id="app"></div>
 <script>
-const PANEL_BUILD='20261209075423';
+const PANEL_BUILD='20261209075721';
 
 'use strict';
 /* =================== helpers =================== */
@@ -2311,7 +2311,7 @@ function pMaster(){S.mf=S.mf||'Active';const q=(S.mq||'').toLowerCase();const cn
  const L=D.emp.filter(e=>(S.mf==='All'||e.st===S.mf)&&(!q||(e.n+' '+e.id+' '+telOf(e.ph)+' '+e.desig+' '+e.city+' '+e.unit).toLowerCase().includes(q))).sort(empByDoj);const sal=L.reduce((a,e)=>a+(e.sal||0),0);
  return `<div class="mtool">${chips(['Active','Exited','All'].map(s=>[s,s,cnt(s)]),S.mf,'mf')}<span class="sm mut"><b style="color:var(--ink)">${L.length}</b> people · Monthly <b style="color:var(--ink)">${inr(sal)}</b> · Yearly <b style="color:var(--ink)">${(sal*12/100000).toFixed(1)}L</b></span><span class="sp"></span><div class="msearch"><span aria-hidden="true">${ic('search')}</span><label class="sr" for="mq">Search employees</label><input id="mq" data-in="mq" value="${h(S.mq||'')}" placeholder="Search name, ID, phone"></div><button class="btn sm sec" data-a="empXls" title="Download Excel">${ic('dl')}<span class="hide-m">Excel</span></button></div>
  ${empBdays()}<div class="xsheet master"><table><thead><tr><th class="stk0">Emp ID</th><th class="stk">Name</th><th>Status</th><th>Department</th><th>Designation</th><th>Joining</th><th>Date of birth</th><th>Exit</th><th>Contact</th><th>Time</th><th>City</th><th>Salary</th><th>LPA</th><th>Offer letter</th><th>Appoint.</th><th>Docs</th><th>Login</th><th style="text-align:center">Actions</th></tr></thead><tbody>
- ${L.map(e=>`<tr><td class="stk0"><span class="eid">${e.id}</span></td><td class="stk"><div class="row nw" style="gap:8px">${av(e.n)}<b>${h(e.n)}</b></div></td><td>${pill(e.st,ST_C[e.st])}</td><td><span class="dpt" style="--oc:${(DEPTS.find(d=>d[0]===e.unit)||[0,'#6B6E7A'])[1]}">${h(e.unit)}</span></td><td>${h(e.desig)}</td><td>${fmtS(e.doj)}</td><td>${dobCell(e)}</td><td>${e.dox?fmtS(e.dox):'—'}</td><td>${h(e.ph)}</td><td>${h(e.time)}</td><td>${h(e.city)}</td><td class="n">${e.sal?inr(e.sal):'<span class="mut">—</span>'}</td><td class="n">${lpa(e.sal)}</td>
+ ${L.map(e=>`<tr><td class="stk0"><span class="eid">${e.id}</span></td><td class="stk"><div class="row nw" style="gap:8px">${av(e.n)}<b>${h(e.n)}</b></div></td><td><select class="stsel ${e.st==='Active'?'on':'off'}" data-ch="empSt" data-id="${e.id}" aria-label="Status of ${h(e.n)}">${['Active','Exited'].map(v=>`<option ${e.st===v?'selected':''}>${v}</option>`).join('')}</select></td><td><span class="dpt" style="--oc:${(DEPTS.find(d=>d[0]===e.unit)||[0,'#6B6E7A'])[1]}">${h(e.unit)}</span></td><td class="desg">${h(e.desig)}</td><td>${fmtS(e.doj)}</td><td>${dobCell(e)}</td><td>${e.dox?fmtS(e.dox):'—'}</td><td>${h(e.ph)}</td><td>${h(e.time)}</td><td>${h(e.city)}</td><td class="n">${e.sal?inr(e.sal):'<span class="mut">—</span>'}</td><td class="n">${lpa(e.sal)}</td>
  ${['offer','appt','docs'].map(f=>`<td><button class="tgl ${['Allotted','Submitted'].includes(e[f])?'on':''}" data-a="empTgl" data-id="${e.id}" data-f="${f}">${h(e[f])}</button></td>`).join('')}
  <td>${pill(e.login,e.login==='Logged in'?'g':e.login==='Closed'?'':'a')}</td><td><div class="actg"><button data-a="empApp" data-id="${e.id}" title="Open their app — see exactly what they see" aria-label="Open ${h(e.n)}'s app">${ic('eye')}</button><button data-a="empEdit" data-id="${e.id}" title="Edit details" aria-label="Edit ${h(e.n)}">${ic('edit')}</button><button data-a="empHist" data-id="${e.id}" title="History · joining, promotions, hikes" aria-label="History of ${h(e.n)}">${ic('clock')}</button></div></td></tr>`).join('')||`<tr><td colspan="17">${empty('No one here')}</td></tr>`}</tbody></table></div>
  <div class="note">IDs run JD1001, JD1002… and are never reused. Tap Offer letter / Appointment / Documents to switch between Allotted/Submitted and Pending. Shift times: Goa 9am–6pm · Pune camp warehouse 10am–8pm · Pune head office 10am–7pm.</div>`}
@@ -15062,4 +15062,15 @@ orgAman();
 /* 9 Dec (Darshan): Om Adsul has exited — off login credentials, org chart, payroll and every active list */
 function omAdsulExit(){if(!D.emp)return;const e=D.emp.find(x=>x.k==='omadsul'||/^om\s+adsul/i.test(x.n||''));if(e&&(e.st!=='Exited'||e.login!=='Closed')){e.st='Exited';e.login='Closed';e.dox=e.dox||'2026-12-09';save()}}
 omAdsulExit();
+/* 9 Dec (Darshan): Employee Master — Status is a drop-down (Active / Exited) right in the list; saved on the server too.
+   Long designations wrap instead of running over the Joining column. */
+document.addEventListener('change',async ev=>{const t=ev.target;if(!t.dataset||t.dataset.ch!=='empSt')return;const e=(D.emp||[]).find(x=>x.id===t.dataset.id);if(!e)return;const v=t.value;if(e.st===v)return;
+ e.st=v;if(v==='Exited'){e.dox=e.dox||TODAY;e.login='Closed'}else{e.dox='';if(e.login==='Closed')e.login='Logged in'}
+ if(typeof logA==='function')logA((v==='Exited'?'Marked exited: ':'Marked active: ')+e.id);save();render();toast(e.n+' is now '+v);
+ try{if(typeof LIVE!=='undefined'&&LIVE&&LV.ok&&e.rid){await lapi('PATCH','/api/admin/employees/'+e.rid,{active:v==='Active'?1:0,exit_date:v==='Exited'?e.dox:''});toast('Saved on the server ✓')}}catch(x){toast('Not saved on the server: '+x.message)}});
+document.head.insertAdjacentHTML('beforeend',`<style>
+.xsheet.master td.desg{white-space:normal!important;min-width:170px;max-width:240px;line-height:1.3}
+.stsel{min-height:32px!important;min-width:96px!important;width:auto!important;border-radius:20px!important;padding:3px 8px 3px 12px!important;font-weight:700!important;font-size:12.5px!important;font-family:inherit!important;border:1px solid transparent;cursor:pointer;text-indent:0!important}
+.stsel.on{background:#E7F6EE!important;color:#0B7A4B!important;border-color:#BFE6D1!important}.stsel.off{background:#FDECEC!important;color:#B42318!important;border-color:#F6C7C3!important}
+</style>`);
 </script></body></html>
