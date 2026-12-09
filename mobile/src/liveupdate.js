@@ -16,8 +16,10 @@ export async function liveUpdate({ onStatus } = {}) {
     if (!v?.version || !v?.url || v.version === BUILD) return
     const cur = await Updater.current().catch(() => null)
     if (cur?.bundle?.version === v.version) return
+    let bundle = null
+    try { const L = await Updater.list(); bundle = (L?.bundles || []).find((x) => x.version === v.version && !/error|delete/i.test(x.status || '')) || null } catch { /* */ }
     onStatus?.('New update downloading…')
-    const bundle = await Updater.download({ url: v.url, version: v.version })
+    if (!bundle) bundle = await Promise.race([Updater.download({ url: v.url, version: v.version }), new Promise((_, rj) => setTimeout(() => rj(new Error('took too long')), 120000))])
     onStatus?.('Updated — app is restarting')
     await Updater.set(bundle) // app reload होकर नया code चलेगा
   } catch (e) { console.warn('liveUpdate', e) }
