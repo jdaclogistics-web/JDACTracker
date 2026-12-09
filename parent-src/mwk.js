@@ -8,7 +8,7 @@
 const MWK_TABS=[['today','Today'],['week','Next 7 days'],['all','Everything']];
 const mwkTab=()=>{const f=(S.mw&&S.mw.f)||'today';return f==='open'?'all':f==='week'?'week':f==='all'?'all':'today'};
 function mwkData(who){const src=isAdm()?D.tasks:myTasks();
- const mine=src.filter(t=>!t.del&&t.st!=='Done'&&(t.o===who||(t.with||[]).includes(who)));const ids=new Set(mine.map(t=>t.id));
+ const mine=src.filter(t=>!t.del&&t.st!=='Done'&&t.o===who);const ids=new Set(mine.map(t=>t.id));
  const subOf=t=>(t.check||[]).map((c,i)=>({t,c,i,due:c.due||''})).filter(x=>!x.c.d&&(x.c.o===who||(!x.c.o&&t.o===who)||(!x.c.o&&ids.has(t.id))));
  const other=[];src.forEach(t=>{if(t.del||t.st==='Done'||ids.has(t.id))return;(t.check||[]).forEach((c,i)=>{if(!c.d&&c.o===who)other.push({t,c,i,due:c.due||''})})});
  return {mine,subOf,other}}
