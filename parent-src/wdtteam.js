@@ -8,7 +8,7 @@ const tkInvolved=(t,me)=>t.o===me||t.by===me||(t.with||[]).includes(me)||(t.cc||
 /* 9 Dec (Darshan): admins see EVERY active employee in "Who's doing what today" — people with nothing due today get a
    card that says "No work assigned today", listed after those with work. */
 {const _w2=wdtData;wdtData=function(){const L=_w2.apply(this,arguments);if(!((typeof isAdm==='function'&&isAdm())||(typeof isTop==='function'&&isTop())))return L;
- const have=new Set(L.map(g=>g.k));let ks=[];try{ks=typeof mwActive==='function'?mwActive(typeof tkStaffKeys==='function'?tkStaffKeys():[]):[]}catch(e){}
+ const have=new Set(L.map(g=>g.k));let ks=[];try{const a=typeof tkStaffKeys==='function'?tkStaffKeys():[];ks=[...new Set([...a,...(typeof mwActive==='function'?mwActive(a):[])])].filter(k=>P[k]&&!/^h[cp]_/.test(k)&&P[k].kind!=='partner')}catch(e){}
  const extra=ks.filter(k=>!have.has(k)&&k!=='omadsul'&&!(typeof isGone==='function'&&isGone(k))).map(k=>({k,t:[],s:[],n:0,open:0}));return L.concat(extra.sort((a,b)=>nmF(a.k).localeCompare(nmF(b.k))))}}
 {const _b=wdtBody;wdtBody=function(){let html=_b.apply(this,arguments);
  return html.replace(/<div class="wdb"><\/div>/g,'<div class="wdb"><div class="wdnone">No work assigned today</div></div>')}}
