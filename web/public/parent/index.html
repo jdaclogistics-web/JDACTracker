@@ -907,7 +907,7 @@ html.in-frame #vbar{display:none!important}
 <body>
 <div id="app"></div>
 <script>
-const PANEL_BUILD='20261209062543';
+const PANEL_BUILD='20261209074648';
 
 'use strict';
 /* =================== helpers =================== */
@@ -13063,7 +13063,7 @@ function taBody(){const f=S.ta,R=taFiltered(),[a]=taDay(f.d);
  <div class="tatys">${TA_TYPES.map(([k,l,i])=>`<button class="${f.ty===k?'on':''}" data-a="taTy" data-k="${k}">${i} ${l}</button>`).join('')}</div>
  ${tops.length&&f.who==='all'?`<div class="tatop">${tops.slice(0,8).map(([k,n])=>`<button data-a="taWho" data-k="${k}">${av(nm(k),'s')}<b>${h(nmF(k).split(' ')[0])}</b><em>${n}</em></button>`).join('')}</div>`:''}
  <div class="talist">${rows||'<div class="taempty">No activity for these filters.</div>'}</div>`}
-A.taOpenPanel=()=>{D.taSeen={[S.me+'|'+TODAY]:taAll().filter(r=>r.d===TODAY).length,...Object.fromEntries(Object.entries(D.taSeen||{}).filter(([k])=>k.endsWith(TODAY)))};save();setTimeout(()=>document.querySelectorAll('.taic em').forEach(x=>x.remove()),0);sheet(`<div class="tawrap">${taBody()}</div>`);document.querySelector('#ov .sheet')?.classList.add('tash')};
+A.taOpenPanel=()=>{D.taSeen={...Object.fromEntries(Object.entries(D.taSeen||{}).filter(([k])=>k.endsWith(TODAY))),[S.me+'|'+TODAY]:taAll().filter(r=>r.d===TODAY).length};save();setTimeout(()=>document.querySelectorAll('.taic em').forEach(x=>x.remove()),0);sheet(`<div class="tawrap">${taBody()}</div>`);document.querySelector('#ov .sheet')?.classList.add('tash')};
 const taRe=()=>{const w=document.querySelector('#ov .tawrap');if(w)w.innerHTML=taBody();else A.taOpenPanel()};
 A.taTy=e=>{S.ta.ty=e.dataset.k;taRe()};A.taWho=e=>{S.ta.who=e.dataset.k;taRe()};
 A.taOpen=e=>{closeM();A.tOpen(e)};
@@ -14056,6 +14056,14 @@ const tkInvolved=(t,me)=>t.o===me||t.by===me||(t.with||[]).includes(me)||(t.cc||
 {const _m=myTasks;myTasks=function(){const L=_m.apply(this,arguments);if(isAdm()||(typeof isTop==='function'&&isTop())||(typeof isZen==='function'&&isZen())||!S.me)return L;
  const ids=new Set(L.map(t=>t.id));const extra=(D.tasks||[]).filter(t=>!ids.has(t.id)&&!t.del&&tkInvolved(t,S.me));
  return L.concat(extra).filter(t=>tkInvolved(t,S.me))}}
+/* 9 Dec (Darshan): admins see EVERY active employee in "Who's doing what today" — people with nothing due today get a
+   card that says "No work assigned today", listed after those with work. */
+{const _w2=wdtData;wdtData=function(){const L=_w2.apply(this,arguments);if(!((typeof isAdm==='function'&&isAdm())||(typeof isTop==='function'&&isTop())))return L;
+ const have=new Set(L.map(g=>g.k));let ks=[];try{ks=typeof mwActive==='function'?mwActive(typeof tkStaffKeys==='function'?tkStaffKeys():[]):[]}catch(e){}
+ const extra=ks.filter(k=>!have.has(k)&&k!=='omadsul'&&!(typeof isGone==='function'&&isGone(k))).map(k=>({k,t:[],s:[],n:0,open:0}));return L.concat(extra.sort((a,b)=>nmF(a.k).localeCompare(nmF(b.k))))}}
+{const _b=wdtBody;wdtBody=function(){let html=_b.apply(this,arguments);
+ return html.replace(/<div class="wdb"><\/div>/g,'<div class="wdb"><div class="wdnone">No work assigned today</div></div>')}}
+document.head.insertAdjacentHTML('beforeend','<style>.wdnone{padding:14px 4px;color:#98A2B3;font-size:13.5px;font-style:italic}</style>');
 /* ===================== Task window tidy (Darshan, 8 Dec 11:12) =====================
    • Task name is editable: click the title (✎) → type → Enter / click outside saves (logged in history).
    • "Assigned to" is one slim line.

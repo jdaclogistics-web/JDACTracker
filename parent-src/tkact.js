@@ -29,7 +29,7 @@ function taBody(){const f=S.ta,R=taFiltered(),[a]=taDay(f.d);
  <div class="tatys">${TA_TYPES.map(([k,l,i])=>`<button class="${f.ty===k?'on':''}" data-a="taTy" data-k="${k}">${i} ${l}</button>`).join('')}</div>
  ${tops.length&&f.who==='all'?`<div class="tatop">${tops.slice(0,8).map(([k,n])=>`<button data-a="taWho" data-k="${k}">${av(nm(k),'s')}<b>${h(nmF(k).split(' ')[0])}</b><em>${n}</em></button>`).join('')}</div>`:''}
  <div class="talist">${rows||'<div class="taempty">No activity for these filters.</div>'}</div>`}
-A.taOpenPanel=()=>{D.taSeen={[S.me+'|'+TODAY]:taAll().filter(r=>r.d===TODAY).length,...Object.fromEntries(Object.entries(D.taSeen||{}).filter(([k])=>k.endsWith(TODAY)))};save();setTimeout(()=>document.querySelectorAll('.taic em').forEach(x=>x.remove()),0);sheet(`<div class="tawrap">${taBody()}</div>`);document.querySelector('#ov .sheet')?.classList.add('tash')};
+A.taOpenPanel=()=>{D.taSeen={...Object.fromEntries(Object.entries(D.taSeen||{}).filter(([k])=>k.endsWith(TODAY))),[S.me+'|'+TODAY]:taAll().filter(r=>r.d===TODAY).length};save();setTimeout(()=>document.querySelectorAll('.taic em').forEach(x=>x.remove()),0);sheet(`<div class="tawrap">${taBody()}</div>`);document.querySelector('#ov .sheet')?.classList.add('tash')};
 const taRe=()=>{const w=document.querySelector('#ov .tawrap');if(w)w.innerHTML=taBody();else A.taOpenPanel()};
 A.taTy=e=>{S.ta.ty=e.dataset.k;taRe()};A.taWho=e=>{S.ta.who=e.dataset.k;taRe()};
 A.taOpen=e=>{closeM();A.tOpen(e)};
