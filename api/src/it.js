@@ -12,10 +12,10 @@ const IT_TABLES = [
   `CREATE TABLE IF NOT EXISTS it_notes (id INTEGER PRIMARY KEY AUTOINCREMENT, task_id INTEGER NOT NULL, by_kind TEXT NOT NULL, by_id INTEGER, by_name TEXT, text TEXT NOT NULL,
     status_to TEXT, created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')))`,
 ]
-export const IT_PARTNERS = { zenmeg: { name: 'Zenmeg', about: 'IT retainer · websites, integrations, servers' } }
+export const IT_PARTNERS = { zenmeg: { name: 'XENMAG', about: 'IT retainer · websites, integrations, servers' } }
 const SEED_USERS = [
   ['zenmeg', 'Nayan', 'POC · daily coordination', 'ZEN-NAYAN'],
-  ['zenmeg', 'Krishna', 'Founder', 'ZEN-KRISHNA'],
+  ['zenmeg', 'Krisam', 'Founder', 'ZEN-KRISHNA'],
 ]
 export const IT_STATUS = ['To do', 'Working', 'Check', 'Done', 'Stuck']
 const KINDS = ['Bug / fix', 'Integration', 'New feature', 'Server & email', 'Content update', 'Other']
@@ -25,6 +25,7 @@ async function ensureIt(env) {
   if (ready) return
   for (const s of IT_TABLES) await env.DB.prepare(s).run()
   for (const [p, n, t, u] of SEED_USERS) await env.DB.prepare('INSERT OR IGNORE INTO it_partner_users (partner, name, title, username) VALUES (?,?,?,?)').bind(p, n, t, u).run()
+  try { await env.DB.prepare("UPDATE it_partner_users SET name = 'Krisam' WHERE name = 'Krishna' AND partner = 'zenmeg'").run() } catch (e) {}
   ready = true
 }
 
