@@ -21,7 +21,7 @@ onQueueChange((n) => { pending = n; refreshSync() })
 onTracking((s) => { if (s?.error === 'denied') toast('Location permission is off — Allow it in Settings', 'bad'); refreshSync() })
 // task reminders: tap opens Tasks; re-plan every 10 min while the app runs (also during duty tracking in background)
 onReminderTap((t) => { if (me) go(t) })
-onPushTap((t, g) => { if (me && !ADMIN_HOME.includes(me.role)) go(t, t === 'chat' && g ? g : null) })
+onPushTap((t, g, tid) => { if (tid) { window.__jdacTask = tid; try { localStorage.setItem('jdac_open_task', tid) } catch {} } if (me && !ADMIN_HOME.includes(me.role)) go(t, t === 'chat' && g ? g : null); if (tid) { const send = () => { try { pfr && pfr.contentWindow.postMessage({ jdacOpenTask: tid }, '*') } catch {} }; setTimeout(send, 600); setTimeout(send, 2500) } })
 onChatScreen((dt) => tab === 'chat' && document.visibilityState === 'visible' && String(tabArg || 'general') === String(dt.group || 'general'))
 let remAt = 0
 const remRefresh = () => { if (!me || Date.now() - remAt < 10 * 60_000) return; remAt = Date.now(); loadMyHome() }

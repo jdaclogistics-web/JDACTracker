@@ -236,4 +236,4 @@ function save(){try{localStorage.setItem(KEY,JSON.stringify(D))}catch(e){}}
 
 
 /* person filter: owner, working with, cc, or has a subtask */
-function tkWhoHas(t,k){return !!t&&(t.o===k||(t.with||[]).includes(k)||(t.cc||[]).includes(k)||(t.check||[]).some(c=>c.o===k))}
+function tkWhoHas(t,k){return !!t&&(t.o===k||(t.with||[]).includes(k)||(t.check||[]).some(c=>c.o===k))}

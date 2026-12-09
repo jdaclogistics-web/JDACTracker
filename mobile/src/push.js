@@ -37,7 +37,7 @@ export async function startPush() {
       if (isChat && onScreen && onScreen(dt)) return // already looking at this chat
       LN.schedule({ notifications: [{ id: Math.floor(Math.random() * 1e6) + 2_000_000, title: n.title || 'JDAC Tracker', body: n.body || '', channelId: isChat ? 'chat_msgs' : 'task_alerts', extra: { tab: dt.tab || 'tasks', group: dt.group || '' } }] }).catch(() => {})
     }).catch(() => {})
-    await PN.addListener('pushNotificationActionPerformed', (a) => { const dt = (a.notification && a.notification.data) || {}; if (onTap) onTap(dt.tab || 'tasks', dt.group || '') })
+    await PN.addListener('pushNotificationActionPerformed', (a) => { const dt = (a.notification && a.notification.data) || {}; if (onTap) onTap(dt.tab || 'tasks', dt.group || '', dt.taskId || '') })
     await PN.register()
   } catch { /* never block the app */ }
 }

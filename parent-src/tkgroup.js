@@ -20,7 +20,7 @@ tkList=function(){const pid=S.kp&&S.kp!=='all'?S.kp:'all',ST=tkStages(pid),L=tkS
  const cols=[['task','Task'],...[['co','Company'],['pj','Project'],['team','Team'],['who','Assigned to'],['due','Due'],['pri','Priority'],['stage','Stage']].filter(([k])=>!GL.includes(k)&&(k!=='team'||all||S.tkpj||GL.length))];
  const can=t=>isAdm()||t.o===S.me||t.by===S.me;
  const PPL=tkAllPeople();
- const cell={co:t=>{const k=tkCoOf(t),c=(CO[k]||{}).c||'#98A2B3';return can(t)?`<td><span class="tkg-tmw" style="--pc:${c}"><select class="tkg-ed" data-ch="tkwCo" data-id="${t.id}" aria-label="Company">${k?'':'<option value="" selected>—</option>'}${COK.map(x=>`<option value="${x}" ${x===k?'selected':''}>${h(CO[x].n)}</option>`).join('')}</select></span></td>`:`<td>${k?h(CO[k].n):'<span class="mut">—</span>'}</td>`},
+ const cell={co:t=>{const k=tkCoOf(t),c=(CO[k]||{}).c||'#98A2B3';return can(t)?`<td><span class="tkg-tmw" style="--pc:${c}"><select class="tkg-ed" data-ch="tkwCo" data-id="${t.id}" aria-label="Company"><option value="gen" ${k?'':'selected'}>— General (all companies)</option>${COK.map(x=>`<option value="${x}" ${x===k?'selected':''}>${h(CO[x].n)}</option>`).join('')}</select></span></td>`:`<td>${k?h(CO[k].n):'<span class="mut">—</span>'}</td>`},
   task:t=>{const ck=t.check||[],dn=ck.filter(c=>c.done).length,tg=[];/* hashtags not shown in the list (Darshan, 8 Dec) */
    return `<td class="tkl-t"><div class="tkg-line"><button class="tkg-open" data-a="tOpen" data-id="${t.id}" title="${h(t.t)} — open full task">${h(t.t)}</button>${ck.length?`<span class="tkg-cnt ${dn===ck.length?'ok':''}" title="${dn} of ${ck.length} subtasks done">${dn}/${ck.length}</span>`:''}${tg.length?`<span class="tkg-tg" title="Tags: ${h(tg.join(', '))}">#${h(tg[0])}${tg.length>1?` <b>+${tg.length-1}</b>`:''}</span>`:''}</div></td>`},
   pj:t=>{const p=t.pj&&typeof tkPj==='function'?tkPj(t.pj):null;if(!can(t)||typeof tkPjOf!=='function')return `<td>${p?h(p.n):'<span class="mut">—</span>'}</td>`;const L=tkPjOf(t.proj);
@@ -28,7 +28,7 @@ tkList=function(){const pid=S.kp&&S.kp!=='all'?S.kp:'all',ST=tkStages(pid),L=tkS
   tag:t=>`<td>${(t.tags||[]).length?(t.tags||[]).slice(0,3).map(x=>`<em class="tkg-tag">${h(x)}</em>`).join(''):'<span class="mut">—</span>'}</td>`,
   team:t=>{if(!can(t))return `<td class="tkg-tm"><i class="tkdot" style="background:${projCol(t.proj)}"></i>${h(pjN(t.proj))}</td>`;const PR=typeof myProjects==='function'?myProjects():(D.projects||[]),M=typeof tkMainTeams==='function'?tkMainTeams(PR):PR,L=M.some(p=>p.id===t.proj)?M:[...M,...PR.filter(p=>p.id===t.proj)];
    return `<td><span class="tkg-tmw" style="--pc:${projCol(t.proj)}"><select class="tkg-ed" data-tkge="proj" data-id="${t.id}" aria-label="Team">${L.map(p=>`<option value="${p.id}" ${p.id===t.proj?'selected':''}>${h(p.n)}</option>`).join('')}</select></span></td>`},
-  who:t=>can(t)?`<td><select class="tkg-ed tkg-who" data-tkge="o" data-id="${t.id}" aria-label="Assigned to"><option value="">—</option>${[...new Set([...(t.o?[t.o]:[]),...PPL])].map(k=>`<option value="${k}" ${k===t.o?'selected':''}>${h(nmF(k))}</option>`).join('')}</select></td>`:`<td>${h(t.o?nmF(t.o):'—')}</td>`,
+  who:t=>can(t)?`<td><select class="tkg-ed tkg-who" data-tkge="o" data-id="${t.id}" aria-label="Assigned to"><option value="">—</option>${[...new Set([...(t.o?[t.o]:[]),...PPL])].map(k=>`<option value="${k}" ${k===t.o?'selected':''}>${h(nmF(k))}</option>`).join('')}</select></td>`:`<td title="${h(tkWhoTip(t))}">${h(tkWhoLbl(t))}</td>`,
   due:t=>{const late=t.st!=='Done'&&t.due&&t.due<TODAY;return can(t)?`<td><label class="tkg-dt ${late?'bad':''}"><span title="${late?'Late — ':''}tap to change">${t.due?fmt(t.due):'Set date'}${late?' ⚠':''}</span><input type="date" class="tkg-ed" data-tkge="due" data-id="${t.id}" value="${t.due||''}" aria-label="Due date"></label></td>`:`<td class="${late?'bad':''}">${t.due?fmt(t.due):'—'}</td>`},
   pri:t=>can(t)?`<td><button class="tkg-pri ${t.pri==='High'?'hi':''}" data-a="tkgPri" data-id="${t.id}" title="Tap to change">${t.pri==='High'?'High':'Normal'}</button></td>`:`<td>${t.pri==='High'?'<span class="tkl-hi">High</span>':'<span class="mut">Normal</span>'}</td>`,
   stage:t=>{const s=tkStageOf(t,ST);return `<td>${can(t)?`<select class="tkg-ed tkg-st" data-ch="tkstg" data-id="${t.id}" aria-label="Stage" style="--sc:${s.c}">${ST.map(x=>`<option value="${x.k}" ${x.k===s.k?'selected':''}>${h(x.n)}</option>`).join('')}</select>`:`<span class="tkl-b">${h(s.n)}</span>`}</td>`}};
@@ -94,7 +94,7 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 /* inline edits: only that field changes */
 document.addEventListener('change',e=>{const el=e.target;if(!el.dataset||!el.dataset.tkge)return;const t=(D.tasks||[]).find(x=>x.id===el.dataset.id);if(!t)return;const f=el.dataset.tkge,v=el.value;const lg=o=>{try{tkLog(t,o)}catch(x){}};
  if(f==='due'){if(v===(t.due||''))return;t.due=v||null;lg({k:'ev',e:'due',t:'Due date → '+(v?fmt(v):'none')});toast('Due date changed')}
- else if(f==='o'){if(v===(t.o||''))return;const old=t.o;t.o=v||null;if(old&&v)t.cc=[...new Set([...(t.cc||[]),old])].filter(k=>k!==v);lg({k:'ev',e:'own',t:'Assigned to '+(v?nmF(v):'nobody')});toast(v?'Assigned to '+nmF(v):'Unassigned')}
+ else if(f==='o'){if(v===(t.o||''))return;const old=t.o;t.o=v||null;t.with=(t.with||[]).filter(k=>k!==v);lg({k:'ev',e:'own',t:'Assigned to '+(v?nmF(v):'nobody')});toast(v?'Assigned to '+nmF(v):'Unassigned')}
  else if(f==='proj'){if(v===t.proj)return;t.proj=v;if(t.pj&&typeof tkPj==='function'&&!tkPjIn(tkPj(t.pj),v))delete t.pj;lg({k:'ev',e:'team',t:'Team → '+(((D.projects||[]).find(p=>p.id===v)||{}).n||v)});toast('Team changed')}
  else if(f==='pj'){if(v===(t.pj||''))return;if(v)t.pj=v;else delete t.pj;lg({k:'ev',e:'pj',t:'Project → '+(v&&tkPj(v)?tkPj(v).n:'none')});toast('Project changed')}
  save();render()});
@@ -172,4 +172,4 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 </style>`);
 
 /* company of a task: set on the task, else its project's company */
-function tkCoOf(t){if(t.co&&CO[t.co])return t.co;const p=t.pj&&typeof tkPj==='function'?tkPj(t.pj):null;return p&&p.co&&CO[p.co]?p.co:''}
+function tkCoOf(t){if(t.co==='gen')return '';if(t.co&&CO[t.co])return t.co;const p=t.pj&&typeof tkPj==='function'?tkPj(t.pj):null;return p&&p.co&&CO[p.co]?p.co:''}

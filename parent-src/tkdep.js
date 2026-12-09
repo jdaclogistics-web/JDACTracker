@@ -80,6 +80,6 @@ document.head.insertAdjacentHTML('beforeend',`<style>
   const tm=[...w.querySelectorAll('label')].find(l=>/^team$/i.test(l.textContent.trim()));const row=tm&&tm.closest('div')&&tm.closest('div').parentElement;
   (row||w.firstElementChild).insertAdjacentHTML(row?'beforebegin':'afterend',html)}}catch(x){}return r}}
 document.addEventListener('change',e=>{if(!e.target||e.target.id!=='tkreasS')return;const t=tdT(e.target.dataset.id),v=e.target.value;if(!t||!v||v===t.o)return;const old=t.o;t.o=v;
- if(old)t.cc=[...new Set([...(t.cc||[]),old])].filter(k=>k!==v);t.with=(t.with||[]).filter(k=>k!==v);try{tkLog(t,{k:'ev',e:'own',t:'Assigned to '+nmF(v)+(old?' (was '+nmF(old)+')':'')})}catch(x){}
+ t.with=(t.with||[]).filter(k=>k!==v);try{tkLog(t,{k:'ev',e:'own',t:'Assigned to '+nmF(v)+(old?' (was '+nmF(old)+')':'')})}catch(x){}
  save();toast('Assigned to '+nmF(v));const sh=document.querySelector('#ov .sheet');A.tOpen({dataset:{id:t.id}});render()});
 document.head.insertAdjacentHTML('beforeend',`<style>.tkreas{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;align-items:center;background:#F5F8FF;border:1px solid #D9E3FF;border-radius:12px;padding:9px 12px;margin:0 0 10px}.tkreas label{font-size:11px;font-weight:800;color:#1E2B6B;text-transform:uppercase;letter-spacing:.04em}.tkreas select{font-weight:600}.tkreas small{grid-column:2;font-size:11px;color:#667085}</style>`);

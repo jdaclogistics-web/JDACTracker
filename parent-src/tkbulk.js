@@ -38,7 +38,7 @@ A.tkBk=e=>{const k=e.dataset.t,L=tkSelL(),n=L.length;if(!n)return;
 A.closeM=A.closeM||(()=>closeM());
 A.tkBkGo=e=>{const k=e.dataset.t;let v=e.dataset.v;const L=tkSelL(),n=L.length;const lg=(t,x)=>{try{tkLog(t,x)}catch(_){}};
  if(k==='stage')L.forEach(t=>{try{tkMoveTo(t.id,v)}catch(_){}});
- if(k==='who')L.forEach(t=>{if(t.o!==v){const old=t.o;t.o=v;t.with=(t.with||[]).filter(x=>x!==v);if(old)t.cc=[...new Set([...(t.cc||[]),old])];lg(t,{k:'ev',e:'own',t:'Given to '+nmF(v)})}});
+ if(k==='who')L.forEach(t=>{if(t.o!==v){const old=t.o;t.o=v;t.with=(t.with||[]).filter(x=>x!==v);lg(t,{k:'ev',e:'own',t:'Given to '+nmF(v)})}});
  if(k==='due'){v=v||val('tkbkd');if(!v)return toast('Pick a date');L.forEach(t=>{if(t.due!==v){lg(t,{k:'ev',e:'due',t:'Due date → '+fmt(v)});t.due=v}})}
  if(k==='pj'){const p=tkPj(v);L.forEach(t=>{t.pj=v;if(p&&!tkPjIn(p,t.proj))t.proj=p.team;if(p&&p.co)t.co=p.co})}
  if(k==='del'){D.trash=D.trash||[];L.forEach(t=>{D.tasks=D.tasks.filter(x=>x!==t);D.trash.push({t,at:new Date().toISOString(),delBy:S.me})})}

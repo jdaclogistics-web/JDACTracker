@@ -2,7 +2,7 @@
    Messages go to the people on the task (giver / doer / anyone added); unread ones show in Chats ("Task chats") and on the Tasks tab. ===== */
 const tkNow=()=>Date.now();
 const tkLog=(t,o)=>{(t.log=t.log||[]).push({id:nid('l'),ts:tkNow(),d:TODAY,at:nowT(),by:S.me,...o})};
-const tkPeople=t=>[...new Set([t.by||'darshan',t.o,...(t.cc||[])].filter(Boolean))];
+const tkPeople=t=>[...new Set([t.by||'darshan',t.o,...(t.with||[]),...(t.cc||[])].filter(Boolean))];
 const tkUnread=(t,me)=>{me=me||S.me;if(!t.log||!tkPeople(t).includes(me)&&!isAdm())return 0;const seen=(t.seen||{})[me]||0;return t.log.filter(l=>l.k==='msg'&&l.by!==me&&l.ts>seen&&(!(l.to||[]).length?tkPeople(t).includes(me):l.to.includes(me))).length};
 const tkInbox=()=>D.tasks.filter(t=>tkUnread(t)>0).sort((a,b)=>(b.log[b.log.length-1].ts)-(a.log[a.log.length-1].ts));
 const tkSeen=t=>{(t.seen=t.seen||{})[S.me]=tkNow()};

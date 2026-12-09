@@ -182,7 +182,7 @@ document.addEventListener('click',e=>{const s=e.target.closest&&e.target.closest
 function tkMList(){const pid=S.kp&&S.kp!=='all'&&!S.tkpj?S.kp:'all',ST=tkStages(pid),L=tkScope();
  const PPL=typeof tkAllPeople==='function'?tkAllPeople():STAFF;
  const row=t=>{const late=t.st!=='Done'&&t.due&&t.due<TODAY,p=tkPj(t.pj),can=isAdm()||t.o===S.me||t.by===S.me,W=(t.with||[]).length;
-  const who=`${t.o?h(nmF(t.o)):'—'}${W?` +${W}`:''}`,due=t.due?fmt(t.due):'—';
+  const who=h(tkWhoLbl(t)),due=t.due?fmt(t.due):'—';
   return `<div class="mlr"><button class="mlr-t" data-a="tOpen" data-id="${t.id}"><b>${h(t.t)}</b>${p?`<small>📁 ${h(p.n)}</small>`:''}</button><span class="mlr-tm"><i style="background:${projCol(t.proj)}"></i>${h(projN(t.proj))}</span>
   ${can?`<label class="mlr-o mlr-ed"><span>${who}</span><em>▾</em><select class="tkg-ed" data-tkge="o" data-id="${t.id}" aria-label="Assigned to">${[...new Set([...(t.o?[t.o]:[]),...PPL])].map(k=>`<option value="${k}" ${k===t.o?'selected':''}>${h(nmF(k))}</option>`).join('')}</select></label>`:`<span class="mlr-o">${who}</span>`}
   ${can?`<label class="mlr-d mlr-ed ${late?'bad':''}"><span>${due}</span><em>▾</em><input type="date" class="tkg-ed" data-tkge="due" data-id="${t.id}" value="${t.due||''}" aria-label="Due date"></label>`:`<span class="mlr-d ${late?'bad':''}">${due}</span>`}</div>`};
@@ -294,10 +294,10 @@ body:has(.mtkfab) .vt-fab{right:calc(14px + 112px)!important}
  const L=tkFormPjs(t.proj).filter(p=>p.id!==t.pj),cur=tkPj(t.pj),dis=can?'':'disabled';
  o=o.replace(/(<select data-ch="tkwP"[^>]*>)[\s\S]*?(<\/select>)/,(m,a,c)=>a+`<option value="" ${cur?'':'selected'}>— No project —</option>${cur?`<option value="${cur.id}" selected>📁 ${h(cur.n)}</option>`:''}${L.map(p=>`<option value="${p.id}">📁 ${h(p.n)}</option>`).join('')}`+c);
  const co=(typeof COK!=='undefined'?COK:Object.keys(CO||{}));
- if(!/data-ch="tkwCo"/.test(o))o=o.replace(/(<label><span>Project<\/span>)/,`<label><span>Company</span><select data-ch="tkwCo" data-id="${t.id}" ${dis}>${co.map(k=>`<option value="${k}" ${k===t.co?'selected':''}>${h((CO[k]||{}).n||k)}</option>`).join('')}</select></label>$1`);
+ if(!/data-ch="tkwCo"/.test(o))o=o.replace(/(<label><span>Project<\/span>)/,`<label><span>Company</span><select data-ch="tkwCo" data-id="${t.id}" ${dis}><option value="gen" ${!t.co||t.co==='gen'?'selected':''}>— General (all companies)</option>${co.map(k=>`<option value="${k}" ${k===t.co?'selected':''}>${h((CO[k]||{}).n||k)}</option>`).join('')}</select></label>$1`);
  return o.replace('class="tkwhere"','class="tkwhere tkw4"')}}
-document.addEventListener('change',e=>{const x=e.target;if(!x||!x.dataset||x.dataset.ch!=='tkwCo')return;const t=(D.tasks||[]).find(y=>y.id===x.dataset.id);if(!t)return;const from=(CO[t.co]||{}).n||'—';t.co=x.value;
- try{tkLog(t,{k:'ev',e:'own',t:'Company: '+from+' → '+((CO[t.co]||{}).n||t.co)})}catch(_){}save();toast('Company: '+((CO[t.co]||{}).n||t.co));try{tkRe(t)}catch(_){render()}});
+document.addEventListener('change',e=>{const x=e.target;if(!x||!x.dataset||x.dataset.ch!=='tkwCo')return;const t=(D.tasks||[]).find(y=>y.id===x.dataset.id);if(!t)return;const coN=k=>k==='gen'||!k?'General (all companies)':((CO[k]||{}).n||k),from=coN(t.co);t.co=x.value;
+ try{tkLog(t,{k:'ev',e:'own',t:'Company: '+from+' → '+coN(t.co)})}catch(_){}save();toast('Company: '+coN(t.co));try{tkRe(t)}catch(_){render()}});
 /* moving a task to another team keeps its project when that team is part of the project */
 {let keep=null;document.addEventListener('change',e=>{const x=e.target;if(x&&x.dataset&&x.dataset.ch==='tkwT'){const t=(D.tasks||[]).find(y=>y.id===x.dataset.id);keep=t?{t,pj:t.pj}:null}},true);
  document.addEventListener('change',e=>{const x=e.target;if(!keep||!x||!x.dataset||x.dataset.ch!=='tkwT')return;const {t,pj}=keep;keep=null;const p=tkPj(pj);if(p&&!t.pj&&tkPjIn(p,t.proj)){t.pj=pj;save();try{tkRe(t)}catch(_){}}})}

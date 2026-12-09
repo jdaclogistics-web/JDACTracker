@@ -1467,3 +1467,15 @@ export async function himanshuHrWhatsapp9Dec(env, legacyPut, nowIso) {
   await pushNewTask(env, { title, due, assignee_emp: hi.id, id: 'hi-hr-wa-format' }, 'Darshan sir')
   return true
 }
+
+// 9 Dec (Darshan): Snehal Z is Accounts only — take her out of the HR team (an older step had put her there).
+// Being given an HR task never makes anyone a member of the HR team.
+export async function snehalZOutOfHr9Dec(env) {
+  const DB = env.DB
+  const { results: pr } = await DB.prepare("SELECT data FROM legacy_records WHERE tbl = 'projects'").all()
+  const hr = pr.map((r) => JSON.parse(r.data)).filter((p) => /^hr\b|human resource/i.test(String(p.name || '').trim()) && !/consult/i.test(String(p.name || '')))
+  const sz = await DB.prepare("SELECT id FROM employees WHERE name LIKE 'Snehal Z%' OR (name LIKE 'Snehal%' AND (department LIKE '%ccount%' OR designation LIKE '%ccount%')) ORDER BY id LIMIT 1").first()
+  if (!hr.length || !sz) return true
+  for (const p of hr) await DB.prepare("DELETE FROM legacy_records WHERE tbl = 'project_members' AND json_extract(data, '$.emp_id') = ? AND CAST(json_extract(data, '$.projectId') AS TEXT) = ?").bind(sz.id, String(p.id)).run()
+  return true
+}

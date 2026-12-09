@@ -12,7 +12,7 @@ function w3Fix(w){if(!w||w.dataset.w3)return;const id=(w.querySelector('[data-id
  /* assignee */
  let sel=w.querySelector('#tkreasS');
  if(!sel&&can){const L=[...new Set([...(t.o?[t.o]:[]),...tkAllPeople()])];sel=document.createElement('select');sel.id='tkreasS';sel.dataset.id=t.id;sel.innerHTML=L.map(k=>`<option value="${k}" ${k===t.o?'selected':''}>${h(nmF(k))}</option>`).join('')}
- box.insertAdjacentHTML('beforeend',row('Assignee',`${t.o?av(nm(t.o)):'<span class="w3none">?</span>'}<span class="w3txt">${t.o?h(nmF(t.o)):'Nobody yet'}</span>`,'w3who'+(sel?' w3ed':'')));
+ box.insertAdjacentHTML('beforeend',row('Assignee',`${t.o?av(nm(t.o)):'<span class="w3none">?</span>'}<span class="w3txt" title="${h(tkWhoTip(t))}">${t.o?h(tkWhoLbl(t)):'Nobody yet'}</span>`,'w3who'+(sel?' w3ed':'')));
  if(sel){sel.setAttribute('aria-label','Change who is doing this task');box.querySelector('.w3who .w3v').appendChild(sel)}
  /* given by */
  box.insertAdjacentHTML('beforeend',row('Given by',`${av(nm(t.by||'darshan'))}<span class="w3txt">${h(nmF(t.by||'darshan'))}</span>`));

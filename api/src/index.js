@@ -8,7 +8,7 @@ import { DESK_TABLES, migrateDesks, registerDesks } from './desks.js'
 import { registerIt } from './it.js'
 import { savePushToken, pushToEmployees } from './push.js'
 import { registerPChat } from './pchat.js'
-import { himanshuHrWhatsapp9Dec, registerTeamTasks, seedGoaRecon, setCseMembers, seedOmExitMail, monthlyPayrollTasks, addSnehalToHr, seedChatTasks, CHAT_TASKS_1DEC, CHAT_TASKS_1DEC_B, updateChatTasks1Dec, adminTeamMove, CHAT_TASKS_1DEC_D, CHAT_TASKS_1DEC_E, mohinVendorAdd, goaReconRedate, shubhamOps, goaReconMerge, goaReconTomb, eveningTasks1Dec, adSetsMerge, titleCleanup2Dec, fiberFitHire, smmMeeting2Dec, smmMeetingAgenda, smmMeetingAgenda2, smmMeetingAgenda3, amanHandover, franchiseKitSplit, franchisePlan7Dec, franchiseTitleClean, franchiseOwner, projectTicksOff, restructure7Dec, restoreProjectLinks, regionalUnlink, restoreVendorPj, himanshuTeams, mergeItIntoXenmag, itTasks8Dec, trackerProject8Dec, govaaAds8Dec, swapnilVideos8Dec, himanshuFirebase8Dec, himanshuHrLink8Dec, himanshuDiwali8Dec, videoTitles8Dec, communityToLog8Dec, himanshuItFix8Dec, amanVisits8Dec, kitLinks8Dec, acplMail8Dec, amanVisitsFix8Dec, salesAgent8Dec, salesAgentPeople8Dec, vendorMeet8Dec, nameeraCheck8Dec, hrPolicy8Dec, costCalcs8Dec } from './teamtasks.js'
+import { snehalZOutOfHr9Dec, himanshuHrWhatsapp9Dec, registerTeamTasks, seedGoaRecon, setCseMembers, seedOmExitMail, monthlyPayrollTasks, addSnehalToHr, seedChatTasks, CHAT_TASKS_1DEC, CHAT_TASKS_1DEC_B, updateChatTasks1Dec, adminTeamMove, CHAT_TASKS_1DEC_D, CHAT_TASKS_1DEC_E, mohinVendorAdd, goaReconRedate, shubhamOps, goaReconMerge, goaReconTomb, eveningTasks1Dec, adSetsMerge, titleCleanup2Dec, fiberFitHire, smmMeeting2Dec, smmMeetingAgenda, smmMeetingAgenda2, smmMeetingAgenda3, amanHandover, franchiseKitSplit, franchisePlan7Dec, franchiseTitleClean, franchiseOwner, projectTicksOff, restructure7Dec, restoreProjectLinks, regionalUnlink, restoreVendorPj, himanshuTeams, mergeItIntoXenmag, itTasks8Dec, trackerProject8Dec, govaaAds8Dec, swapnilVideos8Dec, himanshuFirebase8Dec, himanshuHrLink8Dec, himanshuDiwali8Dec, videoTitles8Dec, communityToLog8Dec, himanshuItFix8Dec, amanVisits8Dec, kitLinks8Dec, acplMail8Dec, amanVisitsFix8Dec, salesAgent8Dec, salesAgentPeople8Dec, vendorMeet8Dec, nameeraCheck8Dec, hrPolicy8Dec, costCalcs8Dec } from './teamtasks.js'
 import { savePhoto, readPhoto, flushPendingPhotos, bytesToB64, saveFile, readFile, deleteFile } from './photos.js'
 
 const ADMIN_ROLES = ['hr', 'boss', 'developer']
@@ -1370,6 +1370,20 @@ on('GET', '/api/dev/audit', async (env, req) => {
   const { results } = await env.DB.prepare('SELECT a.*, e.name AS actor_name FROM audit_log a LEFT JOIN employees e ON e.id = a.actor ORDER BY a.id DESC LIMIT 100').all()
   return json({ audit: results })
 })
+// @mention inside a task's comments (9 Dec, Darshan): the tagged people get a phone alert; tapping it opens that task's chat.
+on('POST', '/api/tasks/mention', async (env, req) => {
+  const me = await authUser(env, req)
+  const b = await body(req)
+  const keys = (Array.isArray(b.keys) ? b.keys : []).map((k) => String(k).toLowerCase().slice(0, 40)).slice(0, 20)
+  const names = (Array.isArray(b.names) ? b.names : []).map((k) => String(k).slice(0, 80)).slice(0, 20)
+  if (!keys.length && !names.length) return json({ ok: true, sent: 0 })
+  const { results: E } = await env.DB.prepare('SELECT id, name, username FROM employees WHERE active = 1 AND id != ?').bind(me.id).all()
+  const ids = E.filter((e) => keys.includes(String(e.username || '').toLowerCase()) || names.some((n) => n && String(e.name || '').toLowerCase() === n.toLowerCase())).map((e) => e.id)
+  if (!ids.length) return json({ ok: true, sent: 0 })
+  const title = String(b.title || 'Task').slice(0, 80), text = String(b.text || '').slice(0, 200)
+  try { await pushToEmployees(env, ids, { title: `${me.name} tagged you · ${title}`, body: text, data: { tab: 'tasks', taskId: String(b.taskId || '').slice(0, 60) }, tag: 'mention-' + String(b.taskId || '') }) } catch (e) { console.error('mention push', e?.message) }
+  return json({ ok: true, sent: ids.length })
+})
 on('GET', '/api/admin/auth-fails', async (env, req) => {
   const me = await authUser(env, req); needAdmin(me)
   try {
@@ -1703,6 +1717,7 @@ async function runMigrations(env) {
   if (!(await done('mig_swapnil_videos_8dec'))) { try { if (await swapnilVideos8Dec(env, legacyPut, nowIso)) { await mark('mig_swapnil_videos_8dec'); dropCache() } } catch (e) { console.error('swapnil videos', e?.message) } }
   if (!(await done('mig_hi_firebase_8dec'))) { try { if (await himanshuFirebase8Dec(env, legacyPut, nowIso)) { await mark('mig_hi_firebase_8dec'); dropCache() } } catch (e) { console.error('hi firebase', e?.message) } }
   if (!(await done('mig_hi_hr999_8dec'))) { try { if (await himanshuHrLink8Dec(env, legacyPut, nowIso)) { await mark('mig_hi_hr999_8dec'); dropCache() } } catch (e) { console.error('hi hr link', e?.message) } }
+  if (!(await done('mig_snehalz_out_hr_9dec'))) { try { if (await snehalZOutOfHr9Dec(env)) { await mark('mig_snehalz_out_hr_9dec'); dropCache() } } catch (e) { console.error('snehalz hr', e?.message) } }
   if (!(await done('mig_hi_hr_wa_9dec'))) { try { if (await himanshuHrWhatsapp9Dec(env, legacyPut, nowIso)) { await mark('mig_hi_hr_wa_9dec'); dropCache() } } catch (e) { console.error('hi hr wa', e?.message) } }
   if (!(await done('mig_hi_diwali_8dec'))) { try { if (await himanshuDiwali8Dec(env, legacyPut, nowIso)) { await mark('mig_hi_diwali_8dec'); dropCache() } } catch (e) { console.error('hi diwali', e?.message) } }
   if (!(await done('mig_video_titles_8dec')) && (await done('mig_swapnil_videos_8dec'))) { try { if (await videoTitles8Dec(env, nowIso)) { await mark('mig_video_titles_8dec'); dropCache() } } catch (e) { console.error('video titles', e?.message) } }
