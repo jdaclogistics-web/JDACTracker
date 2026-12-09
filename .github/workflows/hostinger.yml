@@ -2,7 +2,7 @@ name: Publish JDACTracker to Hostinger
 
 on:
   workflow_run:
-    workflows: [Admin web (GitHub Pages)]
+    workflows: [Admin web (GitHub Pages), Android APK]
     branches: [main]
     types: [completed]
   workflow_dispatch:
@@ -25,7 +25,7 @@ jobs:
       - name: Download the successful GitHub Pages build
         env:
           GH_TOKEN: ${{ github.token }}
-          SOURCE_RUN: ${{ github.event.workflow_run.id }}
+          SOURCE_RUN: ${{ github.event.workflow_run.name == 'Admin web (GitHub Pages)' && github.event.workflow_run.id || '' }}
         shell: bash
         run: |
           set -euo pipefail
@@ -48,6 +48,8 @@ jobs:
               if old in content:
                   page.write_text(content.replace(old, new), encoding='utf-8')
           PY
+          # Phone app download from our own server — GitHub's download servers are very slow on Indian networks
+          gh release download apk-latest --repo "$GITHUB_REPOSITORY" --pattern JDAC-Tracker.apk --dir site --clobber || echo 'APK not attached this time'
           test -s site/index.html
           test -d site/old
           test -d site/app
