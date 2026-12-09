@@ -907,7 +907,7 @@ html.in-frame #vbar{display:none!important}
 <body>
 <div id="app"></div>
 <script>
-const PANEL_BUILD='20261209054253';
+const PANEL_BUILD='20261209060611';
 
 'use strict';
 /* =================== helpers =================== */
@@ -14825,12 +14825,17 @@ function w3Fix(w){if(!w||w.dataset.w3)return;const id=(w.querySelector('[data-id
  if(!sel&&can){const L=[...new Set([...(t.o?[t.o]:[]),...tkAllPeople()])];sel=document.createElement('select');sel.id='tkreasS';sel.dataset.id=t.id;sel.innerHTML=L.map(k=>`<option value="${k}" ${k===t.o?'selected':''}>${h(nmF(k))}</option>`).join('')}
  box.insertAdjacentHTML('beforeend',row('Assignee',`${t.o?av(nm(t.o)):'<span class="w3none">?</span>'}<span class="w3txt">${t.o?h(nmF(t.o)):'Nobody yet'}</span>`,'w3who'+(sel?' w3ed':'')));
  if(sel){sel.setAttribute('aria-label','Change who is doing this task');box.querySelector('.w3who .w3v').appendChild(sel)}
+ /* given by */
+ box.insertAdjacentHTML('beforeend',row('Given by',`${av(nm(t.by||'darshan'))}<span class="w3txt">${h(nmF(t.by||'darshan'))}</span>`));
+ /* start date (Start task / timeline) */
+ const sg=t.start?'':(typeof tStart==='function'&&t.due?tStart(t):'');
+ box.insertAdjacentHTML('beforeend',row('Start date',`<span class="w3txt ${t.start?'':'w3mut'}">${t.start?fmt(t.start):'Not set'}</span>`,'w3st'+(can?' w3ed':'')));
+ if(can){const lab=document.createElement('label');lab.className='w3dl';lab.innerHTML=`<input type="date" data-w3start="${t.id}" value="${t.start||''}" ${t.due?`max="${t.due}"`:''} aria-label="Change start date">`;box.querySelector('.w3st .w3v').appendChild(lab)}
+ if(sg)box.querySelector('.w3st').title='No start date yet. The timeline draws it from '+fmt(sg)+' until a start date is set or the task is started.';
  /* due */
  const late=t.st!=='Done'&&t.due&&t.due<TODAY,dl=w.querySelector('.tkdue-ed input');
  box.insertAdjacentHTML('beforeend',row('Due date',`<span class="w3txt ${late?'w3late':''}">${t.due?fmt(t.due):'No date'}${late?' · late':''}</span>`,'w3due'+(dl?' w3ed':'')));
  if(dl){const lab=document.createElement('label');lab.className='tkdue-ed w3dl';lab.appendChild(dl);box.querySelector('.w3due .w3v').appendChild(lab)}
- /* given by */
- box.insertAdjacentHTML('beforeend',row('Given by',`${av(nm(t.by||'darshan'))}<span class="w3txt">${h(nmF(t.by||'darshan'))}</span>`));
  /* team · company · project · stage — move the live selects in */
  w.querySelectorAll('.tkwhere label').forEach(l=>{const s=l.querySelector('select');if(!s)return;const n=(l.querySelector('span')||{}).textContent||'';
   box.insertAdjacentHTML('beforeend',row(h(n),'','w3sel'));box.lastElementChild.querySelector('.w3v').appendChild(s)});
@@ -14849,24 +14854,34 @@ new MutationObserver(()=>{try{document.querySelectorAll('#ov .tkw:not([data-w3])
 /* list behind updates at once after any change in the window */
 {let tm=0;const _sv=save;save=function(){const o=_sv.apply(this,arguments);try{if(document.querySelector('#ov .tkw')&&S.v==='tasks'){clearTimeout(tm);tm=setTimeout(()=>{const a=document.activeElement;if(a&&a.closest&&a.closest('#main'))return;try{render()}catch(x){}},60)}}catch(x){}return o}}
 document.head.insertAdjacentHTML('beforeend',`<style>
-#ov .w3p{margin:12px 0 4px;border:1px solid #E4E7EC;border-radius:12px;padding:4px 0;background:#fff}
-#ov .w3r{display:grid;grid-template-columns:104px 1fr;align-items:center;min-height:40px;padding:0 12px;border-radius:8px;position:relative}
-#ov .w3r+.w3r{border-top:1px solid #F2F4F7}
-#ov .w3l{font-size:12.5px;color:#667085;font-weight:600}
-#ov .w3v{display:flex;align-items:center;gap:8px;min-width:0;font-size:14px;color:#101828;position:relative}
-#ov .w3v .av{width:24px;height:24px;font-size:10px;flex:none}
-#ov .w3txt{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.w3late{color:#C0392B!important}
-#ov .w3none{width:24px;height:24px;border-radius:50%;border:1.5px dashed #98A2B3;display:inline-grid;place-items:center;color:#98A2B3;font-size:12px}
-#ov .w3ed{cursor:pointer}#ov .w3ed:hover,#ov .w3sel:hover{background:#F5F8FF}
-#ov .w3ed .w3v:after{content:'▾';color:#98A2B3;font-size:12px;margin-left:2px}
-#ov .w3who select,#ov .w3dl{position:absolute;inset:-8px -12px -8px -116px;width:auto;height:auto;opacity:0;cursor:pointer;margin:0;border:0;padding:0}
+#ov .w3p{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin:12px 0 4px;border:1px solid #E4E7EC;border-radius:12px;background:#fff;overflow:hidden}
+#ov .w3r{display:flex;flex-direction:column;justify-content:center;gap:2px;min-width:0;padding:7px 10px 8px;position:relative;border-right:1px solid #F0F2F5;border-bottom:1px solid #F0F2F5}
+#ov .w3r:nth-child(4n){border-right:0}#ov .w3r:nth-last-child(-n+4){border-bottom:0}
+#ov .w3l{font-size:10.5px;color:#98A2B3;font-weight:700;text-transform:uppercase;letter-spacing:.04em;line-height:1.2}
+#ov .w3v{display:flex;align-items:center;gap:6px;min-width:0;font-size:13.5px;color:#101828;position:relative;height:24px}
+#ov .w3v .av{width:20px;height:20px;font-size:8.5px;flex:none}
+#ov .w3txt{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}.w3late{color:#C0392B!important}.w3mut{color:#98A2B3!important;font-weight:500!important}
+#ov .w3none{width:20px;height:20px;border-radius:50%;border:1.5px dashed #98A2B3;display:inline-grid;place-items:center;color:#98A2B3;font-size:11px;flex:none}
+#ov .w3ed,#ov .w3sel{cursor:pointer}#ov .w3ed:hover,#ov .w3sel:hover{background:#F5F8FF}
+#ov .w3ed .w3v:after,#ov .w3sel .w3v:after{content:'';flex:none;width:0;height:0;border-left:4px solid transparent;border-right:4px solid transparent;border-top:5px solid #98A2B3;margin-left:2px}
+#ov .w3sel .w3v:after{position:absolute;right:0;pointer-events:none}
+#ov .w3who select,#ov .w3dl{position:absolute;inset:-28px -10px -8px -10px;width:auto;height:auto;opacity:0;cursor:pointer;margin:0;border:0;padding:0;font-size:16px}
 #ov .w3dl input{position:absolute;inset:0;width:100%;height:100%;opacity:0;font-size:16px;cursor:pointer;border:0;margin:0;padding:0}
-#ov .w3who select{font-size:16px}
-#ov .w3sel select{width:100%;max-width:280px;height:32px!important;min-height:0!important;margin:0!important;border:1px solid transparent!important;background-color:transparent!important;box-shadow:none!important;font-size:14px!important;font-weight:600;color:#101828;padding:0 24px 0 8px!important;margin-left:-8px!important;border-radius:8px!important;cursor:pointer}
-#ov .w3sel select:hover,#ov .w3sel select:focus{border-color:#D0D5DD!important;background-color:#fff!important}
-#ov .w3sel select[data-ch=tkwS]{box-shadow:inset 3px 0 0 var(--sc)!important}
+#ov .w3sel select{-webkit-appearance:none;appearance:none;width:100%;height:24px!important;min-height:0!important;margin:0!important;border:0!important;background:transparent!important;box-shadow:none!important;font-size:13.5px!important;font-weight:600;color:#101828;padding:0 14px 0 0!important;border-radius:0!important;cursor:pointer;text-overflow:ellipsis}
+#ov .w3sel select:focus{outline:none}#ov .w3sel:focus-within{background:#F5F8FF}
+#ov .w3sel select[data-ch=tkwS]{box-shadow:none!important}
 #ov .w3sel select:disabled{opacity:1;cursor:default}
 #ov .tkw .tkst{margin-top:10px}
-@media(max-width:700px){#ov .w3r{grid-template-columns:92px 1fr;min-height:42px}#ov .w3who select,#ov .w3dl{inset:-8px -12px -8px -104px}}
+@media(max-width:700px){#ov .w3p{grid-template-columns:repeat(2,minmax(0,1fr))}#ov .w3r:nth-child(4n){border-right:1px solid #F0F2F5}#ov .w3r:nth-child(2n){border-right:0}#ov .w3r:nth-last-child(-n+4){border-bottom:1px solid #F0F2F5}#ov .w3r:nth-last-child(-n+2){border-bottom:0}#ov .w3r{padding:7px 12px 8px}}
 </style>`);
+/* start date edit */
+document.addEventListener('change',e=>{const x=e.target;if(!x||!x.dataset||!x.dataset.w3start)return;const t=(D.tasks||[]).find(y=>y.id===x.dataset.w3start);if(!t)return;const v=x.value||'';if(v===(t.start||''))return;
+ if(v&&t.due&&v>t.due){toast('Start date can’t be after the due date');x.value=t.start||'';return}
+ if(v)t.start=v;else delete t.start;try{tkLog(t,{k:'ev',e:'due',t:'Start date → '+(v?fmt(v):'none')})}catch(_){}save();toast(v?'Start date set':'Start date removed');setTimeout(()=>{try{tkRe(t)}catch(_){}},30)});
+/* Zenmeg (IT partner) people — Nayan, Krishna — can be given IT Team tasks again */
+const w3Zen=()=>Object.keys(P).filter(k=>P[k]&&P[k].kind==='partner');
+const w3IsIT=id=>id===(typeof ZEN!=='undefined'?ZEN.proj:'xenmag')||id==='xenmag';
+{const _tp=tkTeamPPL;tkTeamPPL=function(t){const L=_tp.apply(this,arguments);try{const p=t.pj&&tkPj(t.pj),ts=[t.proj,...(p?tkPjTeams(p):[])];if(ts.some(w3IsIT))w3Zen().forEach(k=>{if(!L.includes(k))L.push(k)})}catch(x){}return L}}
+function w3ZenTeam(){try{const x=(D.projects||[]).find(p=>w3IsIT(p.id));if(x){x.m=x.m||[];w3Zen().forEach(k=>{if(!x.m.includes(k))x.m.push(k)})}}catch(e){}}
+{const _r=render;render=function(){try{w3ZenTeam()}catch(x){}return _r.apply(this,arguments)}}
 </script></body></html>
