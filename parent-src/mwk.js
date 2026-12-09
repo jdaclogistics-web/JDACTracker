@@ -96,6 +96,11 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 .mwkei{font-size:34px;margin-bottom:8px}.mwke b{display:block;font-size:17px;color:#101828}.mwke p{margin:6px 0 14px}
 .mwkbtn{border:1px solid #D0D5DD;background:#fff;border-radius:10px;padding:8px 14px;font:600 14px inherit;font-family:inherit;color:#24408E;cursor:pointer}
 .mwk .mwpk{margin:0}
+.mwk .mwpkb{background:#fff!important;border:1px solid #D0D5DD!important;color:#101828!important;box-shadow:0 1px 2px rgba(16,24,40,.06)!important;backdrop-filter:none!important}
+.mwk .mwpkb:hover{background:#F5F8FF!important;border-color:#9DB0DD!important}
+.mwk .mwpkb small{color:#667085!important;font-weight:600!important;text-transform:uppercase;font-size:10.5px!important;letter-spacing:.04em}
+.mwk .mwpkb b{color:#101828!important}
+.mwk .mwpkb i{color:#475467!important}
 /* 8 Dec: big search bar — fills the free space in the Tasks header so anyone can search anything */
 .tkxh .tkhs{flex:1 1 auto!important;max-width:none!important;min-width:320px;margin-left:12px!important}.tkxh .tkhs input{min-height:52px;font-size:15.5px}
 @media(max-width:700px){.tkxh .tkhs{min-width:0;margin-left:0!important}.mwk{padding:0}.mwkh{padding:10px 2px 12px}.mwkh h1{font-size:21px}.mwktabs{width:100%;box-sizing:border-box}.mwktabs button{flex:1 1 0;min-width:0;justify-content:center;padding:8px 4px;font-size:12.5px;gap:5px}.mwktabs button em{padding:1px 6px;min-width:0}.mwkr{padding:11px 12px 11px 14px}}
