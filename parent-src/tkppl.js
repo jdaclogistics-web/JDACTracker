@@ -107,3 +107,26 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 .tkmen button.on,.tkmen button:hover{background:#EEF4FF}.tkmen b{font-size:13.5px;color:#101828}.tkmen small{font-size:11px;color:#98A2B3;margin-left:auto}
 .tkmen-at{color:#1D4ED8;background:#EEF4FF;border-radius:4px;padding:0 3px;font-weight:600}.tkmen-at.me{background:#FEF3C7;color:#92400E}
 </style>`);
+/* ---- Company: tap a company to set it, tap the same company again to clear it (no "General" option) ---- */
+const tkCoNm=k=>k&&k!=='gen'&&CO[k]?CO[k].n:'—';
+function tkCoSwap(root){(root||document).querySelectorAll('select[data-ch="tkwCo"]:not([data-cp])').forEach(s=>{const t=(D.tasks||[]).find(x=>x.id===s.dataset.id);if(!t)return;s.dataset.cp=1;
+  const k=typeof tkCoOf==='function'?tkCoOf(t):(t.co==='gen'?'':t.co);const b=document.createElement('button');b.type='button';b.className='tkcpb';b.dataset.a='tkCoPick';b.dataset.id=t.id;b.disabled=s.disabled;
+  b.innerHTML=`${s.closest('.tkg-tmw')?'':`<i style="background:${(CO[k]||{}).c||'#D0D5DD'}"></i>`}<span>${h(tkCoNm(k))}</span>`;b.title=k?'Tap the same company again to remove it':'No company — general task';s.style.display='none';s.insertAdjacentElement('afterend',b)})}
+new MutationObserver(()=>{try{tkCoSwap()}catch(x){}}).observe(document.body,{childList:true,subtree:true});
+A.tkCoPick=e=>{const t=(D.tasks||[]).find(x=>x.id===e.dataset.id);if(!t)return;document.querySelectorAll('.tkcpm').forEach(x=>x.remove());
+ const cur=typeof tkCoOf==='function'?tkCoOf(t):t.co,K=typeof COK!=='undefined'?COK:Object.keys(CO||{}),r=e.getBoundingClientRect();
+ const m=document.createElement('div');m.className='tkcpm';m.innerHTML=`<small>Tap the same company again to remove it</small>`+K.map(k=>`<button type="button" class="${k===cur?'on':''}" data-co="${k}" data-id="${t.id}"><i style="background:${(CO[k]||{}).c||'#98A2B3'}"></i>${h(CO[k].n)}${k===cur?'<b>✓</b>':''}</button>`).join('');
+ document.body.appendChild(m);const top=Math.min(r.bottom+4,innerHeight-m.offsetHeight-8);m.style.top=Math.max(8,top)+'px';m.style.left=Math.min(r.left,innerWidth-m.offsetWidth-8)+'px'};
+document.addEventListener('mousedown',e=>{const m=document.querySelector('.tkcpm');if(!m)return;const b=e.target.closest&&e.target.closest('.tkcpm [data-co]');if(!b){if(!e.target.closest('.tkcpm')&&!e.target.closest('.tkcpb'))m.remove();return}e.preventDefault();
+ const t=(D.tasks||[]).find(x=>x.id===b.dataset.id);m.remove();if(!t)return;const cur=typeof tkCoOf==='function'?tkCoOf(t):t.co,k=b.dataset.co,nw=k===cur?'gen':k;
+ t.co=nw;try{tkLog(t,{k:'ev',e:'own',t:nw==='gen'?'Company removed ('+tkCoNm(cur)+')':'Company: '+tkCoNm(cur)+' → '+tkCoNm(nw)})}catch(x){}save();toast(nw==='gen'?'Company removed':'Company: '+tkCoNm(nw));
+ if(document.querySelector('#ov .tkw')&&S.tkId===t.id){try{tkRe(t)}catch(x){A.tOpen({dataset:{id:t.id}})}}render()},true);
+document.addEventListener('scroll',()=>document.querySelectorAll('.tkcpm').forEach(x=>x.remove()),true);
+document.head.insertAdjacentHTML('beforeend',`<style>
+.tkcpb{display:inline-flex;align-items:center;gap:6px;border:0!important;background:transparent!important;box-shadow:none!important;min-height:0!important;padding:2px 4px!important;font:inherit;font-weight:600;color:#101828;cursor:pointer;border-radius:6px;max-width:100%;white-space:nowrap}
+.tkcpb:hover{background:#F2F4F7!important}.tkcpb span{overflow:hidden;text-overflow:ellipsis}.tkcpb i{width:8px;height:8px;border-radius:50%;flex:none}.tkcpb:disabled{cursor:default}
+.tkcpm{position:fixed;z-index:9999;background:#fff;border:1px solid #E4E7EC;border-radius:12px;box-shadow:0 12px 32px rgba(16,24,40,.18);padding:6px;min-width:220px}
+.tkcpm small{display:block;font-size:11px;color:#98A2B3;padding:2px 8px 6px}
+.tkcpm button{display:flex;align-items:center;gap:8px;width:100%;border:0;background:transparent;padding:8px 10px;border-radius:8px;cursor:pointer;font-size:13.5px;font-weight:600;color:#101828;text-align:left}
+.tkcpm button:hover{background:#F5F8FF}.tkcpm button.on{background:#EEF4FF}.tkcpm button i{width:9px;height:9px;border-radius:50%;flex:none}.tkcpm button b{margin-left:auto;color:#24408E}
+</style>`);

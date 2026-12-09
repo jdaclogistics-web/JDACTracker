@@ -294,9 +294,9 @@ body:has(.mtkfab) .vt-fab{right:calc(14px + 112px)!important}
  const L=tkFormPjs(t.proj).filter(p=>p.id!==t.pj),cur=tkPj(t.pj),dis=can?'':'disabled';
  o=o.replace(/(<select data-ch="tkwP"[^>]*>)[\s\S]*?(<\/select>)/,(m,a,c)=>a+`<option value="" ${cur?'':'selected'}>— No project —</option>${cur?`<option value="${cur.id}" selected>📁 ${h(cur.n)}</option>`:''}${L.map(p=>`<option value="${p.id}">📁 ${h(p.n)}</option>`).join('')}`+c);
  const co=(typeof COK!=='undefined'?COK:Object.keys(CO||{}));
- if(!/data-ch="tkwCo"/.test(o))o=o.replace(/(<label><span>Project<\/span>)/,`<label><span>Company</span><select data-ch="tkwCo" data-id="${t.id}" ${dis}><option value="gen" ${!t.co||t.co==='gen'?'selected':''}>— General (all companies)</option>${co.map(k=>`<option value="${k}" ${k===t.co?'selected':''}>${h((CO[k]||{}).n||k)}</option>`).join('')}</select></label>$1`);
+ if(!/data-ch="tkwCo"/.test(o))o=o.replace(/(<label><span>Project<\/span>)/,`<label><span>Company</span><select data-ch="tkwCo" data-id="${t.id}" ${dis}><option value="gen" ${!t.co||t.co==='gen'?'selected':''}>—</option>${co.map(k=>`<option value="${k}" ${k===t.co?'selected':''}>${h((CO[k]||{}).n||k)}</option>`).join('')}</select></label>$1`);
  return o.replace('class="tkwhere"','class="tkwhere tkw4"')}}
-document.addEventListener('change',e=>{const x=e.target;if(!x||!x.dataset||x.dataset.ch!=='tkwCo')return;const t=(D.tasks||[]).find(y=>y.id===x.dataset.id);if(!t)return;const coN=k=>k==='gen'||!k?'General (all companies)':((CO[k]||{}).n||k),from=coN(t.co);t.co=x.value;
+document.addEventListener('change',e=>{const x=e.target;if(!x||!x.dataset||x.dataset.ch!=='tkwCo')return;const t=(D.tasks||[]).find(y=>y.id===x.dataset.id);if(!t)return;const coN=k=>k==='gen'||!k?'none':((CO[k]||{}).n||k),from=coN(t.co);t.co=x.value;
  try{tkLog(t,{k:'ev',e:'own',t:'Company: '+from+' → '+coN(t.co)})}catch(_){}save();toast('Company: '+coN(t.co));try{tkRe(t)}catch(_){render()}});
 /* moving a task to another team keeps its project when that team is part of the project */
 {let keep=null;document.addEventListener('change',e=>{const x=e.target;if(x&&x.dataset&&x.dataset.ch==='tkwT'){const t=(D.tasks||[]).find(y=>y.id===x.dataset.id);keep=t?{t,pj:t.pj}:null}},true);
