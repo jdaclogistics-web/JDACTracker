@@ -443,6 +443,30 @@ on('POST', '/api/admin/leaves/:id/decide', async (env, req, url, params) => {
   return json({ ok: true })
 })
 
+// HR adds a leave request for someone (from–to), one row per day — Pending until Nameera decides
+on('POST', '/api/admin/leaves', async (env, req) => {
+  const me = await authUser(env, req); needAdmin(me)
+  const b = await body(req)
+  const e = await env.DB.prepare('SELECT id FROM employees WHERE id = ?').bind(Number(b.emp_id)).first()
+  if (!e) throw new HttpError(404, 'Employee?')
+  const from = b.from, to = b.to || b.from
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(from || '') || !/^\d{4}-\d{2}-\d{2}$/.test(to) || to < from) throw bad('Date?')
+  const reason = String(b.reason || '').trim().length >= 3 ? String(b.reason).trim().slice(0, 300) : 'Leave request'
+  const kind = b.kind === 'Half day' ? 'Half day' : 'Full day'
+  let n = 0
+  for (let d = new Date(from + 'T00:00:00Z'); d.toISOString().slice(0, 10) <= to && n < 45; d.setUTCDate(d.getUTCDate() + 1)) {
+    const r = await env.DB.prepare("INSERT OR IGNORE INTO leave_requests (emp_id, date, kind, reason) VALUES (?,?,?,?)").bind(e.id, d.toISOString().slice(0, 10), kind, reason).run()
+    n += r.meta?.changes ? 1 : 0
+  }
+  await audit(env, me.id, 'leave_add', 'leave_requests', e.id, null, { from, to, reason })
+  return json({ ok: true, days: n })
+})
+// Everyone: who is on leave (pending or approved) from yesterday on — so nobody gives them work on those days
+on('GET', '/api/leaves/upcoming', async (env, req) => {
+  await authUser(env, req)
+  const { results } = await env.DB.prepare("SELECT l.emp_id, l.date, l.kind, l.status, e.name, e.username FROM leave_requests l JOIN employees e ON e.id = l.emp_id WHERE l.status IN ('Pending','Approved') AND l.date >= date('now','-1 day') ORDER BY l.date LIMIT 1000").all()
+  return json({ leaves: results })
+})
 on('POST', '/api/admin/marks', async (env, req) => {
   const me = await authUser(env, req); needAdmin(me)
   const b = await body(req)
@@ -1659,6 +1683,20 @@ async function runMigrations(env) {
   if (!(await done('mig_vendor_pj_8dec')) && (await done('mig_restructure_7dec'))) { try { if (await restoreVendorPj(env, nowIso, AMAN_ROWS)) { await mark('mig_vendor_pj_8dec'); dropCache() } } catch (e) { console.error('vendor pj', e?.message) } }
   if (!(await done('mig_himanshu_it_8dec'))) { try { if (await himanshuTeams(env, legacyPut, nowIso)) { await mark('mig_himanshu_it_8dec'); dropCache() } } catch (e) { console.error('himanshu teams', e?.message) } }
   if (!(await done('mig_it_xenmag_8dec')) && (await done('mig_himanshu_it_8dec'))) { try { if (await mergeItIntoXenmag(env, legacyPut, nowIso)) { await mark('mig_it_xenmag_8dec'); dropCache() } } catch (e) { console.error('it→xenmag', e?.message) } }
+  if (!(await done('mig_leaves_9dec'))) {
+    try {
+      const L = [['Swapnil%', '2026-12-11', '2026-12-14'], ['Snehal B%', '2026-12-26', '2026-12-29'], ['Neetu%', '2026-12-30', '2027-01-03'], ['Balaji%', '2027-01-14', '2027-01-19']]
+      let ok = 0
+      for (const [q, from, to] of L) {
+        const e = await env.DB.prepare('SELECT id FROM employees WHERE active = 1 AND name LIKE ? ORDER BY id LIMIT 1').bind(q).first()
+        if (!e) continue
+        for (let d = new Date(from + 'T00:00:00Z'); d.toISOString().slice(0, 10) <= to; d.setUTCDate(d.getUTCDate() + 1))
+          await env.DB.prepare("INSERT OR IGNORE INTO leave_requests (emp_id, date, kind, reason) VALUES (?,?,'Full day','Leave applied (entered by Darshan)')").bind(e.id, d.toISOString().slice(0, 10)).run()
+        ok++
+      }
+      if (ok) await mark('mig_leaves_9dec')
+    } catch (e) { console.error('leaves seed', e?.message) }
+  }
   if (!(await done('mig_it_tasks_8dec')) && (await done('mig_it_xenmag_8dec'))) { try { if (await itTasks8Dec(env, legacyPut, nowIso)) { await mark('mig_it_tasks_8dec'); dropCache() } } catch (e) { console.error('it tasks', e?.message) } }
   if (!(await done('mig_tracker_pj_8dec')) && (await done('mig_it_xenmag_8dec'))) { try { if (await trackerProject8Dec(env, legacyPut, nowIso)) { await mark('mig_tracker_pj_8dec'); dropCache() } } catch (e) { console.error('tracker project', e?.message) } }
   if (!(await done('mig_gb_ads_8dec'))) { try { if (await govaaAds8Dec(env, legacyPut, nowIso)) { await mark('mig_gb_ads_8dec'); dropCache() } } catch (e) { console.error('gb ads tasks', e?.message) } }
