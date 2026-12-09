@@ -1447,3 +1447,23 @@ export async function costCalcs8Dec(env, legacyPut, nowIso) {
   const ra = await get('hr-reappoint'); if (ra) { const d = JSON.parse(ra.data); const dep = new Set([...(d.jp?.dep || []), 'hr-leave-calc', 'acc-pf-esi-calc']); d.jp = { ...(d.jp || {}), dep: [...dep] }; d.notes = String(d.notes || '').replace('Waits on: the leave policy and Snehal\'s PF/ESI cost (by 15 Dec).', 'Waits on (all by 15 Dec): the leave policy, Nameera\'s leave cost calculator, Snehal\'s PF/ESI meeting and PF/ESI cost calculator. Once those are decided, HR prepares everything for the month-end programme.'); d.updatedAt = nowIso(); await DB.prepare("UPDATE legacy_records SET data = ? WHERE tbl = 'tasks' AND legacy_id = ?").bind(JSON.stringify(d), ra.legacy_id).run() }
   return true
 }
+
+// 9 Dec (Darshan, voice): Himanshu — redo the HR Consultancy WhatsApp messages to clients in the same good format as the Gmail emails; new clause + changed plan. Doubts → Snehal B (HR recruiter).
+export async function himanshuHrWhatsapp9Dec(env, legacyPut, nowIso) {
+  const DB = env.DB
+  if (await DB.prepare("SELECT 1 AS x FROM legacy_records WHERE tbl = 'tasks' AND json_extract(data, '$.cid') = 'hi-hr-wa-format'").first()) return true
+  const hi = await DB.prepare("SELECT id, legacy_id FROM employees WHERE active = 1 AND name LIKE 'Himanshu%' ORDER BY id LIMIT 1").first(); if (!hi) return false
+  const sb = await DB.prepare("SELECT id FROM employees WHERE active = 1 AND name LIKE 'Snehal%' AND (lower(coalesce(designation,'')) LIKE '%recruit%' OR lower(coalesce(department,'')) LIKE '%hr%') ORDER BY id LIMIT 1").first()
+  const { results: P } = await DB.prepare("SELECT legacy_id, data FROM legacy_records WHERE tbl = 'projects'").all()
+  const xen = P.map((r) => ({ rid: r.legacy_id, d: JSON.parse(r.data) })).filter((x) => !/archiv|closed/i.test(String(x.d.status || ''))).find((x) => /xenmag|zenmeg/i.test(String(x.d.name || '')))
+  const title = 'HR Consultancy: new WhatsApp message format for clients (same as Gmail)'
+  const due = '2026-12-10'
+  const tid = await legacyPut(env, 'tasks', { title, status: 'To do', type: 'One-time', priority: 'High', start: '2026-12-09', due,
+    notes: 'The WhatsApp messages we send to HR Consultancy clients need a new, clean, professional format — the same look and content as the emails we send clients on Gmail.\n\nWhat changed:\n• A new clause has been added (Darshan sir will brief you).\n• The HR Consultancy plan has changed — the messages must show the new plan.\n\nDoubts: ask Snehal (HR recruiter).\n\nDone when: the new WhatsApp templates are ready, checked against the Gmail version, approved by Darshan sir, and in use.',
+    projectId: xen ? (Number(xen.rid) || xen.rid) : null, assigneeId: hi.legacy_id ?? null, assignee_emp: hi.id, cid: 'hi-hr-wa-format', tags: [],
+    jp: { co: 'hr', by: 'darshan', cc: ['darshan'], tags: [], st: 'To do', withEmp: sb ? [sb.id] : [] }, createdAt: nowIso(), createdBy_name: 'Darshan Soni' })
+  const S = ['Get the new clause and the new plan from Darshan sir', 'Copy the Gmail client email format into WhatsApp templates', 'Add the new clause and the new plan', 'Check with Snehal (HR recruiter) if anything is unclear', 'Send to Darshan sir for approval, then use it for clients']
+  for (let k = 0; k < S.length; k++) await legacyPut(env, 'task_checklist', { taskId: tid, title: S[k], done: 0, pos: k, due, assignee_emp: hi.id, createdAt: nowIso() })
+  await pushNewTask(env, { title, due, assignee_emp: hi.id, id: 'hi-hr-wa-format' }, 'Darshan sir')
+  return true
+}
