@@ -130,3 +130,12 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 .tkcpm button{display:flex;align-items:center;gap:8px;width:100%;border:0;background:transparent;padding:8px 10px;border-radius:8px;cursor:pointer;font-size:13.5px;font-weight:600;color:#101828;text-align:left}
 .tkcpm button:hover{background:#F5F8FF}.tkcpm button.on{background:#EEF4FF}.tkcpm button i{width:9px;height:9px;border-radius:50%;flex:none}.tkcpm button b{margin-left:auto;color:#24408E}
 </style>`);
+/* ---- Team manager (9 Dec, Darshan): Manage members → pick a manager; the manager sees every task of that team ---- */
+A.projMem=e=>{const p=D.projects.find(x=>x.id===e.dataset.id);if(!p)return;const M=(p.m||[]).filter(k=>P[k]),all=(typeof tkAllPeople==='function'?tkAllPeople():STAFF).filter(k=>P[k]);
+ sheet(`<h2>${h(p.n)} · members</h2><p class="mut sm">Members see this team. Each member sees only the tasks they are on — the manager sees every task of the team.</p>
+ <label for="pm-lead">Team manager</label><select id="pm-lead"><option value="">— No manager —</option>${[...new Set([...M,...all])].map(k=>`<option value="${k}" ${p.lead===k?'selected':''}>${h(nmF(k))}${M.includes(k)?'':' (will be added to the team)'}</option>`).join('')}</select>
+ <label style="margin-top:12px">Members</label>${pickList('pm-m',p.m)}<button class="btn w" style="margin-top:12px" data-a="projMemSave" data-id="${p.id}">Save</button>`)};
+A.projMemSave=async e=>{const p=D.projects.find(x=>x.id===e.dataset.id);if(!p)return;const lead=(document.getElementById('pm-lead')||{}).value||null;
+ p.m=[...new Set(['darshan','nameera',...chkd('pm-m'),...(lead?[lead]:[])])];p.lead=lead;save();closeM();render();
+ if(typeof LIVE!=='undefined'&&LIVE&&p.lid&&typeof TS!=='undefined'){try{await lapi('POST','/api/admin/project-members',{project_id:p.lid,emp_ids:p.m.map(k=>TS.emp[k]&&TS.emp[k].id).filter(Boolean),manager_emp:lead&&TS.emp[lead]?TS.emp[lead].id:null});toast(lead?'Saved · '+nmF(lead)+' is the manager of '+p.n:'Members saved')}catch(x){toast('Not saved on the server: '+x.message)}}
+ else toast(lead?nmF(lead)+' is the manager of '+p.n:'Members saved')};

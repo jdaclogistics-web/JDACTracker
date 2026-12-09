@@ -1242,6 +1242,9 @@ on('POST', '/api/admin/project-members', async (env, req) => {
   if (!pid && b.name) pid = String(await legacyPut(env, 'projects', { name: String(b.name).trim().slice(0, 60), status: 'Active', createdAt: nowIso(), createdBy_name: me.name }))
   if (!pid) throw bad('Project?')
   if (b.name && b.project_id) { const { results } = await env.DB.prepare("SELECT legacy_id, data FROM legacy_records WHERE tbl = 'projects'").all(); const row = results.find((r) => String(JSON.parse(r.data).id) === pid); if (row) await env.DB.prepare("UPDATE legacy_records SET data = ? WHERE tbl = 'projects' AND legacy_id = ?").bind(JSON.stringify({ ...JSON.parse(row.data), name: String(b.name).trim().slice(0, 60) }), row.legacy_id).run() }
+  // 9 Dec (Darshan): team manager — sees every task of this team
+  if ('manager_emp' in b) { const { results } = await env.DB.prepare("SELECT legacy_id, data FROM legacy_records WHERE tbl = 'projects'").all(); const row = results.find((r) => String(JSON.parse(r.data).id ?? r.legacy_id) === pid || String(r.legacy_id) === pid)
+    if (row) await env.DB.prepare("UPDATE legacy_records SET data = ? WHERE tbl = 'projects' AND legacy_id = ?").bind(JSON.stringify({ ...JSON.parse(row.data), manager_emp: b.manager_emp == null || b.manager_emp === '' ? null : Number(b.manager_emp) }), row.legacy_id).run() }
   const want = new Set((Array.isArray(b.emp_ids) ? b.emp_ids : []).map(Number))
   const { results: emps } = await env.DB.prepare('SELECT id, legacy_id FROM employees').all()
   const { results: rows } = await env.DB.prepare("SELECT legacy_id, data FROM legacy_records WHERE tbl = 'project_members'").all()

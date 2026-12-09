@@ -43,16 +43,16 @@ function fromL(d){const jp=d.jp||{},o=d.assignee_emp!=null&&TS.key[d.assignee_em
  const t={...jp,id:d.cid||'L'+d._rid,rid:d._rid,ca:d.createdAt||'',cbn:d.createdBy_name||'',t:d.title||'',desc:d.notes||'',o,proj:TS.pkey[String(d.projectId)]||'',due:String(d.due||TODAY).slice(0,10),pri:d.priority||'Normal',type:d.type||'One-time',
   tags:Array.isArray(jp.tags)?jp.tags:(Array.isArray(d.tags)?d.tags.map(x=>x&&x.n||x).filter(Boolean):[]),check:(d.checklist||[]).map(c=>({t:c.title,d:!!c.done,...(c.due?{due:String(c.due).slice(0,10)}:{}),...(c.emp!=null&&TS.key[c.emp]?{o:TS.key[c.emp]}:{})})),st:L2ST(d),co:jp.co||'studios',by:jp.by||'darshan'};
  if(d.start)t.start=String(d.start).slice(0,10);else delete t.start;delete t.o2;
- if(Array.isArray(jp.withEmp)&&jp.withEmp.length&&!(t.with&&t.with.length)){t.with=jp.withEmp.map(id=>TS.key[id]).filter(k=>k&&k!==t.o)}return t}
+ if(Array.isArray(jp.withEmp)&&jp.withEmp.length&&!Array.isArray(jp.with)){t.with=jp.withEmp.map(id=>TS.key[id]).filter(k=>k&&k!==t.o)}return t}
 function toL(t){const e=TS.emp[t.o];const {id,rid,t:ti,desc,o,proj,due,start,pri,type,tags,check,st,ca,cbn,...rest}=t;
  return {cid:t.id,title:ti,notes:desc||'',status:ST2L(t),priority:pri||'Normal',due,start:start||null,type:type||'One-time',projectId:TS.pid[proj]||null,assignee_emp:e?e.id:null,assigneeId:e&&e.legacy_id!=null?e.legacy_id:null,
-  tags:(tags||[]).map(n=>({n,c:'#64748B'})),jp:{...rest,o,st,tags}}}
+  tags:(tags||[]).map(n=>({n,c:'#64748B'})),jp:{...rest,o,st,tags,with:rest.with||[],withEmp:(rest.with||[]).map(k=>TS.emp[k]&&TS.emp[k].id).filter(x=>x!=null)}}}
 const coreJ=t=>JSON.stringify(toL(t)),chkJ=t=>JSON.stringify((t.check||[]).map(c=>[c.t,!!c.d,c.due||'',c.o||'']));
 async function tsPull(){if(!tsOn()||TS.busy)return;TS.busy=true;let ch=false;
  try{const r=await lapi('GET','/api/team/tasks');
   TS.emp={};TS.key={};TS.keyL={};(r.emps||[]).forEach(e=>{const k=lvKey(e);if(e.active||!TS.emp[k])TS.emp[k]=e;TS.key[e.id]=k;if(e.legacy_id!=null)TS.keyL[e.legacy_id]=k});
   TS.pid={};TS.pkey={};const PR=r.projects.map(p=>{const nk=lvNorm(p.name),k=PKEY[nk]||'P'+p.id;TS.pid[k]=p.id;TS.pkey[p.id]=k;const old=D.projects.find(x=>x.id===k)||{};
-   const m=[...new Set(p.members.map(x=>x.emp_id!=null?TS.key[x.emp_id]:x.person_id!=null?TS.keyL[x.person_id]:null).filter(Boolean))];return {...old,id:k,n:p.name,lid:p.id,m:m.length?m:(old.m||[])}});
+   const m=[...new Set(p.members.map(x=>x.emp_id!=null?TS.key[x.emp_id]:x.person_id!=null?TS.keyL[x.person_id]:null).filter(Boolean))];return {...old,id:k,n:p.name,lid:p.id,m:m.length?m:(old.m||[]),lead:p.manager_emp!=null?(TS.key[p.manager_emp]||null):('manager_emp' in p?null:(old.lead||null))}});
   if(isZen()){D.projects=D.projects.filter(p=>p.id!==ZEN.proj).concat(PR)}else{const keep=D.projects.filter(p=>!p.lid&&!PR.some(x=>x.id===p.id));if(JSON.stringify(PR.concat(keep))!==JSON.stringify(D.projects)){D.projects=PR.concat(keep);ch=true}}
   const seen=new Set();
   r.tasks.forEach(d=>{const t=fromL(d);seen.add(t.id);const i=D.tasks.findIndex(x=>x.id===t.id),sn=TS.snap[t.id];

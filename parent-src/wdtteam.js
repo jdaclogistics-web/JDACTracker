@@ -1,10 +1,12 @@
 /* 8 Dec (Darshan): staff see ONLY tasks they are part of — owner, given by, working with, copied, or a subtask assigned to them.
    A task shared by 2–3 people shows for all of them, and only that task. Admins (Darshan sir, Nameera ma'am, HR) see everything.
    "Who's doing what today" reads myTasks(), so staff see only people on the tasks they share. */
+/* 9 Dec: a team manager sees every task of that team */
+function tkLeads(pid){const p=pid&&(D.projects||[]).find(x=>x.id===pid);return !!(p&&p.lead&&p.lead===S.me)}
 const tkInvolved=(t,me)=>t.o===me||t.by===me||(t.with||[]).includes(me)||(t.check||[]).some(c=>c.o===me);
 {const _m=myTasks;myTasks=function(){const L=_m.apply(this,arguments);if(isAdm()||(typeof isTop==='function'&&isTop())||(typeof isZen==='function'&&isZen())||!S.me)return L;
- const ids=new Set(L.map(t=>t.id));const extra=(D.tasks||[]).filter(t=>!ids.has(t.id)&&!t.del&&tkInvolved(t,S.me));
- return L.concat(extra).filter(t=>tkInvolved(t,S.me))}}
+ const ids=new Set(L.map(t=>t.id));const extra=(D.tasks||[]).filter(t=>!ids.has(t.id)&&!t.del&&(tkInvolved(t,S.me)||tkLeads(t.proj)));
+ return L.concat(extra).filter(t=>tkInvolved(t,S.me)||tkLeads(t.proj))}}
 /* 9 Dec (Darshan): admins see EVERY active employee in "Who's doing what today" — people with nothing due today get a
    card that says "No work assigned today", listed after those with work. */
 {const _w2=wdtData;wdtData=function(){const L=_w2.apply(this,arguments);if(!((typeof isAdm==='function'&&isAdm())||(typeof isTop==='function'&&isTop())))return L;

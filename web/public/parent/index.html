@@ -907,7 +907,7 @@ html.in-frame #vbar{display:none!important}
 <body>
 <div id="app"></div>
 <script>
-const PANEL_BUILD='20261209121105';
+const PANEL_BUILD='20261209121817';
 
 'use strict';
 /* =================== helpers =================== */
@@ -3898,16 +3898,16 @@ function fromL(d){const jp=d.jp||{},o=d.assignee_emp!=null&&TS.key[d.assignee_em
  const t={...jp,id:d.cid||'L'+d._rid,rid:d._rid,ca:d.createdAt||'',cbn:d.createdBy_name||'',t:d.title||'',desc:d.notes||'',o,proj:TS.pkey[String(d.projectId)]||'',due:String(d.due||TODAY).slice(0,10),pri:d.priority||'Normal',type:d.type||'One-time',
   tags:Array.isArray(jp.tags)?jp.tags:(Array.isArray(d.tags)?d.tags.map(x=>x&&x.n||x).filter(Boolean):[]),check:(d.checklist||[]).map(c=>({t:c.title,d:!!c.done,...(c.due?{due:String(c.due).slice(0,10)}:{}),...(c.emp!=null&&TS.key[c.emp]?{o:TS.key[c.emp]}:{})})),st:L2ST(d),co:jp.co||'studios',by:jp.by||'darshan'};
  if(d.start)t.start=String(d.start).slice(0,10);else delete t.start;delete t.o2;
- if(Array.isArray(jp.withEmp)&&jp.withEmp.length&&!(t.with&&t.with.length)){t.with=jp.withEmp.map(id=>TS.key[id]).filter(k=>k&&k!==t.o)}return t}
+ if(Array.isArray(jp.withEmp)&&jp.withEmp.length&&!Array.isArray(jp.with)){t.with=jp.withEmp.map(id=>TS.key[id]).filter(k=>k&&k!==t.o)}return t}
 function toL(t){const e=TS.emp[t.o];const {id,rid,t:ti,desc,o,proj,due,start,pri,type,tags,check,st,ca,cbn,...rest}=t;
  return {cid:t.id,title:ti,notes:desc||'',status:ST2L(t),priority:pri||'Normal',due,start:start||null,type:type||'One-time',projectId:TS.pid[proj]||null,assignee_emp:e?e.id:null,assigneeId:e&&e.legacy_id!=null?e.legacy_id:null,
-  tags:(tags||[]).map(n=>({n,c:'#64748B'})),jp:{...rest,o,st,tags}}}
+  tags:(tags||[]).map(n=>({n,c:'#64748B'})),jp:{...rest,o,st,tags,with:rest.with||[],withEmp:(rest.with||[]).map(k=>TS.emp[k]&&TS.emp[k].id).filter(x=>x!=null)}}}
 const coreJ=t=>JSON.stringify(toL(t)),chkJ=t=>JSON.stringify((t.check||[]).map(c=>[c.t,!!c.d,c.due||'',c.o||'']));
 async function tsPull(){if(!tsOn()||TS.busy)return;TS.busy=true;let ch=false;
  try{const r=await lapi('GET','/api/team/tasks');
   TS.emp={};TS.key={};TS.keyL={};(r.emps||[]).forEach(e=>{const k=lvKey(e);if(e.active||!TS.emp[k])TS.emp[k]=e;TS.key[e.id]=k;if(e.legacy_id!=null)TS.keyL[e.legacy_id]=k});
   TS.pid={};TS.pkey={};const PR=r.projects.map(p=>{const nk=lvNorm(p.name),k=PKEY[nk]||'P'+p.id;TS.pid[k]=p.id;TS.pkey[p.id]=k;const old=D.projects.find(x=>x.id===k)||{};
-   const m=[...new Set(p.members.map(x=>x.emp_id!=null?TS.key[x.emp_id]:x.person_id!=null?TS.keyL[x.person_id]:null).filter(Boolean))];return {...old,id:k,n:p.name,lid:p.id,m:m.length?m:(old.m||[])}});
+   const m=[...new Set(p.members.map(x=>x.emp_id!=null?TS.key[x.emp_id]:x.person_id!=null?TS.keyL[x.person_id]:null).filter(Boolean))];return {...old,id:k,n:p.name,lid:p.id,m:m.length?m:(old.m||[]),lead:p.manager_emp!=null?(TS.key[p.manager_emp]||null):('manager_emp' in p?null:(old.lead||null))}});
   if(isZen()){D.projects=D.projects.filter(p=>p.id!==ZEN.proj).concat(PR)}else{const keep=D.projects.filter(p=>!p.lid&&!PR.some(x=>x.id===p.id));if(JSON.stringify(PR.concat(keep))!==JSON.stringify(D.projects)){D.projects=PR.concat(keep);ch=true}}
   const seen=new Set();
   r.tasks.forEach(d=>{const t=fromL(d);seen.add(t.id);const i=D.tasks.findIndex(x=>x.id===t.id),sn=TS.snap[t.id];
@@ -14067,10 +14067,12 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 /* 8 Dec (Darshan): staff see ONLY tasks they are part of — owner, given by, working with, copied, or a subtask assigned to them.
    A task shared by 2–3 people shows for all of them, and only that task. Admins (Darshan sir, Nameera ma'am, HR) see everything.
    "Who's doing what today" reads myTasks(), so staff see only people on the tasks they share. */
+/* 9 Dec: a team manager sees every task of that team */
+function tkLeads(pid){const p=pid&&(D.projects||[]).find(x=>x.id===pid);return !!(p&&p.lead&&p.lead===S.me)}
 const tkInvolved=(t,me)=>t.o===me||t.by===me||(t.with||[]).includes(me)||(t.check||[]).some(c=>c.o===me);
 {const _m=myTasks;myTasks=function(){const L=_m.apply(this,arguments);if(isAdm()||(typeof isTop==='function'&&isTop())||(typeof isZen==='function'&&isZen())||!S.me)return L;
- const ids=new Set(L.map(t=>t.id));const extra=(D.tasks||[]).filter(t=>!ids.has(t.id)&&!t.del&&tkInvolved(t,S.me));
- return L.concat(extra).filter(t=>tkInvolved(t,S.me))}}
+ const ids=new Set(L.map(t=>t.id));const extra=(D.tasks||[]).filter(t=>!ids.has(t.id)&&!t.del&&(tkInvolved(t,S.me)||tkLeads(t.proj)));
+ return L.concat(extra).filter(t=>tkInvolved(t,S.me)||tkLeads(t.proj))}}
 /* 9 Dec (Darshan): admins see EVERY active employee in "Who's doing what today" — people with nothing due today get a
    card that says "No work assigned today", listed after those with work. */
 {const _w2=wdtData;wdtData=function(){const L=_w2.apply(this,arguments);if(!((typeof isAdm==='function'&&isAdm())||(typeof isTop==='function'&&isTop())))return L;
@@ -15450,4 +15452,13 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 .tkcpm button{display:flex;align-items:center;gap:8px;width:100%;border:0;background:transparent;padding:8px 10px;border-radius:8px;cursor:pointer;font-size:13.5px;font-weight:600;color:#101828;text-align:left}
 .tkcpm button:hover{background:#F5F8FF}.tkcpm button.on{background:#EEF4FF}.tkcpm button i{width:9px;height:9px;border-radius:50%;flex:none}.tkcpm button b{margin-left:auto;color:#24408E}
 </style>`);
+/* ---- Team manager (9 Dec, Darshan): Manage members → pick a manager; the manager sees every task of that team ---- */
+A.projMem=e=>{const p=D.projects.find(x=>x.id===e.dataset.id);if(!p)return;const M=(p.m||[]).filter(k=>P[k]),all=(typeof tkAllPeople==='function'?tkAllPeople():STAFF).filter(k=>P[k]);
+ sheet(`<h2>${h(p.n)} · members</h2><p class="mut sm">Members see this team. Each member sees only the tasks they are on — the manager sees every task of the team.</p>
+ <label for="pm-lead">Team manager</label><select id="pm-lead"><option value="">— No manager —</option>${[...new Set([...M,...all])].map(k=>`<option value="${k}" ${p.lead===k?'selected':''}>${h(nmF(k))}${M.includes(k)?'':' (will be added to the team)'}</option>`).join('')}</select>
+ <label style="margin-top:12px">Members</label>${pickList('pm-m',p.m)}<button class="btn w" style="margin-top:12px" data-a="projMemSave" data-id="${p.id}">Save</button>`)};
+A.projMemSave=async e=>{const p=D.projects.find(x=>x.id===e.dataset.id);if(!p)return;const lead=(document.getElementById('pm-lead')||{}).value||null;
+ p.m=[...new Set(['darshan','nameera',...chkd('pm-m'),...(lead?[lead]:[])])];p.lead=lead;save();closeM();render();
+ if(typeof LIVE!=='undefined'&&LIVE&&p.lid&&typeof TS!=='undefined'){try{await lapi('POST','/api/admin/project-members',{project_id:p.lid,emp_ids:p.m.map(k=>TS.emp[k]&&TS.emp[k].id).filter(Boolean),manager_emp:lead&&TS.emp[lead]?TS.emp[lead].id:null});toast(lead?'Saved · '+nmF(lead)+' is the manager of '+p.n:'Members saved')}catch(x){toast('Not saved on the server: '+x.message)}}
+ else toast(lead?nmF(lead)+' is the manager of '+p.n:'Members saved')};
 </script></body></html>
