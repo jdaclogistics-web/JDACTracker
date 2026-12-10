@@ -1510,3 +1510,31 @@ export async function dayPlan10Dec(env, legacyPut, nowIso) {
     'Do the shoot to kick off an aggressive franchise push.', ['Plan the shoot (script, location, people)', 'Shoot', 'Edit and post', 'Start franchise outreach'], 'pj_franchise')
   return true
 }
+
+// 10 Dec (Darshan): AI sales agent "Priya" training — 2 tasks for Neetu, Balaji, Imran, Mohin (CSE team, tag AI sales agent)
+export async function salesAgentTrain10Dec(env, legacyPut, nowIso) {
+  const DB = env.DB
+  if (await DB.prepare("SELECT 1 AS x FROM legacy_records WHERE tbl = 'tasks' AND json_extract(data, '$.cid') = 'priya-rec'").first()) return true
+  const { results: P } = await DB.prepare("SELECT legacy_id, data FROM legacy_records WHERE tbl = 'projects'").all()
+  const cse = P.map((r) => ({ rid: r.legacy_id, d: JSON.parse(r.data) })).filter((x) => !/archiv|closed/i.test(String(x.d.status || '')) && !x.d.mergedInto).find((x) => /^cse/i.test(String(x.d.name || '').trim()))
+  const emp = (q) => DB.prepare('SELECT id, legacy_id, name FROM employees WHERE active = 1 AND name LIKE ? ORDER BY id LIMIT 1').bind(q).first()
+  const ppl = (await Promise.all(['Neetu%', 'Balaji%', 'Imran%', 'Mohin%'].map(emp))).filter(Boolean)
+  if (!ppl.length) return false
+  const main = ppl[0], first = (e) => String(e.name).split(' ')[0]
+  const TAG = [{ n: 'AI sales agent', c: '#7C3AED' }]
+  const intro = 'Our AI agent (Priya) on Superfone is live and calling leads. She learns only from our 6 training documents, so we have to keep improving them.\n\nPart of: AI sales agent on Superfone.'
+  const mk = async (cid, title, type, due, pri, notes, sub) => {
+    const tid = await legacyPut(env, 'tasks', { title, status: 'To do', type, priority: pri, start: '2026-12-10', due, notes: notes + '\n\nWho: ' + ppl.map(first).join(', '),
+      projectId: cse ? (Number(cse.rid) || cse.rid) : null, assigneeId: main.legacy_id ?? null, assignee_emp: main.id, cid, tags: TAG,
+      jp: { co: 'log', by: 'darshan', cc: ['darshan'], tags: ['AI sales agent'], st: 'To do', withEmp: ppl.slice(1).map((e) => e.id) }, createdAt: nowIso(), createdBy_name: 'Darshan Soni' })
+    for (let k = 0; k < ppl.length; k++) await legacyPut(env, 'task_checklist', { taskId: tid, title: first(ppl[k]) + ' — ' + sub, done: 0, pos: k, due, assignee_emp: ppl[k].id, createdAt: nowIso() })
+    for (const e of ppl) await pushNewTask(env, { title, due, assignee_emp: e.id, id: cid }, 'Darshan sir')
+  }
+  await mk('priya-rec', 'AI sales agent (Priya): send your 5 best past call recordings', 'One-time', '2026-12-12', 'High',
+    intro + '\n\nTask 1 — Your best past recordings (by this Saturday, 12 Dec)\nFrom your call history of the last 4 months, pick 5 important calls each:\n• a booking you closed\n• a tough objection you handled\n• a household or shifting call\n• a rate negotiation\n• a complaint\n\nDownload each recording and write a short note:\n• Recording name:\n• Why it\'s important: (1–2 lines, simple words)\n• What the customer asked:\n• How you handled it:\n\nSend everything in our group by 7 PM. 🙏',
+    '5 recordings + notes')
+  await mk('priya-test', 'AI sales agent (Priya): 2 test calls every day + note her mistakes', 'Daily', '2026-12-10', 'High',
+    intro + '\n\nTask 2 — Daily test calls (2 per person per day)\nCall Priya as a customer with real everyday problems: rates, pincode, household items, an urgent pickup, a delay complaint, payment, "call me tomorrow".\n\nAfter each call, note:\n• What you asked:\n• Where she went wrong: (wrong rate, wrong info, repeated herself, didn\'t collect details)\n• What she should have said:\n\nSend everything in our group by 7 PM daily. 🙏',
+    '2 test calls + notes, sent by 7 PM')
+  return true
+}
