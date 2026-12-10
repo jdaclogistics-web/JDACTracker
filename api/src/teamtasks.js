@@ -1479,3 +1479,34 @@ export async function snehalZOutOfHr9Dec(env) {
   for (const p of hr) await DB.prepare("DELETE FROM legacy_records WHERE tbl = 'project_members' AND json_extract(data, '$.emp_id') = ? AND CAST(json_extract(data, '$.projectId') AS TEXT) = ?").bind(sz.id, String(p.id)).run()
   return true
 }
+
+// 10 Dec — Darshan's day plan (his own tasks, due today)
+export async function dayPlan10Dec(env, legacyPut, nowIso) {
+  const DB = env.DB
+  if (await DB.prepare("SELECT 1 AS x FROM legacy_records WHERE tbl = 'tasks' AND json_extract(data, '$.cid') = 'dp10-ai'").first()) return true
+  const ds = await DB.prepare("SELECT id, legacy_id FROM employees WHERE active = 1 AND name LIKE 'Darshan%' ORDER BY id LIMIT 1").first()
+  if (!ds) return false
+  const { results: P } = await DB.prepare("SELECT legacy_id, data FROM legacy_records WHERE tbl = 'projects'").all()
+  const T = P.map((r) => ({ rid: r.legacy_id, d: JSON.parse(r.data) })).filter((x) => !/archiv|closed/i.test(String(x.d.status || '')) && !x.d.mergedInto)
+  const team = (re) => { const x = T.find((t) => re.test(String(t.d.name || '').trim())); return x ? (Number(x.rid) || x.rid) : null }
+  const cse = team(/^cse/i), ops = team(/^ops|operation/i), ally = team(/alliance/i)
+  const D = '2026-12-10'
+  const mk = async (cid, title, pid, pri, notes, subs, pj) => {
+    const tid = await legacyPut(env, 'tasks', { title, status: 'To do', type: 'One-time', priority: pri, start: D, due: D, notes, projectId: pid, assigneeId: ds.legacy_id ?? null, assignee_emp: ds.id, cid,
+      jp: { co: 'log', by: 'darshan', st: 'To do', ...(pj ? { pj } : {}) }, createdAt: nowIso(), createdBy_name: 'Darshan Soni' })
+    for (let k = 0; k < subs.length; k++) await legacyPut(env, 'task_checklist', { taskId: tid, title: subs[k], done: 0, pos: k, due: D, assignee_emp: ds.id, createdAt: nowIso() })
+  }
+  await mk('dp10-ai', 'Today\'s focus: AI sales agent — finish fixes and go live', cse, 'High',
+    'Main focus for the day. Close the team-trial mistakes on the AI sales agent (Superfone) and take it live.',
+    ['Go through the mistakes the team heard', 'Fix answers, flow and tone', 'Final test call', 'Go live'])
+  await mk('dp10-orders', 'GOVAA orders — are today\'s orders packed and dispatched?', ops, 'Normal',
+    'Get a short update: which orders are packed, which are dispatched today, and anything stuck.',
+    ['Packed today', 'Dispatched today', 'Anything stuck — why'])
+  await mk('dp10-train', 'Start operations training for the team', ops, 'Normal',
+    'Begin training the team on how operations work.', ['Decide who attends', 'Cover the day-to-day operations flow', 'Plan the next sessions'])
+  await mk('dp10-cse', 'CSE: add all the options and check each one works', cse, 'Normal',
+    'Make sure every option the CSE team uses is added and working.', ['List every option CSEs need', 'Add the missing ones', 'Test each one works'])
+  await mk('dp10-fr', 'Franchise shoot — start franchising aggressively', ally, 'High',
+    'Do the shoot to kick off an aggressive franchise push.', ['Plan the shoot (script, location, people)', 'Shoot', 'Edit and post', 'Start franchise outreach'], 'pj_franchise')
+  return true
+}
