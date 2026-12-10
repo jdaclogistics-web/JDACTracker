@@ -1625,3 +1625,47 @@ export async function nameeraAmanHotel10Dec(env, legacyPut, nowIso) {
   await pushNewTask(env, { title, due, assignee_emp: na.id, id: 'na-aman-hotel' }, 'Darshan sir')
   return true
 }
+
+// 10 Dec (Darshan, voice): Aman comes to Pune on Sunday — the hotel is a budget stay near Swargate for 15–20 days, breakfast included.
+// Plus: Marketing plans Bahiram group (combo) orders from Ketan's input; Himanshu builds the combo-deal landing page.
+export async function hotelBahiram10Dec(env, legacyPut, nowIso) {
+  const DB = env.DB
+  if (await DB.prepare("SELECT 1 AS x FROM legacy_records WHERE tbl = 'tasks' AND json_extract(data, '$.cid') = 'bh-combo-plan'").first()) return true
+  const emp = (q) => DB.prepare('SELECT id, legacy_id, name FROM employees WHERE active = 1 AND name LIKE ? ORDER BY id LIMIT 1').bind(q).first()
+  const na = await emp('Nameera%'), om = await emp('Om Parvate%') || await emp('Om P%'), sw = await emp('Swapnil%'), hi = await emp('Himanshu%')
+  // 1 · hotel → Pune, Swargate
+  const r = await DB.prepare("SELECT legacy_id, data FROM legacy_records WHERE tbl = 'tasks' AND json_extract(data, '$.cid') = 'na-aman-hotel'").first()
+  if (r) {
+    const d = JSON.parse(r.data)
+    d.title = 'Find a budget stay for Aman near Swargate, Pune — 15–20 days, breakfast included'
+    d.notes = 'Aman comes to Pune on Sunday and needs a place to stay for 15–20 days. Search Google for 2–3 small, decent hotels / guest houses near Swargate with a low cost. Call them and ask: "We need a room for 15–20 days — what is your best monthly / long-stay price, with breakfast included?"\n\nIt should be clean and safe. Share the shortlist with prices with Darshan sir, then book the one he approves before Sunday and send the details to Aman.'
+    d.due = '2026-12-11'; d.updatedAt = nowIso()
+    await DB.prepare("UPDATE legacy_records SET data = ? WHERE tbl = 'tasks' AND legacy_id = ?").bind(JSON.stringify(d), r.legacy_id).run()
+    const tk = String(d.id ?? r.legacy_id)
+    await DB.prepare("DELETE FROM legacy_records WHERE tbl = 'task_checklist' AND CAST(json_extract(data, '$.taskId') AS TEXT) = ?").bind(tk).run()
+    const S = ['Google: 2–3 small hotels / guest houses near Swargate with a low cost', 'Call each: price for 15–20 days, breakfast included', 'Share the shortlist with prices with Darshan sir', 'Book the approved one before Sunday + send details to Aman']
+    for (let k = 0; k < S.length; k++) await legacyPut(env, 'task_checklist', { taskId: r.legacy_id, title: S[k], done: 0, pos: k, due: '2026-12-11', assignee_emp: na ? na.id : null, createdAt: nowIso() })
+  }
+  // 2 · Bahiram group orders — marketing plan, then Himanshu's combo landing page
+  const { results: P } = await DB.prepare("SELECT legacy_id, data FROM legacy_records WHERE tbl = 'projects'").all()
+  const mkt = P.map((x) => ({ rid: x.legacy_id, d: JSON.parse(x.data) })).filter((x) => !/archiv|closed/i.test(String(x.d.status || ''))).find((x) => /^marketing/i.test(String(x.d.name || '').trim()))
+  const mid = mkt ? (Number(mkt.rid) || mkt.rid) : null, TAG = [{ n: 'Bahiram', c: '#B54708' }]
+  const mk = async (cid, own, withE, title, start, due, notes, steps, dep) => {
+    if (!own) return null
+    const W = withE.filter((e) => e && e.id !== own.id)
+    const tid = await legacyPut(env, 'tasks', { title, status: 'To do', type: 'One-time', priority: 'High', start, due, notes, projectId: mid, assigneeId: own.legacy_id ?? null, assignee_emp: own.id, cid, tags: TAG,
+      jp: { co: 'studios', by: 'darshan', cc: ['darshan'], tags: ['Bahiram'], st: 'To do', withEmp: W.map((e) => e.id), ...(dep ? { dep: [dep] } : {}) }, createdAt: nowIso(), createdBy_name: 'Darshan Soni' })
+    for (let k = 0; k < steps.length; k++) await legacyPut(env, 'task_checklist', { taskId: tid, title: steps[k][0], done: 0, pos: k, due: steps[k][1], assignee_emp: (steps[k][2] || own).id, createdAt: nowIso() })
+    for (const e of [own, ...W]) await pushNewTask(env, { title, due, assignee_emp: e.id, id: cid }, 'Darshan sir')
+    return tid
+  }
+  const lead = om || sw || hi
+  const t1 = await mk('bh-combo-plan', lead, [sw, hi], 'Bahiram: plan for group (combo) orders — from Ketan\'s details', '2026-12-10', '2026-12-12',
+    'Ketan from the Bahiram team will share the details for group orders (combo deals). The marketing team plans the full group-order offer on that: which combos, prices, who it is for, how people order and pay, and how we promote it.\n\nThis plan is what Himanshu uses to build the combo-deal landing page.',
+    [['Get the group-order / combo details from Ketan (Bahiram)', '2026-12-11'], ['Plan the combos: items, prices, minimum quantity, who it is for', '2026-12-11'], ['Order + payment flow: how a customer books a combo, start to finish', '2026-12-12'], ['Promotion plan for the combos', '2026-12-12'], ['Plan approved by Darshan sir → hand to Himanshu', '2026-12-12']])
+  await mk('bh-combo-site', hi, [lead], 'Bahiram: combo-deal landing page — customers can book combo orders end to end', '2026-12-12', '2026-12-15',
+    'Build a good-looking landing page (website) for the Bahiram combo deals from the marketing plan. A customer must be able to choose a combo, book it and complete the whole process on the page (details, quantity, payment / confirmation), and the order must reach us.',
+    [['Page design from the approved combo plan', '2026-12-13'], ['Combo choice + booking form (details, quantity)', '2026-12-14'], ['Payment / confirmation step — the whole process completes', '2026-12-14'], ['Test a full booking on phone + laptop', '2026-12-15'], ['Darshan sir approves → page live', '2026-12-15']],
+    'bh-combo-plan')
+  return true
+}
