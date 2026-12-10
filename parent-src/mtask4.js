@@ -28,7 +28,11 @@ function tkWin(t){const ppl=tkPeople(t),late=t.st!=='Done'&&t.due&&t.due<TODAY,[
   <div class="tkc"><div class="tkto"><span>To:</span><button class="${!to?'on':''}" data-a="tkTo" data-k="">Everyone</button>${ppl.filter(k=>k!==S.me).map(k=>`<button class="${to===k?'on':''}" data-a="tkTo" data-k="${k}">${h(nmF(k))}</button>`).join('')}<button data-a="tkCc" data-id="${t.id}">＋</button></div>
   <div class="tkin"><textarea id="tkx" rows="1" placeholder="Write an update…"></textarea><button data-a="tkSend" data-id="${t.id}" aria-label="Send">${ic('send')}</button></div></div></div>`}
 A.tOpen=e=>{const t=D.tasks.find(x=>x.id===e.dataset.id);if(!t)return;S.tkTo='';S.tkId=t.id;tkSeen(t);save();sheet(tkWin(t));const o=document.querySelector('.ov .sh,.ov>div');if(o)o.classList.add('tkov');tkScroll();if(typeof render==='function'&&isMob())setTimeout(()=>{},0)};
-const tkRe=t=>{const s=document.querySelector('.tkw');if(!s)return;const x=document.getElementById('tkx'),v=x?x.value:'';s.outerHTML=tkWin(t);const y=document.getElementById('tkx');if(y)y.value=v;tkScroll()};
+/* 10 Dec: keep the scroll position when the task window redraws (e.g. ticking a subtask no longer jumps to the top) */
+const tkScrollKeep=()=>{const s=document.querySelector('.tkw');if(!s)return ()=>{};const box=[...document.querySelectorAll('#ov .sheet,#ov')].concat(s,[...s.querySelectorAll('*')]).filter(e=>e.scrollTop>0&&!e.matches('#tkl,.tklog,.w4log,.tkc,[class*="chat"]'));
+ const sig=e=>e.id?'#'+e.id:(e.className&&typeof e.className==='string'?'.'+e.className.trim().split(/\s+/).join('.'):e.tagName);const L=box.map(e=>[e.closest('.tkw')?sig(e):null,e,e.scrollTop]),w=window.scrollY;
+ return ()=>{L.forEach(([k,e,top])=>{let el=e;if(k&&!document.contains(e)){try{el=document.querySelector('.tkw '+k)||document.querySelector(k)}catch(x){el=null}}if(el)el.scrollTop=top});if(window.scrollY!==w)window.scrollTo(0,w)}};
+const tkRe=t=>{const s=document.querySelector('.tkw');if(!s)return;const keep=tkScrollKeep();const x=document.getElementById('tkx'),v=x?x.value:'';s.outerHTML=tkWin(t);const y=document.getElementById('tkx');if(y)y.value=v;tkScroll();keep();requestAnimationFrame(keep)};
 const tkScroll=()=>setTimeout(()=>{const l=document.getElementById('tkl');if(l)l.scrollTop=l.scrollHeight},20);
 const tkT=e=>D.tasks.find(x=>x.id===(e.dataset.id||S.tkId));
 A.tkGo=e=>{const t=tkT(e);setSt(t,e.dataset.n);if(e.dataset.n==='Working'&&!t.start){t.start=TODAY;save()}};
