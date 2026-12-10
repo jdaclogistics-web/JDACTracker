@@ -1607,3 +1607,21 @@ export async function amanMumbaiSat10Dec(env, legacyPut, nowIso) {
   await pushNewTask(env, { title, due: '2026-12-12', assignee_emp: own.id, id: 'rc-mumbai-sat' }, 'Darshan sir')
   return true
 }
+
+// 10 Dec (Darshan): Nameera finds a good hotel for Aman (breakfast included) — due tomorrow
+export async function nameeraAmanHotel10Dec(env, legacyPut, nowIso) {
+  const DB = env.DB
+  if (await DB.prepare("SELECT 1 AS x FROM legacy_records WHERE tbl = 'tasks' AND json_extract(data, '$.cid') = 'na-aman-hotel'").first()) return true
+  const na = await DB.prepare("SELECT id, legacy_id FROM employees WHERE active = 1 AND name LIKE 'Nameera%' ORDER BY id LIMIT 1").first(); if (!na) return false
+  const am = await DB.prepare("SELECT id FROM employees WHERE active = 1 AND (lower(name) = 'aman' OR lower(name) LIKE 'aman %') ORDER BY id LIMIT 1").first()
+  const title = 'Book a good hotel for Aman in Mumbai — breakfast included'
+  const due = '2026-12-11'
+  const tid = await legacyPut(env, 'tasks', { title, status: 'To do', type: 'One-time', priority: 'High', start: '2026-12-10', due,
+    notes: 'Aman stays in Mumbai for his meetings on Fri 11 and Sat 12 Dec and comes back to Pune on Mon 14 Dec. Find a good hotel for him — clean, safe, well rated, breakfast included, close to his meeting areas. Confirm the exact nights and area with Aman first.\n\nShortlist 2–3 options with price per night, then book the one Darshan sir approves and send the booking details to Aman.',
+    projectId: null, assigneeId: na.legacy_id ?? null, assignee_emp: na.id, cid: 'na-aman-hotel', tags: [{ n: 'Travel', c: '#0E7490' }],
+    jp: { co: 'log', by: 'darshan', cc: ['darshan'], tags: ['Travel'], st: 'To do', withEmp: am ? [am.id] : [] }, createdAt: nowIso(), createdBy_name: 'Darshan Soni' })
+  const S = ['Confirm nights + meeting area with Aman', 'Shortlist 2–3 good hotels with breakfast included (price per night, rating)', 'Get Darshan sir\'s OK', 'Book it and send the booking to Aman']
+  for (let k = 0; k < S.length; k++) await legacyPut(env, 'task_checklist', { taskId: tid, title: S[k], done: 0, pos: k, due, assignee_emp: na.id, createdAt: nowIso() })
+  await pushNewTask(env, { title, due, assignee_emp: na.id, id: 'na-aman-hotel' }, 'Darshan sir')
+  return true
+}
