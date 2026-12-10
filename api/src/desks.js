@@ -1,3 +1,5 @@
+import { saveFile, readFile } from './photos.js'
+import { b64ToBytes } from './lib.js'
 // Desk-first system (Desk-First Step 1–4), Daily Bookings, money rules (Tasks 1–5), public Forms.
 // नए tables यहाँ बनते हैं (CREATE IF NOT EXISTS) — पुराना data legacy_records से एक बार copy होता है.
 
@@ -297,15 +299,15 @@ export function registerDesks(on, X) {
     const { results } = await env.DB.prepare("SELECT f.*, (SELECT COUNT(*) FROM form_answers a WHERE a.form_id = f.id) answers, (SELECT MAX(created_at) FROM form_answers a WHERE a.form_id = f.id) last_at FROM public_forms f WHERE f.status != 'closed' ORDER BY f.id DESC").all()
     return json({ forms: results.map((f) => ({ ...f, fields: JSON.parse(f.fields), meta: f.meta ? JSON.parse(f.meta) : {} })) })
   })
-  const FT = ['text', 'long', 'phone', 'email', 'number', 'date', 'choice', 'radio', 'check', 'rating', 'yesno', 'section']
+  const FT = ['text', 'long', 'phone', 'email', 'number', 'date', 'choice', 'radio', 'check', 'rating', 'yesno', 'section', 'file']
   let fmCols = false
   const fmEnsure = async (env) => { if (fmCols) return; try { await env.DB.prepare('ALTER TABLE public_forms ADD COLUMN meta TEXT').run() } catch (e) {} fmCols = true }
   const fmFields = (b) => (Array.isArray(b.fields) ? b.fields : []).slice(0, 60).map((f, i) => {
     const type = FT.includes(f.type) ? f.type : 'text', ops = Array.isArray(f.options) ? f.options : String(f.options || '').split(/\n|\//)
     return { key: /^q[0-9a-z]{1,12}$/.test(f.key || '') ? f.key : 'q' + (i + 1) + Math.random().toString(36).slice(2, 5), label: String(f.label || '').trim().slice(0, 120), type, required: type !== 'section' && !!f.required,
-      help: String(f.help || '').slice(0, 200) || undefined, options: ['choice', 'radio', 'check'].includes(type) ? ops.map((x) => String(x).trim().slice(0, 80)).filter(Boolean).slice(0, 40) : undefined }
+      help: String(f.help || '').slice(0, 200) || undefined, ph: String(f.ph || '').slice(0, 120) || undefined, options: ['choice', 'radio', 'check'].includes(type) ? ops.map((x) => String(x).trim().slice(0, 80)).filter(Boolean).slice(0, 40) : undefined }
   }).filter((f) => f.label)
-  const fmMeta = (b) => JSON.stringify({ desc: String(b.desc || '').slice(0, 600), thanks: String(b.thanks || '').slice(0, 300), color: /^#[0-9a-f]{6}$/i.test(b.color || '') ? b.color : '#24408E' })
+  const fmMeta = (b) => JSON.stringify({ desc: String(b.desc || '').slice(0, 600), thanks: String(b.thanks || '').slice(0, 300), color: /^#[0-9a-f]{6}$/i.test(b.color || '') ? b.color : '#24408E', co: String(b.co || '').slice(0, 20) || undefined, redirect: /^https:\/\//.test(b.redirect || '') ? String(b.redirect).slice(0, 300) : undefined, logo: b.logo === 'hr' ? 'hr' : undefined })
   on('POST', '/api/forms', async (env, req) => {
     const me = await authUser(env, req); needAdmin(me); const b = await body(req); await fmEnsure(env)
     const title = String(b.title || '').trim().slice(0, 80); if (!title) throw bad('Form name')
@@ -334,6 +336,12 @@ export function registerDesks(on, X) {
     return json({ answers: results.map((a) => ({ ...a, data: JSON.parse(a.data) })) })
   })
   // बिना login — public
+  on('GET', '/api/forms/file', async (env, req, url) => {
+    const me = await authUser(env, req); needAdmin(me)
+    const k = url.searchParams.get('k') || ''; if (!/^forms\/\d+\//.test(k) || k.includes('..')) throw bad('Bad file')
+    const f = await readFile(env, k); if (!f) throw new HttpError(404, 'File not found')
+    return new Response(f.body, { headers: { 'Content-Type': f.mime, 'Content-Disposition': `inline; filename="${k.split('/').pop().replace(/^q\w+-\d+-/, '')}"`, 'Access-Control-Allow-Origin': '*', 'Cache-Control': 'private, max-age=300' } })
+  })
   on('GET', '/api/public/form/:slug', async (env, req, url, p) => {
     await fmEnsure(env)
     const f = await env.DB.prepare("SELECT slug, title, icon, fields, meta FROM public_forms WHERE slug = ? AND status = 'live'").bind(p.slug).first()
@@ -343,9 +351,22 @@ export function registerDesks(on, X) {
   on('POST', '/api/public/form/:slug', async (env, req, url, p) => {
     const f = await env.DB.prepare("SELECT * FROM public_forms WHERE slug = ? AND status = 'live'").bind(p.slug).first()
     if (!f) throw new HttpError(404, 'This form is closed or does not exist')
-    const b = await body(req), fields = JSON.parse(f.fields), data = {}
+    const b = await body(req), fields = JSON.parse(f.fields), data = {}, files = {}
+    const stamp = Date.now().toString(36) + Math.random().toString(36).slice(2, 6)
     for (const q of fields) {
       if (q.type === 'section') continue
+      if (q.type === 'file') { // 10 Dec: uploads (documents, photos) → private storage, at most 3 files of 5 MB per question
+        const L = (Array.isArray(b[q.key]) ? b[q.key] : []).slice(0, 3), saved = []
+        for (const x of L) {
+          const bytes = b64ToBytes(String(x.b64 || '').replace(/^data:[^,]+,/, '')); if (!bytes.length) continue
+          if (bytes.length > 5_000_000) throw bad(`${q.label}: each file must be under 5 MB`)
+          const name = String(x.name || 'file').replace(/[^\w.\- ]+/g, '_').slice(0, 80), key = `forms/${f.id}/${stamp}/${q.key}-${saved.length + 1}-${name}`
+          await saveFile(env, key, bytes, String(x.mime || 'application/octet-stream').slice(0, 80)); saved.push({ n: name, k: key })
+        }
+        if (q.required && !saved.length) throw bad(`Upload ${q.label}`)
+        data[q.label] = saved.length ? '📎 ' + saved.map((x) => x.n).join(', ') : ''; if (saved.length) files[q.label] = saved
+        continue
+      }
       let raw = b[q.key]; if (Array.isArray(raw)) raw = raw.map(String).filter((x) => (q.options || []).includes(x)).join(', ')
       const v = String(raw ?? '').trim().slice(0, q.type === 'long' ? 3000 : 300)
       if (q.required && !v) throw bad(`Fill ${q.label}`)
@@ -358,10 +379,10 @@ export function registerDesks(on, X) {
     if (recent.n > 20) throw new HttpError(429, 'Please try again in a little while')
     let result = null
     const phone = fields.find((q) => q.type === 'phone'), nameQ = fields.find((q) => /name/i.test(q.label))
-    const summary = Object.entries(data).map(([k, v]) => `${k}: ${v}`).join(' · ').slice(0, 500)
+    const summary = Object.entries(data).filter(([k]) => k !== '__files').map(([k, v]) => `${k}: ${v}`).join(' · ').slice(0, 500)
     if (f.becomes === 'lead') result = 'lead:' + await legacyPut(env, 'ad_leads', { orgKey: 'jdac', date: istDate(), name: nameQ ? data[nameQ.label] : '', phone: phone ? data[phone.label] : '', stage: '🆕 New Inquiry', source: 'form:' + f.slug, notes: summary, cseName: '', createdAt: nowLocal() })
     else if (f.becomes === 'task') result = 'task:' + await legacyPut(env, 'tasks', { title: `${f.title}: ${nameQ ? data[nameQ.label] : 'new answer'}`, notes: summary, status: 'Open', priority: 'Normal', projectId: f.project_id, type: 'One-time', createdAt: nowLocal() })
-    await env.DB.prepare('INSERT INTO form_answers (form_id, data, result) VALUES (?,?,?)').bind(f.id, JSON.stringify(data), result).run()
+    await env.DB.prepare('INSERT INTO form_answers (form_id, data, result) VALUES (?,?,?)').bind(f.id, JSON.stringify(Object.keys(files).length ? { ...data, __files: files } : data), result).run()
     dropCache()
     return json({ ok: true })
   })
@@ -392,4 +413,25 @@ export function registerDesks(on, X) {
     await audit(env, me.id, 'leave_mark', 'leave_requests', e.id, null, { from, to, reason })
     return json({ ok: true, days: n })
   })
+}
+
+// 10 Dec (Darshan): HR Consultancy → Forms — the JDAC Employee Onboarding Form (same questions as the Blue form)
+export async function seedHrOnboardForm(env) {
+  try { await env.DB.prepare('ALTER TABLE public_forms ADD COLUMN meta TEXT').run() } catch (e) {}
+  if (await env.DB.prepare("SELECT 1 x FROM public_forms WHERE slug = 'jdac-employee-onboarding'").first()) return true
+  const F = [['Personal details', 'section', 0, 'Fill this before your first day — it takes about 5 minutes'],
+    ['Full name', 'text', 1, 'Enter your full name (as on Aadhaar)', 'Enter text…'], ['Date of birth', 'date', 1, 'Enter your birth date'], ['Date of application', 'date', 1, "Enter today's date"],
+    ['Mobile no', 'phone', 1, 'Enter your mobile number', '98765 43210'], ['Email ID', 'email', 1, 'Enter your email ID', 'email@example.com'],
+    ['Emergency contact name and relation', 'text', 1, '', 'e.g. Ramesh Patil — father'], ['Emergency contact no', 'phone', 1, '', '98765 43210'],
+    ['Documents', 'section', 0, 'Photo or PDF of each document'],
+    ['Bank passbook', 'file', 0, 'This is to verify your name and account number for salary'], ['Aadhaar card', 'file', 1, ''], ['PAN card', 'file', 1, ''],
+    ['Last salary slip', 'file', 0, 'Upload the salary slip of last month'],
+    ['Joining & address', 'section', 0, ''], ['Joining date', 'date', 1, 'Enter your preferred joining date'],
+    ['Current address', 'long', 1, '', 'House no, street, area, city, PIN'], ['Permanent address', 'long', 1, '', 'House no, street, area, city, PIN'],
+    ['Relieving letter', 'file', 0, 'From your last company, if you have one'], ['Photograph', 'file', 1, 'A clear passport-size photo']]
+  const fields = F.map(([label, type, req, help, ph], i) => ({ key: 'q' + (i + 1), label, type, required: !!req, help: help || undefined, ph: ph || undefined }))
+  const meta = { desc: 'Welcome to JDAC! Please fill in your details and upload your documents. Everything you share is kept private and used only for your joining and salary.', thanks: 'Your submission has been received. Our HR team will contact you shortly.', color: '#00A0D2', co: 'hr', logo: 'hr' }
+  await env.DB.prepare("INSERT INTO public_forms (slug, title, icon, fields, project_id, project_name, becomes, status, created_by, meta) VALUES (?,?,?,?,?,?,?,?,?,?)")
+    .bind('jdac-employee-onboarding', 'JDAC – Employee Onboarding Form', '🧑‍💼', JSON.stringify(fields), null, 'HR Consultancy', 'entry', 'live', null, JSON.stringify(meta)).run()
+  return true
 }

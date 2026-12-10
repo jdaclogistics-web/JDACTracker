@@ -20,6 +20,12 @@ button{border:0;border-radius:12px;padding:14px 26px;font:inherit;font-size:16px
 .foot{display:flex;justify-content:space-between;align-items:center}.foot small{color:#6B7280}
 .e{background:#FEF2F2;color:#991B1B;border-radius:10px;padding:10px 12px;font-size:13.5px;margin-bottom:12px}.ok{text-align:center;padding:30px 8px}.ok b{display:block;font-size:22px;margin:10px 0 6px}
 .bad{border-left:4px solid #D92D20}
+.q{transition:transform .18s ease,box-shadow .18s ease}@media(hover:hover){.q:hover,.q:focus-within{transform:scale(1.012);box-shadow:0 14px 34px -14px rgba(16,24,40,.28)}}
+.drop{display:block;border:1.5px dashed #C9D1E0;border-radius:12px;padding:18px 12px;text-align:center;color:#6B7280;cursor:pointer;transition:background .15s,border-color .15s}
+.drop:hover,.drop.over{background:#F5F8FF;border-color:var(--c,#24408E);color:var(--c,#24408E)}.drop input{display:none}.drop b{display:block;font-size:14px;color:inherit}.drop small{font-size:12px}
+.fl{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.fl span{display:inline-flex;align-items:center;gap:6px;background:#F2F4F7;border-radius:8px;padding:5px 8px;font-size:12.5px;max-width:100%}.fl span i{font-style:normal;cursor:pointer;color:#D92D20;font-weight:800}
+.fl img{width:34px;height:34px;object-fit:cover;border-radius:6px}
+.pw{text-align:center;color:#98A2B3;font-size:12.5px;margin:18px 0 0}.pw b{color:var(--c,#24408E)}
 </style>
 </head>
 <body><div class="top" id="top"></div><div class="w" id="c"><div class="card">Loading…</div></div>
@@ -28,39 +34,51 @@ const API = 'https://jdac-tracker-api.jdaclogistics.workers.dev'
 const slug = new URLSearchParams(location.search).get('n') || ''
 const c = document.getElementById('c')
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (x) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[x]))
-const logo = '<img class="logo" src="../jdac-logo.png" alt="JDAC">'
+let logo = '<img class="logo" src="../jdac-logo.png" alt="JDAC">'
+const FILES = {}
+const readB64 = (f) => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(String(r.result)); r.onerror = no; r.readAsDataURL(f) })
+async function shrink(f) { if (!/^image\/(jpeg|png|webp)$/.test(f.type) || f.size < 900000) return { name: f.name, mime: f.type, b64: await readB64(f) }
+  const u = await readB64(f), im = new Image(); await new Promise((ok) => { im.onload = ok; im.src = u }); const k = Math.min(1, 1800 / Math.max(im.width, im.height)), cv = document.createElement('canvas'); cv.width = im.width * k; cv.height = im.height * k; cv.getContext('2d').drawImage(im, 0, 0, cv.width, cv.height)
+  return { name: f.name.replace(/\.\w+$/, '') + '.jpg', mime: 'image/jpeg', b64: cv.toDataURL('image/jpeg', .85) } }
 fetch(API + '/api/public/form/' + encodeURIComponent(slug)).then((r) => r.json().then((j) => [r.ok, j])).then(([ok, f]) => {
   if (!ok) { c.innerHTML = '<div class="card">' + logo + '<div class="e">' + esc(f.error || 'Form not found') + '</div></div>'; return }
-  const m = f.meta || {}; document.documentElement.style.setProperty('--c', m.color || '#24408E'); document.title = f.title + ' — JDAC'
+  const m = f.meta || {}; if (m.logo === 'hr') logo = '<img class="logo" src="../hr-logo.png" alt="JDAC HR Consultancy">'; document.documentElement.style.setProperty('--c', m.color || '#24408E'); document.title = f.title + ' — JDAC'
   const q = (x) => {
     const n = esc(x.key), r = x.required ? 'required' : '', lab = `<label class="t">${esc(x.label)}${x.required ? ' <span class="star">*</span>' : ''}</label>${x.help ? `<div class="h">${esc(x.help)}</div>` : ''}`
     if (x.type === 'section') return `<div class="card sec"><h2>${esc(x.label)}</h2>${x.help ? `<p>${esc(x.help)}</p>` : ''}</div>`
     let inp
-    if (x.type === 'long') inp = `<textarea name="${n}" ${r} placeholder="Your answer"></textarea>`
+    const ph = esc(x.ph || 'Your answer')
+    if (x.type === 'file') inp = `<label class="drop" data-f="${n}"><input type="file" multiple accept="image/*,.pdf,.doc,.docx"><b>⬆ Drop files or click to upload</b><small>Photo or PDF · up to 3 files · 5 MB each</small></label><div class="fl" id="fl-${n}"></div>`
+    else if (x.type === 'long') inp = `<textarea name="${n}" ${r} placeholder="${ph}"></textarea>`
     else if (x.type === 'choice') inp = `<select name="${n}" ${r}><option value="">Choose</option>${(x.options || []).map((o) => `<option>${esc(o)}</option>`).join('')}</select>`
     else if (x.type === 'radio') inp = (x.options || []).map((o) => `<label class="op"><input type="radio" name="${n}" value="${esc(o)}" ${r}>${esc(o)}</label>`).join('')
     else if (x.type === 'check') inp = (x.options || []).map((o) => `<label class="op"><input type="checkbox" name="${n}" value="${esc(o)}">${esc(o)}</label>`).join('')
     else if (x.type === 'rating') inp = `<div class="rate">${[1, 2, 3, 4, 5].map((v) => `<label><input type="radio" name="${n}" value="${v}" ${r}><span>${'★'.repeat(1)}${v}</span></label>`).join('')}</div>`
     else if (x.type === 'yesno') inp = `<div class="yn">${['Yes', 'No'].map((v) => `<label><input type="radio" name="${n}" value="${v}" ${r}><span>${v}</span></label>`).join('')}</div>`
-    else inp = `<input name="${n}" type="${{ phone: 'tel', number: 'number', date: 'date', email: 'email' }[x.type] || 'text'}" ${x.type === 'phone' ? 'pattern="[0-9+ ]{10,14}" inputmode="tel"' : ''} ${r} placeholder="Your answer">`
+    else inp = `<input name="${n}" type="${{ phone: 'tel', number: 'number', date: 'date', email: 'email' }[x.type] || 'text'}" ${x.type === 'phone' ? 'pattern="[0-9+ ]{10,14}" inputmode="tel"' : ''} ${r} placeholder="${ph}">`
     return `<div class="card q" data-k="${n}" data-req="${x.required ? 1 : 0}" data-t="${x.type}">${lab}${inp}</div>`
   }
   c.innerHTML = `<div class="card head">${logo}<h1>${esc(f.icon || '')} ${esc(f.title)}</h1>${m.desc ? `<p class="desc">${esc(m.desc)}</p>` : ''}${f.fields.some((x) => x.required) ? '<div class="req">* Required</div>' : ''}</div>
-  <form id="f" novalidate>${f.fields.map(q).join('')}<div id="er"></div><div class="foot"><button id="b">Submit</button><small>Secured by JDAC</small></div></form>`
+  <form id="f" novalidate>${f.fields.map(q).join('')}<div id="er"></div><div class="foot"><button id="b">Submit</button><small>Secured by JDAC</small></div></form><div class="pw">Powered by <b>${m.logo === 'hr' ? 'JDAC HR Consultancy' : 'JDAC'}</b></div>`
+  const draw = (k) => { const el = document.getElementById('fl-' + k); if (el) el.innerHTML = (FILES[k] || []).map((x, i) => `<span>${/^image/.test(x.mime) ? `<img src="${x.b64}" alt="">` : '📄'}${esc(x.name)} <i data-rm="${k}:${i}" title="Remove">✕</i></span>`).join('') }
+  const add = async (k, list) => { FILES[k] = FILES[k] || []; for (const f0 of [...list]) { if (FILES[k].length >= 3) break; if (f0.size > 15e6) { alert(f0.name + ' is too big'); continue } const x = await shrink(f0); if (x.b64.length > 6.9e6) { alert(f0.name + ' is over 5 MB'); continue } FILES[k].push(x) } draw(k); const q0 = document.querySelector('.q[data-k="' + k + '"]'); if (q0) q0.classList.remove('bad') }
+  document.querySelectorAll('.drop').forEach((d) => { const k = d.dataset.f, i = d.querySelector('input'); i.onchange = () => { add(k, i.files); i.value = '' }
+    d.ondragover = (e) => { e.preventDefault(); d.classList.add('over') }; d.ondragleave = () => d.classList.remove('over'); d.ondrop = (e) => { e.preventDefault(); d.classList.remove('over'); add(k, e.dataTransfer.files) } })
+  c.addEventListener('click', (e) => { const r0 = e.target.dataset && e.target.dataset.rm; if (!r0) return; e.preventDefault(); const [k, i] = r0.split(':'); FILES[k].splice(+i, 1); draw(k) })
   document.getElementById('f').onsubmit = async (e) => {
     e.preventDefault(); const b = document.getElementById('b'), er = document.getElementById('er'); er.innerHTML = ''
     const fd = new FormData(e.target), data = {}; let miss = null
     document.querySelectorAll('.q').forEach((el) => {
-      const k = el.dataset.k, v = el.dataset.t === 'check' ? fd.getAll(k) : (fd.get(k) || '').toString().trim()
+      const k = el.dataset.k, v = el.dataset.t === 'file' ? (FILES[k] || []) : el.dataset.t === 'check' ? fd.getAll(k) : (fd.get(k) || '').toString().trim()
       data[k] = v; const empty = Array.isArray(v) ? !v.length : !v
       el.classList.toggle('bad', el.dataset.req === '1' && empty); if (el.dataset.req === '1' && empty && !miss) miss = el
     })
     if (miss) { er.innerHTML = '<div class="e">Please answer the required questions</div>'; miss.scrollIntoView({ behavior: 'smooth', block: 'center' }); return }
-    b.disabled = true; b.textContent = 'Sending…'
+    b.disabled = true; b.textContent = Object.keys(FILES).length ? 'Uploading files…' : 'Sending…'
     try {
       const r = await fetch(API + '/api/public/form/' + encodeURIComponent(slug), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) })
       const j = await r.json(); if (!r.ok) throw new Error(j.error || 'Error')
-      c.innerHTML = `<div class="card head">${logo}<div class="ok">✅<b>Thank you!</b>${esc(m.thanks || 'Your response has reached JDAC.')}</div></div>`; scrollTo(0, 0)
+      c.innerHTML = `<div class="card head">${logo}<div class="ok">✅<b>Thank you!</b>${esc(m.thanks || 'Your response has reached JDAC.')}</div></div>`; scrollTo(0, 0); if (m.redirect) setTimeout(() => { location.href = m.redirect }, 2500)
     } catch (x) { er.innerHTML = '<div class="e">' + esc(x.message) + '</div>'; b.disabled = false; b.textContent = 'Submit' }
   }
 }).catch(() => { c.innerHTML = '<div class="card"><div class="e">Check your internet and open again</div></div>' })
