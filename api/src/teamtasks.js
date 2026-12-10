@@ -1538,3 +1538,42 @@ export async function salesAgentTrain10Dec(env, legacyPut, nowIso) {
     '2 test calls + notes, sent by 7 PM')
   return true
 }
+
+// 10 Dec (Darshan): Superfone support questions — Admin task for Darshan + Nameera; update posted on the CSE AI sales agent task
+export async function superfoneQs10Dec(env, legacyPut, nowIso) {
+  const DB = env.DB
+  if (await DB.prepare("SELECT 1 AS x FROM legacy_records WHERE tbl = 'tasks' AND json_extract(data, '$.cid') = 'superfone-qs'").first()) return true
+  const emp = (q) => DB.prepare('SELECT id, legacy_id, name FROM employees WHERE active = 1 AND name LIKE ? ORDER BY id LIMIT 1').bind(q).first()
+  const ds = await emp('Darshan%'), na = await emp('Nameera%') || await emp('Namira%')
+  if (!ds) return false
+  const { results: P } = await DB.prepare("SELECT legacy_id, data FROM legacy_records WHERE tbl = 'projects'").all()
+  const adm = P.map((r) => ({ rid: r.legacy_id, d: JSON.parse(r.data) })).filter((x) => !/archiv|closed/i.test(String(x.d.status || '')) && !x.d.mergedInto).find((x) => /^admin/i.test(String(x.d.name || '').trim()))
+  const Q = [
+    ['Live pricing', 'How can the AI fetch approximate rates from jdac.in during a call (API, webhook or formula)?'],
+    ['Pincode check', 'How can it check live whether a pincode is serviceable?'],
+    ['Call transfer', 'Does our CSE get the call summary before picking up? In one test the transfer dropped — why?'],
+    ['WhatsApp messages', 'Can the AI send free quick messages to existing users whose 24-hour window is open, and use a template only for new users? How do we set this up?'],
+    ['CRM auto-update', 'How does the AI update our campaign tags, customer segment and lead stage after each call? How do we give it the rules?'],
+    ['Auto-tagging', 'Can we give it keywords to tag leads directly, e.g. "trial" → Irrelevant, "not interested" → Lost?'],
+    ['Follow-ups', 'If a customer says "call tomorrow", how does the AI tell our CSE, or does it make the follow-up call itself?'],
+    ['Recordings', 'Where can we find the AI call recordings and transcripts, and can we download them in bulk?'],
+    ['WhatsApp AI chat', 'Can the same AI agent also chat with customers on WhatsApp — answer rates and queries and collect booking details, like on calls?']]
+  const notes = 'Why: we get 150–200 Meta leads a day (CTA → WhatsApp / calls) but only 6–10 turn into orders. Plan: the AI sales agent calls every lead instantly, and our CSEs get the call details before they call the customer — so CRM lead stage, tags and follow-ups must update automatically.\n\nAsk Superfone customer support these 9 questions (sent on WhatsApp on 10 Dec), get the steps or set up a quick call, and note each answer here:\n\n' + Q.map((q, i) => `${i + 1}. ${q[0]}: ${q[1]}`).join('\n') + '\n\nWho: Darshan, Nameera'
+  const title = 'Superfone support: get answers on AI sales agent setup (9 questions)'
+  const tid = await legacyPut(env, 'tasks', { title, status: 'To do', type: 'One-time', priority: 'High', start: '2026-12-10', due: '2026-12-11', notes,
+    projectId: adm ? (Number(adm.rid) || adm.rid) : null, assigneeId: ds.legacy_id ?? null, assignee_emp: ds.id, cid: 'superfone-qs', tags: [{ n: 'AI sales agent', c: '#7C3AED' }],
+    jp: { co: 'log', by: 'darshan', tags: ['AI sales agent'], st: 'To do', withEmp: na ? [na.id] : [] }, createdAt: nowIso(), createdBy_name: 'Darshan Soni' })
+  for (let k = 0; k < Q.length; k++) await legacyPut(env, 'task_checklist', { taskId: tid, title: `${Q[k][0]} — ${Q[k][1]}`.slice(0, 240), done: 0, pos: k, due: '2026-12-11', assignee_emp: na ? na.id : ds.id, createdAt: nowIso() })
+  if (na) await pushNewTask(env, { title, due: '2026-12-11', assignee_emp: na.id, id: 'superfone-qs' }, 'Darshan sir')
+  /* update on the CSE team's AI sales agent task, so the whole team sees it in its chat */
+  const r = await DB.prepare("SELECT legacy_id, data FROM legacy_records WHERE tbl = 'tasks' AND json_extract(data, '$.cid') = 'cse-sales-agent'").first()
+  if (r) {
+    const d = JSON.parse(r.data); d.jp = d.jp || {}; const log = Array.isArray(d.jp.log) ? d.jp.log : []
+    if (!log.some((m) => m && m.id === 'm-sf-10dec')) {
+      log.push({ id: 'm-sf-10dec', k: 'msg', by: 'darshan', d: '2026-12-10', at: '12:40', t: 'Update — Priya (our AI agent on Superfone) is live and calling leads. We get 150–200 Meta leads a day but only 6–10 orders, so Priya calls every lead instantly and you get the call details before you call.\n\nYour part: 2 new tasks for Neetu, Balaji, Imran, Mohin — (1) your 5 best past call recordings with notes by Saturday, (2) 2 test calls to Priya every day, mistakes noted, in the group by 7 PM.\n\nNameera and I are getting answers from Superfone on live rates, pincode check, call transfer + summary, WhatsApp, CRM lead stage / tags and follow-ups. 🙏' })
+      d.jp.log = log; d.updatedAt = nowIso()
+      await DB.prepare("UPDATE legacy_records SET data = ? WHERE tbl = 'tasks' AND legacy_id = ?").bind(JSON.stringify(d), r.legacy_id).run()
+    }
+  }
+  return true
+}
