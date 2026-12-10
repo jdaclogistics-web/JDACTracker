@@ -10,4 +10,8 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 .sb-top .sb-logo{width:128px!important;height:auto!important;max-height:44px;object-fit:contain;object-position:left center}
 .sb-top .sb-mini{background:none!important;box-shadow:none!important;color:transparent!important;font-size:0!important}
 .sb-top .sb-mini img{width:34px;height:auto;display:block}
+.sb.col .sb-top{display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:flex-start!important;gap:8px!important;height:auto!important;padding-bottom:6px!important}
+.sb.col .sb-top .sb-mini{width:36px!important;height:36px!important;display:grid!important;place-items:center!important;margin:0!important}
+.sb.col .sb-top .sb-mini img{width:30px!important}
+.sb.col .sb-top .sb-tg{position:static!important;transform:none!important;margin:0!important;width:30px!important;height:30px!important;inset:auto!important}
 </style>`);
