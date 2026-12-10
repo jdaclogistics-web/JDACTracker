@@ -1577,3 +1577,33 @@ export async function superfoneQs10Dec(env, legacyPut, nowIso) {
   }
   return true
 }
+
+// 10 Dec (Darshan, voice): Aman is with ACPL today, Mumbai tomorrow (3 meetings). Darshan is not in Pune on Saturday,
+// so Aman stays in Mumbai on Sat 12 Dec too and does any other Mumbai meetings; the Pune meetings with Aman move to Mon 14 Dec.
+export async function amanMumbaiSat10Dec(env, legacyPut, nowIso) {
+  const DB = env.DB
+  if (await DB.prepare("SELECT 1 AS x FROM legacy_records WHERE tbl = 'tasks' AND json_extract(data, '$.cid') = 'rc-mumbai-sat'").first()) return true
+  const am = await DB.prepare("SELECT id, legacy_id FROM employees WHERE active = 1 AND (lower(name) = 'aman' OR lower(name) LIKE 'aman %') ORDER BY id LIMIT 1").first()
+  const get = (cid) => DB.prepare("SELECT legacy_id, data FROM legacy_records WHERE tbl = 'tasks' AND json_extract(data, '$.cid') = ?").bind(cid).first()
+  const move = async (cid, day, note, title) => {
+    const r = await get(cid); if (!r) return; const d = JSON.parse(r.data); if (/^(done|completed)$/i.test(String(d.status || ''))) return
+    d.start = day; d.due = day; if (title) d.title = title; d.notes = note + '\n\n' + String(d.notes || ''); d.updatedAt = nowIso()
+    await DB.prepare("UPDATE legacy_records SET data = ? WHERE tbl = 'tasks' AND legacy_id = ?").bind(JSON.stringify(d), r.legacy_id).run()
+    const { results } = await DB.prepare("SELECT legacy_id, data FROM legacy_records WHERE tbl = 'task_checklist' AND CAST(json_extract(data, '$.taskId') AS TEXT) = ?").bind(String(d.id ?? r.legacy_id)).all()
+    for (const c of results) { const x = JSON.parse(c.data); if (x.done) continue; if (x.due && x.due < day) { x.due = day; await DB.prepare("UPDATE legacy_records SET data = ? WHERE tbl = 'task_checklist' AND legacy_id = ?").bind(JSON.stringify(x), c.legacy_id).run() } }
+  }
+  const why = 'Moved to Mon 14 Dec (Darshan sir, 10 Dec): Darshan sir is not in Pune on Saturday, so Aman stays in Mumbai on 12 Dec and comes to Pune on Monday.'
+  await move('vd-kickoff', '2026-12-14', why)
+  await move('fd-aman-brief', '2026-12-14', why, '4 · Brief + discussion with Aman (Aman in Pune, Mon 14 Dec)')
+  const own = am; if (!own) return true
+  const r0 = await get('rc-visit-mumbai'), pid = r0 ? JSON.parse(r0.data).projectId : null
+  const title = 'Stay in Mumbai on Sat 12 Dec — fix more Mumbai meetings'
+  const tid = await legacyPut(env, 'tasks', { title, status: 'To do', type: 'One-time', priority: 'High', start: '2026-12-11', due: '2026-12-12',
+    notes: 'Darshan sir is not in Pune on Saturday, so there is no need to come back on 12 Dec. Stay in Mumbai on Saturday too and use the day for any other meetings in Mumbai (carriers, vendors, franchise or business partners).\n\nCome to Pune on Monday 14 Dec — the Vendor Development meeting and the franchise brief with Mohin are moved to Monday.',
+    projectId: pid, assigneeId: own.legacy_id ?? null, assignee_emp: own.id, cid: 'rc-mumbai-sat', tags: [{ n: 'Regional visit', c: '#0E7490' }],
+    jp: { co: 'log', by: 'darshan', cc: ['darshan'], tags: ['Regional visit'], st: 'To do' }, createdAt: nowIso(), createdBy_name: 'Darshan Soni' })
+  const S = [['After the 3 meetings on Fri 11 Dec, list who else you can meet in Mumbai', '2026-12-11'], ['Book Saturday meetings and tell Darshan sir the plan', '2026-12-11'], ['Saturday meetings in Mumbai', '2026-12-12'], ['Share the outcome of every meeting with Darshan sir (who, interest, next step)', '2026-12-12'], ['Back in Pune on Mon 14 Dec', '2026-12-14']]
+  for (let k = 0; k < S.length; k++) await legacyPut(env, 'task_checklist', { taskId: tid, title: S[k][0], done: 0, pos: k, due: S[k][1], assignee_emp: own.id, createdAt: nowIso() })
+  await pushNewTask(env, { title, due: '2026-12-12', assignee_emp: own.id, id: 'rc-mumbai-sat' }, 'Darshan sir')
+  return true
+}
