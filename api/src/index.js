@@ -1391,6 +1391,23 @@ on('POST', '/api/tasks/mention', async (env, req) => {
   try { await pushToEmployees(env, ids, { title: `${me.name} tagged you · ${title}`, body: text, data: { tab: 'tasks', taskId: String(b.taskId || '').slice(0, 60) }, tag: 'mention-' + String(b.taskId || '') }) } catch (e) { console.error('mention push', e?.message) }
   return json({ ok: true, people: ids.length, sent: withApp.size, alerts: !!env.FCM_SERVICE_ACCOUNT, noapp: hit.filter((e) => !withApp.has(e.id)).map((e) => e.name) })
 })
+// 11 Dec (Darshan): salary hikes / appraisals kept on the server, so every device sees who got a hike
+const HIKE_T = 'CREATE TABLE IF NOT EXISTS emp_hikes (id TEXT PRIMARY KEY, data TEXT NOT NULL, updated_at TEXT NOT NULL)'
+on('GET', '/api/admin/hikes', async (env, req) => {
+  const me = await authUser(env, req); needAdmin(me)
+  await env.DB.prepare(HIKE_T).run()
+  const { results } = await env.DB.prepare('SELECT data FROM emp_hikes ORDER BY updated_at').all()
+  return json({ hikes: results.map((r) => { try { return JSON.parse(r.data) } catch { return null } }).filter(Boolean) })
+})
+on('PUT', '/api/admin/hikes/:id', async (env, req, url, params) => {
+  const me = await authUser(env, req); needAdmin(me)
+  const b = await body(req); const id = String(params.id || '').slice(0, 40); if (!id) throw bad('id?')
+  const d = JSON.stringify({ ...b, id }).slice(0, 4000)
+  await env.DB.prepare(HIKE_T).run()
+  await env.DB.prepare('INSERT INTO emp_hikes (id, data, updated_at) VALUES (?,?,?) ON CONFLICT(id) DO UPDATE SET data = excluded.data, updated_at = excluded.updated_at').bind(id, d, nowIso()).run()
+  await audit(env, me.id, 'hike_save', 'emp_hikes', id, null, b)
+  return json({ ok: true })
+})
 on('GET', '/api/admin/auth-fails', async (env, req) => {
   const me = await authUser(env, req); needAdmin(me)
   try {

@@ -907,7 +907,7 @@ html.in-frame #vbar{display:none!important}
 <body>
 <div id="app"></div>
 <script>
-const PANEL_BUILD='20261211110846';
+const PANEL_BUILD='20261211111254';
 
 'use strict';
 /* =================== helpers =================== */
@@ -15936,4 +15936,46 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 .hfa-k{display:flex;gap:12px;padding:6px 0;border-top:1px solid #F2F4F7}.hfa-k span{width:42%;color:#667085;font-size:12.5px}.hfa-k b{flex:1;font-size:13.5px;word-break:break-word}
 .hfa-f{display:flex;flex-wrap:wrap;gap:6px;flex:1}.hfa-f button{border:1px solid #D0D5DD;background:#F9FAFB;border-radius:8px;padding:5px 9px;font:inherit;font-size:12.5px;cursor:pointer}.hfa-f button:hover{background:#EEF4FF;border-color:#2F6BE0}
 </style>`);
+/* ===================== Salary hike from the Employee Master (11 Dec, Darshan) =====================
+   • The edit (pen) sheet starts with a "Salary & hikes" card: current salary, past hikes, and
+     "Give a hike / appraisal" (new salary or %, from which month, reason). Darshan's hikes are approved at once.
+   • In the Employee Master list, everyone with a hike in the last 12 months shows a green "↑ 10% · Dec 26" tag
+     next to their salary — so you can see at a glance whom you gave a hike or appraisal.
+   • Hikes are now saved on the server (all devices see them) and the new salary goes to the employee record. */
+const hkLast=id=>(D.hikes||[]).filter(k=>k.eid===id&&k.st==='Approved'&&isSalChange(k.type)).sort((a,b)=>b.eff.localeCompare(a.eff))[0];
+const hkPct=k=>k&&k.old?Math.round((k.nw-k.old)/k.old*1000)/10:null;
+const hkMon=d=>new Date(d+'T12:00:00').toLocaleDateString('en-IN',{month:'short',year:'2-digit'});
+/* ---- server sync ---- */
+async function hkPut(k){if(typeof LIVE==='undefined'||!LIVE||!LV.ok)return;try{await lapi('PUT','/api/admin/hikes/'+encodeURIComponent(k.id),k)}catch(x){toast('Hike not saved on the server: '+x.message)}}
+async function hkSalPush(k){if(typeof LIVE==='undefined'||!LIVE||!LV.ok||k.st!=='Approved'||!isSalChange(k.type))return;const x=D.emp.find(e=>e.id===k.eid);if(!x||!x.rid||!x.sal)return;try{await lapi('PATCH','/api/admin/employees/'+x.rid,{salary_inhand:x.sal,...(k.desig?{designation:x.desig}:{})})}catch(e){toast('Salary not updated on the server: '+e.message)}}
+const hkWrap=name=>{const f=A[name];if(!f)return;A[name]=function(){const before=JSON.stringify(D.hikes||[]);const r=f.apply(this,arguments);try{const old=new Map(JSON.parse(before).map(k=>[k.id,JSON.stringify(k)]));(D.hikes||[]).forEach(k=>{if(old.get(k.id)!==JSON.stringify(k)){hkPut(k);hkSalPush(k)}})}catch(x){}return r}};
+['hkSave','hkOk','hkNo'].forEach(hkWrap);
+let HKL=0;
+{const _r=render;render=function(){const o=_r.apply(this,arguments);if(!HKL&&typeof LIVE!=='undefined'&&LIVE&&LV.ok&&isAdm()){HKL=1;lapi('GET','/api/admin/hikes').then(r=>{const srv=r.hikes||[],ids=new Set(srv.map(k=>k.id));const local=(D.hikes||[]).filter(k=>!ids.has(k.id));D.hikes=[...srv,...local];local.forEach(hkPut);save();try{_r()}catch(x){}try{hkDecorate()}catch(x){}}).catch(()=>{HKL=0})}try{hkDecorate()}catch(x){}return o}}
+/* ---- Employee Master list: hike tag next to the salary ---- */
+function hkDecorate(){if(S.v!=='people')return;const tb=document.querySelector('#main .xsheet.master table');if(!tb||tb.dataset.hk===String((D.hikes||[]).length))return;tb.dataset.hk=String((D.hikes||[]).length);
+ const ths=[...tb.querySelectorAll('thead th')],si=ths.findIndex(t=>t.textContent.trim()==='Salary');if(si<0)return;const yr=addD(TODAY,-365);
+ tb.querySelectorAll('tbody tr').forEach(tr=>{const b=tr.querySelector('[data-id]');if(!b)return;const k=hkLast(b.dataset.id);const td=tr.children[si];if(!td||td.querySelector('.hkchip'))return;
+  if(k&&k.eff>=yr){const p=hkPct(k);td.insertAdjacentHTML('beforeend',`<span class="hkchip" title="${h(k.type)} from ${fmt(k.eff)}: ${inr(k.old)} → ${inr(k.nw)}${k.why?' · '+h(k.why):''}">↑ ${p!=null?p+'%':h(k.type)} · ${hkMon(k.eff)}</span>`);tr.classList.add('hkrow')}})}
+/* ---- edit sheet: Salary & hikes card ---- */
+{const _ee=A.empEdit;A.empEdit=function(e){const o=_ee.apply(this,arguments);try{const x=D.emp.find(y=>y.id===e.dataset.id),sh=document.querySelector('#ov .sheet');if(x&&sh&&!sh.querySelector('.hkcard')){
+ const L=(D.hikes||[]).filter(k=>k.eid===x.id&&isSalChange(k.type)).sort((a,b)=>b.eff.localeCompare(a.eff)),last=L.find(k=>k.st==='Approved'),wait=L.find(k=>/^Waiting/.test(k.st));
+ const card=`<div class="hkcard"><div class="hkc-h"><div><small>SALARY &amp; HIKES</small><b>${x.sal?inr(x.sal)+' / month':'Salary not set'}</b>${last?`<span>Last: <b style="color:#1F9D55">↑ ${hkPct(last)!=null?hkPct(last)+'%':last.type}</b> from ${fmt(last.eff)} (${inr(last.old)} → ${inr(last.nw)})</span>`:'<span>No hike given yet</span>'}${wait?`<span style="color:#B54708">⏳ ${h(wait.type)} to ${inr(wait.nw)} waiting for approval</span>`:''}</div>
+  <button class="btn hkc-go" data-a="hkFor" data-id="${x.id}">💹 Give a hike / appraisal</button></div>
+  ${L.length?`<div class="hkc-l">${L.slice(0,4).map(k=>`<div><span>${fmt(k.eff)}</span><b>${h(k.type)}</b><span>${inr(k.old)} → <b>${inr(k.nw)}</b></span><em class="${k.st==='Approved'?'ok':k.st==='Rejected'?'no':'w'}">${k.st==='Approved'?'+'+hkPct(k)+'%':h(k.st)}</em></div>`).join('')}</div>`:''}</div>`;
+ const h2=sh.querySelector('h2')?sh.querySelector('h2').closest('.efh')||sh.querySelector('h2'):null;if(h2)h2.insertAdjacentHTML('afterend',card);else sh.insertAdjacentHTML('afterbegin',card)}}catch(x){}return o}}
+A.hkFor=e=>{const id=e.dataset.id;A.hkNew({dataset:{id}});setTimeout(()=>{const s=document.getElementById('hk-e');if(s&&s.value!==id){s.value=id;s.dispatchEvent(new Event('change',{bubbles:true}))}},0)};
+document.head.insertAdjacentHTML('beforeend',`<style>
+.hkchip{display:inline-block;margin-left:6px;background:#E7F6EE;color:#1E7A4C;border-radius:999px;padding:1px 8px;font-size:11.5px;font-weight:800;white-space:nowrap;cursor:help}
+.xsheet.master tr.hkrow td.stk b{color:#1E7A4C}
+.hkcard{border:1px solid #CDEBDB;background:linear-gradient(135deg,#F2FBF6,#fff);border-radius:14px;padding:12px 14px;margin:10px 0 14px;transition:transform .16s,box-shadow .16s}.hkcard:hover{transform:scale(1.01);box-shadow:0 12px 26px -16px rgba(16,24,40,.35)}
+.hkc-h{display:flex;gap:12px;align-items:center;flex-wrap:wrap}.hkc-h>div{flex:1;min-width:200px;display:flex;flex-direction:column;gap:2px}.hkc-h small{font-size:10.5px;font-weight:800;letter-spacing:.06em;color:#1E7A4C}.hkc-h>div>b{font:800 18px Outfit,sans-serif;color:#101828}.hkc-h span{font-size:12.5px;color:#475467}
+.hkc-go{background:#1F9D55!important;border-color:#1F9D55!important;white-space:nowrap}
+.hkc-l{margin-top:10px;border-top:1px dashed #CDEBDB;padding-top:8px;display:flex;flex-direction:column;gap:4px}.hkc-l>div{display:grid;grid-template-columns:110px 90px 1fr auto;gap:8px;font-size:12.5px;align-items:center}.hkc-l em{font-style:normal;font-weight:800;font-size:11.5px;border-radius:999px;padding:1px 8px}.hkc-l em.ok{background:#E7F6EE;color:#1E7A4C}.hkc-l em.no{background:#FEE4E2;color:#B42318}.hkc-l em.w{background:#FEF0C7;color:#B54708}
+</style>`);
+/* 11 Dec (Darshan): Offer letter / Appointment / Docs — each click just changes the status, no window:
+   Allotted (Submitted for docs) → Pending → N/A → back. Files are attached from the edit (pen) window → 📎 Documents. */
+{const _eo=A.edOpen;A.edOpen=function(e){if(!(e&&e.classList&&e.classList.contains('edc')))return _eo.apply(this,arguments);
+ const id=e.dataset.id,f=e.dataset.f,x=D.emp.find(y=>y.id===id);if(!x)return;const yes=f==='docs'?'Submitted':'Allotted',C=f==='docs'?[yes,'Pending']:[yes,'Pending','N/A'];
+ const cur=x[f]==='—'?'N/A':x[f],nx=C[(C.indexOf(cur)+1)%C.length]||yes;x[f]=nx;logA('Employee '+x.id+' '+f+' → '+nx);save();render();toast(ED_T[f]+' · '+x.n.split(' ')[0]+': '+nx)}}
 </script></body></html>
