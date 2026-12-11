@@ -7,6 +7,8 @@
 // Each lead keeps name, phone and every form question with its answer, in the order the form asked them.
 // Leads from a form / campaign / ad set with "franchise" in its name go to the Franchisee leads CRM (seg "fr").
 
+import { pushToEmployees } from './push.js'
+
 const G = 'https://graph.facebook.com/v21.0'
 const TBL = 'meta_leads'
 const nowIso = () => new Date().toISOString()
@@ -63,7 +65,35 @@ async function store(env, row) {
   if (old) return false
   row.srv = nowIso()
   await env.DB.prepare('INSERT INTO legacy_records (tbl, legacy_id, data) VALUES (?, ?, ?)').bind(TBL, row.id, JSON.stringify(row)).run()
+  await notifyLead(env, row)
   return true
+}
+
+// ── Phone alert for every new lead, named by company + CRM (12 Dec 2026) ──
+// Goes to admins (Darshan, Nameera…) as a lock-screen notification + the panel's bell; tapping it opens the lead.
+// New company / CRM? Add it to these two lists and its alerts get the right name.
+const CO_NM = { log: 'JDAC Logistics', gb: 'GovaaBazaar', jup: 'Jupiter Pune', hr: 'HR Consultancy', studios: 'JDAC Studios' }
+const CRM_NM = { 'log:cu': 'Sellers CRM', 'log:tr': 'Vendors CRM', 'log:fr': 'Franchisee CRM', 'hr:cl': 'Company CRM', 'hr:js': 'Employees CRM' }
+export function leadSource(row) {
+  if (row.platform === 'web') return 'Website · ' + (row.formName || 'form')
+  return (row.platform === 'ig' ? 'Instagram' : 'Facebook') + ' lead ad' + (row.camp ? ' · ' + row.camp : '')
+}
+async function notifyLead(env, row) {
+  try {
+    const { results } = await env.DB.prepare("SELECT id FROM employees WHERE active = 1 AND role IN ('boss','developer','hr')").all()
+    const ids = (results || []).map((r) => r.id)
+    if (!ids.length) return
+    const crm = CRM_NM[row.co + ':' + row.seg] || 'CRM', co = CO_NM[row.co] || row.co
+    const ph = row.ph ? ' · ' + row.ph.replace(/(\d{5})(\d{5})/, '$1 $2') : ''
+    const skip = new Set([row.n, row.ph].map((x) => String(x || '').toLowerCase()))
+    const bits = (row.qa || []).map((x) => String(x[1] || '').trim()).filter((v) => v && v.length <= 40 && !skip.has(v.toLowerCase()) && v.replace(/\D/g, '').length < 10).slice(0, 3)
+    await pushToEmployees(env, ids, {
+      title: `New lead · ${co} · ${crm}`,
+      body: `${row.n}${ph}${bits.length ? '\n' + bits.join(' · ') : ''}\nFrom: ${leadSource(row)}`,
+      data: { tab: 'tasks', taskId: 'lead:' + row.id, kind: 'lead', co: row.co, seg: row.seg || '' },
+      tag: 'lead-' + row.id,
+    })
+  } catch (e) { console.error('lead alert', e?.message) }
 }
 const LEAD_FIELDS = 'id,created_time,field_data,form_id,ad_id,ad_name,adset_name,campaign_id,campaign_name,platform,is_organic'
 

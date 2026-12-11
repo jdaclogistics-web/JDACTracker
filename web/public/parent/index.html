@@ -907,7 +907,7 @@ html.in-frame #vbar{display:none!important}
 <body>
 <div id="app"></div>
 <script>
-const PANEL_BUILD='20261211183811';
+const PANEL_BUILD='20261211184604';
 
 'use strict';
 /* =================== helpers =================== */
@@ -16157,7 +16157,7 @@ function mlAdd(x){if(!Array.isArray(D.wa))D.wa=[];if(D.wa.some(c=>c.metaId===x.i
  const d=String(x.created||'').slice(0,10)||TODAY,tm=new Date(x.created||Date.now()).toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit',hour12:false,timeZone:'Asia/Kolkata'}),desc=mlQA(x);
  if(dup){dup.metaId=x.id;dup.ms=[...(dup.ms||[]),{f:'note',by:'darshan',t:'Filled the lead form again\n\n'+desc,at:tm,d}];dup.unread=(dup.unread||0)+1;waLog(dup,'New lead form entry');return true}
  const team=x.co==='log'?'cse':((CM_CO.find(k=>k[0]===x.co)||[,,[x.co]])[2][0]||x.co);
- D.wa.unshift({id:nid('w'),metaId:x.id,n:x.n,ph:ph?ph.replace(/(\d{5})(\d{5})/,'$1 $2'):'',email:x.email||'',city:x.city||'',team,seg:x.seg||'',to:null,stg:'New lead',tags:[x.platform==='web'?'Website lead':'Meta lead'],lab:[],unread:1,
+ D.wa.unshift({id:nid('w'),metaId:x.id,co:x.co||'',n:x.n,ph:ph?ph.replace(/(\d{5})(\d{5})/,'$1 $2'):'',email:x.email||'',city:x.city||'',team,seg:x.seg||'',to:null,stg:'New lead',tags:[x.platform==='web'?'Website lead':'Meta lead'],lab:[],unread:1,
   at:d,created:d,src:x.platform==='web'?'Website · '+(x.formName||'form'):x.platform==='ig'?'Instagram lead ad':'Facebook lead ad',campName:x.camp||'',adset:x.adset||'',form:x.formName||'',qa:x.qa||[],desc,
   log:[{at:d,t:(x.platform==='web'?'Lead from website form':'Lead from Meta form')+(x.camp?' · '+x.camp:'')}],ms:[{f:'note',by:'darshan',t:desc,at:tm,d}]});return true}
 async function mlPull(){if(ML.busy||!(typeof cmLive==='function'&&cmLive()))return;ML.busy=true;try{
@@ -16170,4 +16170,12 @@ A.mlPullNow=async()=>{if(!cmLive())return toast('Log in to the server first');to
 {const _r=render;render=function(){const out=_r.apply(this,arguments);try{if(isAdm()&&(S.v==='crm'||S.v==='chat')&&typeof cmFk==='function'&&cmFk()==='log:fr'){const bar=document.querySelector('.cmbar');if(bar&&!bar.querySelector('.mlbar')){const p=(D.mlPoll||{}).log;
  bar.insertAdjacentHTML('beforeend',`<div class="mlbar" style="display:flex;gap:8px;align-items:center;margin-left:auto;font-size:12px"><span class="mut">${!p?'Meta not connected yet':p.err?'⚠ Meta: '+h(p.err.slice(0,80)):'Meta checked '+new Date(p.at).toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'})}</span><button class="btn sm sec" data-a="mlPullNow">Fetch leads now</button></div>`)}}}catch(x){}return out}}
 setTimeout(mlPull,3000);setInterval(()=>{if(document.visibilityState==='visible')mlPull()},60000);
+
+/* Phone / bell alert "New lead · <company> · <CRM>" → tap opens that lead (12 Dec 2026). Alert carries taskId "lead:<id>". */
+{const _o=tkOpenFromAlert;tkOpenFromAlert=function(id){const k=String(id||'');if(!k.startsWith('lead:'))return _o.apply(this,arguments);
+ const mid=k.slice(5),c=(D.wa||[]).find(x=>x.metaId===mid);if(!c){mlPull();return false}
+ S.v='crm';S.chm='crm';S.cmco=c.co||(mid.startsWith('web-')?mid.split('-')[1]:'log');S.cmseg=c.seg||'';try{closeM()}catch(x){}render();
+ setTimeout(()=>{try{A.cmOpen({dataset:{id:c.id,tab:'chat'}})}catch(x){}},120);return true}}
+/* pull as soon as the panel comes back to the screen (after tapping an alert) */
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')mlPull()});
 </script></body></html>
