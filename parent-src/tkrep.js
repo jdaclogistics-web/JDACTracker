@@ -2,7 +2,9 @@
    A daily task has no due date: every new day it comes back fresh (status To do, all subtasks unticked).
    Turn it on/off from the task window → "🔁 Repeat daily". */
 const tkIsRep=t=>t&&t.rep==='daily';
-function tkRepSweep(){let ch=false;(D.tasks||[]).forEach(t=>{if(!tkIsRep(t)||t.repDay===TODAY)return;t.repDay=TODAY;t.due=TODAY;delete t.start;
+function tkRepSweep(){let ch=false;(D.tasks||[]).forEach(t=>{
+ /* no repeated subtasks on daily tasks (same title only once) */
+ if(tkIsRep(t)&&Array.isArray(t.check)){const seen=new Set(),L=t.check.filter(c=>{const k=String(c.t||'').trim().toLowerCase();if(seen.has(k))return false;seen.add(k);return true});if(L.length!==t.check.length){t.check=L;ch=true}}if(!tkIsRep(t)||t.repDay===TODAY)return;t.repDay=TODAY;t.due=TODAY;delete t.start;
  if(t.st==='Done'||t.st==='Stuck'){t.st='To do';delete t.doneMsg;delete t.doneAt}(t.check||[]).forEach(c=>{c.d=false;delete c.due});ch=true});if(ch)try{save()}catch(x){}}
 {const _r=render;render=function(){try{if(S.me)tkRepSweep()}catch(x){}return _r.apply(this,arguments)}}
 A.tkRepT=e=>{const t=(D.tasks||[]).find(x=>String(x.id)===String(e.dataset.id));if(!t)return;

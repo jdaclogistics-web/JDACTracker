@@ -1687,3 +1687,15 @@ export async function naDailyRepeat11Dec(env, legacyPut, nowIso) {
   for (let k = 0; k < S.length; k++) await legacyPut(env, 'task_checklist', { taskId: r.legacy_id, title: S[k], done: 0, pos: k, assignee_emp: na, createdAt: nowIso() })
   return true
 }
+
+// 11 Dec: the daily-check update ran more than once → repeated subtasks. Keep one of each, in order.
+export async function naDailyDedupe11Dec(env, legacyPut, nowIso) {
+  const DB = env.DB
+  const r = await DB.prepare("SELECT legacy_id, data FROM legacy_records WHERE tbl = 'tasks' AND json_extract(data, '$.cid') = 'na-daily-check'").first()
+  if (!r) return true
+  const d = JSON.parse(r.data), ids = [...new Set([String(r.legacy_id), String(d.id ?? r.legacy_id)])]
+  for (const k of ids) await DB.prepare("DELETE FROM legacy_records WHERE tbl = 'task_checklist' AND CAST(json_extract(data, '$.taskId') AS TEXT) = ?").bind(k).run()
+  const S = ['Company-wise check', 'Project-wise check', 'Team-wise check', 'Overdue-wise check']
+  for (let k = 0; k < S.length; k++) await legacyPut(env, 'task_checklist', { taskId: r.legacy_id, title: S[k], done: 0, pos: k, assignee_emp: d.assignee_emp || null, createdAt: nowIso() })
+  return true
+}
