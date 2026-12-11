@@ -69,5 +69,5 @@ export function pollAlerts(show) {
     if (document.hidden) return
     try { const { get } = await import('@shared/api.js'); const r = await get('/api/alerts'); for (const a of (r.alerts || []).reverse()) if (!seen.has(a.id)) { seen.add(a.id); show(a) } } catch {}
   }
-  setTimeout(tick, 3000); setInterval(tick, 40000); document.addEventListener('visibilitychange', () => { if (!document.hidden) tick() })
+  setTimeout(tick, 3000); setInterval(tick, 15000); document.addEventListener('visibilitychange', () => { if (!document.hidden) tick() })
 }

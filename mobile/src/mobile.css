@@ -143,3 +143,4 @@ button.iosh{display:block;width:100%;text-align:left;border:0;cursor:pointer}.io
 /* in-app alert pop-up (iPhone / any phone without push) */
 .alpop{position:fixed;left:12px;right:12px;top:calc(env(safe-area-inset-top,0px) + 10px);z-index:9999;display:flex;flex-direction:column;gap:3px;text-align:left;padding:12px 14px;border:0;border-left:4px solid #2F6BE0;border-radius:14px;background:#fff;color:#0E1B3D;font:inherit;box-shadow:0 18px 36px -14px rgba(16,40,80,.5);transform:translateY(-120%);transition:transform .25s ease-out}
 .alpop.in{transform:none}.alpop span{font-size:13px;color:#4A5873}.alpop+.alpop{top:calc(env(safe-area-inset-top,0px) + 86px)}
+.alpop{padding-right:40px}.alpop .alx{position:absolute;top:8px;right:10px;font-style:normal;color:#8A97B2;font-size:15px;padding:4px}

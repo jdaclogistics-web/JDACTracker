@@ -26,7 +26,7 @@ function wpBar(){const old=document.querySelector('.wpbar');if(typeof LIVE==='un
  document.body.insertAdjacentHTML('beforeend',`<div class="wpbar" role="status">${html}<button class="wpx" data-a="wpOff" aria-label="Close">✕</button></div>`)}
 /* in-app pop-up for alerts (works on every phone, push or not) */
 function wpBeep(){try{const c=new (window.AudioContext||window.webkitAudioContext)(),o=c.createOscillator(),g=c.createGain();o.frequency.value=880;o.connect(g);g.connect(c.destination);g.gain.setValueAtTime(.001,c.currentTime);g.gain.exponentialRampToValueAtTime(.25,c.currentTime+.02);g.gain.exponentialRampToValueAtTime(.001,c.currentTime+.45);o.start();o.stop(c.currentTime+.5)}catch(x){}try{navigator.vibrate&&navigator.vibrate([120,60,120])}catch(x){}}
-async function wpPoll(){if(typeof LIVE==='undefined'||!LIVE||!LV.ok||document.hidden)return;let r;try{r=await lapi('GET','/api/alerts')}catch(x){return}
+async function wpPoll(){if(window.parent!==window)return;/* inside the phone app the app itself shows the pop-up */if(typeof LIVE==='undefined'||!LIVE||!LV.ok||document.hidden)return;let r;try{r=await lapi('GET','/api/alerts')}catch(x){return}
  const L=(r.alerts||[]).filter(a=>!WP.shown.has(a.id));if(!L.length)return;L.forEach(a=>WP.shown.add(a.id));wpBeep();
  let box=document.querySelector('.wpbox');if(!box){document.body.insertAdjacentHTML('beforeend','<div class="wpbox" aria-live="polite"></div>');box=document.querySelector('.wpbox')}
  L.slice(0,4).reverse().forEach(a=>box.insertAdjacentHTML('afterbegin',`<div class="wpcard" data-id="${a.id}"><button class="wpcx" data-a="wpSeen" data-id="${a.id}" aria-label="Dismiss">✕</button><button class="wpcb" data-a="wpOpen" data-id="${a.id}" data-t="${h(String((a.data||{}).taskId||''))}"><b>🔔 ${h(a.title||'JDAC')}</b><span>${h(a.body||'')}</span></button></div>`));
@@ -34,13 +34,13 @@ async function wpPoll(){if(typeof LIVE==='undefined'||!LIVE||!LV.ok||document.hi
 A.wpSeen=e=>{const id=e.dataset.id;lapi('POST','/api/alerts/seen',{ids:[id]}).catch(()=>{});const c=document.querySelector(`.wpcard[data-id="${id}"]`);c&&c.remove()};
 A.wpOpen=e=>{A.wpSeen(e);const t=e.dataset.t;if(t&&typeof tkOpenFromAlert==='function'){let n=0;const tr=()=>{if(!tkOpenFromAlert(t)&&++n<8)setTimeout(tr,600)};tr()}};
 try{navigator.serviceWorker&&navigator.serviceWorker.addEventListener('message',ev=>{const d=ev.data||{};if(d.jdacOpenTask){let n=0;const tr=()=>{if(!tkOpenFromAlert(d.jdacOpenTask)&&++n<10)setTimeout(tr,700)};tr()}})}catch(x){}
-setInterval(wpPoll,40000);document.addEventListener('visibilitychange',()=>{if(!document.hidden){wpPoll();try{navigator.clearAppBadge&&navigator.clearAppBadge()}catch(x){}}});
+setInterval(wpPoll,15000);document.addEventListener('visibilitychange',()=>{if(!document.hidden){wpPoll();try{navigator.clearAppBadge&&navigator.clearAppBadge()}catch(x){}}});
 setTimeout(()=>{wpPoll();wpBar();try{if(wpOk()&&Notification.permission==='granted')wpSub(false).catch(()=>{})}catch(x){}},4000);
 {const _r=render;render=function(){const o=_r.apply(this,arguments);try{wpBar()}catch(x){}return o}}
 document.head.insertAdjacentHTML('beforeend',`<style>
 .wpbar{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:90;display:flex;gap:10px;align-items:center;max-width:min(560px,94vw);padding:10px 12px 10px 16px;border-radius:16px;background:#0E1B3D;color:#fff;font-size:13.5px;box-shadow:0 18px 40px -16px rgba(0,0,0,.55)}
 .wpbar b{color:#FFD27A}.wpgo{background:#2F6BE0;color:#fff;border:0;border-radius:10px;padding:8px 14px;font-weight:700;white-space:nowrap;cursor:pointer}.wpx{background:none;border:0;color:#9FB0D6;font-size:16px;cursor:pointer;padding:4px}
-.wpbox{position:fixed;top:14px;right:14px;z-index:95;display:flex;flex-direction:column;gap:8px;width:min(360px,92vw)}
+.wpbox{position:fixed;top:calc(env(safe-area-inset-top,0px) + 12px);right:12px;z-index:9999;display:flex;flex-direction:column;gap:8px;width:min(360px,92vw)}
 .wpcard{position:relative;background:#fff;border:1px solid #DCE6F7;border-left:4px solid #2F6BE0;border-radius:14px;box-shadow:0 18px 36px -16px rgba(16,40,80,.45);animation:wpin .25s ease-out}
 .wpcb{display:flex;flex-direction:column;gap:3px;text-align:left;width:100%;background:none;border:0;padding:12px 34px 12px 14px;cursor:pointer;font:inherit;color:#0E1B3D}.wpcb span{font-size:13px;color:#4A5873}
 .wpcx{position:absolute;top:6px;right:6px;background:none;border:0;color:#8A97B2;font-size:14px;cursor:pointer;padding:4px}

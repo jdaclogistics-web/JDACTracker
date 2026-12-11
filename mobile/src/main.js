@@ -21,7 +21,8 @@ onQueueChange((n) => { pending = n; refreshSync() })
 onTracking((s) => { if (s?.error === 'denied') toast('Location permission is off — Allow it in Settings', 'bad'); refreshSync() })
 // task reminders: tap opens Tasks; re-plan every 10 min while the app runs (also during duty tracking in background)
 onReminderTap((t) => { if (me) go(t) })
-onPushTap((t, g, tid) => { if (tid) { window.__jdacTask = tid; try { localStorage.setItem('jdac_open_task', tid) } catch {} } if (me && !ADMIN_HOME.includes(me.role)) go(t, t === 'chat' && g ? g : null); if (tid) { const send = () => { try { pfr && pfr.contentWindow.postMessage({ jdacOpenTask: tid }, '*') } catch {} }; setTimeout(send, 600); setTimeout(send, 2500) } })
+const pushTapGo = (t, g, tid) => { if (tid) { window.__jdacTask = tid; try { localStorage.setItem('jdac_open_task', tid) } catch {} } if (me && !ADMIN_HOME.includes(me.role)) go(t, t === 'chat' && g ? g : null); if (tid) { const send = () => { try { pfr && pfr.contentWindow.postMessage({ jdacOpenTask: tid }, '*') } catch {} }; setTimeout(send, 600); setTimeout(send, 2500) } }
+onPushTap(pushTapGo)
 onChatScreen((dt) => tab === 'chat' && document.visibilityState === 'visible' && String(tabArg || 'general') === String(dt.group || 'general'))
 let remAt = 0
 const remRefresh = () => { if (!me || Date.now() - remAt < 10 * 60_000) return; remAt = Date.now(); loadMyHome() }
@@ -40,7 +41,9 @@ function alertsOn() {
     try { navigator.vibrate && navigator.vibrate([120, 60, 120]) } catch {}
     const d = document.createElement('button'); d.className = 'alpop'
     d.innerHTML = `<b>🔔 ${esc(a.title || 'JDAC')}</b><span>${esc(a.body || '')}</span>`
-    d.onclick = () => { post('/api/alerts/seen', { ids: [a.id] }).catch(() => {}); d.remove(); if (a.data && a.data.tab) { tab = a.data.tab === 'chat' ? 'chat' : 'tasks'; render() } }
+    d.onclick = () => { post('/api/alerts/seen', { ids: [a.id] }).catch(() => {}); d.remove(); const dt = a.data || {}; pushTapGo(dt.tab === 'chat' ? 'chat' : 'tasks', dt.group || '', dt.taskId || '') }
+    const x = document.createElement('i'); x.className = 'alx'; x.textContent = '✕'; x.onclick = (ev) => { ev.stopPropagation(); post('/api/alerts/seen', { ids: [a.id] }).catch(() => {}); d.remove() }; d.appendChild(x)
+    try { const c = new (window.AudioContext || window.webkitAudioContext)(), o = c.createOscillator(), g = c.createGain(); o.frequency.value = 880; o.connect(g); g.connect(c.destination); g.gain.setValueAtTime(0.001, c.currentTime); g.gain.exponentialRampToValueAtTime(0.25, c.currentTime + 0.02); g.gain.exponentialRampToValueAtTime(0.001, c.currentTime + 0.45); o.start(); o.stop(c.currentTime + 0.5) } catch {}
     document.body.appendChild(d); setTimeout(() => d.classList.add('in'), 20)
   })
 }
