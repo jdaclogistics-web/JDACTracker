@@ -61,7 +61,7 @@ const words=n=>{n=Math.round(n);const a=['','One','Two','Three','Four','Five','S
  if(!n)return 'Zero';let s='';const cr=Math.floor(n/1e7),l=Math.floor(n/1e5)%100,t=Math.floor(n/1e3)%100,r=n%1000;if(cr)s+=two(cr)+' Crore ';if(l)s+=two(l)+' Lakh ';if(t)s+=two(t)+' Thousand ';if(r)s+=three(r);return s.trim()};
 function invData(k,cid){const m=HR.minv.find(x=>x.k===k);if(m){const c=hC(m.c);return {k,c,inv:m.inv,date:m.date,due:addD(m.date,7),lines:[{d:m.desc,sac:'998512',amt:m.base}],base:m.base,gst:m.gst,tot:m.tot,paid:HR.paid[k],void:HR.void[k],manual:1}}
  const r=hrBill(cid).find(x=>x.k===k);if(!r)return null;const c=hC(cid);
- return {k,c,r,inv:r.inv,date:r.due,due:addD(r.due,7),lines:[{d:`Recruitment / hiring fee — ${r.n===1?'1st':'2nd'} instalment (50%) of ${c.plan.fee}% of one month's salary<br><small>Candidate: <b>${h(r.p.n||'')}</b> · Role: ${h(r.j.role||'—')} · Joined: ${fmtY(r.l.join)} · Monthly salary: ${inr(r.l.sal)} · Instalment due on Day ${r.n===1?c.plan.a:c.plan.b} of joining</small>`,sac:'998512',amt:r.base}],base:r.base,gst:r.gst,tot:r.tot,paid:r.paid,void:r.void}}
+ return {k,c,r,inv:r.inv,date:r.due,due:addD(r.due,7),lines:[{d:`Recruitment / hiring fee — ${hrSlotLbl(r)} instalment (${r.slot.p}%) of ${c.plan.fee}% of one month's salary<br><small>Candidate: <b>${h(r.p.n||'')}</b> · Role: ${h(r.j.role||'—')} · Joined: ${fmtY(r.l.join)} · Monthly salary: ${inr(r.l.sal)} · Instalment due on Day ${r.slot.d} of joining</small>`,sac:'998512',amt:r.base}],base:r.base,gst:r.gst,tot:r.tot,paid:r.paid,void:r.void}}
 const invSt=d=>d.void?'Void':d.paid?'Paid':'Pending';
 function invHTML(d,forPrint){const c=d.c,cf=D.invCfg,inter=c.state&&!/maharashtra/i.test(c.state),half=Math.round(d.gst/2);
  const css=`.iv{font-family:Inter,Arial,sans-serif;color:#1b1e24;font-size:12.5px;line-height:1.45;background:#fff;${forPrint?'max-width:780px;margin:24px auto;':''}padding:22px;border:1px solid #E3E7EF;border-radius:${forPrint?0:12}px}
@@ -81,9 +81,9 @@ function invHTML(d,forPrint){const c=d.c,cf=D.invCfg,inter=c.state&&!/maharashtr
  <div style="margin-top:6px"><small>Amount in words:</small> <b>Rupees ${words(d.tot)} only</b></div>
  <div class="ft"><div style="flex:1"><small>PAYMENT DETAILS</small><div>${cf.bank?`Bank: ${h(cf.bank)}<br>A/c no.: ${h(cf.acc)}<br>IFSC: ${h(cf.ifsc)}`:'Bank details: (add in Wallet → Invoice settings)'}${cf.upi?`<br>UPI: ${h(cf.upi)}`:''}</div><div style="margin-top:4px">Please mention the invoice number with your payment. Wallet balance can be used against this invoice.</div></div>
  <div style="flex:1.4"><small>TERMS & CONDITIONS</small><ol>
-  <li>Fee: ${d.manual?'as agreed with the client':`${c.plan.fee}% of the candidate's first month salary, billed in two equal instalments — on Day ${c.plan.a} and Day ${c.plan.b} from joining`}.</li>
+  <li>Fee: ${d.manual?'as agreed with the client':`${c.plan.fee}% of the candidate's first month salary, billed in ${hrSlotsTxt(c)} from joining`}.</li>
   <li>Payment is due within 7 days of the invoice date.</li>
-  ${d.manual?'':`<li>The 2nd instalment is payable only if the candidate is still working on Day ${c.plan.b}; if the candidate leaves earlier, no further amount is billed.</li><li>No replacement guarantee is included in this fee.</li>`}
+  ${d.manual?'':`<li>Each later instalment is payable only if the candidate is still working on its day; if the candidate leaves earlier, no further amount is billed.</li><li>No replacement guarantee is included in this fee.</li>`}
   <li>Wallet money (recharge and cashback) can be used only against hiring fees and is not refundable in cash.</li>
   <li>GST at 18% is charged as applicable. Payments delayed beyond 30 days may put new hiring work on hold.</li>
   <li>Subject to Pune jurisdiction. This is a computer-generated invoice and needs no signature.</li></ol></div></div></div>`}
