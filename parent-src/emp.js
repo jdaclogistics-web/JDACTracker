@@ -52,7 +52,7 @@ const wkStart=d=>addD(d,-((new Date(d+'T12:00:00').getDay()+6)%7));
 /* ---------- People page (HR desk) ---------- */
 const _people=V.people;
 V.people=()=>{const t=S.ptab;if(['onb','exit'].includes(t))return _people();
- const head=page('HR Desk','Employee master, attendance, leave requests, payroll & org chart',`<div class="row">${typeof LIVE!=='undefined'&&LIVE&&isAdm()?'<button class="btn sec" data-a="alvAuth">🔐 Login problems</button>':''}<button class="btn" data-a="empNew">${ic('plus')}Add employee</button></div>`)+chips([['today','Today'],['att','Attendance sheet'],['pay','Payroll'],['master','Employee master'],['org','Org chart'],['login','Login credentials'],['hol','Holidays'],['rules','Rules']],t,'ptab')+'<div style="margin-top:12px"></div>';
+ const head=`<div class="hrxh"><div class="hrxh-t"><span class="hrxh-i">${ic('users')}</span><div><b>HR Desk</b><small>Attendance, leave, employee master, payroll &amp; org chart</small></div></div><div class="hrxh-s">${ic('search')}<input id="hrq" type="search" placeholder="Search employees — name, ID, role, city…" value="${h(S.hrq||'')}" aria-label="Search employees" autocomplete="off"></div><button class="btn hrxh-add" data-a="empNew">${ic('plus')}Add employee</button></div>`+chips([['today','Today'],['att','Attendance sheet'],['pay','Payroll'],['master','Employee master'],['org','Org chart'],['login','Login credentials'],['hol','Holidays'],['rules','Rules']],t,'ptab')+'<div style="margin-top:12px"></div>';
  return head+({today:pToday,att:pAtt,pay:pPay,master:pMaster,org:pOrg,login:pLogin,hol:pHol,rules:pRules}[t]||pToday)()};
 if(!['today','att','pay','master','org','onb','leave','exit','rules'].includes(S.ptab))S.ptab='today';
 /* 11 Dec (Darshan): mark attendance by hand right in the list — P / A / L, ⋯ for half day + reason */
@@ -208,3 +208,31 @@ empClean();const _peopleEC=V.people;V.people=()=>{empClean();return _peopleEC()}
 document.head.insertAdjacentHTML('beforeend',`<style>.aqk{display:inline-flex;gap:4px;margin-left:8px;flex:none}.aqk button{width:34px;height:34px;border-radius:10px;border:1px solid #D0D5DD;background:#fff;font:800 13px Outfit,Inter,sans-serif;color:#475467;cursor:pointer;transition:transform .12s,box-shadow .12s,background .12s}
 .aqk button:hover{transform:translateY(-1px) scale(1.06);box-shadow:0 6px 14px -6px rgba(16,24,40,.35)}.aqk button.on.P{background:#1F9D55;border-color:#1F9D55;color:#fff}.aqk button.on.A{background:#D92D20;border-color:#D92D20;color:#fff}.aqk button.on.L{background:#2F6BE0;border-color:#2F6BE0;color:#fff}
 @media(max-width:600px){.aqk button{width:30px;height:30px}.tdacc .li{flex-wrap:wrap}}</style>`);
+
+/* 11 Dec (Darshan): HR Desk header in the same dark band as Tasks — title, a big search bar, Add employee in one line.
+   Search filters the people on whichever HR tab is open. Cards and rows zoom a little with a shadow under the cursor. */
+function hrFilter(){if(S.v!=='people')return;const q=(S.hrq||'').trim().toLowerCase();const R=document.querySelectorAll('#main .tdacc .li, #main .xsheet tbody tr, #main .list .li');let shown=0;
+ R.forEach(r=>{const ok=!q||r.textContent.toLowerCase().includes(q);r.style.display=ok?'':'none';if(ok)shown++});
+ if(q)document.querySelectorAll('#main .tdacc').forEach(g=>{const any=[...g.querySelectorAll('.li')].some(x=>x.style.display!=='none');if(any&&!g.classList.contains('on')){const b=g.querySelector('.tdh');if(b&&!g.dataset.auto){g.dataset.auto=1}}g.style.display=any?'':'none'});
+ let n=document.getElementById('hrqn');if(q){if(!n){n=document.createElement('div');n.id='hrqn';n.className='hrqn';const h0=document.querySelector('#main .hrxh');if(h0)h0.after(n)}n.textContent=shown?`${shown} match${shown>1?'es':''} for “${S.hrq}”`:`Nobody matches “${S.hrq}”`}else if(n)n.remove()}
+document.addEventListener('input',e=>{if(e.target.id!=='hrq')return;S.hrq=e.target.value;if(S.hrq&&S.ptab==='today'){S.tdO=S.tdO||{};['Not started their day yet','Came late','Present','Half day','Absent','On leave','Weekly off / holiday'].forEach(k=>S.tdO[k]=1);const p=e.target.selectionStart;render();const i=document.getElementById('hrq');if(i){i.focus();try{i.setSelectionRange(p,p)}catch(x){}}}hrFilter()});
+{const _r=render;render=function(){const o=_r.apply(this,arguments);try{hrFilter()}catch(x){}return o}}
+document.head.insertAdjacentHTML('beforeend',`<style>
+.hrxh{display:flex;gap:12px;align-items:center;background:linear-gradient(135deg,#0F1B3D,#1B2A6B);border-radius:18px;padding:10px;margin:4px 0 14px;flex-wrap:wrap}
+.hrxh-t{display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);border-radius:14px;padding:8px 14px 8px 8px;color:#fff;min-width:250px}
+.hrxh-i{width:38px;height:38px;border-radius:11px;background:rgba(255,255,255,.14);display:grid;place-items:center}.hrxh-i svg{width:20px;height:20px;stroke:#fff}
+.hrxh-t b{display:block;font:800 17px Outfit,sans-serif;color:#fff}.hrxh-t small{font-size:12px;color:rgba(255,255,255,.72)}
+.hrxh-s{flex:1 1 320px;display:flex;align-items:center;gap:10px;background:#fff;border-radius:14px;padding:0 14px;min-height:52px}.hrxh-s svg{width:19px;height:19px;stroke:#667085;flex:none}
+.hrxh-s input{flex:1;border:0!important;outline:none;box-shadow:none!important;background:transparent!important;font-size:15.5px;min-height:50px;padding:0!important;margin:0!important}
+.hrxh-add{min-height:52px;border-radius:14px!important;padding:0 18px!important;background:#2F6BE0!important;border-color:#2F6BE0!important;white-space:nowrap}
+.hrqn{margin:-6px 2px 12px;font-size:13px;color:#475467;font-weight:600}
+#main .tdacc{transition:transform .18s ease,box-shadow .18s ease}#main .tdacc:hover{transform:scale(1.008);box-shadow:0 16px 34px -18px rgba(16,24,40,.35)}
+#main .tdacc .tdh{transition:background .15s}#main .tdacc .tdh:hover{background:#F5F8FF}
+#main .tdacc .li{transition:transform .16s ease,box-shadow .16s ease,background .16s;position:relative}#main .tdacc .li:hover{transform:scale(1.012);box-shadow:0 12px 26px -14px rgba(16,24,40,.38);background:#fff;z-index:2;border-radius:12px}
+#main .dstats>div,#main .stats>div{transition:transform .16s,box-shadow .16s}#main .dstats>div:hover,#main .stats>div:hover{transform:translateY(-2px) scale(1.03);box-shadow:0 12px 24px -14px rgba(16,24,40,.35)}
+#main .hrg>button,#main .hrsub button,#main .hrg .chips button{transition:transform .16s ease,box-shadow .16s ease}
+#main .hrg>button:hover,#main .hrsub button:hover,#main .hrg .chips button:hover{transform:translateY(-2px) scale(1.03);box-shadow:0 12px 24px -12px rgba(16,24,40,.35)}
+.hrxh-add{transition:transform .16s,box-shadow .16s}.hrxh-add:hover{transform:translateY(-1px) scale(1.03);box-shadow:0 12px 24px -10px rgba(47,107,224,.6)}
+#main .xsheet tbody tr{transition:transform .14s,box-shadow .14s}#main .xsheet tbody tr:hover{transform:scale(1.004);box-shadow:0 8px 20px -12px rgba(16,24,40,.35);position:relative;z-index:1}
+@media(max-width:700px){.hrxh-t{min-width:0;flex:1 1 100%}.hrxh-add{flex:1 1 100%}}
+</style>`);
