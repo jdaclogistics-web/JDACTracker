@@ -1669,3 +1669,21 @@ export async function hotelBahiram10Dec(env, legacyPut, nowIso) {
     'bh-combo-plan')
   return true
 }
+
+// 11 Dec (Darshan): Nameera's morning workload check becomes a daily repeating task — no due date, comes back fresh
+// every day (the panel resets status + subtasks each morning). Subtasks: company, project, team and overdue-wise checks.
+export async function naDailyRepeat11Dec(env, legacyPut, nowIso) {
+  const DB = env.DB
+  const r = await DB.prepare("SELECT legacy_id, data FROM legacy_records WHERE tbl = 'tasks' AND json_extract(data, '$.cid') = 'na-daily-check'").first()
+  if (!r) return true
+  const d = JSON.parse(r.data), na = d.assignee_emp || null
+  d.title = 'Daily: team workload check'
+  d.type = 'Daily'; d.status = 'To do'; d.due = '2026-12-11'; d.start = null; d.updatedAt = nowIso()
+  d.jp = { ...(d.jp || {}), rep: 'daily', repDay: '2026-12-11', st: 'To do' }
+  await DB.prepare("UPDATE legacy_records SET data = ? WHERE tbl = 'tasks' AND legacy_id = ?").bind(JSON.stringify(d), r.legacy_id).run()
+  await DB.prepare("DELETE FROM legacy_records WHERE tbl = 'task_checklist' AND CAST(json_extract(data, '$.taskId') AS TEXT) = ?").bind(String(d.id ?? r.legacy_id)).run()
+  if (String(d.id ?? r.legacy_id) !== String(r.legacy_id)) await DB.prepare("DELETE FROM legacy_records WHERE tbl = 'task_checklist' AND CAST(json_extract(data, '$.taskId') AS TEXT) = ?").bind(String(r.legacy_id)).run()
+  const S = ['Company-wise check', 'Project-wise check', 'Team-wise check', 'Overdue-wise check']
+  for (let k = 0; k < S.length; k++) await legacyPut(env, 'task_checklist', { taskId: r.legacy_id, title: S[k], done: 0, pos: k, assignee_emp: na, createdAt: nowIso() })
+  return true
+}

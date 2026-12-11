@@ -907,7 +907,7 @@ html.in-frame #vbar{display:none!important}
 <body>
 <div id="app"></div>
 <script>
-const PANEL_BUILD='20261211113255';
+const PANEL_BUILD='20261211114129';
 
 'use strict';
 /* =================== helpers =================== */
@@ -11577,7 +11577,7 @@ tkList=function(){let L=tkScope();const pid=S.kp&&S.kp!=='all'?S.kp:'all',ST=tkS
   team:t=>{if(!can(t))return `<td class="tkg-tm"><i class="tkdot" style="background:${projCol(t.proj)}"></i>${h(pjN(t.proj))}</td>`;const PR=typeof myProjects==='function'?myProjects():(D.projects||[]),M=typeof tkMainTeams==='function'?tkMainTeams(PR):PR,L=M.some(p=>p.id===t.proj)?M:[...M,...PR.filter(p=>p.id===t.proj)];
    return `<td><span class="tkg-tmw" style="--pc:${projCol(t.proj)}"><select class="tkg-ed" data-tkge="proj" data-id="${t.id}" aria-label="Team">${L.map(p=>`<option value="${p.id}" ${p.id===t.proj?'selected':''}>${h(p.n)}</option>`).join('')}</select></span></td>`},
   who:t=>can(t)?`<td><select class="tkg-ed tkg-who" data-tkge="o" data-id="${t.id}" aria-label="Assigned to"><option value="">—</option>${[...new Set([...(t.o?[t.o]:[]),...PPL])].map(k=>`<option value="${k}" ${k===t.o?'selected':''}>${h(nmF(k))}</option>`).join('')}</select></td>`:`<td title="${h(tkWhoTip(t))}">${h(tkWhoLbl(t))}</td>`,
-  due:t=>{const late=t.st!=='Done'&&t.due&&t.due<TODAY;return can(t)?`<td><label class="tkg-dt ${late?'bad':''}"><span title="${late?'Late — ':''}tap to change">${t.due?fmt(t.due):'Set date'}${late?' ⚠':''}</span><input type="date" class="tkg-ed" data-tkge="due" data-id="${t.id}" value="${t.due||''}" aria-label="Due date"></label></td>`:`<td class="${late?'bad':''}">${t.due?fmt(t.due):'—'}</td>`},
+  due:t=>{if(typeof tkIsRep==='function'&&tkIsRep(t))return '<td><span class="tkrep">🔁 Daily</span></td>';const late=t.st!=='Done'&&t.due&&t.due<TODAY;return can(t)?`<td><label class="tkg-dt ${late?'bad':''}"><span title="${late?'Late — ':''}tap to change">${t.due?fmt(t.due):'Set date'}${late?' ⚠':''}</span><input type="date" class="tkg-ed" data-tkge="due" data-id="${t.id}" value="${t.due||''}" aria-label="Due date"></label></td>`:`<td class="${late?'bad':''}">${t.due?fmt(t.due):'—'}</td>`},
   pri:t=>can(t)?`<td><button class="tkg-pri ${t.pri==='High'?'hi':''}" data-a="tkgPri" data-id="${t.id}" title="Tap to change">${t.pri==='High'?'High':'Normal'}</button></td>`:`<td>${t.pri==='High'?'<span class="tkl-hi">High</span>':'<span class="mut">Normal</span>'}</td>`,
   stage:t=>{const s=tkStageOf(t,ST);return `<td>${can(t)?`<select class="tkg-ed tkg-st" data-ch="tkstg" data-id="${t.id}" aria-label="Stage" style="--sc:${s.c}">${ST.map(x=>`<option value="${x.k}" ${x.k===s.k?'selected':''}>${h(x.n)}</option>`).join('')}</select>`:`<span class="tkl-b">${h(s.n)}</span>`}</td>`}};
  const row=(t,lv,cs)=>`<tr class="tkg-r${t.st==='Done'?' tkldone':''}" data-tid="${t.id}" style="--sc:${tkStageOf(t,ST).c};--lv:${lv};--gc:${(cs&&cs[0])||'#2F6BE0'};--gc2:${(cs&&cs[cs.length-1])||(cs&&cs[0])||'#2F6BE0'}">${cols.map(([k])=>cell[k](t)).join('')}</tr>`;
@@ -16076,4 +16076,19 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 .wpcx{position:absolute;top:6px;right:6px;background:none;border:0;color:#8A97B2;font-size:14px;cursor:pointer;padding:4px}
 @keyframes wpin{from{transform:translateY(-8px);opacity:0}to{transform:none;opacity:1}}
 </style>`);
+/* 11 Dec (Darshan): recurring (daily) tasks — e.g. Nameera's morning workload check.
+   A daily task has no due date: every new day it comes back fresh (status To do, all subtasks unticked).
+   Turn it on/off from the task window → "🔁 Repeat daily". */
+const tkIsRep=t=>t&&t.rep==='daily';
+function tkRepSweep(){let ch=false;(D.tasks||[]).forEach(t=>{if(!tkIsRep(t)||t.repDay===TODAY)return;t.repDay=TODAY;t.due=TODAY;delete t.start;
+ if(t.st==='Done'||t.st==='Stuck'){t.st='To do';delete t.doneMsg;delete t.doneAt}(t.check||[]).forEach(c=>{c.d=false;delete c.due});ch=true});if(ch)try{save()}catch(x){}}
+{const _r=render;render=function(){try{if(S.me)tkRepSweep()}catch(x){}return _r.apply(this,arguments)}}
+A.tkRepT=e=>{const t=(D.tasks||[]).find(x=>String(x.id)===String(e.dataset.id));if(!t)return;
+ if(tkIsRep(t)){delete t.rep;delete t.repDay;toast('Repeat off — this is a one-time task again')}else{t.rep='daily';t.repDay=TODAY;t.due=TODAY;delete t.start;t.type='Daily';toast('🔁 Repeats every day — no due date')}
+ save();const id=t.id;render();try{A.tOpen({dataset:{id}})}catch(x){}};
+{const _o=A.tOpen;A.tOpen=function(e){const r=_o.apply(this,arguments);try{const id=e&&e.dataset&&e.dataset.id,t=(D.tasks||[]).find(x=>String(x.id)===String(id));const act=document.querySelector('#ov .tkact');
+ if(t&&act&&!act.querySelector('.tkrepb')&&(isAdm()||t.by===S.me||t.o===S.me))act.insertAdjacentHTML('beforeend',`<button class="tkrepb ${tkIsRep(t)?'on':''}" data-a="tkRepT" data-id="${h(String(t.id))}" aria-pressed="${tkIsRep(t)}">${tkIsRep(t)?'🔁 Repeats daily ✓':'🔁 Repeat daily'}</button>`);
+ if(t&&tkIsRep(t)){const st=document.querySelector('#ov .tkst span');st&&(st.textContent='🔁 Daily task — comes back fresh every morning');const fx=()=>document.querySelectorAll('#ov .w3due .w3v').forEach(v=>{if(!v.querySelector('.tkrep'))v.innerHTML='<span class="tkrep">🔁 Every day</span>'});fx();setTimeout(fx,80);setTimeout(fx,400)}}catch(x){}return r}}
+document.head.insertAdjacentHTML('beforeend',`<style>.tkrepb{border:1px solid #C7D2FE;background:#EEF2FF;color:#3730A3;border-radius:10px;padding:7px 12px;font-weight:700;cursor:pointer}.tkrepb.on{background:#3730A3;color:#fff;border-color:#3730A3}
+.tkrep{display:inline-flex;align-items:center;gap:4px;background:#EEF2FF;color:#3730A3;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:800;white-space:nowrap}</style>`);
 </script></body></html>
