@@ -33,7 +33,7 @@ window.addEventListener('online', () => flush())
 
 // ── Boot ────────────────────────────────────────────────────────────────
 const ADMIN_HOME = ['boss', 'hr']
-const goAdmin = () => { if (me && ADMIN_HOME.includes(me.role) && !new URLSearchParams(location.search).has('staff')) { Promise.race([Promise.all([liveUpdate(), startPush(), devPing]), new Promise((r) => setTimeout(r, 25000))]).finally(() => location.replace('./panel.html?apk=1')); return true } return false }
+const goAdmin = () => { if (me && ADMIN_HOME.includes(me.role) && !new URLSearchParams(location.search).has('staff')) { Promise.race([Promise.all([startPush(), devPing]), new Promise((r) => setTimeout(r, 2500))]) /* 12 Dec: open at once; updates download quietly inside the panel */.finally(() => location.replace('./panel.html?apk=1')); return true } return false }
 let alertsStarted = false
 function alertsOn() {
   if (alertsStarted) return; alertsStarted = true
@@ -475,8 +475,8 @@ document.addEventListener('visibilitychange', async () => {
 })
 
 boot()
-liveUpdate({ onStatus: (t) => toast(t) })
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') liveUpdate({ onStatus: (t) => toast(t) }) })
+liveUpdate({ quiet: true })
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') liveUpdate({ quiet: true }) })
 
 // ── Pull down to refresh (Home / Chat / Me) + ↻ button — Tasks has its own inside the panel ──
 {

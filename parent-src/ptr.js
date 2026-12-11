@@ -6,7 +6,7 @@ const ptrGo=()=>{const el=document.querySelector('.ptrb');el&&el.classList.add('
  /* inside the employee app's Tasks screen: the app itself checks for an update, then reloads this screen */
  if(typeof APPM!=='undefined'&&APPM&&window.parent!==window){try{parent.postMessage({jdacRefresh:1},'*')}catch(x){}return}
  /* phone app (admin screen): get the newest version first */
- if(typeof window.apkUpdateNow==='function'){try{toast('Checking for updates…')}catch(x){}if(await window.apkUpdateNow())return}
+ if(typeof window.apkUpdateNow==='function'){try{toast('Checking for updates…')}catch(x){}if(await window.apkUpdateNow(true))return}
  if(typeof window.ptrGoFresh==='function')window.ptrGoFresh();else location.reload()},150)};
 const ptrTop=t=>{for(let e=t;e&&e!==document.body;e=e.parentElement){const cs=getComputedStyle(e);if(/(auto|scroll)/.test(cs.overflowY)&&e.scrollHeight>e.clientHeight+2&&e.scrollTop>0)return false}return (document.scrollingElement||document.documentElement).scrollTop<=0};
 const ptrBlock=()=>document.querySelector('.sheet,.ov.on,.tmplay,.modal.on,dialog[open]')||document.documentElement.classList.contains('mconvon');

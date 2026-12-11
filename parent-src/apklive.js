@@ -15,8 +15,13 @@
  async function chk(loud){if(busy)return false;busy=true;const say=m=>{if(loud)try{toast(m)}catch(x){}};try{const r=await fetch(FEED+'?t='+Date.now(),{cache:'no-store'});if(!r.ok){say('Could not reach the update server');return false}const v=await r.json();if(!v||!v.version||!v.url)return false;
   const cur=await U.current().catch(()=>null);if(cur&&cur.bundle&&cur.bundle.version===v.version){say('App is up to date ✓');return false}
   let b=null;try{const L=await U.list();b=((L&&L.bundles)||[]).find(x=>x.version===v.version&&!/error|delete/i.test(x.status||''))||null}catch(x){}
+  if(!loud){/* 12 Dec: quiet — download in the background, never restart while someone is working */
+   if(!b)b=await within(U.download({url:v.url,version:v.version}),300000);try{await U.next({id:b.id})}catch(x){}readyChip(b);return true}
   if(!b){bar(3,'Updating the app…');b=await within(U.download({url:v.url,version:v.version}),120000)}
   bar(100,'Update ready — restarting…');await new Promise(r=>setTimeout(r,400));await U.set(b);return true}
   catch(e){console.warn('apk update',e);bar(null);clearOv();say('Update failed: '+((e&&e.message)||e)+' — tap Sync to try again');return false}finally{busy=false;setTimeout(()=>{bar(null);clearOv()},1500)}}
+ function readyChip(b){if(document.getElementById('apkrdy'))return;const x=document.createElement('button');x.id='apkrdy';x.type='button';x.textContent='✨ New version ready · Tap to update';
+  x.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 84px);z-index:99998;border:0;border-radius:999px;background:#1F3780;color:#fff;font:600 13px system-ui,sans-serif;padding:10px 16px;box-shadow:0 6px 18px rgba(0,0,0,.25)';
+  x.onclick=async()=>{x.textContent='Updating…';try{await U.set(b)}catch(e){x.remove()}};document.body.appendChild(x)}
  window.apkUpdateNow=chk;
  setTimeout(chk,2500);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')chk()});setInterval(()=>{if(document.visibilityState==='visible')chk()},300000)})();

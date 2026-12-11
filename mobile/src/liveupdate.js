@@ -6,7 +6,7 @@ const Updater = registerPlugin('CapacitorUpdater')
 const FEED = 'https://raw.githubusercontent.com/jdaclogistics-web/JDACTracker/live/version.json'
 export const BUILD = import.meta.env?.VITE_BUILD || 'dev'
 
-export async function liveUpdate({ onStatus } = {}) {
+export async function liveUpdate({ onStatus, quiet } = {}) {
   if (!Capacitor.isNativePlatform()) return
   try { await Updater.notifyAppReady() } catch { return } // plugin नहीं (पुराना APK) → चुपचाप छोड़ो
   try {
@@ -18,6 +18,11 @@ export async function liveUpdate({ onStatus } = {}) {
     if (cur?.bundle?.version === v.version) return
     let bundle = null
     try { const L = await Updater.list(); bundle = (L?.bundles || []).find((x) => x.version === v.version && !/error|delete/i.test(x.status || '')) || null } catch { /* */ }
+    if (quiet) { // 12 Dec: download in the background and use it from the next app start — never restart mid-work
+      if (!bundle) bundle = await Updater.download({ url: v.url, version: v.version })
+      try { await Updater.next({ id: bundle.id }) } catch { /* */ }
+      return
+    }
     onStatus?.('New update downloading…')
     if (!bundle) bundle = await Promise.race([Updater.download({ url: v.url, version: v.version }), new Promise((_, rj) => setTimeout(() => rj(new Error('took too long')), 120000))])
     onStatus?.('Updated — app is restarting')

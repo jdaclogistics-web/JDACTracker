@@ -907,7 +907,7 @@ html.in-frame #vbar{display:none!important}
 <body>
 <div id="app"></div>
 <script>
-const PANEL_BUILD='20261211184604';
+const PANEL_BUILD='20261211185531';
 
 'use strict';
 /* =================== helpers =================== */
@@ -3916,6 +3916,19 @@ if(LIVE){const _rLV=render;render=function(){if(!LV.tok||!LV.me){document.getEle
  setInterval(()=>{if(LV.ok&&LV.me&&LV.me.role!=='partner'&&document.visibilityState==='visible'&&!document.querySelector('.sheet'))lapi('GET','/api/admin/today').then(()=>{}).catch(()=>{})},600000);
 }
 render();
+/* ===================== Fast start (12 Dec 2026) =====================
+   Before: every open waited for the full server download (staff, attendance, 3 months of reports, tasks)
+   behind the loading arrow. Now: if this login synced on this phone/PC in the last 7 days, the panel opens
+   instantly with that saved copy and refreshes from the server in the background. */
+(function(){if(typeof LIVE==='undefined'||!LIVE)return;
+ const K='jdac_lvat';let last=null;try{last=JSON.parse(localStorage.getItem(K)||'null')}catch(x){}
+ const fresh=last&&LV.tok&&LV.me&&last.id===LV.me.id&&Date.now()-last.t<7*864e5&&D&&Array.isArray(D.emp)&&D.emp.length;
+ let pre=false;if(fresh){LV.ok=true;LV.at=new Date(last.t);pre=true;window.__fastBoot=1}
+ const _l=lvLoad;lvLoad=async function(){const r=await _l.apply(this,arguments);
+  if(LV.ok&&!LV.err){try{localStorage.setItem(K,JSON.stringify({id:LV.me&&LV.me.id,t:Date.now()}))}catch(x){}pre=false}
+  else if(pre&&LV.err){try{toast('No internet — showing your last saved data')}catch(x){}LV.err=''}
+  return r};
+})();
 /* ===================== Zenmeg (IT partner) = the XENMAG team inside Tasks =====================
    • No separate IT section: Zenmeg work is a normal task in the XENMAG team; in-house IT work goes in SMM.
    • Nayan (POC) and Krishna (founder) log in with ZEN- IDs and see only the Tasks page, only XENMAG.
@@ -12899,7 +12912,7 @@ const ptrGo=()=>{const el=document.querySelector('.ptrb');el&&el.classList.add('
  /* inside the employee app's Tasks screen: the app itself checks for an update, then reloads this screen */
  if(typeof APPM!=='undefined'&&APPM&&window.parent!==window){try{parent.postMessage({jdacRefresh:1},'*')}catch(x){}return}
  /* phone app (admin screen): get the newest version first */
- if(typeof window.apkUpdateNow==='function'){try{toast('Checking for updates…')}catch(x){}if(await window.apkUpdateNow())return}
+ if(typeof window.apkUpdateNow==='function'){try{toast('Checking for updates…')}catch(x){}if(await window.apkUpdateNow(true))return}
  if(typeof window.ptrGoFresh==='function')window.ptrGoFresh();else location.reload()},150)};
 const ptrTop=t=>{for(let e=t;e&&e!==document.body;e=e.parentElement){const cs=getComputedStyle(e);if(/(auto|scroll)/.test(cs.overflowY)&&e.scrollHeight>e.clientHeight+2&&e.scrollTop>0)return false}return (document.scrollingElement||document.documentElement).scrollTop<=0};
 const ptrBlock=()=>document.querySelector('.sheet,.ov.on,.tmplay,.modal.on,dialog[open]')||document.documentElement.classList.contains('mconvon');
@@ -12938,9 +12951,14 @@ html.mob.mconvon .ptrb{display:none}body:has(.gabar) .ptrb{bottom:calc(150px + e
  async function chk(loud){if(busy)return false;busy=true;const say=m=>{if(loud)try{toast(m)}catch(x){}};try{const r=await fetch(FEED+'?t='+Date.now(),{cache:'no-store'});if(!r.ok){say('Could not reach the update server');return false}const v=await r.json();if(!v||!v.version||!v.url)return false;
   const cur=await U.current().catch(()=>null);if(cur&&cur.bundle&&cur.bundle.version===v.version){say('App is up to date ✓');return false}
   let b=null;try{const L=await U.list();b=((L&&L.bundles)||[]).find(x=>x.version===v.version&&!/error|delete/i.test(x.status||''))||null}catch(x){}
+  if(!loud){/* 12 Dec: quiet — download in the background, never restart while someone is working */
+   if(!b)b=await within(U.download({url:v.url,version:v.version}),300000);try{await U.next({id:b.id})}catch(x){}readyChip(b);return true}
   if(!b){bar(3,'Updating the app…');b=await within(U.download({url:v.url,version:v.version}),120000)}
   bar(100,'Update ready — restarting…');await new Promise(r=>setTimeout(r,400));await U.set(b);return true}
   catch(e){console.warn('apk update',e);bar(null);clearOv();say('Update failed: '+((e&&e.message)||e)+' — tap Sync to try again');return false}finally{busy=false;setTimeout(()=>{bar(null);clearOv()},1500)}}
+ function readyChip(b){if(document.getElementById('apkrdy'))return;const x=document.createElement('button');x.id='apkrdy';x.type='button';x.textContent='✨ New version ready · Tap to update';
+  x.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 84px);z-index:99998;border:0;border-radius:999px;background:#1F3780;color:#fff;font:600 13px system-ui,sans-serif;padding:10px 16px;box-shadow:0 6px 18px rgba(0,0,0,.25)';
+  x.onclick=async()=>{x.textContent='Updating…';try{await U.set(b)}catch(e){x.remove()}};document.body.appendChild(x)}
  window.apkUpdateNow=chk;
  setTimeout(chk,2500);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')chk()});setInterval(()=>{if(document.visibilityState==='visible')chk()},300000)})();
 /* ===================== Mark attendance from anywhere (website + app) =====================
