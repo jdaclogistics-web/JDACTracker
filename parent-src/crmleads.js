@@ -5,8 +5,9 @@
      shown as the lead's description (first note on the customer). Franchise campaigns/forms → Franchisee leads;
      other JDAC lead forms → Customers CRM.
    • Checked on load and every minute while the panel is open; a lead is never added twice. */
-CM_SEGS.log=[['cu','Customers CRM'],['tr','Transport partners CRM'],['fr','Franchisee leads CRM']];
-CM_FUN['log:fr']={n:'Franchisee leads',cols:cmMk([['new','New lead','#2F6BE0'],['con','Contacted','#0B6E8A'],['int','Interested','#B8860B'],['meet','Meeting / office visit','#7A2E8E'],['docs','Agreement · documents','#0796A6'],['done','Franchisee onboarded','#1F9D55'],['lost','Not interested','#C0392B']])};
+CM_SEGS.log=[...(CM_SEGS.log||[]).filter(x=>x[0]!=='fr'),['fr','Franchisee']];
+if(typeof SEG_NM!=='undefined'&&SEG_NM.log)SEG_NM.log.fr=['JDAC Logistics · Franchisee','LF'];
+CM_FUN['log:fr']={n:'Franchisee CRM',cols:cmMk([['new','New lead','#2F6BE0'],['con','Contacted','#0B6E8A'],['int','Interested','#B8860B'],['meet','Meeting / office visit','#7A2E8E'],['docs','Agreement · documents','#0796A6'],['done','Franchisee onboarded','#1F9D55'],['lost','Not interested','#C0392B']])};
 if(!D.crmCfg['log:fr'])D.crmCfg['log:fr']={assign:'manual',pool:[],route:'owner',cols:{},team:['darshan','nameera'].filter(k=>P[k])};
 const ML={busy:false};
 const mlQA=x=>{const L=(x.qa||[]).filter(([q])=>!/^(full name|first name|last name|phone number)$/i.test(q));
