@@ -907,7 +907,7 @@ html.in-frame #vbar{display:none!important}
 <body>
 <div id="app"></div>
 <script>
-const PANEL_BUILD='20261211114639';
+const PANEL_BUILD='20261211121556';
 
 'use strict';
 /* =================== helpers =================== */
@@ -16045,6 +16045,30 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 .atk.r{background:#FFF1E6;color:#C2410C;border:1px dashed #F59E0B;cursor:pointer}.atk.r.on{background:#C2410C;color:#fff;border-style:solid}.atk.r:hover{transform:translateY(-2px) scale(1.04);box-shadow:0 10px 20px -10px rgba(194,65,12,.6)}
 .atsheet tbody td:nth-last-child(-n+5){font-size:16px!important;font-weight:800!important}
 .atsheet thead th:nth-last-child(-n+5){font-size:13px!important;font-weight:800!important;color:#1E2B6B!important}
+</style>`);
+/* 11 Dec (Darshan): Group by "＋ Add level" — a proper button with a dropdown card (zoom + shadow on each choice), Tasks and CRM list */
+function tkgAddFix(){document.querySelectorAll('.tkg-add select:not([data-nice])').forEach(sel=>{sel.dataset.nice=1;sel.style.display='none';
+ const opts=[...sel.options].filter(o=>o.value);if(!opts.length)return;
+ sel.insertAdjacentHTML('afterend',`<button type="button" class="tkg-addb" aria-haspopup="true" aria-expanded="false"><span>＋</span>Add level</button><div class="tkg-addm" role="menu" hidden><div class="tkg-addh">Group the list by…</div>${opts.map(o=>`<button type="button" role="menuitem" data-v="${h(o.value)}">${h(o.textContent)}</button>`).join('')}</div>`);
+ const b=sel.parentNode.querySelector('.tkg-addb'),m=sel.parentNode.querySelector('.tkg-addm');
+ b.onclick=e=>{e.stopPropagation();m.hidden=!m.hidden;b.setAttribute('aria-expanded',String(!m.hidden))};
+ m.onclick=e=>{const x=e.target.closest('button[data-v]');if(!x)return;m.hidden=true;sel.value=x.dataset.v;sel.dispatchEvent(new Event('change',{bubbles:true}))}})}
+document.addEventListener('click',e=>{if(!e.target.closest('.tkg-add'))document.querySelectorAll('.tkg-addm:not([hidden])').forEach(m=>m.hidden=true)});
+{const _r=render;render=function(){const o=_r.apply(this,arguments);try{tkgAddFix()}catch(x){}return o}}
+/* birthday date badges: each one its own colour */
+const BD_COL=[['#EC4899','#BE185D'],['#8B5CF6','#6D28D9'],['#14B8A6','#0F766E'],['#F59E0B','#C2410C']];
+function bdColor(){document.querySelectorAll('.bdhd .bdp').forEach((p,i)=>{const c=BD_COL[i%BD_COL.length],em=p.querySelector('em');if(em)em.style.background=`linear-gradient(160deg,${c[0]},${c[1]})`;p.style.borderColor=c[0]+'99'})}
+{const _r=render;render=function(){const o=_r.apply(this,arguments);try{bdColor()}catch(x){}return o}}
+document.head.insertAdjacentHTML('beforeend',`<style>
+.tkg-add{position:relative}
+.tkg-addb{display:inline-flex;align-items:center;gap:7px;border:1.5px dashed #9DB4F0;background:#F4F7FF;color:#24408E;border-radius:999px;padding:6px 14px 6px 8px;font:inherit;font-size:13px;font-weight:800;cursor:pointer;transition:transform .16s,box-shadow .16s,background .16s}
+.tkg-addb span{display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:#2F6BE0;color:#fff;font-size:14px;line-height:1}
+.tkg-addb:hover,.tkg-addb[aria-expanded="true"]{transform:translateY(-1px) scale(1.04);background:#fff;border-style:solid;box-shadow:0 10px 22px -12px rgba(36,64,142,.55)}
+.tkg-addm{position:absolute;right:0;top:calc(100% + 8px);z-index:60;min-width:220px;background:#fff;border:1px solid #E4E7EC;border-radius:16px;padding:8px;box-shadow:0 24px 48px -18px rgba(16,40,80,.45);animation:tkgin .16s ease-out}
+.tkg-addh{font-size:11px;font-weight:800;color:#98A2B3;text-transform:uppercase;letter-spacing:.5px;padding:4px 10px 6px}
+.tkg-addm button{display:block;width:100%;text-align:left;border:0;background:none;border-radius:10px;padding:9px 12px;font:inherit;font-size:13.5px;font-weight:600;color:#1E2B6B;cursor:pointer;transition:transform .14s,box-shadow .14s,background .14s}
+.tkg-addm button:hover{background:#F0F5FF;transform:scale(1.04);box-shadow:0 8px 18px -10px rgba(36,64,142,.5)}
+@keyframes tkgin{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
 </style>`);
 /* 11 Dec (Darshan): alerts on iPhone too.
    1) Web Push: iPhone (JDAC added to Home Screen from Safari, iOS 16.4+) and desktop browsers ring like a normal
