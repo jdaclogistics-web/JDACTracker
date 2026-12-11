@@ -9,6 +9,7 @@ import { registerIt } from './it.js'
 import { savePushToken, pushToEmployees } from './push.js'
 import { vapidKeys, inboxList, inboxSeen } from './webpush.js'
 import { registerPChat } from './pchat.js'
+import { registerLeads, pollMetaLeads } from './leads.js'
 import { naDailyDedupe11Dec, naDailyRepeat11Dec, hotelBahiram10Dec, nameeraAmanHotel10Dec, amanMumbaiSat10Dec, snehalZOutOfHr9Dec, himanshuHrWhatsapp9Dec, registerTeamTasks, seedGoaRecon, setCseMembers, seedOmExitMail, monthlyPayrollTasks, addSnehalToHr, seedChatTasks, CHAT_TASKS_1DEC, CHAT_TASKS_1DEC_B, updateChatTasks1Dec, adminTeamMove, CHAT_TASKS_1DEC_D, CHAT_TASKS_1DEC_E, mohinVendorAdd, goaReconRedate, shubhamOps, goaReconMerge, goaReconTomb, eveningTasks1Dec, adSetsMerge, titleCleanup2Dec, fiberFitHire, smmMeeting2Dec, smmMeetingAgenda, smmMeetingAgenda2, smmMeetingAgenda3, amanHandover, franchiseKitSplit, franchisePlan7Dec, franchiseTitleClean, franchiseOwner, projectTicksOff, restructure7Dec, restoreProjectLinks, regionalUnlink, restoreVendorPj, himanshuTeams, mergeItIntoXenmag, itTasks8Dec, dayPlan10Dec, salesAgentTrain10Dec, superfoneQs10Dec, trackerProject8Dec, govaaAds8Dec, swapnilVideos8Dec, himanshuFirebase8Dec, himanshuHrLink8Dec, himanshuDiwali8Dec, videoTitles8Dec, communityToLog8Dec, himanshuItFix8Dec, amanVisits8Dec, kitLinks8Dec, acplMail8Dec, amanVisitsFix8Dec, salesAgent8Dec, salesAgentPeople8Dec, vendorMeet8Dec, nameeraCheck8Dec, hrPolicy8Dec, costCalcs8Dec } from './teamtasks.js'
 import { savePhoto, readPhoto, flushPendingPhotos, bytesToB64, saveFile, readFile, deleteFile } from './photos.js'
 
@@ -1284,6 +1285,7 @@ registerDesks(on, { authUser, needAdmin, json, body, bad, HttpError, istDate, au
 registerIt(on, { json, body, bad, HttpError, audit, ADMIN_ROLES, hashPassword, verifyPassword, signToken, verifyToken, nowIso, istDate, TOKEN_DAYS })
 registerTeamTasks(on, { json, body, bad, HttpError, ADMIN_ROLES, verifyToken, nowIso, legacyPut, dropCache, audit })
 registerPChat(on, { json, body, bad, HttpError, ADMIN_ROLES, verifyToken })
+registerLeads(on, { json, body, bad, HttpError, authUser, needAdmin })
 
 // Import page (सिर्फ import window खुली हो तब) — JSON file चुनो, chunks में भेजता है
 on('GET', '/api/setup/import-page', async (env) => {
@@ -1439,6 +1441,7 @@ on('GET', '/api/admin/alerts', async (env, req) => {
 // ── Cron: हर 5 मिनट ─────────────────────────────────────────────────────────
 export async function runCron(env) {
   const today = istDate()
+  try { await pollMetaLeads(env) } catch (e) { console.error('meta leads', e?.message) }
   try { await monthlyPayrollTasks(env, legacyPut, nowIso, today) } catch (e) { console.error('payroll tasks', e?.message) }
   const now = Date.now()
   const { results } = await env.DB.prepare(`SELECT s.emp_id, l.recorded_at FROM day_sessions s
