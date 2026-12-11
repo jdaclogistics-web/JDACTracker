@@ -907,7 +907,7 @@ html.in-frame #vbar{display:none!important}
 <body>
 <div id="app"></div>
 <script>
-const PANEL_BUILD='20261211095307';
+const PANEL_BUILD='20261211095348';
 
 'use strict';
 /* =================== helpers =================== */
@@ -4548,6 +4548,16 @@ A.bpSheet=()=>{const L=(BPL.list||[]).filter(e=>e.active!==false).slice().sort((
  const ph=e=>String(e.phone||'').replace(/\D/g,'').slice(-10),pwd=e=>e.login_mode==='phone'?(ph(e)||'Mobile number'):e.login_mode==='locked'?'Locked':e.login_mode==='demo'?'Demo login':'Own password (use "Reset to mobile" to reset)';
  const rows=[['#','Name','Designation','Team','User ID','Password','Mobile','Role','Phone app','Login link']].concat(L.map((e,i)=>[i+1,e.name,e.designation||'',e.team||'',e.username,pwd(e),ph(e),e.role||'',e.device_linked?'Linked':'Not linked','https://jdaclogistics-web.github.io/JDACTracker/']));
  saveFile('JDAC_Login_Sheet_'+TODAY+'.csv','﻿'+csv(rows))};
+/* 11 Dec (Darshan): the new CSE training process — 6 days, online — sits at the top of Training */
+const CSE_TR_URL='https://jdacstudios.com/cse-training/';
+{const _vTrCse=V.training;V.training=()=>{const o=_vTrCse(),card=`<div class="csetr"><div class="csetr-i">🎓</div><div class="csetr-t"><small>NEW · ONLINE</small><b>CSE training — 6-day process</b><span>The new 6-day online training for customer support executives. Every new CSE completes it in their first week.</span></div>
+ <div class="csetr-a"><a class="btn" href="${CSE_TR_URL}" target="_blank" rel="noopener">${ic('right')}Open training</a><button class="btn sec" data-a="cseTrCopy">${ic('clip')}Copy link</button><a class="btn sec" href="https://wa.me/?text=${encodeURIComponent('JDAC CSE training — 6 days, online: '+CSE_TR_URL)}" target="_blank" rel="noopener">${ic('chat')}Share on WhatsApp</a></div></div>`;
+ const i=o.indexOf('<button class="card row nw" data-a="trOpen"');return i>0?o.slice(0,i)+card+o.slice(i):o.replace(/(<\/h1>[\s\S]*?<\/div>)/,'$1'+card)}}
+A.cseTrCopy=async()=>{try{await navigator.clipboard.writeText(CSE_TR_URL);toast('Link copied')}catch(e){prompt('Copy this link',CSE_TR_URL)}};
+document.head.insertAdjacentHTML('beforeend',`<style>.csetr{display:flex;align-items:center;gap:16px;flex-wrap:wrap;background:linear-gradient(135deg,#F4EEFB,#EEF4FF);border:1px solid #E0D4F2;border-radius:18px;padding:18px 20px;margin:4px 0 16px;transition:transform .18s,box-shadow .18s}
+.csetr:hover{transform:translateY(-2px) scale(1.005);box-shadow:0 18px 40px -20px rgba(122,46,142,.45)}.csetr-i{font-size:30px;width:56px;height:56px;border-radius:16px;background:#fff;display:grid;place-items:center;box-shadow:0 4px 12px -6px rgba(16,24,40,.3)}
+.csetr-t{flex:1;min-width:220px;display:flex;flex-direction:column;gap:2px}.csetr-t small{font-size:11px;font-weight:800;letter-spacing:.06em;color:#7A2E8E}.csetr-t b{font:800 17px Outfit,sans-serif;color:#101828}.csetr-t span{font-size:13px;color:#475467}
+.csetr-a{display:flex;gap:8px;flex-wrap:wrap}.csetr-a a{text-decoration:none!important}</style>`);
 /* ===================== COMMUNICATION = CRM communication, company-wise =====================
    Top bar:  [Company ▸ Logistics | GovaaBazaar | Jupiter | HR | Studios]   CRM · WhatsApp · Calls   |   Personal: Email · Chat
    • CRM, WhatsApp and Calls follow the company you pick (each company has its own number). Shared inbox: everyone in the
