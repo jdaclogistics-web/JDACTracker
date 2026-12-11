@@ -127,6 +127,34 @@ export function registerLeads(on, X) {
     return json({ ok: true, added: n })
   })
 
+  // Website landing-page forms → same CRM (12 Dec 2026). Public: no login, so input is checked and capped.
+  // POST /api/hook/web/:co   body {form, name, mobile, qa:[[question, answer]…], page, camp, hp}
+  // Sent as text/plain from the page (no CORS pre-flight). "franchise" in the form or page name → Franchisee leads CRM.
+  on('POST', '/api/hook/web/:co', async (env, req, url, p) => {
+    if (!/^[a-z0-9]{2,20}$/.test(p.co)) throw bad('co?')
+    let b = {}
+    try { b = JSON.parse((await req.text()).slice(0, 20000)) } catch (e) { throw bad('Bad form data') }
+    if (b.hp) return json({ ok: true }) // honeypot filled = bot
+    const cut = (v, n) => String(v == null ? '' : v).replace(/[\u0000-\u001f]+/g, ' ').trim().slice(0, n)
+    const name = cut(b.name, 80), ph = ph10(b.mobile)
+    if (name.length < 2 || !/^[6-9]\d{9}$/.test(ph)) throw bad('Name and a 10-digit mobile number are needed')
+    const form = cut(b.form || 'Website form', 60), page = cut(b.page, 120)
+    const qa = (Array.isArray(b.qa) ? b.qa : []).slice(0, 60).filter((x) => Array.isArray(x) && x[1] !== '' && x[1] != null).map((x) => [cut(x[0], 80), cut(x[1], 1500)])
+    // same person + same form within 10 minutes = double click / resend → keep the first
+    const recent = await env.DB.prepare("SELECT 1 FROM legacy_records WHERE tbl = ? AND json_extract(data, '$.ph') = ? AND json_extract(data, '$.formName') = ? AND json_extract(data, '$.srv') > ? LIMIT 1")
+      .bind(TBL, ph, form, new Date(Date.now() - 600000).toISOString()).first()
+    if (recent) return json({ ok: true, dup: true })
+    const row = {
+      id: 'web-' + p.co + '-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), co: p.co,
+      seg: /franchis/i.test(form + ' ' + page) ? 'fr' : (p.co === 'log' ? 'cu' : ''),
+      n: name, ph, email: cut(b.email, 120), city: cut(b.city, 60), qa,
+      form: '', formName: form, camp: cut(b.camp, 120) || page, campId: '', adset: cut(b.adset, 120), ad: cut(b.ad, 120), adId: '',
+      platform: 'web', page, organic: !b.camp, created: nowIso(),
+    }
+    await store(env, row)
+    return json({ ok: true })
+  })
+
   // Panel: leads stored after `since` (server time). Admins + CRM staff read; phone numbers are needed to call.
   on('GET', '/api/crm/leads', async (env, req, url) => {
     await authUser(env, req)

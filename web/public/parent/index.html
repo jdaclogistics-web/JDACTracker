@@ -907,7 +907,7 @@ html.in-frame #vbar{display:none!important}
 <body>
 <div id="app"></div>
 <script>
-const PANEL_BUILD='20261211181228';
+const PANEL_BUILD='20261211183811';
 
 'use strict';
 /* =================== helpers =================== */
@@ -16157,14 +16157,14 @@ function mlAdd(x){if(!Array.isArray(D.wa))D.wa=[];if(D.wa.some(c=>c.metaId===x.i
  const d=String(x.created||'').slice(0,10)||TODAY,tm=new Date(x.created||Date.now()).toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit',hour12:false,timeZone:'Asia/Kolkata'}),desc=mlQA(x);
  if(dup){dup.metaId=x.id;dup.ms=[...(dup.ms||[]),{f:'note',by:'darshan',t:'Filled the lead form again\n\n'+desc,at:tm,d}];dup.unread=(dup.unread||0)+1;waLog(dup,'New lead form entry');return true}
  const team=x.co==='log'?'cse':((CM_CO.find(k=>k[0]===x.co)||[,,[x.co]])[2][0]||x.co);
- D.wa.unshift({id:nid('w'),metaId:x.id,n:x.n,ph:ph?ph.replace(/(\d{5})(\d{5})/,'$1 $2'):'',email:x.email||'',city:x.city||'',team,seg:x.seg||'',to:null,stg:'New lead',tags:['Meta lead'],lab:[],unread:1,
-  at:d,created:d,src:x.platform==='ig'?'Instagram lead ad':'Facebook lead ad',campName:x.camp||'',adset:x.adset||'',form:x.formName||'',qa:x.qa||[],desc,
-  log:[{at:d,t:'Lead from Meta form'+(x.camp?' · '+x.camp:'')}],ms:[{f:'note',by:'darshan',t:desc,at:tm,d}]});return true}
+ D.wa.unshift({id:nid('w'),metaId:x.id,n:x.n,ph:ph?ph.replace(/(\d{5})(\d{5})/,'$1 $2'):'',email:x.email||'',city:x.city||'',team,seg:x.seg||'',to:null,stg:'New lead',tags:[x.platform==='web'?'Website lead':'Meta lead'],lab:[],unread:1,
+  at:d,created:d,src:x.platform==='web'?'Website · '+(x.formName||'form'):x.platform==='ig'?'Instagram lead ad':'Facebook lead ad',campName:x.camp||'',adset:x.adset||'',form:x.formName||'',qa:x.qa||[],desc,
+  log:[{at:d,t:(x.platform==='web'?'Lead from website form':'Lead from Meta form')+(x.camp?' · '+x.camp:'')}],ms:[{f:'note',by:'darshan',t:desc,at:tm,d}]});return true}
 async function mlPull(){if(ML.busy||!(typeof cmLive==='function'&&cmLive()))return;ML.busy=true;try{
  const r=await lapi('GET','/api/crm/leads?since='+encodeURIComponent(D.mlSince||''));let n=0,fr=0;
  (r.leads||[]).forEach(x=>{if(mlAdd(x)){n++;if(x.seg==='fr')fr++}});
  const last=(r.leads||[]).map(x=>x.srv).sort().pop();if(last)D.mlSince=last;D.mlPoll=r.poll||{};
- if(n){save();if(!document.querySelector('.sheet'))render();toast(`${n} new Meta lead${n>1?'s':''}${fr?` · ${fr} franchisee`:''}`)}else if(last)save()}catch(x){}ML.busy=false}
+ if(n){save();if(!document.querySelector('.sheet'))render();toast(`${n} new lead${n>1?'s':''}${fr?` · ${fr} franchisee`:''}`)}else if(last)save()}catch(x){}ML.busy=false}
 A.mlPullNow=async()=>{if(!cmLive())return toast('Log in to the server first');toast('Checking Meta for new leads…');try{const r=await lapi('POST','/api/crm/leads/pull');await mlPull();toast(r.added?`${r.added} new lead${r.added>1?'s':''} from Meta`:'No new leads from Meta');const e=(D.mlPoll.log||{}).err;if(e)toast('Meta said: '+e)}catch(x){toast('Could not check: '+x.message)}};
 /* "Fetch leads now" + last-check status on the Franchisee leads board (admins) */
 {const _r=render;render=function(){const out=_r.apply(this,arguments);try{if(isAdm()&&(S.v==='crm'||S.v==='chat')&&typeof cmFk==='function'&&cmFk()==='log:fr'){const bar=document.querySelector('.cmbar');if(bar&&!bar.querySelector('.mlbar')){const p=(D.mlPoll||{}).log;
