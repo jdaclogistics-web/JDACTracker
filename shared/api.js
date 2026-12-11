@@ -41,6 +41,19 @@ export const auth = {
   },
 }
 
+// relay on our own website (Hostinger) — only when the app is opened from there or from the phone app
+function pxBase() {
+  try {
+    const h = location.hostname
+    if (/hostingersite\.com$|jdaclogistics\.com$/.test(h)) return location.origin
+    if (h === 'localhost' && location.protocol !== 'http:' ) return 'https://ultimate-darkgoldenrod-elk-26.hostingersite.com'
+  } catch {}
+  return ''
+}
+const pxUrl = (path) => pxBase() + '/px.php?p=' + encodeURIComponent(path)
+const pxOn = () => { try { return localStorage.getItem('jdac_px') === '1' } catch { return false } }
+const pxSet = (v) => { try { v ? localStorage.setItem('jdac_px', '1') : localStorage.removeItem('jdac_px') } catch {} }
+
 export class ApiError extends Error {
   constructor(status, msg) {
     super(msg)
@@ -59,20 +72,32 @@ export async function api(
 
   let r
 
+  const opts = (sig, px) => ({
+    method,
+    headers: {
+      'Content-Type': 'application/json',
+      ...(auth.token ? { Authorization: 'Bearer ' + auth.token, ...(px ? { 'X-Jdac-Auth': 'Bearer ' + auth.token } : {}) } : {}),
+    },
+    body: body ? JSON.stringify(body) : undefined,
+    signal: sig,
+  })
+  // 11 Dec: some mobile networks block *.workers.dev → fall back to our own website's relay (px.php)
+  const viaPx = pxBase() && (pxOn() || false)
   try {
-    r = await fetch(API_URL + path, {
-      method,
-
-      headers: {
-        'Content-Type': 'application/json',
-        ...(auth.token
-          ? { Authorization: 'Bearer ' + auth.token }
-          : {}),
-      },
-
-      body: body ? JSON.stringify(body) : undefined,
-      signal: ctl.signal,
-    })
+    r = await fetch(viaPx ? pxUrl(path) : API_URL + path, opts(ctl.signal, viaPx))
+  } catch {
+    r = null
+  }
+  if (!r && pxBase()) {
+    const c2 = new AbortController(), t2 = setTimeout(() => c2.abort(), timeout + 10000)
+    try {
+      r = await fetch(viaPx ? API_URL + path : pxUrl(path), opts(c2.signal, !viaPx))
+      if (r && r.headers.get('X-Via') === 'jdac-px') pxSet(true)
+      else if (r) pxSet(false)
+    } catch { r = null } finally { clearTimeout(t2) }
+  }
+  try {
+    if (!r) throw new Error('net')
   } catch {
     if (!SERVER_SET && !import.meta.env?.DEV) {
       throw new ApiError(
