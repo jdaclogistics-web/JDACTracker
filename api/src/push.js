@@ -4,6 +4,7 @@
 // sends "New task" straight to their phone: shows on the lock screen with sound + vibration even
 // when the app is closed. Needs the Worker secret FCM_SERVICE_ACCOUNT (the Firebase service-account
 // JSON); without it nothing is sent and nothing breaks.
+import { sendWebPush, inboxAdd } from './webpush.js'
 const T = `CREATE TABLE IF NOT EXISTS push_tokens (token TEXT PRIMARY KEY, emp_id INTEGER NOT NULL, platform TEXT, updated_at TEXT NOT NULL)`
 let tableOk = false
 async function table(env) { if (tableOk) return; await env.DB.prepare(T).run(); tableOk = true }
@@ -40,13 +41,22 @@ async function accessToken(env) {
 export async function pushToEmployees(env, empIds, { title, body, data = {}, channel = 'task_alerts', tag = null }) {
   try {
     const ids = [...new Set((empIds || []).map(Number).filter(Boolean))]
-    if (!ids.length || !env.FCM_SERVICE_ACCOUNT) return 0
+    if (!ids.length) return 0
+    if (!(data && data.noInbox)) await inboxAdd(env, ids, title, body, { tab: 'tasks', ...data })
     await table(env)
-    const { results } = await env.DB.prepare(`SELECT token FROM push_tokens WHERE emp_id IN (${ids.map(() => '?').join(',')})`).bind(...ids).all()
+    const { results } = await env.DB.prepare(`SELECT token, platform FROM push_tokens WHERE emp_id IN (${ids.map(() => '?').join(',')})`).bind(...ids).all()
     if (!results.length) return 0
-    const a = await accessToken(env)
     let sent = 0
-    for (const { token } of results) {
+    // iPhone / browsers: Web Push
+    for (const { token } of results.filter((r) => r.platform === 'webpush')) {
+      let sub; try { sub = JSON.parse(token) } catch { continue }
+      const st = await sendWebPush(env, sub, { title: String(title).slice(0, 100), body: String(body || '').slice(0, 240), data: { tab: 'tasks', ...data }, tag: tag || (data.taskId ? 'task-' + data.taskId : undefined) })
+      if (st === 'ok') sent++; else if (st === 'gone') await env.DB.prepare('DELETE FROM push_tokens WHERE token = ?').bind(token).run()
+    }
+    const fcm = results.filter((r) => r.platform !== 'webpush')
+    if (!fcm.length || !env.FCM_SERVICE_ACCOUNT) return sent
+    const a = await accessToken(env)
+    for (const { token } of fcm) {
       const r = await fetch(`https://fcm.googleapis.com/v1/projects/${a.project}/messages:send`, {
         method: 'POST', headers: { Authorization: 'Bearer ' + a.token, 'Content-Type': 'application/json' },
         body: JSON.stringify({ message: { token,

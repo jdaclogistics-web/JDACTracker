@@ -55,3 +55,8 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 #main td .tgl,#main td .edc{transition:transform .14s,box-shadow .14s}#main td .tgl:hover{transform:scale(1.1);box-shadow:0 6px 14px -6px rgba(0,0,0,.3)}
 @media (prefers-reduced-motion:reduce){.hrg>button,.hrcard,.mtool .chips>button,.ocard,#main table tbody tr{transition:none!important;transform:none!important}}
 </style>`);
+/* 11 Dec (Darshan): attendance sheet — "NS" replaced by a clear "⏳ Not in yet" mark (day not started yet) */
+ACODE.NS=['Not started their day yet','r'];
+function nsFix(){document.querySelectorAll('button.ac.NS,span.ac.NS').forEach(b=>{if(b.dataset.ns)return;b.dataset.ns=1;b.innerHTML='⏳';b.title=(b.title||'').replace('Not started','Not started their day yet')})}
+{const _r=render;render=function(){const o=_r.apply(this,arguments);try{nsFix()}catch(x){}return o}}
+document.head.insertAdjacentHTML('beforeend',`<style>.ac.NS{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;line-height:1;font-size:15px;background:#FFF1E6!important;color:#C2410C!important;border:1px dashed #F59E0B!important}.ac.NS small{font-size:8.5px;font-weight:800;letter-spacing:.2px;margin-top:1px;text-transform:uppercase}</style>`);

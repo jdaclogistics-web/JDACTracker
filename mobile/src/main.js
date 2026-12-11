@@ -9,7 +9,7 @@ import { startTracking, stopTracking, setFieldMode, trackingState, onTracking } 
 import { homeBlocks, bindHome, loadMyHome, myHomeData, renderTasks, renderChat, renderDesk, mountPunch, renderOrdersPage } from './work.js'
 import { flush, queueSize, onQueueChange, lastSyncAt } from './queue.js'
 import { onReminderTap } from './reminders.js'
-import { startPush, onPushTap, onChatScreen } from './push.js'
+import { startPush, onPushTap, onChatScreen, webPush, webPushOk, isIOS, isStandalone, pollAlerts } from './push.js'
 import { needsApk, showApkPrompt, reportDevice } from './apkupdate.js'
 let devPing = null
 
@@ -33,11 +33,24 @@ window.addEventListener('online', () => flush())
 // ── Boot ────────────────────────────────────────────────────────────────
 const ADMIN_HOME = ['boss', 'hr']
 const goAdmin = () => { if (me && ADMIN_HOME.includes(me.role) && !new URLSearchParams(location.search).has('staff')) { Promise.race([Promise.all([liveUpdate(), startPush(), devPing]), new Promise((r) => setTimeout(r, 25000))]).finally(() => location.replace('./panel.html?apk=1')); return true } return false }
+let alertsStarted = false
+function alertsOn() {
+  if (alertsStarted) return; alertsStarted = true
+  pollAlerts((a) => {
+    try { navigator.vibrate && navigator.vibrate([120, 60, 120]) } catch {}
+    const d = document.createElement('button'); d.className = 'alpop'
+    d.innerHTML = `<b>🔔 ${esc(a.title || 'JDAC')}</b><span>${esc(a.body || '')}</span>`
+    d.onclick = () => { post('/api/alerts/seen', { ids: [a.id] }).catch(() => {}); d.remove(); if (a.data && a.data.tab) { tab = a.data.tab === 'chat' ? 'chat' : 'tasks'; render() } }
+    document.body.appendChild(d); setTimeout(() => d.classList.add('in'), 20)
+  })
+}
 async function boot() {
   if (!auth.token) return renderLogin()
   me = auth.me
   if (await needsApk()) await showApkPrompt()
   startPush()
+  if (webPushOk() && Notification.permission === 'granted') webPush(false).catch(() => {})
+  alertsOn()
   devPing = reportDevice(deviceId, post, BUILD)
   if (goAdmin()) return
   pending = await queueSize()
@@ -272,7 +285,7 @@ function renderHome(v) {
   v.querySelector('#end').onclick = doEnd
   fillSelfies(v)
   v.querySelector('#perm')?.addEventListener('click', openAppSettings)
-  v.querySelector('#ptest')?.addEventListener('click', async () => { toast('Switching alerts on…'); try { await startPush(true); await new Promise((r) => setTimeout(r, 2500)); const r = await post('/api/push/test', {}); toast(r.sent ? 'Test alert sent — it should ring now 🔔' : r.enabled ? 'Alerts are not on for this phone yet: allow Notifications for JDAC Tracker, then try again (or install the latest APK)' : 'Alerts are switched off on the server') } catch (e) { toast(e.message) } })
+  v.querySelector('#ptest')?.addEventListener('click', async () => { if (!isNative()) { if (isIOS() && !isStandalone()) return toast('iPhone: tap Share → Add to Home Screen, open JDAC from that icon, then tap this again'); try { const st = await webPush(true); if (st !== 'granted') return toast(st === 'denied' ? 'Alerts are blocked — allow Notifications for JDAC in Settings' : 'This browser cannot show alerts'); const r = await post('/api/push/test', {}); toast(r.sent ? 'Alerts are on ✅ — a test alert was sent' : 'Alerts are on ✅') } catch (e) { toast(e.message) } return } toast('Switching alerts on…'); try { await startPush(true); await new Promise((r) => setTimeout(r, 2500)); const r = await post('/api/push/test', {}); toast(r.sent ? 'Test alert sent — it should ring now 🔔' : r.enabled ? 'Alerts are not on for this phone yet: allow Notifications for JDAC Tracker, then try again (or install the latest APK)' : 'Alerts are switched off on the server') } catch (e) { toast(e.message) } })
   v.querySelector('#field')?.addEventListener('click', async () => { await setFieldMode(!trackingState().field); render() })
   v.querySelector('#kmf').onsubmit = async (e) => {
     e.preventDefault()
@@ -437,7 +450,7 @@ function renderMe(v) {
     ${isNative() ? `<button class="li" id="perm">${ic('battery', 20, '#3A4558')}<div class="nm"><b>Tracking settings</b><span>Battery unrestricted, location always</span></div>${ic('chev', 18, '#9AA4B5')}</button>` : ''}
     <button class="li" id="sync2">${ic('refresh', 20, '#3A4558')}<div class="nm"><b>Send pending data now</b><span>${pending} GPS points waiting${lastSyncAt ? ' · last sent ' + agoText(lastSyncAt) : ''}</span></div></button>
     <a class="li" href="https://ultimate-darkgoldenrod-elk-26.hostingersite.com/JDAC-Tracker.apk" target="_blank" rel="noopener">${ic('download', 20, '#3A4558')}<div class="nm"><b>Download latest APK</b><span>For a new phone or reinstalling the app</span></div></a>
-    ${isNative() ? `<button class="li" id="ptest">${ic('bell', 20, '#3A4558')}<div class="nm"><b>Phone alerts — test</b><span>Switch on alerts for new tasks and @mentions, then send yourself a test</span></div></button>` : ''}
+    ${isNative() || webPushOk() || isIOS() ? `<button class="li" id="ptest">${ic('bell', 20, '#3A4558')}<div class="nm"><b>Phone alerts — test</b><span>Switch on alerts for new tasks and @mentions, then send yourself a test</span></div></button>` : ''}
     ${isNative() ? `<button class="li" id="upd">${ic('download', 20, '#3A4558')}<div class="nm"><b>Check for app update</b><span>A new version installs automatically</span></div></button>` : ''}
     <button class="li" id="out" style="color:#B91C1C">${ic('logout', 20, '#B91C1C')}<div class="nm"><b>Logout</b></div></button></div></section>
   <p class="sub" style="text-align:center">JDAC Tracker · build ${esc(BUILD)}</p>`

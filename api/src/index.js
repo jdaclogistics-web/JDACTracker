@@ -7,6 +7,7 @@ import { loadAll, dropCache, homeSummary, companyPage, myHome, cargoDesk, COMPAN
 import { DESK_TABLES, migrateDesks, registerDesks, seedHrOnboardForm } from './desks.js'
 import { registerIt } from './it.js'
 import { savePushToken, pushToEmployees } from './push.js'
+import { vapidKeys, inboxList, inboxSeen } from './webpush.js'
 import { registerPChat } from './pchat.js'
 import { hotelBahiram10Dec, nameeraAmanHotel10Dec, amanMumbaiSat10Dec, snehalZOutOfHr9Dec, himanshuHrWhatsapp9Dec, registerTeamTasks, seedGoaRecon, setCseMembers, seedOmExitMail, monthlyPayrollTasks, addSnehalToHr, seedChatTasks, CHAT_TASKS_1DEC, CHAT_TASKS_1DEC_B, updateChatTasks1Dec, adminTeamMove, CHAT_TASKS_1DEC_D, CHAT_TASKS_1DEC_E, mohinVendorAdd, goaReconRedate, shubhamOps, goaReconMerge, goaReconTomb, eveningTasks1Dec, adSetsMerge, titleCleanup2Dec, fiberFitHire, smmMeeting2Dec, smmMeetingAgenda, smmMeetingAgenda2, smmMeetingAgenda3, amanHandover, franchiseKitSplit, franchisePlan7Dec, franchiseTitleClean, franchiseOwner, projectTicksOff, restructure7Dec, restoreProjectLinks, regionalUnlink, restoreVendorPj, himanshuTeams, mergeItIntoXenmag, itTasks8Dec, dayPlan10Dec, salesAgentTrain10Dec, superfoneQs10Dec, trackerProject8Dec, govaaAds8Dec, swapnilVideos8Dec, himanshuFirebase8Dec, himanshuHrLink8Dec, himanshuDiwali8Dec, videoTitles8Dec, communityToLog8Dec, himanshuItFix8Dec, amanVisits8Dec, kitLinks8Dec, acplMail8Dec, amanVisitsFix8Dec, salesAgent8Dec, salesAgentPeople8Dec, vendorMeet8Dec, nameeraCheck8Dec, hrPolicy8Dec, costCalcs8Dec } from './teamtasks.js'
 import { savePhoto, readPhoto, flushPendingPhotos, bytesToB64, saveFile, readFile, deleteFile } from './photos.js'
@@ -1217,6 +1218,19 @@ on('POST', '/api/push/test', async (env, req) => {
   const sent = await pushToEmployees(env, [me.id], { title: 'JDAC Tracker', body: 'Alerts are working on this phone ✅' })
   return json({ ok: true, sent, enabled: !!env.FCM_SERVICE_ACCOUNT })
 })
+// iPhone / browser alerts (Web Push). The app asks for the key, subscribes, and sends the subscription here.
+on('GET', '/api/webpush/key', async (env, req) => { await authUser(env, req); return json({ key: (await vapidKeys(env)).pubB64 }) })
+on('POST', '/api/webpush/sub', async (env, req) => {
+  const me = await authUser(env, req); const b = await body(req); const s = b.sub || {}
+  if (!/^https:\/\//.test(String(s.endpoint || '')) || !s.keys || !s.keys.p256dh || !s.keys.auth) throw bad('subscription?')
+  const tok = JSON.stringify({ endpoint: String(s.endpoint), keys: { p256dh: String(s.keys.p256dh), auth: String(s.keys.auth) } })
+  if (tok.length > 4096) throw bad('subscription too long')
+  await savePushToken(env, me.id, tok, 'webpush')
+  return json({ ok: true })
+})
+// In-app alerts (fallback for phones without push): unseen alerts of the last 3 days
+on('GET', '/api/alerts', async (env, req) => { const me = await authUser(env, req); return json({ alerts: await inboxList(env, me.id) }) })
+on('POST', '/api/alerts/seen', async (env, req) => { const me = await authUser(env, req); const b = await body(req); await inboxSeen(env, me.id, b.all ? 'all' : b.ids); return json({ ok: true }) })
 // Employee adds a task for themself (shows in their Tasks and on the admin Kanban)
 on('POST', '/api/my/task', async (env, req) => {
   const me = await authUser(env, req); const b = await body(req)

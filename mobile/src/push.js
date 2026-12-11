@@ -42,3 +42,32 @@ export async function startPush(force) {
     await PN.register()
   } catch { /* never block the app */ }
 }
+
+// ── iPhone / browser version of the app: Web Push (no Firebase). iPhone needs JDAC on the Home Screen (iOS 16.4+). ──
+const isWeb = () => !Capacitor.isNativePlatform()
+export const webPushOk = () => isWeb() && location.protocol === 'https:' && 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window
+export const isIOS = () => /iPhone|iPad|iPod/.test(navigator.userAgent)
+export const isStandalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true
+const key8 = (s) => { s = s.replace(/-/g, '+').replace(/_/g, '/'); while (s.length % 4) s += '='; return Uint8Array.from(atob(s), (c) => c.charCodeAt(0)) }
+/** ask=true only from a tap (iPhone needs a tap to show the Allow prompt). Returns 'granted' | 'denied' | 'default' | 'no'. */
+export async function webPush(ask) {
+  if (!webPushOk()) return 'no'
+  let p = Notification.permission
+  if (p === 'default' && ask) p = await Notification.requestPermission()
+  if (p !== 'granted') return p
+  const { get } = await import('@shared/api.js')
+  const reg = await navigator.serviceWorker.register('sw.js'); await navigator.serviceWorker.ready
+  let s = await reg.pushManager.getSubscription()
+  if (!s) { const { key } = await get('/api/webpush/key'); s = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key8(key) }) }
+  await post('/api/webpush/sub', { sub: s.toJSON() })
+  return 'granted'
+}
+/** Pop-up fallback: every 40 s while the app is open, show alerts that were not seen yet. show(alert) draws it. */
+export function pollAlerts(show) {
+  const seen = new Set()
+  const tick = async () => {
+    if (document.hidden) return
+    try { const { get } = await import('@shared/api.js'); const r = await get('/api/alerts'); for (const a of (r.alerts || []).reverse()) if (!seen.has(a.id)) { seen.add(a.id); show(a) } } catch {}
+  }
+  setTimeout(tick, 3000); setInterval(tick, 40000); document.addEventListener('visibilitychange', () => { if (!document.hidden) tick() })
+}
