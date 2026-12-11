@@ -907,7 +907,7 @@ html.in-frame #vbar{display:none!important}
 <body>
 <div id="app"></div>
 <script>
-const PANEL_BUILD='20261211112820';
+const PANEL_BUILD='20261211112955';
 
 'use strict';
 /* =================== helpers =================== */
@@ -16001,9 +16001,9 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 </style>`);
 /* 11 Dec (Darshan): attendance sheet — "NS" replaced by a clear "⏳ Not in yet" mark (day not started yet) */
 ACODE.NS=['Not started their day yet','r'];
-function nsFix(){document.querySelectorAll('button.ac.NS,span.ac.NS').forEach(b=>{if(b.dataset.ns)return;b.dataset.ns=1;b.innerHTML='⏳';b.title=(b.title||'').replace('Not started','Not started their day yet')})}
+function nsFix(){document.querySelectorAll('button.ac.NS,span.ac.NS').forEach(b=>{if(b.dataset.ns)return;b.dataset.ns=1;b.innerHTML='Not in';b.title=(b.title||'').replace('Not started','Not started their day yet')})}
 {const _r=render;render=function(){const o=_r.apply(this,arguments);try{nsFix()}catch(x){}return o}}
-document.head.insertAdjacentHTML('beforeend',`<style>.ac.NS{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;line-height:1;font-size:15px;background:#FFF1E6!important;color:#C2410C!important;border:1px dashed #F59E0B!important}.ac.NS small{font-size:8.5px;font-weight:800;letter-spacing:.2px;margin-top:1px;text-transform:uppercase}</style>`);
+document.head.insertAdjacentHTML('beforeend',`<style>.ac.NS{display:inline-flex;align-items:center;justify-content:center;line-height:1;font-size:9.5px!important;font-weight:800;letter-spacing:-.1px;white-space:nowrap;padding:0 3px!important;min-width:40px;background:#FFF1E6!important;color:#C2410C!important;border:1px dashed #F59E0B!important}.ac.NS small{font-size:8.5px;font-weight:800;letter-spacing:.2px;margin-top:1px;text-transform:uppercase}</style>`);
 /* 11 Dec (Darshan): upcoming birthdays move up into the HR Desk header (next to the search bar), with a clean date badge */
 {const _pv=V.people;V.people=function(){let o=_pv.apply(this,arguments);if(S.ptab!=='master'||!['nameera','darshan'].includes(S.me))return o;
  const L=D.emp.filter(e=>e.st==='Active'&&e.dob&&empBdayIn(e.dob)<=30).sort((a,b)=>empBdayIn(a.dob)-empBdayIn(b.dob)).slice(0,4);
@@ -16023,6 +16023,11 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 .bdp.soon{border-color:#FFB547;background:rgba(255,181,71,.16)}.bdp.soon small{color:#FFD27A;font-weight:700}
 @media(max-width:900px){.bdhd{order:3;flex-basis:100%}}
 </style>`);
+
+/* 11 Dec (Darshan): attendance sheet — no small red (late) / blue (edited) dots; hover still tells it */
+document.head.insertAdjacentHTML('beforeend','<style>.ac.lt:after,.ac.ed:before{display:none!important}</style>');
+/* Employee Master: "Login" column → "App" — Using app / Not signed in yet (fills itself when they sign in to the phone app) */
+{const _pm=pMaster;pMaster=function(){let o=_pm.apply(this,arguments);return o.replace(/>Login<\/th>/,' title="Has this person signed in to the JDAC phone app?">App</th>').replace(/>Logged in</g,'>Using app<').replace(/>Not yet</g,'>Not signed in yet<')}}
 /* 11 Dec (Darshan): alerts on iPhone too.
    1) Web Push: iPhone (JDAC added to Home Screen from Safari, iOS 16.4+) and desktop browsers ring like a normal
       notification even when the app is closed; tapping it opens the task.
