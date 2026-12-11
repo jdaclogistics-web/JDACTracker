@@ -907,7 +907,7 @@ html.in-frame #vbar{display:none!important}
 <body>
 <div id="app"></div>
 <script>
-const PANEL_BUILD='20261211111745';
+const PANEL_BUILD='20261211112151';
 
 'use strict';
 /* =================== helpers =================== */
@@ -15977,7 +15977,7 @@ document.head.insertAdjacentHTML('beforeend',`<style>
    Allotted (Submitted for docs) → Pending → N/A → back. Files are attached from the edit (pen) window → 📎 Documents. */
 {const _eo=A.edOpen;A.edOpen=function(e){if(!(e&&e.classList&&e.classList.contains('edc')))return _eo.apply(this,arguments);
  const id=e.dataset.id,f=e.dataset.f,x=D.emp.find(y=>y.id===id);if(!x)return;const yes=f==='docs'?'Submitted':'Allotted',C=f==='docs'?[yes,'Pending']:[yes,'Pending','N/A'];
- const cur=x[f]==='—'?'N/A':x[f],nx=C[(C.indexOf(cur)+1)%C.length]||yes;x[f]=nx;logA('Employee '+x.id+' '+f+' → '+nx);save();render();toast(ED_T[f]+' · '+x.n.split(' ')[0]+': '+nx)}}
+ const cur=x[f]==='—'?'N/A':x[f],nx=C[(C.indexOf(cur)+1)%C.length]||yes;x[f]=nx;logA('Employee '+x.id+' '+f+' → '+nx);save();/* update the cell in place — no re-draw, so the table stays where you scrolled */const tn=[...e.childNodes].find(n=>n.nodeType===3);if(tn)tn.nodeValue=nx;else e.insertBefore(document.createTextNode(nx),e.firstChild);e.classList.toggle('on',nx===yes);e.classList.toggle('na',nx==='N/A');toast(ED_T[f]+' · '+x.n.split(' ')[0]+': '+nx)}}
 /* 11 Dec (Darshan): Employee Master page — zoom + shadow on every option: team tabs, Org chart / Login / Work access cards, Active/Exited/All, birthdays, table rows */
 document.head.insertAdjacentHTML('beforeend',`<style>
 .hrg>button,.hrcard,.hrback,.mtool .chips>button,.mtool .chip,.bdline,.ocard,.hrsub>button{transition:transform .18s cubic-bezier(.2,.8,.2,1),box-shadow .18s,background .18s}
