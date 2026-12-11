@@ -272,6 +272,7 @@ function renderHome(v) {
   v.querySelector('#end').onclick = doEnd
   fillSelfies(v)
   v.querySelector('#perm')?.addEventListener('click', openAppSettings)
+  v.querySelector('#ptest')?.addEventListener('click', async () => { toast('Switching alerts on…'); try { await startPush(true); await new Promise((r) => setTimeout(r, 2500)); const r = await post('/api/push/test', {}); toast(r.sent ? 'Test alert sent — it should ring now 🔔' : r.enabled ? 'Alerts are not on for this phone yet: allow Notifications for JDAC Tracker, then try again (or install the latest APK)' : 'Alerts are switched off on the server') } catch (e) { toast(e.message) } })
   v.querySelector('#field')?.addEventListener('click', async () => { await setFieldMode(!trackingState().field); render() })
   v.querySelector('#kmf').onsubmit = async (e) => {
     e.preventDefault()
@@ -436,6 +437,7 @@ function renderMe(v) {
     ${isNative() ? `<button class="li" id="perm">${ic('battery', 20, '#3A4558')}<div class="nm"><b>Tracking settings</b><span>Battery unrestricted, location always</span></div>${ic('chev', 18, '#9AA4B5')}</button>` : ''}
     <button class="li" id="sync2">${ic('refresh', 20, '#3A4558')}<div class="nm"><b>Send pending data now</b><span>${pending} GPS points waiting${lastSyncAt ? ' · last sent ' + agoText(lastSyncAt) : ''}</span></div></button>
     <a class="li" href="https://ultimate-darkgoldenrod-elk-26.hostingersite.com/JDAC-Tracker.apk" target="_blank" rel="noopener">${ic('download', 20, '#3A4558')}<div class="nm"><b>Download latest APK</b><span>For a new phone or reinstalling the app</span></div></a>
+    ${isNative() ? `<button class="li" id="ptest">${ic('bell', 20, '#3A4558')}<div class="nm"><b>Phone alerts — test</b><span>Switch on alerts for new tasks and @mentions, then send yourself a test</span></div></button>` : ''}
     ${isNative() ? `<button class="li" id="upd">${ic('download', 20, '#3A4558')}<div class="nm"><b>Check for app update</b><span>A new version installs automatically</span></div></button>` : ''}
     <button class="li" id="out" style="color:#B91C1C">${ic('logout', 20, '#B91C1C')}<div class="nm"><b>Logout</b></div></button></div></section>
   <p class="sub" style="text-align:center">JDAC Tracker · build ${esc(BUILD)}</p>`

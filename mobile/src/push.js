@@ -20,8 +20,9 @@ async function pushBuild() {
 }
 
 /** Ask permission, get the FCM token and send it to the server. Safe to call on every start. */
-export async function startPush() {
-  if (started || !(await pushBuild())) return
+export async function startPush(force) {
+  if ((started && !force) || !(await pushBuild())) return
+  if (force && started) { try { let p = await PN.checkPermissions(); if (p.receive !== 'granted') p = await permLock(() => PN.requestPermissions()); if (p.receive === 'granted') await PN.register() } catch {} return }
   started = true
   try {
     await PN.createChannel({ id: 'chat_msgs', name: 'Chat messages', description: 'New messages in team chat', importance: 5, visibility: 0, vibration: true, sound: 'default', lights: true }).catch(() => {})
