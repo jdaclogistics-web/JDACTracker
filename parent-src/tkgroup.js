@@ -15,7 +15,7 @@ const tkgDir=()=>{try{return localStorage.getItem('tkgDir')==='desc'?'desc':'asc
 A.tkgDirT=e=>{e.stopPropagation&&e.stopPropagation();try{localStorage.setItem('tkgDir',tkgDir()==='asc'?'desc':'asc')}catch(x){}render()};
 function tkgDueKey(t){if(t.st==='Done')return [9,'Completed','#1F9D55'];if(!t.due)return [8,'No due date','#98A2B3'];const d=t.due,tm=addD(TODAY,1),we=addD(TODAY,7);
  if(d<TODAY)return [0,'Overdue','#C0392B'];if(d===TODAY)return [1,'Due today','#B8860B'];if(d===tm)return [2,'Tomorrow','#E8772E'];if(d<=we)return [3,'This week','#2F6BE0'];return [4,'Later','#7A2E8E']}
-tkList=function(){const pid=S.kp&&S.kp!=='all'?S.kp:'all',ST=tkStages(pid),L=tkScope(),all=pid==='all',GL=tkgGet();
+tkList=function(){let L=tkScope();const pid=S.kp&&S.kp!=='all'?S.kp:'all',ST=tkStages(pid),all=pid==='all',GL=tkgGet();
  const pjN=id=>((D.projects||[]).find(p=>p.id===id)||{}).n||'No team';
  const cols=[['task','Task'],...[['co','Company'],['pj','Project'],['team','Team'],['who','Assigned to'],['due','Due'],['pri','Priority'],['stage','Stage']].filter(([k])=>!GL.includes(k)&&(k!=='team'||all||S.tkpj||GL.length))];
  const can=t=>isAdm()||t.o===S.me||t.by===S.me;
@@ -48,13 +48,19 @@ tkList=function(){const pid=S.kp&&S.kp!=='all'?S.kp:'all',ST=tkStages(pid),L=tkS
   G.sort((a,b)=>typeof a.o==='number'&&typeof b.o==='number'?a.o-b.o:String(a.o).localeCompare(String(b.o))*(g==='due'&&tkgDir()==='desc'&&a.k!=='nd'&&b.k!=='nd'?-1:1));
   return G.map(x=>{const id=path+'/'+g+':'+x.k,shut=S.tkgx[id],open=x.T.filter(t=>t.st!=='Done').length,late=x.T.filter(t=>t.st!=='Done'&&t.due&&t.due<TODAY).length;
    const gc=/^#[0-9a-f]{6}$/i.test(x.c||'')?x.c:'#2F6BE0';return `<tr class="tkl-g tkg-h tkg-l${lv}" data-a="tkgFold" data-k="${h(id)}" style="--lv:${lv};--gc:${gc}"><td colspan="${cols.length}"><span class="tkg-ar">${shut?'▸':'▾'}</span>${lv?'':`<small class="tkg-lab">${tkgName(g)}</small>`}${g==='who'&&x.k!=='_'?av(nm(x.k),'s'):`<i style="background:${x.c}"></i>`}<b>${h(x.l)}</b> <span>${x.T.length}</span>${g!=='due'&&open!==x.T.length?`<small>${open} open</small>`:''}${late&&g!=='due'?`<small class="bad">${late} late</small>`:''}${g==='due'&&late?'<small class="bad">overdue</small>':''}</td></tr>${shut?'':nest(x.T,lv+1,id,cs.concat(gc))}`}).join('')};
+ /* 11 Dec (Darshan): completed tasks stay out of the list; one button shows/hides them (same as Stage filter → Completed) */
+ const doneHid=typeof tkcfGet==='function'&&(tkcfGet().stage||[]).includes('Completed'),nDone0=1;
  const bar=`<div class="tkg-bar" id="tkgbar" aria-label="Group by"><span class="tkg-l">Group by</span>
   ${GL.length?GL.map((k,i)=>`${i?'<span class="tkg-then" aria-hidden="true">›</span>':''}<span class="tkg-pill" draggable="true" data-tkgp="${k}"><i class="tkg-n">${i+1}</i>${tkgName(k)}${k==='due'?`<button class="tkg-dir" data-a="tkgDirT" title="Change order" aria-label="Dates ${tkgDir()==='asc'?'oldest first — tap for newest first':'newest first — tap for oldest first'}">${tkgDir()==='asc'?'↑ Oldest first':'↓ Newest first'}</button>`:''}<button data-a="tkgRm" data-g="${k}" aria-label="Stop grouping by ${tkgName(k)}">✕</button></span>`).join(''):`<span class="tkg-empty">Drag a column heading here to group the list — drag more to add sub-groups</span>`}
-  <span class="sp"></span>${GL.length?`<button class="tkg-x" data-a="tkgClear">Clear</button>`:''}
+  <span class="sp"></span>${nDone0?`<button class="tkg-done ${doneHid?'':'on'}" data-a="tkgDoneT" aria-pressed="${!doneHid}">${doneHid?'✓ Show completed':'Hide completed'}</button>`:''}${GL.length?`<button class="tkg-x" data-a="tkgClear">Clear</button>`:''}
   <span class="tkg-add"><select data-ch="tkgPick" aria-label="Add a group level"><option value="">＋ Add level</option>${TKG.filter(([k])=>!GL.includes(k)).map(([k,l])=>`<option value="${k}">${l}</option>`).join('')}</select></span></div>`;
  const head=`<thead><tr>${cols.map(([k,l])=>`<th${k!=='task'?` draggable="true" data-tkg="${k}" title="Drag up to the Group by bar"`:''}>${k!=='task'?'<i class="tkg-grip" aria-hidden="true">⠿</i>':''}${l}${k==='due'?`<button class="tkg-sort" data-a="tkgDirT" title="Sort by date" aria-label="Sort dates ${tkgDir()==='asc'?'newest first':'oldest first'}">${tkgDir()==='asc'?'↑':'↓'}</button>`:''}</th>`).join('')}</tr></thead>`;
  const body=L.length?`<tbody>${nest(L.slice(),0,'')}</tbody>`:`<tbody><tr><td colspan="${cols.length}" class="mut" style="padding:20px">No tasks here${tkdRange()?' for '+h(tkdLabel()):''}</td></tr></tbody>`;
  return bar+`<div class="tkl tkg-t"><table>${head}${body}</table></div>`};
+A.tkgDoneT=()=>{const F=tkcfGet(),st=(F.stage||[]).filter(x=>x!=='Completed');if(!(F.stage||[]).includes('Completed'))st.push('Completed');F.stage=st;S.tkcf=F;try{localStorage.setItem('tkcf',JSON.stringify(F))}catch(e){}render()};
+/* once: hide completed again for everyone whose saved filter shows them */
+try{if(!localStorage.getItem('tkcfDone11')){localStorage.setItem('tkcfDone11','1');const F=tkcfGet();if(!(F.stage||[]).includes('Completed')){F.stage=[...(F.stage||[]),'Completed'];S.tkcf=F;localStorage.setItem('tkcf',JSON.stringify(F))}}}catch(e){}
+document.head.insertAdjacentHTML('beforeend','<style>.tkg-done{border:1px solid #D0D5DD;background:#fff;border-radius:999px;padding:5px 12px;font-size:12.5px;font-weight:700;color:#475467;cursor:pointer;transition:transform .15s,box-shadow .15s}.tkg-done:hover{transform:scale(1.05);box-shadow:0 8px 16px -10px rgba(0,0,0,.35)}.tkg-done.on{background:#E8F7EE;border-color:#1F9D55;color:#1F7A45}.tkg-done i{font-style:normal;background:#EEF2F6;border-radius:999px;padding:1px 7px;margin-left:4px}</style>');
 A.tkgRm=e=>{e.stopPropagation&&e.stopPropagation();tkgSave(tkgGet().filter(x=>x!==e.dataset.g));render()};
 A.tkgClear=()=>{tkgSave([]);render()};
 A.tkgFold=e=>{const k=e.dataset.k;S.tkgx[k]=!S.tkgx[k];render()};
