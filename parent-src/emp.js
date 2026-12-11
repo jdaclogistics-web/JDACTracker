@@ -52,7 +52,7 @@ const wkStart=d=>addD(d,-((new Date(d+'T12:00:00').getDay()+6)%7));
 /* ---------- People page (HR desk) ---------- */
 const _people=V.people;
 V.people=()=>{const t=S.ptab;if(['onb','exit'].includes(t))return _people();
- const head=page('HR Desk','Employee master, attendance, leave requests, payroll & org chart',`<div class="row"><button class="btn" data-a="empNew">${ic('plus')}Add employee</button></div>`)+chips([['today','Today'],['att','Attendance sheet'],['pay','Payroll'],['master','Employee master'],['org','Org chart'],['login','Login credentials'],['hol','Holidays'],['rules','Rules']],t,'ptab')+'<div style="margin-top:12px"></div>';
+ const head=page('HR Desk','Employee master, attendance, leave requests, payroll & org chart',`<div class="row">${typeof LIVE!=='undefined'&&LIVE&&isAdm()?'<button class="btn sec" data-a="alvAuth">🔐 Login problems</button>':''}<button class="btn" data-a="empNew">${ic('plus')}Add employee</button></div>`)+chips([['today','Today'],['att','Attendance sheet'],['pay','Payroll'],['master','Employee master'],['org','Org chart'],['login','Login credentials'],['hol','Holidays'],['rules','Rules']],t,'ptab')+'<div style="margin-top:12px"></div>';
  return head+({today:pToday,att:pAtt,pay:pPay,master:pMaster,org:pOrg,login:pLogin,hol:pHol,rules:pRules}[t]||pToday)()};
 if(!['today','att','pay','master','org','onb','leave','exit','rules'].includes(S.ptab))S.ptab='today';
 function pToday(){const A0=D.emp.filter(e=>e.st==='Active');const S0=A0.map(e=>[e,attOf(e,TODAY)]);const g=c=>S0.filter(x=>x[1]===c);
