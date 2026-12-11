@@ -1381,11 +1381,15 @@ on('POST', '/api/tasks/mention', async (env, req) => {
   const names = (Array.isArray(b.names) ? b.names : []).map((k) => String(k).slice(0, 80)).slice(0, 20)
   if (!keys.length && !names.length) return json({ ok: true, sent: 0 })
   const { results: E } = await env.DB.prepare('SELECT id, name, username FROM employees WHERE active = 1 AND id != ?').bind(me.id).all()
-  const ids = E.filter((e) => keys.includes(String(e.username || '').toLowerCase()) || names.some((n) => n && String(e.name || '').toLowerCase() === n.toLowerCase())).map((e) => e.id)
-  if (!ids.length) return json({ ok: true, sent: 0 })
+  const want = new Set((Array.isArray(b.ids) ? b.ids : []).map(Number).filter(Boolean))
+  const hit = E.filter((e) => want.has(e.id) || keys.includes(String(e.username || '').toLowerCase()) || names.some((n) => n && String(e.name || '').toLowerCase() === n.toLowerCase()))
+  const ids = hit.map((e) => e.id)
+  if (!ids.length) return json({ ok: true, sent: 0, people: 0, noapp: [] })
+  let withApp = new Set()
+  try { const { results: T } = await env.DB.prepare(`SELECT DISTINCT emp_id FROM push_tokens WHERE emp_id IN (${ids.map(() => '?').join(',')})`).bind(...ids).all(); withApp = new Set(T.map((x) => x.emp_id)) } catch {}
   const title = String(b.title || 'Task').slice(0, 80), text = String(b.text || '').slice(0, 200)
   try { await pushToEmployees(env, ids, { title: `${me.name} tagged you · ${title}`, body: text, data: { tab: 'tasks', taskId: String(b.taskId || '').slice(0, 60) }, tag: 'mention-' + String(b.taskId || '') }) } catch (e) { console.error('mention push', e?.message) }
-  return json({ ok: true, sent: ids.length })
+  return json({ ok: true, people: ids.length, sent: withApp.size, alerts: !!env.FCM_SERVICE_ACCOUNT, noapp: hit.filter((e) => !withApp.has(e.id)).map((e) => e.name) })
 })
 on('GET', '/api/admin/auth-fails', async (env, req) => {
   const me = await authUser(env, req); needAdmin(me)

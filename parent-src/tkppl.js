@@ -70,8 +70,9 @@ function tkMenFind(txt){return tkMenPpl().concat(S.me?[]:[]).filter(k=>new RegEx
 {const _snd=A.tkSend;A.tkSend=function(e){const t=(D.tasks||[]).find(x=>x.id===(e.dataset.id||S.tkId)),x=document.getElementById('tkx'),v=(x&&x.value||'').trim();const r=_snd.apply(this,arguments);
  try{if(t&&v&&/@/.test(v)){const K=tkMenFind(v);if(K.length){const m=[...(t.log||[])].reverse().find(l=>l.k==='msg'&&l.t===v);if(m)m.men=K;
   K.forEach(k=>{if(!tkAss(t).includes(k)&&k!==(t.by||'darshan')&&!(t.cc||[]).includes(k))(t.cc=t.cc||[]).push(k)});save();
-  if(typeof LIVE!=='undefined'&&LIVE&&typeof lapi==='function')lapi('POST','/api/tasks/mention',{taskId:t.id,title:t.t,text:v,keys:K,names:K.map(nmF)}).catch(()=>{});
-  toast('Tagged '+K.map(nmF).join(', ')+' · they get an alert')}}}catch(x){}return r}}
+  if(typeof LIVE!=='undefined'&&LIVE&&typeof lapi==='function'){lapi('POST','/api/tasks/mention',{taskId:t.id,title:t.t,text:v,keys:K,names:K.map(nmF),ids:K.map(k=>typeof TS!=='undefined'&&TS.emp&&TS.emp[k]?TS.emp[k].id:null).filter(Boolean)})
+   .then(r=>{const no=(r&&r.noapp)||[];if(r&&!r.people)toast('Tagged '+K.map(nmF).join(', ')+' — but could not find them on the server');else if(no.length)toast('Tagged ✓ · no phone alert for '+no.join(', ')+': alerts are not switched on in their JDAC app yet',6000);else toast('Tagged '+K.map(nmF).join(', ')+' · phone alert sent 🔔')}).catch(x=>toast('Tagged, but the alert failed: '+x.message))}
+  else toast('Tagged '+K.map(nmF).join(', '))}}}catch(x){}return r}}
 /* highlight @names in the comments */
 new MutationObserver(()=>{try{document.querySelectorAll('#ov .tkw .tkb:not([data-mh]), #ov .tkw .w4m:not([data-mh]), #ov .tkw .tkmsg:not([data-mh])').forEach(el=>{el.dataset.mh=1;if(!/@/.test(el.textContent))return;
   tkMenPpl().concat([S.me]).filter(Boolean).forEach(k=>{const n=nmF(k);el.querySelectorAll('*').forEach(()=>{});el.innerHTML=el.innerHTML.split('@'+h(n)).join(`<b class="tkmen-at${k===S.me?' me':''}">@${h(n)}</b>`)})})}catch(x){}}).observe(document.body,{childList:true,subtree:true});
