@@ -84,3 +84,21 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 document.head.insertAdjacentHTML('beforeend','<style>.ac.lt:after,.ac.ed:before{display:none!important}</style>');
 /* Employee Master: "Login" column → "App" — Using app / Not signed in yet (fills itself when they sign in to the phone app) */
 {const _pm=pMaster;pMaster=function(){let o=_pm.apply(this,arguments);return o.replace(/>Login<\/th>/,' title="Has this person signed in to the JDAC phone app?">App</th>').replace(/>Logged in</g,'>Using app<').replace(/>Not yet</g,'>Not signed in yet<')}}
+/* 11 Dec (Darshan): attendance sheet — today's count strip (Present · Not in yet · Leave · Absent); tap "Not in yet" to see only them.
+   P / HD / L / A / Pay days numbers made big and bold. */
+{const _pv=V.people;V.people=function(){let o=_pv.apply(this,arguments);if(S.ptab!=='att')return o;
+ const A0=D.emp.filter(e=>e.st==='Active'),s=e=>attOf(e,TODAY),n=f=>A0.filter(e=>f(s(e))).length;
+ const ni=n(x=>x==='NS'),pr=n(x=>x==='P'||x==='HD'),lv=n(x=>x==='L'||x==='WO'||x==='H'),ab=n(x=>x==='A');
+ const strip=`<div class="atstrip"><span class="atl">Today</span><span class="atk g"><b>${pr}</b>Present</span><button class="atk r ${S.attNI?'on':''}" data-a="attNIT" aria-pressed="${!!S.attNI}"><b>${ni}</b>Not in yet${S.attNI?' · showing only them ✕':' · tap to see'}</button><span class="atk b"><b>${lv}</b>Leave / off</span><span class="atk a"><b>${ab}</b>Absent</span></div>`;
+ return o.replace('<div class="xsheet"><table>',strip+'<div class="xsheet atsheet"><table>')}}
+A.attNIT=()=>{S.attNI=!S.attNI;render()};
+function attNIfix(){if(S.ptab!=='att')return;document.querySelectorAll('.atsheet tbody tr').forEach(tr=>{tr.style.display=S.attNI&&!tr.querySelector(`button.ac.NS[data-d="${TODAY}"]`)?'none':''})}
+{const _r=render;render=function(){const o=_r.apply(this,arguments);try{attNIfix()}catch(x){}return o}}
+document.head.insertAdjacentHTML('beforeend',`<style>
+.atstrip{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 10px}.atl{font-size:12px;font-weight:800;color:#667085;text-transform:uppercase;letter-spacing:.5px;margin-right:2px}
+.atk{display:inline-flex;align-items:center;gap:7px;border-radius:12px;padding:7px 12px;font-size:13px;font-weight:700;border:1px solid transparent;font-family:inherit;transition:transform .16s,box-shadow .16s}
+.atk b{font-size:18px;line-height:1}.atk.g{background:#E8F7EE;color:#1F7A45}.atk.b{background:#EAF1FF;color:#24408E}.atk.a{background:#FDECEC;color:#B42318}
+.atk.r{background:#FFF1E6;color:#C2410C;border:1px dashed #F59E0B;cursor:pointer}.atk.r.on{background:#C2410C;color:#fff;border-style:solid}.atk.r:hover{transform:translateY(-2px) scale(1.04);box-shadow:0 10px 20px -10px rgba(194,65,12,.6)}
+.atsheet tbody td:nth-last-child(-n+5){font-size:16px!important;font-weight:800!important}
+.atsheet thead th:nth-last-child(-n+5){font-size:13px!important;font-weight:800!important;color:#1E2B6B!important}
+</style>`);
