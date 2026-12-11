@@ -907,7 +907,7 @@ html.in-frame #vbar{display:none!important}
 <body>
 <div id="app"></div>
 <script>
-const PANEL_BUILD='20261211113038';
+const PANEL_BUILD='20261211113255';
 
 'use strict';
 /* =================== helpers =================== */
@@ -16064,7 +16064,7 @@ async function wpPoll(){if(window.parent!==window)return;/* inside the phone app
 A.wpSeen=e=>{const id=e.dataset.id;lapi('POST','/api/alerts/seen',{ids:[id]}).catch(()=>{});const c=document.querySelector(`.wpcard[data-id="${id}"]`);c&&c.remove()};
 A.wpOpen=e=>{A.wpSeen(e);const t=e.dataset.t;if(t&&typeof tkOpenFromAlert==='function'){let n=0;const tr=()=>{if(!tkOpenFromAlert(t)&&++n<8)setTimeout(tr,600)};tr()}};
 try{navigator.serviceWorker&&navigator.serviceWorker.addEventListener('message',ev=>{const d=ev.data||{};if(d.jdacOpenTask){let n=0;const tr=()=>{if(!tkOpenFromAlert(d.jdacOpenTask)&&++n<10)setTimeout(tr,700)};tr()}})}catch(x){}
-setInterval(wpPoll,15000);document.addEventListener('visibilitychange',()=>{if(!document.hidden){wpPoll();try{navigator.clearAppBadge&&navigator.clearAppBadge()}catch(x){}}});
+setInterval(wpPoll,8000);document.addEventListener('visibilitychange',()=>{if(!document.hidden){wpPoll();try{navigator.clearAppBadge&&navigator.clearAppBadge()}catch(x){}}});
 setTimeout(()=>{wpPoll();wpBar();try{if(wpOk()&&Notification.permission==='granted')wpSub(false).catch(()=>{})}catch(x){}},4000);
 {const _r=render;render=function(){const o=_r.apply(this,arguments);try{wpBar()}catch(x){}return o}}
 document.head.insertAdjacentHTML('beforeend',`<style>
