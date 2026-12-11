@@ -60,3 +60,22 @@ ACODE.NS=['Not started their day yet','r'];
 function nsFix(){document.querySelectorAll('button.ac.NS,span.ac.NS').forEach(b=>{if(b.dataset.ns)return;b.dataset.ns=1;b.innerHTML='⏳';b.title=(b.title||'').replace('Not started','Not started their day yet')})}
 {const _r=render;render=function(){const o=_r.apply(this,arguments);try{nsFix()}catch(x){}return o}}
 document.head.insertAdjacentHTML('beforeend',`<style>.ac.NS{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;line-height:1;font-size:15px;background:#FFF1E6!important;color:#C2410C!important;border:1px dashed #F59E0B!important}.ac.NS small{font-size:8.5px;font-weight:800;letter-spacing:.2px;margin-top:1px;text-transform:uppercase}</style>`);
+/* 11 Dec (Darshan): upcoming birthdays move up into the HR Desk header (next to the search bar), with a clean date badge */
+{const _pv=V.people;V.people=function(){let o=_pv.apply(this,arguments);if(S.ptab!=='master'||!['nameera','darshan'].includes(S.me))return o;
+ const L=D.emp.filter(e=>e.st==='Active'&&e.dob&&empBdayIn(e.dob)<=30).sort((a,b)=>empBdayIn(a.dob)-empBdayIn(b.dob)).slice(0,4);
+ o=o.replace(/<div class="bdline">[\s\S]*?<\/div>/,'');if(!L.length)return o;
+ const pill=e=>{const n=empBdayIn(e.dob),d=new Date(addD(TODAY,n)+'T12:00:00'),w=n===0?'Today 🎉':n===1?'Tomorrow':d.toLocaleDateString('en-IN',{weekday:'long'});
+  return `<button class="bdp ${n<=1?'soon':''}" data-a="empView" data-id="${e.id}" title="${h(e.n)} · birthday ${d.toLocaleDateString('en-IN',{weekday:'long',day:'numeric',month:'long'})}"><em><b>${d.getDate()}</b>${d.toLocaleDateString('en-IN',{month:'short'})}</em><span><b>${h(e.n.split(' ').slice(0,2).join(' '))}</b><small>${w}</small></span></button>`};
+ const bar=`<div class="bdhd" aria-label="Upcoming birthdays"><span class="bdic">🎂</span>${L.map(pill).join('')}</div>`;
+ return o.replace(/(<div class="hrxh-t">[\s\S]*?<\/small><\/div><\/div>)/,'$1'+bar)}}
+document.head.insertAdjacentHTML('beforeend',`<style>
+@media(min-width:901px){.hrxh{flex-wrap:nowrap!important}.hrxh .hrxh-s{flex:0 1 270px}.hrxh:has(.bdhd) .hrxh-t small{display:none}.hrxh .hrxh-t{flex:none}}
+.bdhd{display:flex;align-items:center;gap:8px;flex:1 1 0;min-width:0;overflow-x:auto;scrollbar-width:none;padding:2px 4px}.bdhd::-webkit-scrollbar{display:none}
+.bdic{font-size:20px;flex:none;filter:drop-shadow(0 2px 6px rgba(255,190,90,.5))}
+.bdp{display:flex;align-items:center;gap:9px;flex:none;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.16);border-radius:14px;padding:5px 12px 5px 5px;color:#fff;cursor:pointer;font:inherit;text-align:left;transition:transform .16s,box-shadow .16s,background .16s}
+.bdp:hover{transform:translateY(-2px) scale(1.04);background:rgba(255,255,255,.14);box-shadow:0 12px 24px -12px rgba(0,0,0,.6)}
+.bdp em{display:flex;flex-direction:column;align-items:center;justify-content:center;width:38px;height:38px;border-radius:10px;background:linear-gradient(160deg,#FFB547,#FF7A45);color:#fff;font-style:normal;font-size:9.5px;font-weight:800;text-transform:uppercase;letter-spacing:.4px;line-height:1}
+.bdp em b{font-size:16px;letter-spacing:0;margin-bottom:1px}.bdp>span{display:flex;flex-direction:column;line-height:1.2}.bdp>span b{font-size:13px;white-space:nowrap}.bdp small{font-size:11px;color:#B9C6E4}
+.bdp.soon{border-color:#FFB547;background:rgba(255,181,71,.16)}.bdp.soon small{color:#FFD27A;font-weight:700}
+@media(max-width:900px){.bdhd{order:3;flex-basis:100%}}
+</style>`);
