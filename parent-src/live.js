@@ -20,17 +20,20 @@ function lvFill(E,mon,ses,marks,leaves){const [y,m]=mon.split('-').map(Number),d
  E.forEach(e=>{const ax=D.attx[e.id]=D.attx[e.id]||{};for(let d=1;d<=dim;d++){const ds=mon+'-'+String(d).padStart(2,'0');if(ds>=TODAY)break;if(ds<e.doj||(e.dox&&ds>e.dox)){delete ax[ds];continue}
   const k=e.rid+'|'+ds,mk=M2.get(k),s=S2.get(k);let c=mk?MK[mk]:L2.get(k)?'L':s?'P':(new Date(ds+'T12:00:00').getDay()===woDay(e)?'WO':'NR');ax[ds]=c;
   if(s){D.attIn=D.attIn||{};D.attIn[e.id+'|'+ds]=istHM(s.start_at)}}})}
+/* Fast loading (12 Dec): the panel opens with this month's attendance; the 2 older months load in the background */
+function lvOlder(ms,get){setTimeout(()=>{Promise.all(ms.map(m=>get(m).catch(()=>{}))).then(()=>{try{(typeof _saveRaw==='function'?_saveRaw:save)();render()}catch(x){}})},50)}
 async function lvLoad(){LV.busy=true;LV.err='';render();try{
  const me=LV.me,adm=['boss','hr','developer'].includes(me.role),mons=[0,1,2].map(i=>{const d=new Date(TODAY+'T12:00:00');d.setDate(1);d.setMonth(d.getMonth()-i);return d.toISOString().slice(0,7)});
- if(adm){const [em,td,lr,...rp]=await Promise.all([lapi('GET','/api/admin/employees'),lapi('GET','/api/admin/today'),lapi('GET','/api/admin/leaves'),...mons.map(m=>lapi('GET','/api/admin/report?month='+m))]);
-  em.employees.forEach(lvKey);const E=em.employees.filter(e=>!['developer','boss'].includes(e.role)).map(lvEmp);D.emp=E;D.attx={};
-  rp.forEach(r=>lvFill(E,r.month,r.sessions,r.marks,r.leaves));
+ if(adm){const [em,td,lr,...rp]=await Promise.all([lapi('GET','/api/admin/employees'),lapi('GET','/api/admin/today'),lapi('GET','/api/admin/leaves'),lapi('GET','/api/admin/report?month='+mons[0])]);
+  em.employees.forEach(lvKey);const E=em.employees.filter(e=>!['developer','boss'].includes(e.role)).map(lvEmp);D.emp=E;D.attx=D.attx||{};
+  rp.forEach(r=>lvFill(E,r.month,r.sessions,r.marks,r.leaves));lvOlder(mons.slice(1),m=>lapi('GET','/api/admin/report?month='+m).then(r=>lvFill(D.emp,r.month,r.sessions,r.marks,r.leaves)));
   D.att=td.rows.map(r=>{const e=E.find(x=>x.rid===r.emp.id);if(!e)return null;const s=r.session;const st=r.status==='leave'?'Leave':r.status==='off'?'Week off':r.status==='marked'?({Present:'In','Half Day':'In',Absent:'Not in',Leave:'Leave','Week Off':'Week off'}[r.mark.status]||'Not in'):s?(r.late?'Late':'In'):'Not in';
    return {k:e.k,in:s?istHM(s.start_at):'',out:s&&s.end_at?istHM(s.end_at):'',st,gps:r.last?(r.status==='no_signal'?'No signal '+r.last_min+' min':'Live · '+(r.last_min!=null?r.last_min+' min ago':'')):(s?(e.city||''):''),rid:r.emp.id,sid:s?s.id:null,ph:s&&s.start_photo||'',ph2:s&&s.end_photo||'',la:s&&s.start_lat,lo:s&&s.start_lng,la2:s&&s.end_lat,lo2:s&&s.end_lng}}).filter(Boolean);
   const kOf=id=>{const x=em.employees.find(z=>z.id===id);return x?lvKey(x):'u'+id};
   D.leave=lr.leaves.map(l=>({id:'R'+l.id,rid:l.id,k:kOf(l.emp_id),from:l.date,to:l.date,why:l.reason||'—',type:l.kind||'Full day',st:l.status,at:String(l.created_at||l.date).slice(0,10)}));
   D.autoOut=[];D.attReq=(D.attReq||[]).filter(r=>r.live);
- }else{const rs=await Promise.all(mons.map(m=>lapi('GET','/api/me/month?month='+m)));const e=lvEmp(me);D.emp=[e];D.attx={};rs.forEach((r,i)=>lvFill([e],mons[i],r.sessions.map(s=>({...s,emp_id:me.id})),r.marks.map(x=>({...x,emp_id:me.id})),[]));
+ }else{const mFill=(r,m)=>{const e=D.emp[0];if(e)lvFill([e],m,r.sessions.map(s=>({...s,emp_id:me.id})),r.marks.map(x=>({...x,emp_id:me.id})),[])};
+  const rs=await Promise.all([lapi('GET','/api/me/month?month='+mons[0])]);const e=lvEmp(me);D.emp=[e];D.attx=D.attx||{};mFill(rs[0],mons[0]);lvOlder(mons.slice(1),m=>lapi('GET','/api/me/month?month='+m).then(r=>mFill(r,m)));
   const t=rs[0].sessions.find(s=>s.date===TODAY);D.att=[{k:e.k,in:t?istHM(t.start_at):'',out:t&&t.end_at?istHM(t.end_at):'',st:t?'In':'Not in',gps:''}]}
  S.me=lvKey(me);if(!adm){D.leave=[];try{const ml=await lapi('GET','/api/leaves/mine');D.leave=ml.leaves.map(l=>({id:'R'+l.id,rid:l.id,k:S.me,from:l.date,to:l.date,why:l.reason||'—',type:l.kind||'Full day',st:l.status,at:String(l.created_at||l.date).slice(0,10)}))}catch(x){}D.autoOut=[]}if(!allowed(S.v))S.v=tabsFor()[0][0];LV.ok=true;LV.at=new Date();save()}catch(x){LV.err=x.message||'Could not reach the server'}LV.busy=false;render()}
 function lvLoginHTML(){return `<div class="lvwrap"><div class="lvcard"><img src="${typeof JLOGO!=='undefined'?JLOGO:''}" alt="JDAC" class="lvlogo"><h1>JDAC Parent</h1><p class="mut sm">Use the same login as the tracker app: Employee ID (or username / mobile number) and your password.</p>

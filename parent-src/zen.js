@@ -74,7 +74,7 @@ async function tsPush(){if(!tsOn()||!TS.ready)return;
  for(let i=0;i<items.length;i+=100){const part=items.slice(i,i+100);try{const r=await lapi('POST','/api/team/tasks',{tasks:part.map(x=>x.it)});
   part.forEach(x=>{if(x.del){delete TS.snap[x.del];return}const rid=r.rids[x.t.id]||x.it.rid;TS.snap[x.t.id]={c:coreJ(x.t),k:chkJ(x.t),rid}})}catch(x){toast('Not saved to server: '+x.message);return}}}
 /* one-time: tasks saved on 25 Nov in the separate store move into the shared task list */
-async function tsMoveV1(){if(!isAdm()||isZen())return;try{const r=await lapi('GET','/api/team/v1');if(!r.tasks.length)return;r.tasks.forEach(t=>{delete t._u;if(!D.tasks.some(x=>x.id===t.id))D.tasks.push(t)});_saveRaw();await tsPush();await lapi('POST','/api/team/v1/done',{})}catch(x){}}
+async function tsMoveV1(){if(!isAdm()||isZen()||D.v1Moved)return;try{const r=await lapi('GET','/api/team/v1');if(!r.tasks.length){D.v1Moved=1;_saveRaw();return}r.tasks.forEach(t=>{delete t._u;if(!D.tasks.some(x=>x.id===t.id))D.tasks.push(t)});_saveRaw();await tsPush();await lapi('POST','/api/team/v1/done',{});D.v1Moved=1;_saveRaw()}catch(x){}}
 /* one-time: tasks given earlier on the old IT & Web page move into XENMAG (Zenmeg) or SMM (own team) */
 async function zenImport(){if(!isAdm()||isZen()||D.itImported)return;try{const r=await lapi('GET','/api/it/tasks');const stMap={'To do':'To do',Working:'Working',Check:'Review',Done:'Done',Stuck:'Stuck'};
  r.tasks.forEach(x=>{const id='it'+x.id;if(D.tasks.some(t=>t.id===id))return;const o=x.doer==='partner'?(/krishna|krisam/i.test(x.owner_name)?'krishna':'nayan'):(Object.keys(P).find(k=>lvNorm(P[k].n)===lvNorm(x.owner_name||''))||'himanshu');

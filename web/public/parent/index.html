@@ -1,12 +1,12 @@
 <!DOCTYPE html>
 <html lang="en">
-<head><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&display=swap">
+<head><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&display=swap" media="print" onload="this.media='all'">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>JDAC Sales · Team App</title><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#1B2A6B"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="JDAC Parent">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <style>
 /* VOICE: a food-delivery app for running five companies — friendly, quick, one thing per card
    IDEA: every screen behaves like Swiggy/Zomato: categories as circles, cards with one big button, order-tracker steps
@@ -907,7 +907,7 @@ html.in-frame #vbar{display:none!important}
 <body>
 <div id="app"></div>
 <script>
-const PANEL_BUILD='20261211185531';
+const PANEL_BUILD='20261212063004';
 
 'use strict';
 /* =================== helpers =================== */
@@ -3872,17 +3872,20 @@ function lvFill(E,mon,ses,marks,leaves){const [y,m]=mon.split('-').map(Number),d
  E.forEach(e=>{const ax=D.attx[e.id]=D.attx[e.id]||{};for(let d=1;d<=dim;d++){const ds=mon+'-'+String(d).padStart(2,'0');if(ds>=TODAY)break;if(ds<e.doj||(e.dox&&ds>e.dox)){delete ax[ds];continue}
   const k=e.rid+'|'+ds,mk=M2.get(k),s=S2.get(k);let c=mk?MK[mk]:L2.get(k)?'L':s?'P':(new Date(ds+'T12:00:00').getDay()===woDay(e)?'WO':'NR');ax[ds]=c;
   if(s){D.attIn=D.attIn||{};D.attIn[e.id+'|'+ds]=istHM(s.start_at)}}})}
+/* Fast loading (12 Dec): the panel opens with this month's attendance; the 2 older months load in the background */
+function lvOlder(ms,get){setTimeout(()=>{Promise.all(ms.map(m=>get(m).catch(()=>{}))).then(()=>{try{(typeof _saveRaw==='function'?_saveRaw:save)();render()}catch(x){}})},50)}
 async function lvLoad(){LV.busy=true;LV.err='';render();try{
  const me=LV.me,adm=['boss','hr','developer'].includes(me.role),mons=[0,1,2].map(i=>{const d=new Date(TODAY+'T12:00:00');d.setDate(1);d.setMonth(d.getMonth()-i);return d.toISOString().slice(0,7)});
- if(adm){const [em,td,lr,...rp]=await Promise.all([lapi('GET','/api/admin/employees'),lapi('GET','/api/admin/today'),lapi('GET','/api/admin/leaves'),...mons.map(m=>lapi('GET','/api/admin/report?month='+m))]);
-  em.employees.forEach(lvKey);const E=em.employees.filter(e=>!['developer','boss'].includes(e.role)).map(lvEmp);D.emp=E;D.attx={};
-  rp.forEach(r=>lvFill(E,r.month,r.sessions,r.marks,r.leaves));
+ if(adm){const [em,td,lr,...rp]=await Promise.all([lapi('GET','/api/admin/employees'),lapi('GET','/api/admin/today'),lapi('GET','/api/admin/leaves'),lapi('GET','/api/admin/report?month='+mons[0])]);
+  em.employees.forEach(lvKey);const E=em.employees.filter(e=>!['developer','boss'].includes(e.role)).map(lvEmp);D.emp=E;D.attx=D.attx||{};
+  rp.forEach(r=>lvFill(E,r.month,r.sessions,r.marks,r.leaves));lvOlder(mons.slice(1),m=>lapi('GET','/api/admin/report?month='+m).then(r=>lvFill(D.emp,r.month,r.sessions,r.marks,r.leaves)));
   D.att=td.rows.map(r=>{const e=E.find(x=>x.rid===r.emp.id);if(!e)return null;const s=r.session;const st=r.status==='leave'?'Leave':r.status==='off'?'Week off':r.status==='marked'?({Present:'In','Half Day':'In',Absent:'Not in',Leave:'Leave','Week Off':'Week off'}[r.mark.status]||'Not in'):s?(r.late?'Late':'In'):'Not in';
    return {k:e.k,in:s?istHM(s.start_at):'',out:s&&s.end_at?istHM(s.end_at):'',st,gps:r.last?(r.status==='no_signal'?'No signal '+r.last_min+' min':'Live · '+(r.last_min!=null?r.last_min+' min ago':'')):(s?(e.city||''):''),rid:r.emp.id,sid:s?s.id:null,ph:s&&s.start_photo||'',ph2:s&&s.end_photo||'',la:s&&s.start_lat,lo:s&&s.start_lng,la2:s&&s.end_lat,lo2:s&&s.end_lng}}).filter(Boolean);
   const kOf=id=>{const x=em.employees.find(z=>z.id===id);return x?lvKey(x):'u'+id};
   D.leave=lr.leaves.map(l=>({id:'R'+l.id,rid:l.id,k:kOf(l.emp_id),from:l.date,to:l.date,why:l.reason||'—',type:l.kind||'Full day',st:l.status,at:String(l.created_at||l.date).slice(0,10)}));
   D.autoOut=[];D.attReq=(D.attReq||[]).filter(r=>r.live);
- }else{const rs=await Promise.all(mons.map(m=>lapi('GET','/api/me/month?month='+m)));const e=lvEmp(me);D.emp=[e];D.attx={};rs.forEach((r,i)=>lvFill([e],mons[i],r.sessions.map(s=>({...s,emp_id:me.id})),r.marks.map(x=>({...x,emp_id:me.id})),[]));
+ }else{const mFill=(r,m)=>{const e=D.emp[0];if(e)lvFill([e],m,r.sessions.map(s=>({...s,emp_id:me.id})),r.marks.map(x=>({...x,emp_id:me.id})),[])};
+  const rs=await Promise.all([lapi('GET','/api/me/month?month='+mons[0])]);const e=lvEmp(me);D.emp=[e];D.attx=D.attx||{};mFill(rs[0],mons[0]);lvOlder(mons.slice(1),m=>lapi('GET','/api/me/month?month='+m).then(r=>mFill(r,m)));
   const t=rs[0].sessions.find(s=>s.date===TODAY);D.att=[{k:e.k,in:t?istHM(t.start_at):'',out:t&&t.end_at?istHM(t.end_at):'',st:t?'In':'Not in',gps:''}]}
  S.me=lvKey(me);if(!adm){D.leave=[];try{const ml=await lapi('GET','/api/leaves/mine');D.leave=ml.leaves.map(l=>({id:'R'+l.id,rid:l.id,k:S.me,from:l.date,to:l.date,why:l.reason||'—',type:l.kind||'Full day',st:l.status,at:String(l.created_at||l.date).slice(0,10)}))}catch(x){}D.autoOut=[]}if(!allowed(S.v))S.v=tabsFor()[0][0];LV.ok=true;LV.at=new Date();save()}catch(x){LV.err=x.message||'Could not reach the server'}LV.busy=false;render()}
 function lvLoginHTML(){return `<div class="lvwrap"><div class="lvcard"><img src="${typeof JLOGO!=='undefined'?JLOGO:''}" alt="JDAC" class="lvlogo"><h1>JDAC Parent</h1><p class="mut sm">Use the same login as the tracker app: Employee ID (or username / mobile number) and your password.</p>
@@ -4005,7 +4008,7 @@ async function tsPush(){if(!tsOn()||!TS.ready)return;
  for(let i=0;i<items.length;i+=100){const part=items.slice(i,i+100);try{const r=await lapi('POST','/api/team/tasks',{tasks:part.map(x=>x.it)});
   part.forEach(x=>{if(x.del){delete TS.snap[x.del];return}const rid=r.rids[x.t.id]||x.it.rid;TS.snap[x.t.id]={c:coreJ(x.t),k:chkJ(x.t),rid}})}catch(x){toast('Not saved to server: '+x.message);return}}}
 /* one-time: tasks saved on 25 Nov in the separate store move into the shared task list */
-async function tsMoveV1(){if(!isAdm()||isZen())return;try{const r=await lapi('GET','/api/team/v1');if(!r.tasks.length)return;r.tasks.forEach(t=>{delete t._u;if(!D.tasks.some(x=>x.id===t.id))D.tasks.push(t)});_saveRaw();await tsPush();await lapi('POST','/api/team/v1/done',{})}catch(x){}}
+async function tsMoveV1(){if(!isAdm()||isZen()||D.v1Moved)return;try{const r=await lapi('GET','/api/team/v1');if(!r.tasks.length){D.v1Moved=1;_saveRaw();return}r.tasks.forEach(t=>{delete t._u;if(!D.tasks.some(x=>x.id===t.id))D.tasks.push(t)});_saveRaw();await tsPush();await lapi('POST','/api/team/v1/done',{});D.v1Moved=1;_saveRaw()}catch(x){}}
 /* one-time: tasks given earlier on the old IT & Web page move into XENMAG (Zenmeg) or SMM (own team) */
 async function zenImport(){if(!isAdm()||isZen()||D.itImported)return;try{const r=await lapi('GET','/api/it/tasks');const stMap={'To do':'To do',Working:'Working',Check:'Review',Done:'Done',Stuck:'Stuck'};
  r.tasks.forEach(x=>{const id='it'+x.id;if(D.tasks.some(t=>t.id===id))return;const o=x.doer==='partner'?(/krishna|krisam/i.test(x.owner_name)?'krishna':'nayan'):(Object.keys(P).find(k=>lvNorm(P[k].n)===lvNorm(x.owner_name||''))||'himanshu');
