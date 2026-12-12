@@ -1499,19 +1499,40 @@ async function tokenSecret(env) {
 let schemaReady = false
 // Requests that arrive together while the server is starting share one migration run (before: each ran its own)
 let schemaRun = null
-function ensureSchema(env) {
-  if (schemaReady) return ensureSchemaRun(env)
-  if (!schemaRun) schemaRun = ensureSchemaRun(env).catch((e) => { schemaRun = null; throw e })
+function ensureSchema(env, ctx) {
+  if (schemaReady) return ensureSchemaRun(env, ctx)
+  if (!schemaRun) schemaRun = ensureSchemaRun(env, ctx).catch((e) => { schemaRun = null; throw e })
   return schemaRun
 }
-async function ensureSchemaRun(env) {
+// Fast start (12 Dec 2026): a fingerprint of the migration code is saved once they have all run.
+// When the server wakes up and the fingerprint matches, requests are answered straight away (1 database call)
+// and the full migration pass still runs — in the background, at most once every 15 minutes.
+const MIG_FP = (() => { let h = 2166136261; const t = String(runMigrations); for (let i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0 } return 'mig_fp_' + h.toString(36) + '_' + t.length })()
+let migBg = null
+function runMigrationsLogged(env) {
+  return runMigrations(env).then(() => env.DB.batch([
+    env.DB.prepare('INSERT OR IGNORE INTO app_settings (key, value) VALUES (?, ?)').bind(MIG_FP, new Date().toISOString()),
+    env.DB.prepare("INSERT INTO app_settings (key, value) VALUES ('mig_last_full', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value").bind(new Date().toISOString()),
+  ]))
+}
+async function ensureSchemaRun(env, ctx) {
   if (schemaReady) { if (amanTry && Date.now() - amanTry > 60000) { amanTry = Date.now(); try { await amanJoin(env) } catch (e) { console.error('aman join', e?.message) } } return }
   // GitHub (wrangler) deploy में SCHEMA_STATEMENTS नहीं होता — तब भी migrations ज़रूर चलें
   if (typeof SCHEMA_STATEMENTS !== 'undefined') {
     const has = await env.DB.prepare("SELECT 1 AS x FROM sqlite_master WHERE type='table' AND name='app_settings'").first()
     if (!has) await env.DB.batch(SCHEMA_STATEMENTS.map((q) => env.DB.prepare(q)))
   }
-  await runMigrations(env)
+  const { results: fp } = await env.DB.prepare("SELECT key, value FROM app_settings WHERE key IN (?, 'mig_last_full')").bind(MIG_FP).all()
+  if (fp.some((r) => r.key === MIG_FP)) {
+    schemaReady = true
+    const last = Date.parse((fp.find((r) => r.key === 'mig_last_full') || {}).value || 0) || 0
+    if (Date.now() - last > 15 * 60000 && !migBg) {
+      migBg = runMigrationsLogged(env).catch((e) => console.error('background migrations', e?.message)).finally(() => { migBg = null })
+      if (ctx && ctx.waitUntil) ctx.waitUntil(migBg)
+    }
+    return
+  }
+  await runMigrationsLogged(env)
   schemaReady = true
 }
 
@@ -1915,7 +1936,7 @@ export default {
     if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: h })
     const url = new URL(req.url)
     try {
-      await ensureSchema(env0)
+      await ensureSchema(env0, ctx)
       if (!env.TOKEN_SECRET) env = { ...env0, TOKEN_SECRET: await tokenSecret(env0) }
       for (const r of routes) {
         if (r.method !== req.method) continue
@@ -1934,6 +1955,6 @@ export default {
     }
   },
   async scheduled(event, env, ctx) {
-    ctx.waitUntil(ensureSchema(env).then(() => flushUsage(env)).then(() => runCron(env)))
+    ctx.waitUntil(ensureSchema(env, ctx).then(() => flushUsage(env)).then(() => runCron(env)))
   },
 }
