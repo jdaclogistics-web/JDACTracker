@@ -1497,7 +1497,14 @@ async function tokenSecret(env) {
 // ── Self-setup: पहली request पर tables खुद बनते हैं (dashboard में SQL चलाने की ज़रूरत नहीं) ──
 // SCHEMA_STATEMENTS bundle के समय api/schema.sql से भरता है; tests में schema पहले से होता है.
 let schemaReady = false
-async function ensureSchema(env) {
+// Requests that arrive together while the server is starting share one migration run (before: each ran its own)
+let schemaRun = null
+function ensureSchema(env) {
+  if (schemaReady) return ensureSchemaRun(env)
+  if (!schemaRun) schemaRun = ensureSchemaRun(env).catch((e) => { schemaRun = null; throw e })
+  return schemaRun
+}
+async function ensureSchemaRun(env) {
   if (schemaReady) { if (amanTry && Date.now() - amanTry > 60000) { amanTry = Date.now(); try { await amanJoin(env) } catch (e) { console.error('aman join', e?.message) } } return }
   // GitHub (wrangler) deploy में SCHEMA_STATEMENTS नहीं होता — तब भी migrations ज़रूर चलें
   if (typeof SCHEMA_STATEMENTS !== 'undefined') {
@@ -1565,13 +1572,21 @@ async function amanJoin(env) {
 
 // One-time data fixes (हर एक सिर्फ एक बार, audit के साथ)
 async function runMigrations(env) {
-  const done = async (k) => !!(await env.DB.prepare('SELECT 1 AS x FROM app_settings WHERE key = ?').bind(k).first())
-  const mark = (k) => env.DB.prepare('INSERT OR IGNORE INTO app_settings (key, value) VALUES (?, ?)').bind(k, new Date().toISOString()).run()
-  if (!(await env.DB.prepare("SELECT 1 AS x FROM pragma_table_info('employees') WHERE name = 'app_login_at'").first())) {
+  // Fast start (12 Dec 2026): read every finished-migration key and table column ONCE, instead of one database
+  // round trip per check (~150 checks ran one after another on every server start, before any request was answered)
+  const doneKeys = new Set((await env.DB.prepare('SELECT key FROM app_settings').all()).results.map((r) => r.key))
+  const done = async (k) => doneKeys.has(k)
+  const mark = (k) => { doneKeys.add(k); return env.DB.prepare('INSERT OR IGNORE INTO app_settings (key, value) VALUES (?, ?)').bind(k, new Date().toISOString()).run() }
+  const colCache = {}
+  const hasCol = async (tbl, col) => {
+    if (!colCache[tbl]) colCache[tbl] = new Set((await env.DB.prepare('SELECT name FROM pragma_table_info(?)').bind(tbl).all()).results.map((r) => r.name))
+    const has = colCache[tbl].has(col); colCache[tbl].add(col); return has
+  }
+  if (!(await hasCol('employees', 'app_login_at'))) {
     await env.DB.prepare('ALTER TABLE employees ADD COLUMN app_login_at TEXT').run()
   }
   for (const [col, def] of [['dob', 'TEXT'], ['status', 'TEXT'], ['exit_date', 'TEXT'], ['salary_inhand', 'REAL'], ['emp_code', 'TEXT'], ['offer_letter', 'TEXT'], ['appointment_letter', 'TEXT'], ['documents', 'TEXT'], ['da_local', 'REAL'], ['da_hq', 'REAL'], ['da_up', 'REAL'], ['mobile_allow', 'REAL'], ['ta_rate', 'REAL']]) {
-    if (!(await env.DB.prepare("SELECT 1 AS x FROM pragma_table_info('employees') WHERE name = ?").bind(col).first())) await env.DB.prepare(`ALTER TABLE employees ADD COLUMN ${col} ${def}`).run()
+    if (!(await hasCol('employees', col))) await env.DB.prepare(`ALTER TABLE employees ADD COLUMN ${col} ${def}`).run()
   }
   await env.DB.prepare(`CREATE TABLE IF NOT EXISTS chat_files (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT, mime TEXT, size INTEGER, data TEXT NOT NULL, by_emp INTEGER, created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')))`).run()
   // if (!(await done('mig_people_v1'))) {
@@ -1658,7 +1673,7 @@ async function runMigrations(env) {
     await mark('mig_login_v1')
   }
   for (const q of DESK_TABLES) { try { await env.DB.prepare(q).run() } catch (e) { console.error('desk table', e?.message) } }
-  for (const col of ['customer', 'note', 'company', 'qty', 'contact']) { try { if (!(await env.DB.prepare("SELECT 1 AS x FROM pragma_table_info('daily_bookings') WHERE name = ?").bind(col).first())) await env.DB.prepare(`ALTER TABLE daily_bookings ADD COLUMN ${col} ${col === 'qty' ? 'INTEGER' : 'TEXT'}`).run() } catch (e) { console.error('orders col', e?.message) } }
+  for (const col of ['customer', 'note', 'company', 'qty', 'contact']) { try { if (!(await hasCol('daily_bookings', col))) await env.DB.prepare(`ALTER TABLE daily_bookings ADD COLUMN ${col} ${col === 'qty' ? 'INTEGER' : 'TEXT'}`).run() } catch (e) { console.error('orders col', e?.message) } }
   if (!(await done('mig_org_v3'))) {
     // 21 Nov 2026 (Darshan): Delivery team → "Logistics Coordinator" team led by Zubair (Warehouse Manager); Abrar = Warehouse Executive; Sushil left 20 Nov; CSE team name; Bahiram project for Marketing
     await env.DB.prepare("UPDATE employees SET department = 'Logistics Coordinator' WHERE department = 'Delivery team'").run()
@@ -1858,7 +1873,7 @@ async function runMigrations(env) {
   await env.DB.prepare('CREATE TABLE IF NOT EXISTS usage_daily (day TEXT PRIMARY KEY, requests INTEGER NOT NULL DEFAULT 0)').run()
   await env.DB.prepare('CREATE TABLE IF NOT EXISTS legacy_records (tbl TEXT NOT NULL, legacy_id TEXT NOT NULL, data TEXT NOT NULL, PRIMARY KEY (tbl, legacy_id))').run()
   // Office वालों के लिए भी live GPS (जैसे घर से काम) — employees.live_track
-  if (!(await env.DB.prepare("SELECT 1 AS x FROM pragma_table_info('employees') WHERE name = 'live_track'").first())) {
+  if (!(await hasCol('employees', 'live_track'))) {
     await env.DB.prepare('ALTER TABLE employees ADD COLUMN live_track INTEGER NOT NULL DEFAULT 0').run()
   }
   if (!(await done('mig_live_himanshu'))) {
