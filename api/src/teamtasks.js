@@ -1728,3 +1728,22 @@ export async function nameera12Dec(env, legacyPut, nowIso) {
     [['Call Zolo — understand the booking (what, from–to, weight, date)', na], ['Share the rate and confirm', na], ['Booking closed — details in the Tracker', na]], [], [])
   return true
 }
+
+// 12 Dec (Darshan): Himanshu (Marketing) — connect Facebook ads to the CRM tracker: franchisee first, then HR
+export async function himanshuFbCrm12Dec(env, legacyPut, nowIso) {
+  const DB = env.DB
+  if (await DB.prepare("SELECT 1 AS x FROM legacy_records WHERE tbl = 'tasks' AND json_extract(data, '$.cid') = 'h12-fbcrm'").first()) return true
+  const hi = await DB.prepare("SELECT id, legacy_id FROM employees WHERE active = 1 AND name LIKE 'Himanshu%' ORDER BY id LIMIT 1").first()
+  if (!hi) return false
+  const { results: P } = await DB.prepare("SELECT legacy_id, data FROM legacy_records WHERE tbl = 'projects'").all()
+  const mk = P.map((r) => ({ rid: r.legacy_id, d: JSON.parse(r.data) })).filter((x) => !/archiv|closed/i.test(String(x.d.status || '')) && !x.d.mergedInto).find((x) => /^marketing/i.test(String(x.d.name || '').trim()))
+  const D = '2026-12-12', title = 'Connect the Facebook ads MCP to the CRM tracker — Franchisee first, then HR'
+  const tid = await legacyPut(env, 'tasks', { title, status: 'To do', type: 'One-time', priority: 'High', start: D, due: D,
+    notes: 'Today. Integrate the Facebook (Meta) ads MCP with the CRM tracker so ad leads and campaign data come straight into the right CRM.\n\n1. Franchisee CRM first — franchise ad leads land in the Franchisee leads CRM automatically.\n2. Then HR — HR consultancy ad leads land in the HR CRM.\n\nCheck with a test lead in each, and tell Darshan sir when both are working.\n\nWho: Himanshu',
+    projectId: mk ? (Number(mk.rid) || mk.rid) : null, assigneeId: hi.legacy_id ?? null, assignee_emp: hi.id, cid: 'h12-fbcrm', tags: [{ n: 'Meta ads', c: '#1877F2' }],
+    jp: { co: 'log', by: 'darshan', cc: ['darshan'], tags: ['Meta ads'], st: 'To do' }, createdAt: nowIso(), createdBy_name: 'Darshan Soni' })
+  const S = ['Connect the Facebook ads MCP to the CRM tracker', 'Franchisee: franchise ad leads come into the Franchisee CRM', 'Franchisee: test lead checked', 'HR: HR ad leads come into the HR CRM', 'HR: test lead checked', 'Tell Darshan sir both are working']
+  for (let k = 0; k < S.length; k++) await legacyPut(env, 'task_checklist', { taskId: tid, title: S[k], done: 0, pos: k, due: D, assignee_emp: hi.id, createdAt: nowIso() })
+  await pushNewTask(env, { title, due: D, assignee_emp: hi.id, id: 'h12-fbcrm' }, 'Darshan sir')
+  return true
+}
