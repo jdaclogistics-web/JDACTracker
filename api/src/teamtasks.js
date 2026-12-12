@@ -1699,3 +1699,32 @@ export async function naDailyDedupe11Dec(env, legacyPut, nowIso) {
   for (let k = 0; k < S.length; k++) await legacyPut(env, 'task_checklist', { taskId: r.legacy_id, title: S[k], done: 0, pos: k, assignee_emp: d.assignee_emp || null, createdAt: nowIso() })
   return true
 }
+
+// 12 Dec (Darshan): two tasks for Nameera today — AI sales agent training with Neetu + Imran; Zolo booking
+export async function nameera12Dec(env, legacyPut, nowIso) {
+  const DB = env.DB
+  if (await DB.prepare("SELECT 1 AS x FROM legacy_records WHERE tbl = 'tasks' AND json_extract(data, '$.cid') = 'n12-priya'").first()) return true
+  const emp = (q) => DB.prepare('SELECT id, legacy_id, name FROM employees WHERE active = 1 AND name LIKE ? ORDER BY id LIMIT 1').bind(q).first()
+  const na = await emp('Nameera%') || await emp('Namira%'), ne = await emp('Neetu%'), im = await emp('Imran%')
+  if (!na) return false
+  const { results: P } = await DB.prepare("SELECT legacy_id, data FROM legacy_records WHERE tbl = 'projects'").all()
+  const T = P.map((r) => ({ rid: r.legacy_id, d: JSON.parse(r.data) })).filter((x) => !/archiv|closed/i.test(String(x.d.status || '')) && !x.d.mergedInto)
+  const team = (re) => { const x = T.find((t) => re.test(String(t.d.name || '').trim())); return x ? (Number(x.rid) || x.rid) : null }
+  const D = '2026-12-12'
+  const mk = async (cid, title, pid, notes, subs, withE, tags) => {
+    const tid = await legacyPut(env, 'tasks', { title, status: 'To do', type: 'One-time', priority: 'High', start: D, due: D, notes, projectId: pid, assigneeId: na.legacy_id ?? null, assignee_emp: na.id, cid,
+      tags: (tags || []).map((n) => ({ n, c: '#7C3AED' })), jp: { co: 'log', by: 'darshan', cc: ['darshan'], st: 'To do', tags: tags || [], withEmp: withE.map((e) => e.id) }, createdAt: nowIso(), createdBy_name: 'Darshan Soni' })
+    for (let k = 0; k < subs.length; k++) await legacyPut(env, 'task_checklist', { taskId: tid, title: subs[k][0], done: 0, pos: k, due: D, assignee_emp: (subs[k][1] || na).id, createdAt: nowIso() })
+    for (const e of [na, ...withE]) await pushNewTask(env, { title, due: D, assignee_emp: e.id, id: cid }, 'Darshan sir')
+  }
+  const two = [ne, im].filter(Boolean)
+  await mk('n12-priya', 'AI sales agent (Priya): training today with Neetu and Imran', team(/^cse/i),
+    'Important — today. Start the AI sales agent training with Neetu and Imran together and keep updating Priya through the day.\n\n• Neetu and Imran keep sending their call recordings to Nameera all day (best past calls + today\'s test calls with Priya).\n• Nameera updates Priya\'s training (the 6 training documents) from those recordings — today, not later.\n• Talk to the Superfone customer executive to understand exactly how we train and update the agent, and follow that.\n\nWho: Nameera, Neetu, Imran',
+    [['Start the training session with Neetu and Imran', na], ['Talk to the Superfone customer executive — how do we train and update Priya?', na],
+     ...(ne ? [['Neetu — keep sending recordings to Nameera today', ne]] : []), ...(im ? [['Imran — keep sending recordings to Nameera today', im]] : []),
+     ['Update Priya\'s training documents from today\'s recordings', na], ['Test call after the update — is she better?', na]], two, ['AI sales agent'])
+  await mk('n12-zolo', 'Zolo booking — talk to them and close it today', team(/^admin/i),
+    'Talk to Zolo today and close the booking.\n\nWho: Nameera',
+    [['Call Zolo — understand the booking (what, from–to, weight, date)', na], ['Share the rate and confirm', na], ['Booking closed — details in the Tracker', na]], [], [])
+  return true
+}
