@@ -1747,3 +1747,23 @@ export async function himanshuFbCrm12Dec(env, legacyPut, nowIso) {
   await pushNewTask(env, { title, due: D, assignee_emp: hi.id, id: 'h12-fbcrm' }, 'Darshan sir')
   return true
 }
+
+// 13 Dec (Darshan): Snehal (Accounts) — URGENT company documents with the Goa (Porvorim) address → Google Business + Cashfree verification
+export async function snehalCoi13Dec(env, legacyPut, nowIso) {
+  const DB = env.DB
+  if (await DB.prepare("SELECT 1 AS x FROM legacy_records WHERE tbl = 'tasks' AND json_extract(data, '$.cid') = 's13-coi'").first()) return true
+  const sz = await DB.prepare("SELECT id, legacy_id FROM employees WHERE active = 1 AND name LIKE 'Snehal Z%' ORDER BY id LIMIT 1").first()
+    || await DB.prepare("SELECT id, legacy_id FROM employees WHERE active = 1 AND name LIKE 'Snehal%' AND name NOT LIKE 'Snehal B%' ORDER BY id LIMIT 1").first()
+  if (!sz) return false
+  const { results: P } = await DB.prepare("SELECT legacy_id, data FROM legacy_records WHERE tbl = 'projects'").all()
+  const acc = P.map((r) => ({ rid: r.legacy_id, d: JSON.parse(r.data) })).filter((x) => !/archiv|closed/i.test(String(x.d.status || '')) && !x.d.mergedInto).find((x) => /^account/i.test(String(x.d.name || '').trim()))
+  const D = '2026-12-14', title = 'URGENT: COI, MOA, AOA with our Goa (Porvorim) address — for Google Business + Cashfree verification'
+  const tid = await legacyPut(env, 'tasks', { title, status: 'To do', type: 'One-time', priority: 'High', start: '2026-12-13', due: D,
+    notes: 'Urgent. We need our company documents showing the Goa address (Porvorim) so we can complete:\n• Google Business verification\n• Cashfree payment gateway verification\n\nFirst step: get the COI (Certificate of Incorporation), MOA and AOA with the Porvorim address, together with the Panchayat file — whatever we have. Then use them for both verifications.\n\nWho: Snehal',
+    projectId: acc ? (Number(acc.rid) || acc.rid) : null, assigneeId: sz.legacy_id ?? null, assignee_emp: sz.id, cid: 's13-coi', tags: [{ n: 'Urgent', c: '#DC2626' }],
+    jp: { co: 'log', by: 'darshan', cc: ['darshan'], tags: ['Urgent'], st: 'To do' }, createdAt: nowIso(), createdBy_name: 'Darshan Soni' })
+  const S = ['COI with the Porvorim (Goa) address', 'MOA with the Porvorim address', 'AOA with the Porvorim address', 'Panchayat file — collect whatever we have', 'Google Business verification — submit the documents', 'Cashfree payment gateway verification — submit the documents', 'Tell Darshan sir when both are verified']
+  for (let k = 0; k < S.length; k++) await legacyPut(env, 'task_checklist', { taskId: tid, title: S[k], done: 0, pos: k, due: D, assignee_emp: sz.id, createdAt: nowIso() })
+  await pushNewTask(env, { title, due: D, assignee_emp: sz.id, id: 's13-coi' }, 'Darshan sir')
+  return true
+}
