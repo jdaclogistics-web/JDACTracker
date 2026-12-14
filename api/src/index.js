@@ -1982,7 +1982,7 @@ export default {
     } catch (e) {
       const status = e.status || 500
       if (status === 500) console.error(e)
-      return json({ error: status === 500 ? 'Server error — data safe, try again' : e.message }, status, h)
+      return json({ error: status === 500 ? 'Server error — data safe, try again' : e.message, ...(status === 500 && url.pathname === '/api/health' ? { why: String(e?.message || e).slice(0, 300) } : {}) }, status, h)
     }
   },
   async scheduled(event, env, ctx) {
