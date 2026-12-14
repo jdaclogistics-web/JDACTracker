@@ -907,7 +907,7 @@ html.in-frame #vbar{display:none!important}
 <body>
 <div id="app"></div>
 <script>
-const PANEL_BUILD='20261214125958';
+const PANEL_BUILD='20261214130228';
 
 'use strict';
 /* =================== helpers =================== */
@@ -16751,12 +16751,19 @@ const waCard=(t,i,k)=>`<div class="hrt-w"><div class="hrt-wh"><b>${h(t.n)}</b><s
 const hrtTxt=e=>{const L=e.dataset.k==='hr'?HR_WA():e.dataset.k==='cw'?HR_CW():ctList('hr','wa'),t=L[+e.dataset.i];return t?waFill(t.t):''};
 A.hrtCpW=async e=>{const x=hrtTxt(e);if(!x)return;try{await navigator.clipboard.writeText(x);toast(/\{\w+\}/.test(x)?'Copied — fill the {…} parts before sending':'Copied ✓')}catch(y){toast('Could not copy')}};
 A.hrtOpW=e=>{const x=hrtTxt(e);if(!x)return;const ph=(S.hrtCtx||{}).ph||'',u='https://wa.me/'+(ph?(ph.length===10?'91'+ph:ph):'')+'?text='+encodeURIComponent(x);if(typeof ctOpenTab==='function')ctOpenTab(u);else window.open(u,'_blank','noopener')};
+A.hrtW=e=>{S.hrtW=e.dataset.w;render()};
 A.hrtCtxX=()=>{S.hrtCtx=null;render()};
 {const _cp=CP['hr:tpl'];CP['hr:tpl']=()=>{let o=_cp();if(S.hrtK!=='wa')return o;const old=(typeof ctList==='function'?ctList('hr','wa'):[]).filter(t=>!/proposal|kyc|deposit/i.test(t.n));
  const i=o.indexOf('<h4 class="hrt-h">WhatsApp templates');if(i<0)return o;const pick=o.slice(0,i);
  const cx=S.hrtCtx&&(S.hrtCtx.company||S.hrtCtx.name)?`<div class="hrt-ctx">💬 Messages filled for <b>${h(S.hrtCtx.company||'')}</b>${S.hrtCtx.name?' · '+h(S.hrtCtx.name):''}${S.hrtCtx.ph?' · +'+h(S.hrtCtx.ph.length===10?'91'+S.hrtCtx.ph:S.hrtCtx.ph):' · pick the chat in WhatsApp'}<button class="lnk" data-a="hrtCtxX">Clear</button></div>`:'';
- return pick+cx+`<h4 class="hrt-h">Client messages <span>${HR_WA().length}</span></h4><p class="xs mut" style="margin:-4px 0 10px">Same terms as the emailer: 60-day free replacement, feedback on day 7 and day 30, ₹999 back to the wallet, ₹10,000 wallet offer. This is how it looks in WhatsApp.</p><div class="hrt-wgrid">${HR_WA().map((t,i)=>waCard(t,i,'hr')).join('')}</div><h4 class="hrt-h">Candidate messages <span>${HR_CW().length}</span></h4><p class="xs mut" style="margin:-4px 0 10px">For job seekers: interview invite and joining documents. Fill the highlighted parts before sending.</p><div class="hrt-wgrid">${HR_CW().map((t,i)=>waCard(t,i,'cw')).join('')}</div>${old.length?`<h4 class="hrt-h">Other WhatsApp templates <span>${old.length}</span></h4><div class="hrt-wgrid">${old.map(t=>waCard(t,ctList('hr','wa').indexOf(t),'ct')).join('')}</div>`:''}${ctCanP()?'<p style="margin-top:12px"><button class="btn sec" data-a="ctEdit" data-k="wa" data-co="hr">✎ Edit other WhatsApp templates</button></p>':''}</div>`}}
-document.head.insertAdjacentHTML('beforeend',`<style>.hrt-wgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:14px;align-items:start}
+ const W=S.hrtW||'client',oldL=old,tabs=[['client','🏢 Client messages',HR_WA().length],['cand','🧑‍💼 Candidate messages',HR_CW().length],['other','📋 Other templates',oldL.length]];
+ const tb=`<div class="hrt-wt" role="tablist">${tabs.map(t=>`<button role="tab" aria-selected="${W===t[0]}" class="${W===t[0]?'on':''}" data-a="hrtW" data-w="${t[0]}">${t[1]} <i>${t[2]}</i></button>`).join('')}</div>`;
+ const body=W==='cand'?`<p class="xs mut" style="margin:0 0 10px">For job seekers: interview invite and joining documents. Fill the highlighted parts before sending.</p><div class="hrt-wgrid">${HR_CW().map((t,i)=>waCard(t,i,'cw')).join('')}</div>`
+  :W==='other'?(oldL.length?`<div class="hrt-wgrid">${oldL.map(t=>waCard(t,ctList('hr','wa').indexOf(t),'ct')).join('')}</div>`:'<p class="mut sm">No other templates yet</p>')+(ctCanP()?'<p style="margin-top:12px"><button class="btn sec" data-a="ctEdit" data-k="wa" data-co="hr">✎ Edit other WhatsApp templates</button></p>':'')
+  :`<p class="xs mut" style="margin:0 0 10px">Same terms as the emailer: 60-day free replacement, feedback on day 7 and day 30, ₹999 back to the wallet, ₹10,000 wallet offer.</p><div class="hrt-wgrid">${HR_WA().map((t,i)=>waCard(t,i,'hr')).join('')}</div>`;
+ return pick+cx+tb+body+'</div>';}}
+document.head.insertAdjacentHTML('beforeend',`<style>.hrt-wt{display:flex;gap:8px;flex-wrap:wrap;margin:4px 0 14px}.hrt-wt button{display:inline-flex;align-items:center;gap:7px;border:1.5px solid #D5EDF1;background:#fff;color:#0B4A6B;border-radius:12px;padding:9px 14px;font:inherit;font-size:14px;font-weight:700;cursor:pointer;transition:transform .15s,box-shadow .15s}.hrt-wt button i{font-style:normal;background:#E6F4F6;border-radius:999px;padding:1px 8px;font-size:12px}.hrt-wt button:hover{transform:translateY(-2px) scale(1.04);box-shadow:0 10px 20px -12px rgba(11,74,107,.5)}.hrt-wt button.on{background:#25D366;border-color:#25D366;color:#fff}.hrt-wt button.on i{background:rgba(255,255,255,.25)}
+.hrt-wgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:14px;align-items:start}
 .hrt-w{background:#fff;border:1px solid #E4E7EC;border-radius:16px;overflow:hidden;transition:transform .16s,box-shadow .16s}.hrt-w:hover{transform:translateY(-3px);box-shadow:0 16px 30px -16px rgba(11,74,107,.45)}
 .hrt-wh{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;border-bottom:1px solid #EEF2F6}.hrt-wh b{color:#0B4A6B}.hrt-wb{display:flex;gap:6px;align-items:center}.hrt-waic{width:38px;height:34px;padding:0;border:0;cursor:pointer;background:#25D366;display:inline-grid;place-items:center;border-radius:10px;transition:transform .15s,box-shadow .15s}.hrt-waic:hover{transform:scale(1.1);box-shadow:0 8px 16px -8px rgba(37,211,102,.8)}.hrt-wb .btn.g{background:#1FA855;color:#fff;border-color:#1FA855}.hrt-ctx{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:#E8F7EE;border:1px solid #B7E4C7;color:#1F5133;border-radius:12px;padding:10px 14px;margin:0 0 12px;font-size:14px}.hrt-ctx .lnk{margin-left:auto}
 .wab-bg{background:#E9E2D9;padding:16px 14px 18px}.wab{background:#DCF8C6;border-radius:12px 4px 12px 12px;padding:10px 12px 18px;margin-left:24px;color:#1D2939;font-size:14px;line-height:1.55;position:relative;box-shadow:0 1px 1px rgba(0,0,0,.12)}
