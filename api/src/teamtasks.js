@@ -38,7 +38,7 @@ export function registerTeamTasks(on, X) {
     const w = await who(env, req); if (!w.admin) throw new HttpError(403, 'Only admins change task settings')
     const b = await body(req); const inp = b && b.settings
     if (!inp || typeof inp !== 'object' || Array.isArray(inp)) throw bad('settings?')
-    const KEYS = ['tkProj', 'tkCfg', 'goals', 'tkAppr']
+    const KEYS = ['tkProj', 'tkCfg', 'goals', 'tkAppr', 'cmTpl']
     const r = await env.DB.prepare("SELECT data FROM legacy_records WHERE tbl = 'team_settings' AND legacy_id = 'main'").first()
     const cur = r ? JSON.parse(r.data) : {}
     for (const k of KEYS) if (k in inp) cur[k] = inp[k]
