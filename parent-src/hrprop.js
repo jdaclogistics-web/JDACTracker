@@ -265,3 +265,5 @@ document.head.insertAdjacentHTML('beforeend',`<style>.hrt-wgrid{display:grid;gri
  const o=_r.apply(this,arguments);try{const el=document.getElementById('hrPh');if(el&&keep){el.value=keep.v;if(keep.s!=null){el.focus();el.setSelectionRange(keep.s,keep.e)}}}catch(x){}return o}}
 document.addEventListener('input',e=>{if(e.target&&e.target.id==='hrPh')S.hrPhDraft=e.target.value});
 {const _s=A.hrPhSave;A.hrPhSave=function(){const r=_s.apply(this,arguments);if(hrPhSet())S.hrPhDraft=null;return r}}
+/* typed text always dark and readable in these boxes (some themes made it white) */
+document.head.insertAdjacentHTML('beforeend',`<style>#hrPh,.hrt-ph input,.hrp-f input,.hrp-f select{color:#1D2939!important;-webkit-text-fill-color:#1D2939!important;background:#ffffff!important;caret-color:#0B4A6B;font-weight:700;font-size:15px}#hrPh::placeholder,.hrp-f input::placeholder{color:#98A2B3!important;-webkit-text-fill-color:#98A2B3!important;font-weight:400}</style>`);
