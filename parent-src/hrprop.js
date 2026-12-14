@@ -297,3 +297,29 @@ document.head.insertAdjacentHTML('beforeend',`<style>.hrt-pick .hrt-ph{height:58
 {const _r=render;render=function(){const o=_r.apply(this,arguments);try{document.body.classList.toggle('hrwm',S.v==='co'&&S.co==='hr')}catch(x){}return o}}
 document.head.insertAdjacentHTML('beforeend',`<style>body.hrwm #main{position:relative}body.hrwm #main:before{content:'';position:fixed;left:calc(50% + 120px);top:55%;width:440px;height:240px;transform:translate(-50%,-50%) rotate(-12deg);background:url(${HRP.logo}) center/contain no-repeat;opacity:.1;pointer-events:none;z-index:60}@media(max-width:900px){body.hrwm #main:before{left:50%;width:300px}}</style>`);
 /* 14 Dec (Darshan): JD Wallet card arrow is shown again (calm.js no longer hides .jwarr) */
+/* 14 Dec (Darshan): Attendance sheet header — one "📅 Today ▾" dropdown (Today · This week · Month, pick any month),
+   search + Excel kept; date bar with arrows, "Back to today", Refresh, Check everyone and Login problems removed */
+{const _pa=pAtt;pAtt=function(){let o=_pa.apply(this,arguments);try{const t=document.createElement('template');t.innerHTML=o;const c=t.content;
+ c.querySelectorAll('.alvbar').forEach(x=>x.remove());
+ c.querySelectorAll('[data-a="attNav"],[data-a="attToday"],[data-a="alvNow"],[data-a="alvDiag"],[data-a="alvAuth"]').forEach(b=>{const p=b.previousElementSibling;if(b.dataset.a==='attNav'&&b.dataset.n==='-1'&&b.nextElementSibling&&b.nextElementSibling.tagName==='B')b.nextElementSibling.remove();b.remove()});
+ c.querySelectorAll('[data-a="attLbl"],.attlbl').forEach(x=>x.remove());
+ const avs=[...c.querySelectorAll('[data-a="av"]')];if(avs.length){const host=avs[0].closest('.chips')||avs[0].parentElement;const ad=S.ad||TODAY,mLbl=new Date(ad+'T12:00:00').toLocaleDateString('en-IN',{month:'long',year:'numeric'});
+  const cur=S.av==='day'?(ad===TODAY?'Today':new Date(ad+'T12:00:00').toLocaleDateString('en-IN',{weekday:'short',day:'numeric',month:'short'})):S.av==='week'?'This week':mLbl;
+  const ms=Array.from({length:6},(_,i)=>{const d=new Date(TODAY+'T12:00:00');d.setDate(1);d.setMonth(d.getMonth()-i);return d});
+  const dd=document.createElement('div');dd.className='atdd';dd.innerHTML=`<button class="atdd-b" data-a="atDD" aria-haspopup="true" aria-expanded="${!!S.atDD}">📅 ${h(cur)} <i>▾</i></button>${S.atDD?`<div class="atdd-m" role="menu"><button role="menuitem" class="${S.av==='day'&&ad===TODAY?'on':''}" data-a="atPick" data-v="day"><b>Today</b><small>${new Date(TODAY+'T12:00:00').toLocaleDateString('en-IN',{weekday:'long',day:'numeric',month:'short'})}</small></button><button role="menuitem" class="${S.av==='week'?'on':''}" data-a="atPick" data-v="week"><b>This week</b><small>Mon – Sun</small></button><div class="atdd-h">Month</div><div class="atdd-ms">${ms.map(d=>{const v=iso(d);const on=S.av==='month'&&v.slice(0,7)===ad.slice(0,7);return `<button class="${on?'on':''}" data-a="atPick" data-v="month" data-d="${v}">${d.toLocaleDateString('en-IN',{month:'short',year:'2-digit'})}</button>`}).join('')}</div><label class="atdd-c">Other month <input type="month" id="atMon" value="${ad.slice(0,7)}" max="${TODAY.slice(0,7)}"></label></div>`:''}`;
+  host.replaceWith(dd);avs.forEach(b=>b.isConnected&&b.remove())}
+ o=t.innerHTML}catch(x){}return o}}
+A.atDD=()=>{S.atDD=!S.atDD;render()};
+A.atPick=e=>{const v=e.dataset.v;S.atDD=false;S.av=v;S.ad=v==='month'?(e.dataset.d||TODAY):TODAY;render()};
+document.addEventListener('change',e=>{if(e.target&&e.target.id==='atMon'&&e.target.value){S.av='month';S.ad=e.target.value+'-01';S.atDD=false;render()}});
+document.addEventListener('click',e=>{if(S.atDD&&!e.target.closest('.atdd')){S.atDD=false;render()}});
+document.head.insertAdjacentHTML('beforeend',`<style>.atdd{position:relative;display:inline-block}
+.atdd-b{display:inline-flex;align-items:center;gap:8px;border:1.5px solid #D5EDF1;background:#fff;color:#0B4A6B;border-radius:12px;padding:9px 14px;font:inherit;font-size:14.5px;font-weight:800;cursor:pointer;transition:transform .15s,box-shadow .15s}
+.atdd-b:hover,.atdd-b[aria-expanded="true"]{transform:translateY(-2px) scale(1.04);box-shadow:0 10px 20px -12px rgba(11,74,107,.55)}.atdd-b i{font-style:normal;font-size:11px;opacity:.7}
+.atdd-m{position:absolute;left:0;top:calc(100% + 8px);z-index:50;width:280px;background:#fff;border:1px solid #E4E7EC;border-radius:14px;padding:6px;box-shadow:0 22px 44px -18px rgba(16,40,80,.45);animation:tkgin .15s ease-out}
+.atdd-m>button{display:flex;flex-direction:column;align-items:flex-start;width:100%;border:0;background:none;border-radius:10px;padding:9px 12px;font:inherit;cursor:pointer;text-align:left;transition:transform .14s,background .14s,box-shadow .14s}
+.atdd-m>button b{color:#0B4A6B;font-size:14px}.atdd-m>button small{color:#667085;font-size:12px}
+.atdd-m>button:hover,.atdd-ms button:hover{background:#F0F5FF;transform:scale(1.03);box-shadow:0 8px 16px -10px rgba(36,64,142,.45)}.atdd-m button.on{background:#E6F4F6}
+.atdd-h{font-size:11px;font-weight:800;color:#98A2B3;text-transform:uppercase;letter-spacing:.5px;padding:8px 12px 4px}
+.atdd-ms{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;padding:0 8px 6px}.atdd-ms button{border:1px solid #E4E7EC;background:#fff;border-radius:9px;padding:7px 4px;font:inherit;font-size:13px;font-weight:700;color:#344054;cursor:pointer;transition:transform .14s,box-shadow .14s}.atdd-ms button.on{background:#0B4A6B;color:#fff;border-color:#0B4A6B}
+.atdd-c{display:flex;align-items:center;gap:8px;padding:6px 12px 8px;font-size:13px;font-weight:700;color:#475467}.atdd-c input{flex:1;margin:0!important;padding:5px 8px!important;color:#1D2939!important}</style>`);
