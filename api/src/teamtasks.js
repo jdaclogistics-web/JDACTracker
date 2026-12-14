@@ -1792,3 +1792,19 @@ export async function apiZones14Dec(env, legacyPut, nowIso) {
     ['Get the latest DP World zone list + pincodes', 'Enter the zones and zone-wise rates in the panel', 'Check a few pincodes show the right DP World rate', 'Make it live and tell Darshan sir'])
   return true
 }
+
+// 14 Dec (Darshan): Nayan + Krisam (IT Team / XENMAG) — all Meta ad leads come straight into the Tracker, team works only from there
+export async function metaLeads14Dec(env, legacyPut, nowIso) {
+  const DB = env.DB
+  if (await DB.prepare("SELECT 1 AS x FROM legacy_records WHERE tbl = 'tasks' AND json_extract(data, '$.cid') = 'n14-meta'").first()) return true
+  const { results: P } = await DB.prepare("SELECT legacy_id, data FROM legacy_records WHERE tbl = 'projects'").all()
+  const it = P.map((r) => ({ rid: r.legacy_id, d: JSON.parse(r.data) })).filter((x) => !/archiv|closed/i.test(String(x.d.status || '')) && !x.d.mergedInto).find((x) => /^xenmag/i.test(String(x.d.name || '').trim()))
+  const D = '2026-12-14'
+  const tid = await legacyPut(env, 'tasks', { title: 'Meta ad leads straight into the Tracker — make sure it runs properly', status: 'To do', type: 'One-time', priority: 'High', start: D, due: D,
+    notes: 'Make sure every Meta (Facebook / Instagram) ad lead now comes directly into the Tracker CRM, so the team works only from the Tracker — no sheets, no copying by hand.\n\n• All live lead-form campaigns connected: JDAC Logistics, Franchisee, HR consultancy, GOVAA.\n• Each lead lands in the right CRM within a minute, with name, phone, campaign and ad.\n• Nothing is missed or duplicated — check today\'s Meta lead count against the Tracker.\n• If a lead fails to come in, it is retried or flagged.\n\nHimanshu has a task today to connect the Franchisee and HR CRMs — work with him.\n\nWho: Nayan, Krisam',
+    projectId: it ? (Number(it.rid) || it.rid) : null, assigneeId: null, assignee_emp: null, cid: 'n14-meta', tags: [{ n: 'Meta ads', c: '#1877F2' }],
+    jp: { co: 'log', by: 'darshan', cc: ['darshan'], st: 'To do', o: 'nayan', with: ['krishna'], tags: ['Meta ads'] }, createdAt: nowIso(), createdBy_name: 'Darshan Soni' })
+  const S = ['List every live Meta lead-form campaign', 'Each campaign connected to its CRM in the Tracker', 'Test lead from each campaign arrives within a minute', 'Today\'s Meta lead count matches the Tracker (no missed, no duplicates)', 'Failed leads are retried or flagged', 'Tell Darshan sir it is running properly']
+  for (let k = 0; k < S.length; k++) await legacyPut(env, 'task_checklist', { taskId: tid, title: S[k], done: 0, pos: k, due: D, assignee_emp: null, createdAt: nowIso() })
+  return true
+}
