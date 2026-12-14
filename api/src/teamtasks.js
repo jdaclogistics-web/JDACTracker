@@ -1767,3 +1767,28 @@ export async function snehalCoi13Dec(env, legacyPut, nowIso) {
   await pushNewTask(env, { title, due: D, assignee_emp: sz.id, id: 's13-coi' }, 'Darshan sir')
   return true
 }
+
+// 14 Dec (Darshan): Nayan (IT Team / XENMAG) — Delhivery API into the panel now; Mohin (Operations) — DP World zones live
+export async function apiZones14Dec(env, legacyPut, nowIso) {
+  const DB = env.DB
+  if (await DB.prepare("SELECT 1 AS x FROM legacy_records WHERE tbl = 'tasks' AND json_extract(data, '$.cid') = 'n14-dlv'").first()) return true
+  const { results: P } = await DB.prepare("SELECT legacy_id, data FROM legacy_records WHERE tbl = 'projects'").all()
+  const T = P.map((r) => ({ rid: r.legacy_id, d: JSON.parse(r.data) })).filter((x) => !/archiv|closed/i.test(String(x.d.status || '')) && !x.d.mergedInto)
+  const team = (re) => { const x = T.find((t) => re.test(String(t.d.name || '').trim())); return x ? (Number(x.rid) || x.rid) : null }
+  const ny = await DB.prepare("SELECT id, legacy_id FROM employees WHERE active = 1 AND name LIKE 'Nayan%' ORDER BY id LIMIT 1").first()
+  const mo = await DB.prepare("SELECT id, legacy_id FROM employees WHERE active = 1 AND name LIKE 'Mohin%' ORDER BY id LIMIT 1").first()
+  const D = '2026-12-14'
+  const mk = async (cid, title, pid, e, key, notes, subs) => {
+    const tid = await legacyPut(env, 'tasks', { title, status: 'To do', type: 'One-time', priority: 'High', start: D, due: D, notes, projectId: pid,
+      assigneeId: e ? e.legacy_id ?? null : null, assignee_emp: e ? e.id : null, cid, jp: { co: 'log', by: 'darshan', cc: ['darshan'], st: 'To do', o: key }, createdAt: nowIso(), createdBy_name: 'Darshan Soni' })
+    for (let k = 0; k < subs.length; k++) await legacyPut(env, 'task_checklist', { taskId: tid, title: subs[k], done: 0, pos: k, due: D, assignee_emp: e ? e.id : null, createdAt: nowIso() })
+    if (e) await pushNewTask(env, { title, due: D, assignee_emp: e.id, id: cid }, 'Darshan sir')
+  }
+  await mk('n14-dlv', 'Integrate the Delhivery API into the panel — now', team(/^xenmag/i), ny, 'nayan',
+    'Urgent — today. Connect the Delhivery API to our panel so bookings go to Delhivery straight from the panel (create shipment / manifest, AWB, tracking), with live rates where the API gives them.\n\nWho: Nayan',
+    ['Get the Delhivery API keys (staging + live)', 'Create shipment / manifest from the panel', 'AWB number and label back in the panel', 'Live tracking status in the panel', 'Test one real booking end to end', 'Go live and tell Darshan sir'])
+  await mk('m14-dpw', 'Add the DP World zones in the panel and get it live', team(/^ops|operation/i), mo, 'mohin',
+    'Today. Add DP World\'s zones (zone list, pincodes and zone-wise rates) in the panel so DP World rates show and can be booked, then make it live.\n\nWho: Mohin',
+    ['Get the latest DP World zone list + pincodes', 'Enter the zones and zone-wise rates in the panel', 'Check a few pincodes show the right DP World rate', 'Make it live and tell Darshan sir'])
+  return true
+}
