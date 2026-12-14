@@ -1965,3 +1965,48 @@ export async function dedupeCid14Dec(env, nowIso) {
   for (let i = 0; i < st.length; i += 50) await env.DB.batch(st.slice(i, i + 50))
   return true
 }
+
+// 14 Dec (Darshan): the 5 AI sales agent (Priya) tasks were repeating each other → merged into ONE task.
+// Every subtask keeps the person whose task it came from (Darshan / Nameera / Neetu); notes and chat are kept.
+// The 5 old tasks are closed as deleted (not erased), with mergedInto = 'priya-all'. Nayan's CRM task is not touched.
+export async function priyaMerge14Dec(env, legacyPut, nowIso) {
+  const DB = env.DB
+  if (await DB.prepare("SELECT 1 AS x FROM legacy_records WHERE tbl = 'tasks' AND json_extract(data, '$.cid') = 'priya-all'").first()) return true
+  const SRC = [['dp10-ai', 'Go live'], ['superfone-qs', 'Superfone'], ['w14-priya', 'Daily loop'], ['priya-test', 'Test calls'], ['priya-rec', 'Recordings']]
+  const got = []
+  for (const [cid, lab] of SRC) {
+    const { results } = await DB.prepare("SELECT legacy_id, data FROM legacy_records WHERE tbl = 'tasks' AND json_extract(data, '$.cid') = ?").bind(cid).all()
+    const L = results.map((r) => ({ rid: r.legacy_id, d: JSON.parse(r.data) })).filter((x) => !x.d.deleted)
+    if (L.length) got.push({ cid, lab, L, s: L[0] })
+  }
+  if (got.length < 2) return true
+  const emps = new Map()
+  const who = async (id) => { if (id == null) return null; if (!emps.has(id)) emps.set(id, await DB.prepare('SELECT id, legacy_id, name FROM employees WHERE id = ?').bind(id).first()); return emps.get(id) }
+  const ds = await DB.prepare("SELECT id, legacy_id, name FROM employees WHERE active = 1 AND name LIKE 'Darshan%' ORDER BY id LIMIT 1").first()
+  const owner = ds || await who(got[0].s.d.assignee_emp)
+  const subs = [], notes = [], log = [], withE = new Set()
+  const cse = (got.find((g) => g.cid === 'w14-priya') || got.find((g) => g.cid === 'dp10-ai') || got[0]).s.d.projectId ?? null
+  for (const g of got) {
+    const d = g.s.d, o = await who(d.assignee_emp), first = o ? String(o.name).split(' ')[0] : '—'
+    if (o && owner && o.id !== owner.id) withE.add(o.id)
+    notes.push(`■ ${d.title} (${first})\n${String(d.notes || '').trim()}`)
+    if (d.jp && Array.isArray(d.jp.log)) log.push(...d.jp.log)
+    const keys = [...new Set([String(g.s.rid), String(d.id ?? g.s.rid)])]
+    let ck = []
+    for (const k of keys) { const { results } = await DB.prepare("SELECT data FROM legacy_records WHERE tbl = 'task_checklist' AND CAST(json_extract(data, '$.taskId') AS TEXT) = ?").bind(k).all(); ck.push(...results.map((r) => JSON.parse(r.data))) }
+    const seen = new Set(); ck = ck.sort((a, b) => (a.pos ?? 0) - (b.pos ?? 0)).filter((c) => { const t = String(c.title || ''); if (seen.has(t)) return false; seen.add(t); return true })
+    for (const c of ck) subs.push({ title: `${g.lab}: ${c.title}`.slice(0, 200), done: c.done ? 1 : 0, due: c.due || d.due || null, emp: d.assignee_emp ?? null })
+  }
+  log.sort((a, b) => String((a && a.d) || '') + String((a && a.at) || '') < String((b && b.d) || '') + String((b && b.at) || '') ? -1 : 1)
+  const title = 'AI sales agent (Priya) — all work in one task'
+  const tid = await legacyPut(env, 'tasks', { title, status: 'To do', type: 'One-time', priority: 'High', start: '2026-12-10', due: '2026-12-14',
+    notes: 'One task for everything on Priya (merged on 14 Dec from ' + got.length + ' tasks). Each subtask stays with its person.\n\n' + notes.join('\n\n'),
+    projectId: cse, assigneeId: owner ? owner.legacy_id ?? null : null, assignee_emp: owner ? owner.id : null, cid: 'priya-all', tags: [{ n: 'AI sales agent', c: '#7C3AED' }],
+    jp: { co: 'log', by: 'darshan', cc: ['darshan'], tags: ['AI sales agent'], st: 'To do', withEmp: [...withE], log: log.slice(-200) }, createdAt: nowIso(), createdBy_name: 'Darshan Soni' })
+  for (let k = 0; k < subs.length && k < 60; k++) await legacyPut(env, 'task_checklist', { taskId: tid, title: subs[k].title, done: subs[k].done, pos: k, due: subs[k].due, assignee_emp: subs[k].emp, createdAt: nowIso() })
+  for (const g of got) for (const x of g.L) {
+    const nd = { ...x.d, deleted: true, status: 'Closed', closedAt: nowIso(), updatedAt: nowIso(), mergedInto: 'priya-all', updatedBy_name: 'Darshan Soni (merged)' }
+    await DB.prepare("UPDATE legacy_records SET data = ? WHERE tbl = 'tasks' AND legacy_id = ?").bind(JSON.stringify(nd), String(x.rid)).run()
+  }
+  return true
+}
