@@ -907,7 +907,7 @@ html.in-frame #vbar{display:none!important}
 <body>
 <div id="app"></div>
 <script>
-const PANEL_BUILD='20261214112446';
+const PANEL_BUILD='20261214112617';
 
 'use strict';
 /* =================== helpers =================== */
@@ -16688,4 +16688,12 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 .hrcoj .chips>button+button{position:relative}.hrcoj .chips>button+button:before{content:'';position:absolute;left:-4px;top:22%;bottom:22%;width:1.5px;background:#CDE7EE}
 .hrcoj>span,.hrempj>span{color:#0B4A6B!important}
 </style>`);
+/* 14 Dec (Darshan): Purchases tab removed from HR Consultancy (no vendors there) */
+CTABS.hr=CTABS.hr.filter(x=>x[0]!=='pur');
+{const _v=V.co;V.co=()=>{if(S.co==='hr'&&S.tab==='pur')S.tab='emp';let o=_v();if(S.co!=='hr')return o;return o.replace(/<button[^>]*data-t="pur"[\s\S]*?<\/button>/g,'')}}
+/* Snehal B handles HR Consultancy clients and employees: she sees Team view, Clients, Jobs, Employees, Email · WhatsApp,
+   Forms and MIS Billing — not the money Dashboard */
+const HR_SB={'hr:hire':'edit','hr:emp':'edit','hr:jobs':'edit','hr:placed':'edit','hr:tpl':'edit','hr:forms':'edit','hr:mis':'edit'};
+if(typeof WK_DEF!=='undefined')WK_DEF.snehalb=Object.assign({},WK_DEF.snehalb||{},HR_SB);
+(function sbAcc(){let n=0;const t=setInterval(()=>{n++;try{const r=(D.st.wacc||[]).find(x=>x.id==='snehalb'&&!x.deleted);if(r){r.a=r.a||{};let ch=0;Object.keys(HR_SB).forEach(k=>{if(!r.a[k]){r.a[k]=HR_SB[k];ch=1}});if(r.a['hr:dash']){delete r.a['hr:dash'];ch=1}if(ch&&S.me==='snehalb')render()}}catch(x){}if(n>40)clearInterval(t)},1500)})();
 </script></body></html>
