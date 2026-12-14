@@ -203,6 +203,12 @@ console.log('24h auto-logout')
   ok(s1.status === 200 && s1.data.rids.kA1 && s1.data.rids.kA2, 'web saves tasks into the shared task store')
   const g = await call('GET', '/api/team/tasks', null, NT2)
   ok(g.data.tasks.some((t) => t.cid === 'kA1' && t.checklist.length === 1) && !g.data.tasks.some((t) => t.cid === 'kA2') && g.data.tasks.every((t) => t.jp && t.jp.o === 'nayan') && g.data.projects.length === 1, 'Zenmeg sees XENMAG + own tasks with checklist, not other teams')
+  { // 14 Dec: two copies of one task (same cid) → list shows one, one delete removes both
+    await env.DB.prepare("INSERT INTO legacy_records (tbl, legacy_id, data) VALUES ('tasks','dupA',?),('tasks','dupB',?)").bind(JSON.stringify({ id: 'dupA', cid: 'kDup', title: 'Dup', status: 'To do', updatedAt: '2026-12-01' }), JSON.stringify({ id: 'dupB', cid: 'kDup', title: 'Dup', status: 'To do', updatedAt: '2026-12-02' })).run()
+    const g1 = await call('GET', '/api/team/tasks', null, HR); ok(g1.data.tasks.filter((t) => t.cid === 'kDup').length === 1, 'duplicate copies show as one task')
+    await call('POST', '/api/team/tasks', { tasks: [{ rid: 'dupB', data: { cid: 'kDup' }, deleted: true }] }, HR)
+    const g2 = await call('GET', '/api/team/tasks', null, HR); ok(!g2.data.tasks.some((t) => t.cid === 'kDup'), 'one delete removes every copy — it does not come back')
+  }
   { // retainers (14 Dec): Rachit (Accounts) sees and updates only the tasks given to him
     const RT = (await call('POST', '/api/partner/login', { username: 'RET-RACHIT', password: 'x' })); ok(RT.status === 401, 'retainer cannot log in before admin sets a password')
     const ru = (await call('GET', '/api/it/partners', null, HR)).data.users.find((u) => u.username === 'RET-RACHIT')

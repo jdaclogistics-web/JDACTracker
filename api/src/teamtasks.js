@@ -26,6 +26,9 @@ export function registerTeamTasks(on, X) {
     if (!me || !me.active || me.token_version !== p.tv) throw new HttpError(401, 'Login again')
     return { me, name: me.name, admin: ADMIN_ROLES.includes(me.role) }
   }
+  // one task per task id (cid): if old duplicates exist, show only the most recently changed copy
+  const cidOne = (L) => { const best = {}; for (const t of L) { if (!t.cid) continue; const b = best[t.cid]; if (!b || String(t.updatedAt || t.createdAt || '') > String(b.updatedAt || b.createdAt || '')) best[t.cid] = t }
+    return L.filter((t) => !t.cid || best[t.cid] === t) }
   const retMine = (t, k) => { const jp = (t && t.jp) || {}; return !!k && (jp.o === k || (Array.isArray(jp.with) && jp.with.includes(k))) }
   const rows = async (env, tbl) => (await env.DB.prepare('SELECT legacy_id, data FROM legacy_records WHERE tbl = ?').bind(tbl).all()).results.map((r) => ({ ...JSON.parse(r.data), _rid: r.legacy_id }))
   const d10 = (s) => String(s || '').slice(0, 10)
@@ -58,6 +61,7 @@ export function registerTeamTasks(on, X) {
     const old = new Date(Date.now() - 45 * 864e5).toISOString().slice(0, 10)
     let P = projects.filter((p) => !/archiv|closed/i.test(String(p.status || '')))
     let T = tasks.filter((t) => !t.deleted && !(DONE.test(String(t.status || '')) && (d10(t.closedAt || t.updatedAt || t.createdAt) || '0') < old))
+    T = cidOne(T)
     if (w.partner) {
       // a retainer sees the tasks given to them (main person or helper); XENMAG people also see the whole XENMAG team
       const xen = new Set(P.filter(isXen).map((p) => String(p.id)))
@@ -92,8 +96,12 @@ export function registerTeamTasks(on, X) {
         if (!cur && !okT(d)) throw new HttpError(403, 'You can only add tasks for yourself')
       }
       if (it.deleted) {
-        if (cur) { const nd = { ...cur, deleted: true, status: 'Closed', closedAt: nowIso(), updatedAt: nowIso(), updatedBy_name: w.name }; delete nd._rid
-          await env.DB.prepare("UPDATE legacy_records SET data = ? WHERE tbl = 'tasks' AND legacy_id = ?").bind(JSON.stringify(nd), String(cur._rid)).run() }
+        // delete every copy with the same task id (old duplicates used to come back one by one — 14 Dec)
+        const key = (cur && cur.cid) || cid
+        const del = key ? all.filter((t) => !t.deleted && t.cid === key) : cur ? [cur] : []
+        if (cur && !del.includes(cur) && !cur.deleted) del.push(cur)
+        for (const x of del) { const nd = { ...x, deleted: true, status: 'Closed', closedAt: nowIso(), updatedAt: nowIso(), updatedBy_name: w.name }; delete nd._rid; x.deleted = true
+          await env.DB.prepare("UPDATE legacy_records SET data = ? WHERE tbl = 'tasks' AND legacy_id = ?").bind(JSON.stringify(nd), String(x._rid)).run() }
         continue
       }
       const s = JSON.stringify(d); if (s.length > 40000) throw bad('Task is too large')
@@ -1938,5 +1946,22 @@ export async function weekPlan14Dec(env, legacyPut, nowIso) {
   await mk('w14-sbhr', E.sb, 'Every day: at least 1 HR client onboarded from new leads + 1–2 franchise onboardings', { pid: tm.hr, type: 'Daily', start: '2026-12-14', due: '2026-12-14', tags: ['HR consultancy', 'Franchise'],
     notes: 'Your main task from now, every day.\n\n• At least one new HR consultancy client onboarded every day from the new leads.\n• If none is onboarded, look at why: what pain points customers are raising, and whether the ad video needs to be improved — tell Darshan sir.\n• Also focus on 1–2 franchise onboardings.',
     subs: ['1 HR client onboarded from today\'s new leads', 'If not — pain points noted / video change suggested', '1–2 franchise leads worked towards onboarding'] })
+  return true
+}
+
+// 14 Dec: remove duplicate copies of the same task (same cid) left by migrations that ran twice at the same time.
+// Keeps the copy changed most recently (that is the one people edited); the rest are hidden (not shown in Recovery).
+// Darshan + Nameera: the old "Today's focus: AI sales agent" task (dp10-ai) is replaced by Nameera's new task → removed fully.
+export async function dedupeCid14Dec(env, nowIso) {
+  const { results } = await env.DB.prepare("SELECT legacy_id, data FROM legacy_records WHERE tbl = 'tasks'").all()
+  const live = results.map((r) => ({ ...JSON.parse(r.data), _rid: r.legacy_id })).filter((t) => !t.deleted && t.cid)
+  const g = {}; for (const t of live) (g[t.cid] = g[t.cid] || []).push(t)
+  const st = []
+  for (const [cid, L] of Object.entries(g)) {
+    const kill = cid === 'dp10-ai' ? L : L.length > 1 ? L.sort((a, b) => String(b.updatedAt || b.createdAt || '').localeCompare(String(a.updatedAt || a.createdAt || '')) || String(b._rid).localeCompare(String(a._rid))).slice(1) : []
+    for (const x of kill) { const nd = { ...x, deleted: true, dupMerged: cid !== 'dp10-ai', status: 'Closed', closedAt: nowIso(), updatedAt: nowIso(), updatedBy_name: cid === 'dp10-ai' ? 'Nameera' : 'Cleanup (duplicate)' }; delete nd._rid
+      st.push(env.DB.prepare("UPDATE legacy_records SET data = ? WHERE tbl = 'tasks' AND legacy_id = ?").bind(JSON.stringify(nd), String(x._rid))) }
+  }
+  for (let i = 0; i < st.length; i += 50) await env.DB.batch(st.slice(i, i + 50))
   return true
 }

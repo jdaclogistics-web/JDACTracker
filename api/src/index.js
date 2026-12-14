@@ -10,7 +10,7 @@ import { savePushToken, pushToEmployees } from './push.js'
 import { vapidKeys, inboxList, inboxSeen } from './webpush.js'
 import { registerPChat } from './pchat.js'
 import { registerLeads, pollMetaLeads } from './leads.js'
-import { naDailyDedupe11Dec, naDailyRepeat11Dec, hotelBahiram10Dec, nameeraAmanHotel10Dec, amanMumbaiSat10Dec, snehalZOutOfHr9Dec, himanshuHrWhatsapp9Dec, registerTeamTasks, seedGoaRecon, setCseMembers, seedOmExitMail, monthlyPayrollTasks, addSnehalToHr, seedChatTasks, CHAT_TASKS_1DEC, CHAT_TASKS_1DEC_B, updateChatTasks1Dec, adminTeamMove, CHAT_TASKS_1DEC_D, CHAT_TASKS_1DEC_E, mohinVendorAdd, goaReconRedate, shubhamOps, goaReconMerge, goaReconTomb, eveningTasks1Dec, adSetsMerge, titleCleanup2Dec, fiberFitHire, smmMeeting2Dec, smmMeetingAgenda, smmMeetingAgenda2, smmMeetingAgenda3, amanHandover, franchiseKitSplit, franchisePlan7Dec, franchiseTitleClean, franchiseOwner, projectTicksOff, restructure7Dec, restoreProjectLinks, regionalUnlink, restoreVendorPj, himanshuTeams, mergeItIntoXenmag, itTasks8Dec, dayPlan10Dec, salesAgentTrain10Dec, superfoneQs10Dec, nameera12Dec, himanshuFbCrm12Dec, snehalCoi13Dec, apiZones14Dec, metaLeads14Dec, kyc14Dec, snehalBilling14Dec, dedupeSubtasks14Dec, weekPlan14Dec, trackerProject8Dec, govaaAds8Dec, swapnilVideos8Dec, himanshuFirebase8Dec, himanshuHrLink8Dec, himanshuDiwali8Dec, videoTitles8Dec, communityToLog8Dec, himanshuItFix8Dec, amanVisits8Dec, kitLinks8Dec, acplMail8Dec, amanVisitsFix8Dec, salesAgent8Dec, salesAgentPeople8Dec, vendorMeet8Dec, nameeraCheck8Dec, hrPolicy8Dec, costCalcs8Dec } from './teamtasks.js'
+import { naDailyDedupe11Dec, naDailyRepeat11Dec, hotelBahiram10Dec, nameeraAmanHotel10Dec, amanMumbaiSat10Dec, snehalZOutOfHr9Dec, himanshuHrWhatsapp9Dec, registerTeamTasks, seedGoaRecon, setCseMembers, seedOmExitMail, monthlyPayrollTasks, addSnehalToHr, seedChatTasks, CHAT_TASKS_1DEC, CHAT_TASKS_1DEC_B, updateChatTasks1Dec, adminTeamMove, CHAT_TASKS_1DEC_D, CHAT_TASKS_1DEC_E, mohinVendorAdd, goaReconRedate, shubhamOps, goaReconMerge, goaReconTomb, eveningTasks1Dec, adSetsMerge, titleCleanup2Dec, fiberFitHire, smmMeeting2Dec, smmMeetingAgenda, smmMeetingAgenda2, smmMeetingAgenda3, amanHandover, franchiseKitSplit, franchisePlan7Dec, franchiseTitleClean, franchiseOwner, projectTicksOff, restructure7Dec, restoreProjectLinks, regionalUnlink, restoreVendorPj, himanshuTeams, mergeItIntoXenmag, itTasks8Dec, dayPlan10Dec, salesAgentTrain10Dec, superfoneQs10Dec, nameera12Dec, himanshuFbCrm12Dec, snehalCoi13Dec, apiZones14Dec, metaLeads14Dec, kyc14Dec, snehalBilling14Dec, dedupeSubtasks14Dec, weekPlan14Dec, dedupeCid14Dec, trackerProject8Dec, govaaAds8Dec, swapnilVideos8Dec, himanshuFirebase8Dec, himanshuHrLink8Dec, himanshuDiwali8Dec, videoTitles8Dec, communityToLog8Dec, himanshuItFix8Dec, amanVisits8Dec, kitLinks8Dec, acplMail8Dec, amanVisitsFix8Dec, salesAgent8Dec, salesAgentPeople8Dec, vendorMeet8Dec, nameeraCheck8Dec, hrPolicy8Dec, costCalcs8Dec } from './teamtasks.js'
 import { savePhoto, readPhoto, flushPendingPhotos, bytesToB64, saveFile, readFile, deleteFile } from './photos.js'
 
 const ADMIN_ROLES = ['hr', 'boss', 'developer']
@@ -1510,7 +1510,18 @@ function ensureSchema(env, ctx) {
 // and the full migration pass still runs — in the background, at most once every 15 minutes.
 const MIG_FP = (() => { let h = 2166136261; const t = String(runMigrations); for (let i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0 } return 'mig_fp_' + h.toString(36) + '_' + t.length })()
 let migBg = null
-function runMigrationsLogged(env) {
+// 14 Dec fix: after a deploy several server copies woke up together and each ran the same migration → tasks
+// were added 2–6 times (same task id). Now only one copy runs migrations at a time (lock in app_settings).
+async function migLock(env) {
+  const now = Date.now()
+  const r = await env.DB.prepare("INSERT INTO app_settings (key, value) VALUES ('mig_lock', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value WHERE CAST(app_settings.value AS INTEGER) < ?").bind(String(now), now - 180000).run()
+  return !!(r && r.meta && r.meta.changes)
+}
+async function runMigrationsLogged(env) {
+  if (!(await migLock(env))) return
+  try { await runMigrationsOnce(env) } finally { await env.DB.prepare("DELETE FROM app_settings WHERE key = 'mig_lock'").run() }
+}
+function runMigrationsOnce(env) {
   return runMigrations(env).then(() => env.DB.batch([
     env.DB.prepare('INSERT OR IGNORE INTO app_settings (key, value) VALUES (?, ?)').bind(MIG_FP, new Date().toISOString()),
     env.DB.prepare("INSERT INTO app_settings (key, value) VALUES ('mig_last_full', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value").bind(new Date().toISOString()),
@@ -1790,6 +1801,7 @@ async function runMigrations(env) {
     } catch (e) { console.error('leaves seed', e?.message) }
   }
   if (!(await done('mig_subdedupe_14dec'))) { try { if (await dedupeSubtasks14Dec(env)) { await mark('mig_subdedupe_14dec'); dropCache() } } catch (e) { console.error('sub dedupe', e?.message) } }
+  if (!(await done('mig_dedupe_cid_14dec'))) { try { if (await dedupeCid14Dec(env, nowIso)) { await mark('mig_dedupe_cid_14dec'); dropCache() } } catch (e) { console.error('dedupe cid', e?.message) } }
   // 14 Dec (Darshan): Nayan is a XENMAG retainer, not payroll — mark him so attendance leaves him out
   if (!(await done('mig_nayan_ret_14dec'))) { try { await env.DB.prepare("UPDATE employees SET designation = 'Retainer · XENMAG (IT)' WHERE active = 1 AND lower(name) LIKE 'nayan%' AND lower(COALESCE(designation,'')) NOT LIKE '%retainer%'").run(); await mark('mig_nayan_ret_14dec'); dropCache() } catch (e) { console.error('nayan ret', e?.message) } }
   if (!(await done('mig_weekplan_14dec'))) { try { if (await weekPlan14Dec(env, legacyPut, nowIso)) { await mark('mig_weekplan_14dec'); dropCache() } } catch (e) { console.error('week plan', e?.message) } }

@@ -2,7 +2,9 @@
 Object.assign(I,{rbin:'<path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/><path d="M9.5 13.5l2.5-2.5 2.5 2.5M12 11v6"/>'});
 D.trash=D.trash||[];
 const tbCan=t=>t&&(isAdm()||(t.st==='Done'&&(t.by===S.me||t.o===S.me)));
-const tbMine=()=>(D.trash||[]).filter(x=>isAdm()||x.delBy===S.me||x.t.o===S.me||x.t.by===S.me).sort((a,b)=>String(b.at).localeCompare(a.at));
+/* one entry per task: deleting the same task again (old duplicate copies) used to list it twice */
+const tbOne=()=>{const m={};(D.trash||[]).forEach(x=>{const k=x&&x.t&&x.t.id;if(!k)return;if(!m[k]||String(x.at)>String(m[k].at))m[k]=x});const L=Object.values(m);if(L.length!==(D.trash||[]).length)D.trash=L};
+const tbMine=()=>(tbOne(),D.trash||[]).filter(x=>isAdm()||x.delBy===S.me||x.t.o===S.me||x.t.by===S.me).sort((a,b)=>String(b.at).localeCompare(a.at));
 const tbBtn=t=>`<button class="tbdel" data-a="tbDel" data-id="${t.id}" title="Delete this task (goes to Recovery)" aria-label="Delete task">${ic('trash')}</button>`;
 /* web board: dustbin on Completed cards */
 /* (no bin on the card front — delete is inside the task, or Select → Delete for several) */
