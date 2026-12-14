@@ -2030,3 +2030,31 @@ export async function choconutDispatch14Dec(env, legacyPut, nowIso) {
   for (let k = 0; k < S.length; k++) await legacyPut(env, 'task_checklist', { taskId: tid, title: S[k], done: 0, pos: k, due, assignee_emp: ds.id, createdAt: nowIso() })
   return true
 }
+
+// 14 Dec (Darshan): the KYC task becomes a meeting TODAY — Darshan with the CSE team (Mohin, Balaji, Imran, Neetu)
+export async function kycMeeting14Dec(env, nowIso) {
+  const DB = env.DB
+  const r = await DB.prepare("SELECT legacy_id, data FROM legacy_records WHERE tbl = 'tasks' AND json_extract(data, '$.cid') = 'd14-kyc'").all()
+  const L = r.results.map((x) => ({ rid: x.legacy_id, d: JSON.parse(x.data) })).filter((x) => !x.d.deleted)
+  if (!L.length) return false
+  const emp = (q) => DB.prepare('SELECT id FROM employees WHERE active = 1 AND name LIKE ? ORDER BY id LIMIT 1').bind(q).first()
+  const ds = await emp('Darshan%'), mo = await emp('Mohin%'), ba = await emp('Balaji%'), im = await emp('Imran%'), ne = await emp('Neetu%')
+  const D = '2026-12-14', title = 'KYC meeting today — one-time KYC compulsory for every shipment (Darshan + CSE team)'
+  const notes = 'Meeting today: Darshan sir with the CSE team — Mohin, Balaji, Imran and Neetu.\n\nDecision: from now on, every shipment needs a one-time KYC from the customer (free for them). No KYC, no delivery.\n\nIn the meeting we decide every step and who does what, then start right away:\n1. Seller account — check how it shows the KYC notification / "update KYC" message to the seller.\n2. jdac.in booking — as soon as a booking is made, an email goes to the customer\'s login email: "Complete your one-time KYC — it is compulsory to get the delivery done."\n3. What KYC needs (Aadhaar / GST / PAN …), where the customer uploads it, and who checks it.\n4. What the CSE team says on calls and WhatsApp, and what happens to a shipment without KYC.\n\nDone when: the steps are agreed, owners and dates are set, and the KYC mail + seller-panel notice are live.\n\nWho: Darshan, Mohin, Balaji, Imran, Neetu'
+  const withK = ['mohin', 'balaji', 'imran', 'neetu'], withE = [mo, ba, im, ne].filter(Boolean).map((e) => e.id)
+  const st = []
+  for (const x of L) {
+    const jp = { ...(x.d.jp || {}), o: 'darshan', with: withK, withEmp: withE, tags: ['KYC', 'Meeting'] }
+    const nd = { ...x.d, title, notes, start: D, due: D, priority: 'High', assignee_emp: ds ? ds.id : x.d.assignee_emp, tags: [{ n: 'KYC', c: '#0E7490' }, { n: 'Meeting', c: '#7C3AED' }], jp, updatedAt: nowIso(), updatedBy_name: 'Darshan Soni' }
+    st.push(DB.prepare("UPDATE legacy_records SET data = ? WHERE tbl = 'tasks' AND legacy_id = ?").bind(JSON.stringify(nd), String(x.rid)))
+  }
+  const tid = String(L[0].d.id || L[0].rid)
+  const S = [['Seller account: check how the KYC notification / "update KYC" message shows', mo || ds], ['jdac.in: email to the customer right after booking — "complete your one-time KYC, compulsory for delivery"', ds],
+    ['List the KYC documents (Aadhaar / GST / PAN), where they are uploaded and who checks them', mo || ds], ['CSE script for calls + WhatsApp: ask for KYC on every new shipment', ne || mo || ds],
+    ['Rule: no KYC, no delivery — what happens to a shipment without KYC', ds], ['Set owners and dates for each step and start today', ds]]
+  st.push(DB.prepare("DELETE FROM legacy_records WHERE tbl = 'task_checklist' AND CAST(json_extract(data, '$.taskId') AS TEXT) = ?").bind(tid))
+  S.forEach((s, k) => { const id = 'c' + Date.now() + String(k).padStart(3, '0'); st.push(DB.prepare('INSERT INTO legacy_records (tbl, legacy_id, data) VALUES (?, ?, ?)').bind('task_checklist', id, JSON.stringify({ id, taskId: L[0].d.id || L[0].rid, title: s[0], done: 0, pos: k, due: D, assignee_emp: s[1] ? s[1].id : null, createdAt: nowIso() }))) })
+  await DB.batch(st)
+  for (const e of [ba, im, ne]) if (e) await pushNewTask(env, { title, due: D, assignee_emp: e.id, id: 'd14-kyc' }, 'Darshan sir')
+  return true
+}
