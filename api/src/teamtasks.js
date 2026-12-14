@@ -106,13 +106,20 @@ export function registerTeamTasks(on, X) {
       }
       if (Array.isArray(it.checklist)) {
         // keep a subtask's date / person when an older app sends only title + done
-        const { results: oldCk } = await env.DB.prepare("SELECT data FROM legacy_records WHERE tbl = 'task_checklist' AND json_extract(data, '$.taskId') = ?").bind(String(tid)).all()
+        const T = String(tid), W = "tbl = 'task_checklist' AND CAST(json_extract(data, '$.taskId') AS TEXT) = ?"
+        const { results: oldCk } = await env.DB.prepare(`SELECT data FROM legacy_records WHERE ${W}`).bind(T).all()
         const prev = oldCk.map((r) => JSON.parse(r.data))
-        await env.DB.prepare("DELETE FROM legacy_records WHERE tbl = 'task_checklist' AND json_extract(data, '$.taskId') = ?").bind(String(tid)).run()
-        const L = it.checklist.slice(0, 60); for (let k = 0; k < L.length; k++) { const x = L[k], was = prev.find((p) => p.title === String(x.title || '').slice(0, 200)) || {}
+        // 14 Dec fix: two saves at the same moment (web + phone) used to leave both copies → repeated subtasks.
+        // Now: exact repeats (same title + date) are dropped, and delete + insert run as ONE step.
+        const seen = new Set(), L = []
+        for (const x of it.checklist.slice(0, 60)) { const title = String(x.title || '').slice(0, 200), was = prev.find((p) => p.title === title) || {}
           const due = 'due' in x ? (/^\d{4}-\d{2}-\d{2}$/.test(String(x.due || '')) ? String(x.due) : null) : (was.due || null)
+          const key = title + '|' + (due || ''); if (seen.has(key)) { const o = L.find((y) => y.title + '|' + (y.due || '') === key); if (o && x.done) o.done = 1; continue } seen.add(key)
           const emp = 'emp' in x ? (x.emp != null && Number.isFinite(Number(x.emp)) ? Number(x.emp) : null) : (was.assignee_emp ?? null)
-          await legacyPut(env, 'task_checklist', { taskId: tid, title: String(x.title || '').slice(0, 200), done: x.done ? 1 : 0, pos: k, due, assignee_emp: emp, createdAt: nowIso() }) }
+          L.push({ taskId: tid, title, done: x.done ? 1 : 0, pos: L.length, due, assignee_emp: emp, createdAt: nowIso() }) }
+        const st = [env.DB.prepare(`DELETE FROM legacy_records WHERE ${W}`).bind(T)]
+        L.forEach((x, k) => { const id = 'c' + Date.now() + String(k).padStart(3, '0') + Math.floor(Math.random() * 1e6); st.push(env.DB.prepare('INSERT INTO legacy_records (tbl, legacy_id, data) VALUES (?, ?, ?)').bind('task_checklist', id, JSON.stringify({ id, ...x }))) })
+        await env.DB.batch(st)
       }
       out[cid || rid] = rid
     }
@@ -1852,5 +1859,76 @@ export async function snehalBilling14Dec(env, legacyPut, nowIso) {
   await mk('s14-smz', 'Shipmozo orders → billing: bill everything and list pending payments',
     'Take the logistics orders directly from Shipmozo (not from Mohin\'s list). For every order check whether it has been billed. Do all the pending billing together now — from today going back to the earliest unbilled order — and make a list of whose payment is still pending.\n\nWho: Snehal',
     ['Download all orders from Shipmozo (from the earliest to today)', 'Match each order: billed or not billed', 'Make bills for every unbilled order', 'List of pending payments: customer · bill · amount · days', 'Share the pending list with Darshan sir'])
+  return true
+}
+
+// 14 Dec: remove repeated subtasks everywhere (same task + same title + same date) — keep the newest, ticked if any copy was ticked
+export async function dedupeSubtasks14Dec(env) {
+  const { results } = await env.DB.prepare("SELECT legacy_id, data FROM legacy_records WHERE tbl = 'task_checklist'").all()
+  const G = new Map()
+  for (const r of results) { let d; try { d = JSON.parse(r.data) } catch { continue } const k = String(d.taskId) + '|' + String(d.title || '') + '|' + String(d.due || ''); (G.get(k) || G.set(k, []).get(k)).push({ lid: r.legacy_id, d }) }
+  let n = 0
+  for (const L of G.values()) { if (L.length < 2) continue
+    L.sort((a, b) => String(a.d.createdAt || a.lid).localeCompare(String(b.d.createdAt || b.lid)))
+    const keep = L[L.length - 1], done = L.some((x) => String(x.d.done) === '1' || x.d.done === true)
+    if (done && !(String(keep.d.done) === '1' || keep.d.done === true)) { keep.d.done = 1; await env.DB.prepare("UPDATE legacy_records SET data = ? WHERE tbl = 'task_checklist' AND legacy_id = ?").bind(JSON.stringify(keep.d), keep.lid).run() }
+    for (const x of L.slice(0, -1)) { await env.DB.prepare("DELETE FROM legacy_records WHERE tbl = 'task_checklist' AND legacy_id = ?").bind(x.lid).run(); n++ } }
+  console.log('subtask duplicates removed', n)
+  return true
+}
+
+// 14 Dec (Darshan, voice): this week's plan — Priya daily loop, Snehal Z money tracking, 5 franchisees by Sat, Aman meeting, cards + catalog, Tejas, Snehal B
+export async function weekPlan14Dec(env, legacyPut, nowIso) {
+  const DB = env.DB
+  if (await DB.prepare("SELECT 1 AS x FROM legacy_records WHERE tbl = 'tasks' AND json_extract(data, '$.cid') = 'w14-priya'").first()) return true
+  const emp = (q) => DB.prepare('SELECT id, legacy_id, name FROM employees WHERE active = 1 AND name LIKE ? ORDER BY id LIMIT 1').bind(q).first()
+  const E = {}; for (const [k, q] of Object.entries({ na: 'Nameera%', ne: 'Neetu%', im: 'Imran%', sz: 'Snehal Z%', sb: 'Snehal B%', at: 'Atmaram%', am: 'Aman%', mo: 'Mohin%', ba: 'Balaji%', hi: 'Himanshu%', ds: 'Darshan%' })) E[k] = await emp(q)
+  if (!E.na && !E.sz) return false
+  const { results: P } = await DB.prepare("SELECT legacy_id, data FROM legacy_records WHERE tbl = 'projects'").all()
+  const T = P.map((r) => ({ rid: r.legacy_id, d: JSON.parse(r.data) })).filter((x) => !/archiv|closed/i.test(String(x.d.status || '')) && !x.d.mergedInto)
+  const team = (re) => { const x = T.find((t) => re.test(String(t.d.name || '').trim())); return x ? (Number(x.rid) || x.rid) : null }
+  const tm = { cse: team(/^cse/i), acc: team(/^account/i), ally: team(/alliance/i), mkt: team(/^marketing/i), hr: team(/^hr/i) || team(/^admin/i) }
+  const mk = async (cid, o, title, { pid, type = 'One-time', start, due, notes, subs = [], withE = [], pj, tags = [] }) => {
+    if (!o) return
+    const tid = await legacyPut(env, 'tasks', { title, status: 'To do', type, priority: 'High', start: start || due, due, notes: notes + '\n\nWho: ' + [o, ...withE].filter(Boolean).map((e) => String(e.name).split(' ')[0]).join(', '),
+      projectId: pid, assigneeId: o.legacy_id ?? null, assignee_emp: o.id, cid, tags: tags.map((n) => ({ n, c: '#24408E' })),
+      jp: { co: 'log', by: 'darshan', cc: ['darshan'], st: 'To do', tags, withEmp: withE.filter(Boolean).map((e) => e.id), ...(pj ? { pj } : {}) }, createdAt: nowIso(), createdBy_name: 'Darshan Soni' })
+    for (let k = 0; k < subs.length; k++) { const [t, who, d] = Array.isArray(subs[k]) ? subs[k] : [subs[k]]; await legacyPut(env, 'task_checklist', { taskId: tid, title: t, done: 0, pos: k, due: d || due, assignee_emp: (who || o).id, createdAt: nowIso() }) }
+    for (const e of [o, ...withE].filter(Boolean)) await pushNewTask(env, { title, due, assignee_emp: e.id, id: cid }, 'Darshan sir')
+  }
+  /* 1 — most important this week: Priya daily loop */
+  await mk('w14-priya', E.na, 'Priya (AI sales agent) — daily: best recordings → document → update → verify', { pid: tm.cse, type: 'Daily', start: '2026-12-14', due: '2026-12-14', tags: ['AI sales agent'], withE: [E.ne, E.im],
+    notes: 'The most important work this week — every day.\n\n1. Neetu and Imran pick today\'s best call recordings and send them to Nameera.\n2. Nameera documents them (what the customer asked, how it was handled, what Priya should say).\n3. That document is given to Superfone so Priya is updated.\n4. Next day we verify with a test call that the update really worked.',
+    subs: [['Neetu — today\'s best recordings sent to Nameera', E.ne], ['Imran — today\'s best recordings sent to Nameera', E.im], 'Recordings documented', 'Document given to Superfone — Priya updated', 'Test call — verify the update worked'] })
+  /* 2 — Snehal Z: three setup tasks, then a daily check; she is responsible for every pending payment */
+  const own = 'From now Snehal is responsible for this money: if anyone\'s payment does not come, she follows up until it does.'
+  await mk('w14-goaout', E.sz, 'Goa outstanding with Atmaram — nothing older than 30 days', { pid: tm.acc, due: '2026-12-15', withE: [E.at],
+    notes: 'Different from the reconciliation (that was entering old months). This is monitoring: sit with Atmaram, take the current outstanding sheet for Goa (FMCG / GovaaBazaar), and get every payment older than 30 days cleared. From now no Goa outstanding stays more than 30 days.\n\n' + own,
+    subs: ['Take the current Goa outstanding sheet with Atmaram', 'Mark every bill older than 30 days', 'Plan who collects which payment, and by when', 'Set up the daily check in Tally'] })
+  await mk('w14-logmap', E.sz, 'Logistics bookings (Shipmozo + our panel) — every booking mapped to customer + payment', { pid: tm.acc, due: '2026-12-16',
+    notes: 'Like the Goa FMCG outstanding with Atmaram, track ALL logistics money. Every booking on Shipmozo and on our panel must show whose it is, its bill, and whether the payment came. Then keep telling customers whose payment is pending.\n\nFirst understand the panels: get the logins, find where to download the booking logs, and how to match each booking to a customer and payment. If anything is not clear, ask Darshan sir and he will explain.\n\n' + own,
+    subs: ['Get logins for Shipmozo and our panel', 'Learn where to download the booking logs', 'Map every booking → customer → bill → payment', 'List of pending payments, and chase each one'] })
+  await mk('w14-jup', E.sz, 'Pune — Jupiter transportation charges tallied for all three companies', { pid: tm.acc, due: '2026-12-16',
+    notes: 'The Pune transportation charges for Jupiter (₹1,000 / ₹1,500 / ₹2,000 per trip) must be tallied properly in Tally for all three companies, so each one is billed and paid correctly.\n\n' + own,
+    subs: ['Collect all Pune transport trips and charges', 'Put each trip under the right company', 'Bills made and entered in Tally', 'Pending amounts listed and chased'] })
+  await mk('w14-szdaily', E.sz, 'Every morning: check yesterday\'s money — Goa FMCG, logistics, Jupiter transport', { pid: tm.acc, type: 'Daily', start: '2026-12-15', due: '2026-12-15',
+    notes: 'First thing every morning: check all of yesterday — Goa FMCG outstanding (with Atmaram), every logistics booking and its payment, and the Pune Jupiter transport charges. Chase every pending payment and close the task for the day.\n\n' + own,
+    subs: ['Goa FMCG — yesterday checked, nothing over 30 days', 'Logistics — yesterday\'s bookings billed and mapped to payment', 'Jupiter Pune transport — tallied', 'Pending payments followed up'] })
+  /* 3 — main job of the month: franchise onboarding, 5 this week (before Tejas joins on 21 Dec) */
+  const days = [['Tue 15 Dec', '2026-12-15'], ['Wed 16 Dec', '2026-12-16'], ['Thu 17 Dec', '2026-12-17'], ['Fri 18 Dec', '2026-12-18'], ['Sat 19 Dec', '2026-12-19']]
+  await mk('w14-fr5', E.am, 'Close 5 franchisees this week — one every day (meet, onboard, take payment)', { pid: tm.ally, pj: 'pj_franchise', start: '2026-12-14', due: '2026-12-19', withE: [E.mo, E.ba], tags: ['Franchise'],
+    notes: 'The main job of this month is franchise onboarding. This week — before Tejas joins on 21 Dec — Aman, Mohin and Balaji together close at least 5 franchisees: one every day. Meet them, onboard them with the signed agreement, and take the payment.\n\nShubham is not part of this.',
+    subs: days.map(([l, d], i) => [`Franchisee ${i + 1} — met, agreement signed, payment taken (${l})`, null, d]) })
+  await mk('w14-frmeet', E.am, 'Franchise meeting with Aman + whole team — terms, agreement, SOP, store layout', { pid: tm.ally, pj: 'pj_franchise', due: '2026-12-15', withE: [E.ds, E.mo, E.ba, E.hi], tags: ['Franchise'],
+    notes: 'Tomorrow morning, with the whole team.\n\n1. Terms & conditions — go through the franchise terms written in the document and fix every point: what percentage the franchisee gets and how, the process, pickup / delivery timelines, how many people they must have.\n2. Agreement — turn the final terms into a legal, JDAC Logistics-branded franchise onboarding agreement, to be signed on stamp paper by every franchisee.\n3. SOP — how we train a new franchisee.\n4. Store layout — what the store needs: shelves (which shelf for which city, city names), counter display, booking books, and anything else; list it all so it can be made.',
+    subs: ['Terms & conditions final (percentage, process, timelines, manpower)', 'Branded franchise agreement drafted — stamp paper + signature', 'Training SOP for a new franchisee', 'Store layout: shelves + city names, counter display, books — full list'] })
+  await mk('w14-cards', E.hi, 'Franchise team: visiting cards + printed catalog file (10–20 copies)', { pid: tm.mkt, start: '2026-12-15', due: '2026-12-17', tags: ['Franchise'],
+    notes: 'For the franchise team (Aman, Mohin, Balaji). Do it after tomorrow\'s franchise meeting, once the terms are final.\n\n• Visiting cards — from Sachin (sent by courier).\n• A properly printed franchise file / catalog (the presentation we already have, updated with the final terms) — 10–20 copies, so they leave one with every franchisee they meet.',
+    subs: ['Visiting cards ordered from Sachin', 'Catalog updated with the final terms', '10–20 printed copies ready', 'Cards + copies handed to Aman, Mohin, Balaji'] })
+  await mk('w14-tejas', E.na, 'Tejas joins on 21 Dec — check in with him before', { pid: tm.hr, due: '2026-12-20',
+    notes: 'Tejas has confirmed joining on 21 Dec. Message or call him a day before to say hi and check there is no issue, and keep his joining ready.', subs: ['Call / message Tejas — any issue?', 'Joining ready for 21 Dec'] })
+  await mk('w14-sbhr', E.sb, 'Every day: at least 1 HR client onboarded from new leads + 1–2 franchise onboardings', { pid: tm.hr, type: 'Daily', start: '2026-12-14', due: '2026-12-14', tags: ['HR consultancy', 'Franchise'],
+    notes: 'Your main task from now, every day.\n\n• At least one new HR consultancy client onboarded every day from the new leads.\n• If none is onboarded, look at why: what pain points customers are raising, and whether the ad video needs to be improved — tell Darshan sir.\n• Also focus on 1–2 franchise onboardings.',
+    subs: ['1 HR client onboarded from today\'s new leads', 'If not — pain points noted / video change suggested', '1–2 franchise leads worked towards onboarding'] })
   return true
 }
