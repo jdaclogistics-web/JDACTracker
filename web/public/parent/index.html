@@ -907,7 +907,7 @@ html.in-frame #vbar{display:none!important}
 <body>
 <div id="app"></div>
 <script>
-const PANEL_BUILD='20261214064443';
+const PANEL_BUILD='20261214064732';
 
 'use strict';
 /* =================== helpers =================== */
@@ -16387,11 +16387,13 @@ const retSolo=()=>typeof LV!=='undefined'&&LV.me&&LV.me.role==='partner'&&(P[S.m
 function retBack(){RET.forEach(x=>{const o=P[x.k]||(P[x.k]={});if(!o.n||x.k.startsWith('rt_'))o.n=x.n;o.r=x.lb+' · '+x.r;o.kind='partner';o.ret=x.tm;o.team=x.tm==='it'&&x.lb.startsWith('XENMAG')?'Zenmeg':(o.team==='Zenmeg'?'Zenmeg':'Retainer');o.work=[x.tm]});
  try{(D.projects||[]).forEach(p=>{const tm=retTeamOf(p.id);if(!tm)return;p.m=p.m||[];RET.filter(x=>x.tm===tm).forEach(x=>{if(!p.m.includes(x.k))p.m.push(x.k)})})}catch(e){}}
 retBack();
+/* older code put every partner into the IT Team — keep each retainer only in their own team(s) */
+if(typeof w3ZenTeam==='function'){const _z=w3ZenTeam;w3ZenTeam=function(){const r=_z.apply(this,arguments);try{(D.projects||[]).forEach(p=>{const tm=retTeamOf(p.id);if(p.m)p.m=p.m.filter(k=>{const x=RET.find(r=>r.k===k);return !x||x.tm===tm})})}catch(x){}return r}}
 {const _r=render;render=function(){try{retBack();if(retSolo()&&S.v!=='tasks')S.v='tasks'}catch(x){}return _r.apply(this,arguments)}}
 {const _g=isGone;isGone=function(k){if(isRet(k))return false;return _g.apply(this,arguments)}}
 {const _s=tkStaffKeys;tkStaffKeys=function(){const L=_s.apply(this,arguments);try{if(retSolo())return L;retKeys().forEach(k=>{if(P[k]&&!L.includes(k))L.push(k)})}catch(x){}return L}}
 {const _ap=tkAllPeople;tkAllPeople=function(){const L=_ap.apply(this,arguments);try{retKeys().forEach(k=>{if(P[k]&&!L.includes(k))L.push(k)})}catch(x){}return L}}
-{const _tp=tkTeamPPL;tkTeamPPL=function(t){const L=_tp.apply(this,arguments);try{const p=t.pj&&tkPj(t.pj),ts=[t.proj,...(p?tkPjTeams(p):[])].map(retTeamOf);RET.filter(x=>ts.includes(x.tm)).forEach(x=>{if(!L.includes(x.k))L.push(x.k)})}catch(x){}return L}}
+{const _tp=tkTeamPPL;tkTeamPPL=function(t){let L=_tp.apply(this,arguments);try{const p=t.pj&&tkPj(t.pj),ts=[t.proj,...(p?tkPjTeams(p):[])].map(retTeamOf);L=L.filter(k=>{const x=RET.find(r=>r.k===k);return !x||ts.includes(x.tm)||k===t.o||(t.with||[]).includes(k)});RET.filter(x=>ts.includes(x.tm)).forEach(x=>{if(!L.includes(x.k))L.push(x.k)})}catch(x){}return L}}
 
 /* logged-in retainer (Shipians / Accounts): only Tasks, only their own */
 {const _t=tabsFor;tabsFor=function(who){if(retSolo())return [['tasks','Tasks','task']];return _t.apply(this,arguments)}}

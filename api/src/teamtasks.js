@@ -2012,3 +2012,21 @@ export async function priyaMerge14Dec(env, legacyPut, nowIso) {
   }
   return true
 }
+
+// 14 Dec (Darshan, Admin team): Rikesh Shashwat Enterprises to dispatch the choconut boxes to Prakash for the order already given
+export async function choconutDispatch14Dec(env, legacyPut, nowIso) {
+  const DB = env.DB
+  if (await DB.prepare("SELECT 1 AS x FROM legacy_records WHERE tbl = 'tasks' AND json_extract(data, '$.cid') = 'd14-choconut'").first()) return true
+  const ds = await DB.prepare("SELECT id, legacy_id FROM employees WHERE active = 1 AND name LIKE 'Darshan%' ORDER BY id LIMIT 1").first()
+  if (!ds) return false
+  const { results: P } = await DB.prepare("SELECT legacy_id, data FROM legacy_records WHERE tbl = 'projects'").all()
+  const adm = P.map((r) => ({ rid: r.legacy_id, d: JSON.parse(r.data) })).filter((x) => !/archiv|closed/i.test(String(x.d.status || '')) && !x.d.mergedInto).find((x) => /^admin/i.test(String(x.d.name || '').trim()))
+  const D = '2026-12-14', due = '2026-12-15', title = 'Rikesh Shashwat Enterprises to dispatch the choconut boxes to Prakash'
+  const tid = await legacyPut(env, 'tasks', { title, status: 'To do', type: 'One-time', priority: 'High', start: D, due,
+    notes: 'Make sure Rikesh Shashwat Enterprises dispatches the choconut boxes to Prakash for the order already given to them.\n\nDarshan sir will add the PO (purchase order) we gave them to this task.\n\nDone when: the boxes are dispatched and Prakash confirms he has received them.',
+    projectId: adm ? (Number(adm.rid) || adm.rid) : null, assigneeId: ds.legacy_id ?? null, assignee_emp: ds.id, cid: 'd14-choconut', tags: [{ n: 'GOVAA', c: '#7a4a26' }],
+    jp: { co: 'gb', by: 'darshan', o: 'darshan', st: 'To do', tags: ['GOVAA'], with: [], withEmp: [] }, createdAt: nowIso(), createdBy_name: 'Darshan Soni' })
+  const S = ['Add the PO given to Rikesh Shashwat Enterprises', 'Confirm the dispatch date with Rikesh Shashwat Enterprises', 'Share the dispatch details (LR / tracking) with Prakash', 'Prakash confirms the boxes are received']
+  for (let k = 0; k < S.length; k++) await legacyPut(env, 'task_checklist', { taskId: tid, title: S[k], done: 0, pos: k, due, assignee_emp: ds.id, createdAt: nowIso() })
+  return true
+}
