@@ -2058,3 +2058,31 @@ export async function kycMeeting14Dec(env, nowIso) {
   for (const e of [ba, im, ne]) if (e) await pushNewTask(env, { title, due: D, assignee_emp: e.id, id: 'd14-kyc' }, 'Darshan sir')
   return true
 }
+
+// 14 Dec (Darshan): ONE main task for the 7 regional carriers (meetings done → awaiting quotations → negotiate → onboard).
+// The separate meeting tasks are folded into it (their history is kept on the main task); Himanshu's prep / kit tasks are removed.
+export async function carriersOne14Dec(env, nowIso) {
+  const DB = env.DB
+  const { results } = await DB.prepare("SELECT legacy_id, data FROM legacy_records WHERE tbl = 'tasks'").all()
+  const T = results.map((r) => ({ rid: r.legacy_id, d: JSON.parse(r.data) })).filter((x) => !x.d.deleted)
+  const main = T.find((x) => x.d.cid === 'aman-dec-T5')
+  if (!main) return false
+  const fold = ['rc-visit-satara', 'rc-meet-safex', 'rc-meet-om', 'rc-meet-trackon', 'rc-meet-maruti', 'rc-mumbai-sat'], drop = ['rc-prep-acpl', 'rc-prep-mumbai', 'aman-dec-T3']
+  const D = '2026-12-14', st = []
+  const log = [...(((main.d.jp || {}).log) || [])]
+  for (const x of T.filter((x) => fold.includes(x.d.cid))) for (const l of ((x.d.jp || {}).log) || []) if (l && l.k === 'msg') log.push({ ...l, t: '[from “' + x.d.title + '”] ' + (l.t || '') })
+  log.push({ id: 'l' + Date.now(), k: 'ev', e: 'ev', t: 'All carrier meetings put in this one task (VRL, ACPL, Om Logistics, Safexpress, Shree Maruti, Trackon, Prasanna). Meetings done — waiting for quotations.', by: 'darshan', d: D, at: '12:40' })
+  const title = 'Regional carriers (7) — meetings done · get quotations → negotiate → onboard'
+  const notes = 'One task for all 7 regional carriers Aman met:\n• VRL — Hubli\n• ACPL — Satara\n• Om Logistics — Mumbai\n• Safexpress — Mumbai\n• Shree Maruti Courier — Mumbai\n• Trackon Logistics — Mumbai\n• Prasanna — Pune\n\nWhere we are: the meetings are done. Now we are waiting for the quotation from each carrier.\nNext: discuss and negotiate the rates, then complete onboarding (agreement, rates in the panel, first pickups).\n\nIf needed after the talk with Aman, Himanshu will update the carrier pages and kits — not for now.\n\nWho: Aman'
+  const jp = { ...(main.d.jp || {}), log, tags: ['Carriers'] }
+  st.push(DB.prepare("UPDATE legacy_records SET data = ? WHERE tbl = 'tasks' AND legacy_id = ?").bind(JSON.stringify({ ...main.d, title, notes, status: 'Working', due: '2026-12-24', jp: { ...jp, st: 'Working' }, updatedAt: nowIso(), updatedBy_name: 'Darshan Soni' }), String(main.rid)))
+  for (const x of T.filter((x) => fold.includes(x.d.cid) || drop.includes(x.d.cid)))
+    st.push(DB.prepare("UPDATE legacy_records SET data = ? WHERE tbl = 'tasks' AND legacy_id = ?").bind(JSON.stringify({ ...x.d, deleted: true, status: 'Closed', closedAt: nowIso(), updatedAt: nowIso(), updatedBy_name: 'Darshan Soni', mergedInto: fold.includes(x.d.cid) ? 'aman-dec-T5' : undefined }), String(x.rid)))
+  const am = main.d.assignee_emp ?? null, tid = String(main.d.id || main.rid)
+  const S = [['Meet all 7 carriers', 1, D], ...['VRL', 'ACPL', 'Om Logistics', 'Safexpress', 'Shree Maruti Courier', 'Trackon Logistics', 'Prasanna'].map((c) => ['Quotation received — ' + c, 0, '2026-12-17']),
+    ['Discuss + negotiate rates with each carrier', 0, '2026-12-20'], ['Onboarding done — agreement signed, rates in the panel, first pickup', 0, '2026-12-24']]
+  st.push(DB.prepare("DELETE FROM legacy_records WHERE tbl = 'task_checklist' AND CAST(json_extract(data, '$.taskId') AS TEXT) = ?").bind(tid))
+  S.forEach((s, k) => { const id = 'c' + Date.now() + String(k).padStart(3, '0'); st.push(DB.prepare('INSERT INTO legacy_records (tbl, legacy_id, data) VALUES (?, ?, ?)').bind('task_checklist', id, JSON.stringify({ id, taskId: main.d.id || main.rid, title: s[0], done: s[1], pos: k, due: s[2], assignee_emp: am, createdAt: nowIso() }))) })
+  for (let i = 0; i < st.length; i += 40) await DB.batch(st.slice(i, i + 40))
+  return true
+}
