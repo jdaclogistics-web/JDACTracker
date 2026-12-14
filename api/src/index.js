@@ -361,7 +361,8 @@ on('GET', '/api/admin/today', async (env, req, url) => {
   const me = await authUser(env, req); needAdmin(me)
   const date = url.searchParams.get('date') || istDate()
   const [emps, sess, last, leaves, marks] = await Promise.all([
-    env.DB.prepare('SELECT * FROM employees WHERE active = 1 ORDER BY team, name').all(),
+    // directors (Darshan) don't mark attendance — keep them out of the daily list and counts
+    env.DB.prepare("SELECT * FROM employees WHERE active = 1 AND role NOT IN ('boss','developer') AND lower(name) NOT LIKE 'darshan%' AND lower(COALESCE(designation,'')) NOT LIKE '%director%' ORDER BY team, name").all(),
     env.DB.prepare('SELECT * FROM day_sessions WHERE date = ?').bind(date).all(),
     env.DB.prepare('SELECT * FROM last_location').all(),
     env.DB.prepare("SELECT * FROM leave_requests WHERE date = ? AND status = 'Approved'").bind(date).all(),

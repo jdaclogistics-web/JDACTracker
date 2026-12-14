@@ -86,3 +86,5 @@ A.alvAuth=async()=>{sheet('<div class="adg"><h2>Login problems</h2><p class="mut
   const sh=document.querySelector('#ov .sheet');if(sh)sh.innerHTML=`<div class="adg"><h2>Login problems</h2><p class="mut sm">Every time the server refuses someone's login (which logs them out), it is noted here with the reason.</p>${body}${lo}</div>`}
  catch(e){const sh=document.querySelector('#ov .sheet');if(sh)sh.innerHTML=`<h2>Login problems</h2><p class="mut">${h(e.message)}</p>`}};
 document.head.insertAdjacentHTML('beforeend','<style>.aph{padding:10px 12px;border:1px solid #EAECF0;border-radius:12px;margin:8px 0}</style>');
+/* 14 Dec: attendance always opens on today (it used to stay on the last day looked at, so the Week sheet missed today) */
+try{if(S.ad&&S.ad!==TODAY)S.ad=TODAY}catch(x){}

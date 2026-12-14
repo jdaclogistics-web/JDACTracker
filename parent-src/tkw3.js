@@ -69,7 +69,13 @@ document.addEventListener('change',e=>{const x=e.target;if(!x||!x.dataset||!x.da
  if(v)t.start=v;else delete t.start;try{tkLog(t,{k:'ev',e:'due',t:'Start date → '+(v?fmt(v):'none')})}catch(_){}save();toast(v?'Start date set':'Start date removed');setTimeout(()=>{try{tkRe(t)}catch(_){}},30)});
 /* Zenmeg (IT partner) people — Nayan, Krishna — can be given IT Team tasks again */
 const w3Zen=()=>Object.keys(P).filter(k=>P[k]&&P[k].kind==='partner');
-const w3IsIT=id=>id===(typeof ZEN!=='undefined'?ZEN.proj:'xenmag')||id==='xenmag';
+const w3IsIT=id=>id===(typeof ZEN!=='undefined'?ZEN.proj:'xenmag')||id==='xenmag'||/xenmag|^it\b/i.test(String(((D.projects||[]).find(p=>p.id===id)||{}).n||''));
 {const _tp=tkTeamPPL;tkTeamPPL=function(t){const L=_tp.apply(this,arguments);try{const p=t.pj&&tkPj(t.pj),ts=[t.proj,...(p?tkPjTeams(p):[])];if(ts.some(w3IsIT))w3Zen().forEach(k=>{if(!L.includes(k))L.push(k)})}catch(x){}return L}}
 function w3ZenTeam(){try{const x=(D.projects||[]).find(p=>w3IsIT(p.id));if(x){x.m=x.m||[];w3Zen().forEach(k=>{if(!x.m.includes(k))x.m.push(k)})}}catch(e){}}
 {const _r=render;render=function(){try{w3ZenTeam()}catch(x){}return _r.apply(this,arguments)}}
+/* 14 Dec: Nayan + Krisam are XENMAG retainers in the IT Team — never hidden as "left" (an old exited employee with the same name used to hide them) */
+{const _g=isGone;isGone=function(k){if(['nayan','krishna'].includes(k)||(P[k]&&P[k].kind==='partner'))return false;return _g.apply(this,arguments)}}
+function w3ZenBack(){if(!P.nayan||P.nayan.kind!=='partner')P.nayan=Object.assign(P.nayan||{},{n:'Nayan',team:'Zenmeg',kind:'partner',work:['it']});if(!P.krishna)P.krishna={n:'Krisam',team:'Zenmeg',kind:'partner',work:['it']};
+ P.nayan.r='XENMAG retainer · IT Team';P.krishna.r='XENMAG retainer · IT Team';['nayan','krishna'].forEach(k=>{if(typeof STAFF!=='undefined'&&!STAFF.includes(k))STAFF.push(k)})}
+w3ZenBack();{const _z=w3ZenTeam;w3ZenTeam=function(){try{w3ZenBack()}catch(x){}return _z.apply(this,arguments)}}
+{const _ap=tkAllPeople;tkAllPeople=function(){const L=_ap.apply(this,arguments);try{w3ZenBack();['nayan','krishna'].forEach(k=>{if(P[k]&&!L.includes(k))L.push(k)})}catch(x){}return L}}
