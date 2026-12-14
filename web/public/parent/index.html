@@ -907,7 +907,7 @@ html.in-frame #vbar{display:none!important}
 <body>
 <div id="app"></div>
 <script>
-const PANEL_BUILD='20261214112337';
+const PANEL_BUILD='20261214112436';
 
 'use strict';
 /* =================== helpers =================== */
@@ -16641,7 +16641,7 @@ A.hrpCoOpen=()=>{const c=hrpCur();if(!c.k)return;closeM();if(c.k.startsWith('cl:
 /* Companies → HR Consultancy → Templates tab: the emailer + WhatsApp and email templates to view / copy */
 if(!CTABS.hr.some(x=>x[0]==='tpl'))CTABS.hr.push(['tpl','Templates']);
 {const _v=V.co;V.co=()=>{let o=_v();if(S.co!=='hr'||o.includes('hrtplg'))return o;const on=S.tab==='tpl';
- const g=`<div class="hrg hrtplg"><span>OUTREACH</span><div class="chips"><button role="tab" aria-selected="${on}" class="${on?'on':''}" data-a="tab" data-t="tpl">Send to client</button></div></div>`;
+ const g=`<div class="hrg hrtplg"><span>OUTREACH</span><div class="chips"><button role="tab" aria-selected="${on}" class="${on?'on':''}" data-a="tab" data-t="tpl">✉️ Email · 💬 WhatsApp</button></div></div>`;
  return o.includes('<div class="hrg hrforms">')?o.replace('<div class="hrg hrforms">',g+'<div class="hrg hrforms">'):o.includes('<div class="hrg hrmis">')?o.replace('<div class="hrg hrmis">',g+'<div class="hrg hrmis">'):o}}
 CP['hr:tpl']=()=>{const k=S.hrtK||'';const wa=typeof ctList==='function'?ctList('hr','wa'):[],ml=typeof ctList==='function'?ctList('hr','mail'):[],fill=s=>String(s||'').split('{me}').join(HRP.me).split('{company}').join('JDAC HR Consultancy');
  const pick=`<div class="hrt-pick"><button class="hrt-opt ${k==='mail'?'on':''}" data-a="hrtK" data-k="mail" aria-pressed="${k==='mail'}"><i>✉</i><b>Email</b><small>The designed partnership proposal and plain email templates</small></button><button class="hrt-opt wa ${k==='wa'?'on':''}" data-a="hrtK" data-k="wa" aria-pressed="${k==='wa'}"><i>✆</i><b>WhatsApp</b><small>Ready messages to copy and send</small></button></div>`;
@@ -16680,4 +16680,12 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 .hrt-c pre{white-space:pre-wrap;font:inherit;font-size:13px;color:#344054;max-height:160px;overflow:auto;margin:0;background:#F9FAFB;border-radius:8px;padding:8px}.hrt-c .btn{align-self:flex-start}
 </style>`);
 document.addEventListener('click',e=>{if(e.target.closest('.hrt-prev'))A.hrpOpen({dataset:{}})});
+/* 14 Dec (Darshan): header has two parts only — COMPANY (Clients · Jobs, joined together) and Employees (no extra "Employee" label) */
+{const _v=V.co;V.co=()=>{let o=_v();if(S.co!=='hr')return o;
+ return o.replace('<div class="hrg"><span>EMPLOYER</span><div class="chips">','<div class="hrg hrcoj"><span>COMPANY</span><div class="chips">').replace(/<div class="hrg"><span>EMPLOYEE<\/span><div class="chips">/,'<div class="hrg hrempj"><span>&nbsp;</span><div class="chips">')}}
+document.head.insertAdjacentHTML('beforeend',`<style>
+.hrcoj .chips,.hrempj .chips{background:#fff;border:1.5px solid #CDE7EE;border-radius:14px;padding:4px;gap:4px!important;box-shadow:0 6px 16px -12px rgba(11,74,107,.45)}
+.hrcoj .chips>button+button{position:relative}.hrcoj .chips>button+button:before{content:'';position:absolute;left:-4px;top:22%;bottom:22%;width:1.5px;background:#CDE7EE}
+.hrcoj>span,.hrempj>span{color:#0B4A6B!important}
+</style>`);
 </script></body></html>
