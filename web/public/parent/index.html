@@ -907,7 +907,7 @@ html.in-frame #vbar{display:none!important}
 <body>
 <div id="app"></div>
 <script>
-const PANEL_BUILD='20261214130241';
+const PANEL_BUILD='20261214130711';
 
 'use strict';
 /* =================== helpers =================== */
@@ -16651,7 +16651,7 @@ if(!CTABS.hr.some(x=>x[0]==='tpl'))CTABS.hr.push(['tpl','Templates']);
  return o.includes('<div class="hrg hrforms">')?o.replace('<div class="hrg hrforms">',g+'<div class="hrg hrforms">'):o.includes('<div class="hrg hrmis">')?o.replace('<div class="hrg hrmis">',g+'<div class="hrg hrmis">'):o}}
 CP['hr:tpl']=()=>{const k=S.hrtK||'';const wa=typeof ctList==='function'?ctList('hr','wa'):[],ml=typeof ctList==='function'?ctList('hr','mail'):[],fill=s=>String(s||'').split('{me}').join(HRP.me).split('{company}').join('JDAC HR Consultancy');
  const pick=`<div class="hrt-pick"><button class="hrt-opt ${k==='mail'?'on':''}" data-a="hrtK" data-k="mail" aria-pressed="${k==='mail'}"><i>✉</i><b>Email</b><small>The designed partnership proposal and plain email templates</small></button><button class="hrt-opt wa ${k==='wa'?'on':''}" data-a="hrtK" data-k="wa" aria-pressed="${k==='wa'}"><i>✆</i><b>WhatsApp</b><small>Ready messages to copy and send</small></button></div>`;
- const phb=ctCanP()?`<div class="hrt-ph ${hrPhSet()?'':'need'}"><label for="hrPh">📞 HR contact number</label><div><span>+91</span><input id="hrPh" inputmode="numeric" maxlength="11" value="${hrPhSet()?h(HRP.ph):''}" placeholder="10-digit number"><button class="btn sm" data-a="hrPhSave">Save</button></div>${hrPhSet()?'<small style="color:#1F7A45">✓ Used in every email and WhatsApp message</small>':'<small>Not set yet — messages show {HR number}</small>'}</div>`:'';
+ const phb=ctCanP()?`<div class="hrt-ph ${hrPhSet()?'':'need'}"><label for="hrPh" title="HR contact number used in every email and WhatsApp message">📞 HR no.</label><div><span>+91</span><input id="hrPh" inputmode="numeric" maxlength="11" value="${hrPhSet()?h(HRP.ph):''}" placeholder="10-digit number"><button class="btn sm" data-a="hrPhSave">Save</button></div>${hrPhSet()?'<small style="color:#1F7A45">✓ Used in every email and WhatsApp message</small>':'<small>Not set yet — messages show {HR number}</small>'}</div>`:'';
  const pickP=pick.replace('<div class="hrt-pick">','<div class="hrt-pick">'+phb);
  if(!k)return `<div class="hrt"><h3 class="hrt-q">How do you want to reach the client?</h3>${pickP}</div>`;
  if(k==='wa')return `<div class="hrt">${pickP}<h4 class="hrt-h">WhatsApp templates <span>${wa.length}</span></h4><div class="hrt-grid">${wa.map((t,i)=>`<div class="hrt-c wa"><b>${h(t.n)}</b><pre>${h(fill(t.t))}</pre><button class="btn sm sec" data-a="hrtCp" data-k="wa" data-i="${i}">Copy</button></div>`).join('')||'<p class="mut sm">None yet</p>'}</div>${ctCanP()?'<p style="margin-top:12px"></p>':''}</div>`;
@@ -16778,4 +16778,26 @@ document.addEventListener('input',e=>{if(e.target&&e.target.id==='hrPh')S.hrPhDr
 {const _s=A.hrPhSave;A.hrPhSave=function(){const r=_s.apply(this,arguments);if(hrPhSet())S.hrPhDraft=null;return r}}
 /* typed text always dark and readable in these boxes (some themes made it white) */
 document.head.insertAdjacentHTML('beforeend',`<style>#hrPh,.hrt-ph input,.hrp-f input,.hrp-f select{color:#1D2939!important;-webkit-text-fill-color:#1D2939!important;background:#ffffff!important;caret-color:#0B4A6B;font-weight:700;font-size:15px}#hrPh::placeholder,.hrp-f input::placeholder{color:#98A2B3!important;-webkit-text-fill-color:#98A2B3!important;font-weight:400}</style>`);
+/* 14 Dec (Darshan): Connect Hub top row compact (not half the page); active tabs in the logo colours like the main tabs */
+document.head.insertAdjacentHTML('beforeend',`<style>
+.hrt-pick{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr) minmax(0,1fr)!important;gap:10px!important;max-width:820px!important;margin-bottom:14px!important}
+.hrt-opt{flex-direction:row!important;align-items:center!important;gap:10px!important;padding:10px 14px!important;border-top-width:3px!important;border-radius:12px!important}
+.hrt-opt i{width:34px!important;height:34px!important;font-size:17px!important;margin:0!important;flex:none}.hrt-opt b{font-size:15px!important}.hrt-opt small{display:none!important}
+.hrt-ph{padding:8px 12px!important;border-top-width:3px!important;border-radius:12px!important;gap:4px!important}.hrt-ph label{font-size:12.5px}.hrt-ph>div{gap:5px}.hrt-ph input{padding:6px 8px!important;font-size:14px!important;min-height:0!important;height:32px}.hrt-ph .btn{padding:6px 10px!important}.hrt-ph small{font-size:11px}
+.hrt-q{font-size:15px;margin:2px 0 8px!important}
+.hrt-wt button.on{background:linear-gradient(135deg,#0796A6,#0B4A6B)!important;border-color:transparent!important;color:#fff!important;box-shadow:0 10px 20px -12px rgba(7,150,166,.8)}
+.hrt-opt.on{border-color:#0B4A6B!important;background:linear-gradient(135deg,#E6F4F6,#fff)!important}
+@media(max-width:760px){.hrt-pick{grid-template-columns:1fr!important}}
+</style>`);
+document.head.insertAdjacentHTML('beforeend',`<style>
+.hrt-ph{flex-direction:row!important;align-items:center!important;flex-wrap:nowrap!important;gap:8px!important;height:58px;box-sizing:border-box}
+.hrt-ph label{white-space:nowrap;font-size:13px!important}.hrt-ph small{display:none!important}.hrt-ph>div{flex:1;min-width:0}
+.hrt-ph.need{box-shadow:inset 0 0 0 1px #F59E0B}
+.hrt-opt{height:58px;box-sizing:border-box;min-height:0!important}
+.hrt-pick{align-items:center!important}
+</style>`);
+document.head.insertAdjacentHTML('beforeend',`<style>.hrt-pick .hrt-ph{height:58px!important;min-height:0!important;max-height:58px;align-self:center}</style>`);
+/* 14 Dec (Darshan): HR Consultancy pages carry a soft JDAC HR Consultancy logo watermark, fixed while you scroll */
+{const _r=render;render=function(){const o=_r.apply(this,arguments);try{document.body.classList.toggle('hrwm',S.v==='co'&&S.co==='hr')}catch(x){}return o}}
+document.head.insertAdjacentHTML('beforeend',`<style>body.hrwm #main{position:relative}body.hrwm #main:before{content:'';position:fixed;left:calc(50% + 120px);top:55%;width:440px;height:240px;transform:translate(-50%,-50%) rotate(-12deg);background:url(${HRP.logo}) center/contain no-repeat;opacity:.1;pointer-events:none;z-index:60}@media(max-width:900px){body.hrwm #main:before{left:50%;width:300px}}</style>`);
 </script></body></html>
