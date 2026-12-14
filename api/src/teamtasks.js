@@ -1808,3 +1808,24 @@ export async function metaLeads14Dec(env, legacyPut, nowIso) {
   for (let k = 0; k < S.length; k++) await legacyPut(env, 'task_checklist', { taskId: tid, title: S[k], done: 0, pos: k, due: D, assignee_emp: null, createdAt: nowIso() })
   return true
 }
+
+// 14 Dec (Darshan): Admin — Darshan + Mohin test the seller panel; KYC compulsory for every shipment we pick up
+export async function kyc14Dec(env, legacyPut, nowIso) {
+  const DB = env.DB
+  if (await DB.prepare("SELECT 1 AS x FROM legacy_records WHERE tbl = 'tasks' AND json_extract(data, '$.cid') = 'd14-kyc'").first()) return true
+  const emp = (q) => DB.prepare('SELECT id, legacy_id FROM employees WHERE active = 1 AND name LIKE ? ORDER BY id LIMIT 1').bind(q).first()
+  const ds = await emp('Darshan%'), mo = await emp('Mohin%')
+  if (!ds) return false
+  const { results: P } = await DB.prepare("SELECT legacy_id, data FROM legacy_records WHERE tbl = 'projects'").all()
+  const adm = P.map((r) => ({ rid: r.legacy_id, d: JSON.parse(r.data) })).filter((x) => !/archiv|closed/i.test(String(x.d.status || '')) && !x.d.mergedInto).find((x) => /^admin/i.test(String(x.d.name || '').trim()))
+  const D = '2026-12-14', title = 'KYC compulsory for every shipment — test the seller panel (order, login, KYC)'
+  const tid = await legacyPut(env, 'tasks', { title, status: 'To do', type: 'One-time', priority: 'High', start: D, due: D,
+    notes: 'Main goal: start the KYC process immediately for every shipment we pick up. KYC is compulsory — a one-time step for each customer, free for them (they pay nothing for it). No KYC, no pickup.\n\nFirst, check the seller panel ourselves: place an order, log in as a seller, and see whether the KYC step is there and works.\n\nWho: Darshan, Mohin',
+    projectId: adm ? (Number(adm.rid) || adm.rid) : null, assigneeId: ds.legacy_id ?? null, assignee_emp: ds.id, cid: 'd14-kyc', tags: [{ n: 'KYC', c: '#0E7490' }],
+    jp: { co: 'log', by: 'darshan', st: 'To do', tags: ['KYC'], withEmp: mo ? [mo.id] : [] }, createdAt: nowIso(), createdBy_name: 'Darshan Soni' })
+  const S = [['Place a test order on the seller panel', mo || ds], ['Log in as a seller — does it work?', mo || ds], ['Is the KYC step there? Does it work end to end?', mo || ds],
+    ['Make KYC compulsory before pickup (one-time per customer, free)', ds], ['Tell the CSE + pickup team: no KYC, no pickup — from today', mo || ds]]
+  for (let k = 0; k < S.length; k++) await legacyPut(env, 'task_checklist', { taskId: tid, title: S[k][0], done: 0, pos: k, due: D, assignee_emp: S[k][1].id, createdAt: nowIso() })
+  if (mo) await pushNewTask(env, { title, due: D, assignee_emp: mo.id, id: 'd14-kyc' }, 'Darshan sir')
+  return true
+}
