@@ -259,3 +259,8 @@ document.head.insertAdjacentHTML('beforeend',`<style>.hrt-wgrid{display:grid;gri
 
 /* saved HR templates: any other phone number becomes Snehal B's (once, then saved for everyone) */
 (function hrNumLoop(){let n=0;const t=setInterval(()=>{n++;try{const j=JSON.stringify((D.cmTpl||{}).hr||{}),k=hrNum(j);if(k!==j){D.cmTpl.hr=JSON.parse(k);save();if(typeof ctPush==='function')ctPush()}}catch(x){}if(n>30)clearInterval(t)},2000)})();
+/* 14 Dec: the live panel redraws when data syncs — keep what is being typed in the HR number box (text + cursor) */
+{const _r=render;render=function(){const a=document.activeElement,keep=a&&a.id==='hrPh'?{v:a.value,s:a.selectionStart,e:a.selectionEnd}:(S.hrPhDraft!=null?{v:S.hrPhDraft}:null);
+ const o=_r.apply(this,arguments);try{const el=document.getElementById('hrPh');if(el&&keep){el.value=keep.v;if(keep.s!=null){el.focus();el.setSelectionRange(keep.s,keep.e)}}}catch(x){}return o}}
+document.addEventListener('input',e=>{if(e.target&&e.target.id==='hrPh')S.hrPhDraft=e.target.value});
+{const _s=A.hrPhSave;A.hrPhSave=function(){const r=_s.apply(this,arguments);if(hrPhSet())S.hrPhDraft=null;return r}}
