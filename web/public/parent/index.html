@@ -907,7 +907,7 @@ html.in-frame #vbar{display:none!important}
 <body>
 <div id="app"></div>
 <script>
-const PANEL_BUILD='20261214112705';
+const PANEL_BUILD='20261214113040';
 
 'use strict';
 /* =================== helpers =================== */
@@ -16696,4 +16696,34 @@ CTABS.hr=CTABS.hr.filter(x=>x[0]!=='pur');
 const HR_SB={'hr:hire':'edit','hr:emp':'edit','hr:jobs':'edit','hr:placed':'edit','hr:tpl':'edit','hr:forms':'edit','hr:mis':'edit'};
 if(typeof WK_DEF!=='undefined')WK_DEF.snehalb=Object.assign({},WK_DEF.snehalb||{},HR_SB);
 (function sbAcc(){let n=0;const t=setInterval(()=>{n++;try{const r=(D.st.wacc||[]).find(x=>x.id==='snehalb'&&!x.deleted);if(r){r.a=r.a||{};let ch=0;Object.keys(HR_SB).forEach(k=>{if(!r.a[k]){r.a[k]=HR_SB[k];ch=1}});if(r.a['hr:dash']){delete r.a['hr:dash'];ch=1}if(ch&&S.me==='snehalb')render()}}catch(x){}if(n>40)clearInterval(t)},1500)})();
+/* 14 Dec (Darshan): HR Consultancy tabs in ONE aligned row:
+   Dashboard · Team view · Company ▾ (Clients / Jobs) · Employees · Connect Hub · Forms · MIS Billing */
+{const _v=V.co;V.co=()=>{let o=_v();if(S.co!=='hr')return o;const m=o.match(/<div class="hrtabs">[\s\S]*?(?=<div style="margin-top:12px">)/);if(!m)return o;
+ const has=t=>new RegExp('data-t="'+t+'"').test(m[0]),on=t=>S.tab===t,b=(t,l)=>has(t)?`<button role="tab" aria-selected="${on(t)}" class="hrb ${on(t)?'on':''}" data-a="tab" data-t="${t}">${l}</button>`:'';
+ const coOn=on('emp')||on('jobs'),co=has('emp')||has('jobs')?`<div class="hrb-co"><button class="hrb ${coOn?'on':''}" data-a="hrCoMenu" aria-haspopup="true" aria-expanded="${!!S.hrCoM}">🏢 Company${coOn?` · ${on('jobs')?'Jobs':'Clients'}`:''} <i>▾</i></button>${S.hrCoM?`<div class="hrb-m" role="menu">${has('emp')?`<button role="menuitem" class="${on('emp')?'on':''}" data-a="hrCoPick" data-t="emp"><b>Clients</b><small>Companies we hire for</small></button>`:''}${has('jobs')?`<button role="menuitem" class="${on('jobs')?'on':''}" data-a="hrCoPick" data-t="jobs"><b>Jobs</b><small>Open positions</small></button>`:''}</div>`:''}</div>`:'';
+ const bar=`<div class="hrbar" role="tablist">${b('dash','📊 Dashboard')}${b('hire','👥 Team view')}${co}${b('placed','🧑‍💼 Employees')}${b('tpl','💬 Connect Hub')}${b('forms','📝 Forms')}${b('mis','₹ MIS Billing')}</div>`;
+ return o.replace(m[0],bar)}}
+A.hrCoMenu=()=>{S.hrCoM=!S.hrCoM;render()};A.hrCoPick=e=>{S.hrCoM=false;S.tab=e.dataset.t;render()};
+document.addEventListener('click',e=>{if(S.hrCoM&&!e.target.closest('.hrb-co')){S.hrCoM=false;render()}});
+document.head.insertAdjacentHTML('beforeend',`<style>
+.hrbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;background:#fff;border:1px solid #E4EEF2;border-radius:16px;padding:8px;box-shadow:0 8px 20px -16px rgba(11,74,107,.45);margin:4px 0 2px}
+.hrb{display:inline-flex;align-items:center;gap:6px;border:1.5px solid #D5EDF1;background:#F4FAFB;color:#0B4A6B;border-radius:12px;padding:9px 14px;font:inherit;font-size:14px;font-weight:700;cursor:pointer;transition:transform .15s,box-shadow .15s,background .15s;white-space:nowrap}
+.hrb:hover{transform:translateY(-2px) scale(1.04);box-shadow:0 10px 20px -12px rgba(11,74,107,.55);background:#fff}
+.hrb.on{background:linear-gradient(135deg,#0796A6,#0B4A6B);color:#fff;border-color:transparent;box-shadow:0 10px 20px -12px rgba(7,150,166,.8)}
+.hrb i{font-style:normal;font-size:11px;opacity:.8}.hrb-co{position:relative}
+.hrb-m{position:absolute;left:0;top:calc(100% + 8px);z-index:40;min-width:220px;background:#fff;border:1px solid #E4E7EC;border-radius:14px;padding:6px;box-shadow:0 22px 44px -18px rgba(16,40,80,.45);animation:tkgin .15s ease-out}
+.hrb-m button{display:flex;flex-direction:column;align-items:flex-start;width:100%;border:0;background:none;border-radius:10px;padding:9px 12px;font:inherit;cursor:pointer;text-align:left;transition:transform .14s,background .14s,box-shadow .14s}
+.hrb-m button b{color:#0B4A6B;font-size:14px}.hrb-m button small{color:#667085;font-size:12px}.hrb-m button:hover{background:#F0F8FA;transform:scale(1.03);box-shadow:0 8px 16px -10px rgba(11,74,107,.45)}.hrb-m button.on{background:#E6F4F6}
+@keyframes tkgin{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+</style>`);
+/* 14 Dec (Darshan): form builder questions open in the middle of the page (not the browser's pop-up at the top) */
+function hfAsk(msg,yes,go,danger){document.querySelector('.hfask')?.remove();document.body.insertAdjacentHTML('beforeend',`<div class="hfask" role="dialog" aria-modal="true"><div class="hfask-c"><b>${h(msg)}</b><div class="hfask-b"><button class="btn sec" data-k="no">Keep editing</button><button class="btn ${danger?'red':''}" data-k="yes">${h(yes)}</button></div></div></div>`);
+ const el=document.querySelector('.hfask');el.querySelector('[data-k=yes]').focus();el.addEventListener('click',ev=>{const k=ev.target.closest('[data-k]');if(ev.target===el||k){el.remove();if(k&&k.dataset.k==='yes')go()}});
+ el.addEventListener('keydown',ev=>{if(ev.key==='Escape')el.remove()})}
+A.hfX=()=>hfAsk('Close the form builder? Changes that are not saved will be lost.','Close builder',()=>{document.getElementById('hfb')?.remove();HFB=null});
+{const _rm=A.hfRm;A.hfRm=e=>{const x=HFB&&HFB.fields[+e.dataset.i];if(!x)return;hfAsk('Delete the field "'+(x.label||'Untitled')+'"?','Delete field',()=>{HFB.fields.splice(+e.dataset.i,1);hfDraw()},1)}}
+{const _d=A.hfDel;A.hfDel=e=>{if(!HFB||!HFB.id)return _d(e);hfAsk('Delete "'+HFB.title+'"? Its link stops working.','Delete form',async()=>{const f=fmOf(HFB.id);document.getElementById('hfb').remove();HFB=null;await fmPatch(f,{status:'closed'});toast('Form deleted')},1)}}
+document.head.insertAdjacentHTML('beforeend',`<style>.hfask{position:fixed;inset:0;z-index:10050;background:rgba(16,24,40,.45);display:grid;place-items:center;animation:tkgin .15s}
+.hfask-c{background:#fff;border-radius:18px;padding:22px 24px;width:min(420px,92vw);box-shadow:0 30px 60px -20px rgba(16,24,40,.55);display:flex;flex-direction:column;gap:16px}.hfask-c b{font-size:16px;color:#1D2939;line-height:1.4}
+.hfask-b{display:flex;justify-content:flex-end;gap:8px}.hfask .btn.red{background:#D92D20;color:#fff}</style>`);
 </script></body></html>
