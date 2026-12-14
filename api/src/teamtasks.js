@@ -40,9 +40,11 @@ export function registerTeamTasks(on, X) {
     return json({ settings: r ? JSON.parse(r.data) : {} })
   })
   on('POST', '/api/team/settings', async (env, req) => {
-    const w = await who(env, req); if (!w.admin) throw new HttpError(403, 'Only admins change task settings')
-    const b = await body(req); const inp = b && b.settings
+    const w = await who(env, req); const b = await body(req); const inp = b && b.settings
     if (!inp || typeof inp !== 'object' || Array.isArray(inp)) throw bad('settings?')
+    // CRM message templates: managers like Nameera / Snehal also add and edit them (14 Dec); everything else is admin-only
+    const tplOnly = Object.keys(inp).every((k) => k === 'cmTpl')
+    if (!w.admin && !(tplOnly && w.me && (['hr', 'manager'].includes(w.me.role) || /^(nameera|namira|snehal)/i.test(w.me.name || '')))) throw new HttpError(403, 'Only admins change task settings')
     const KEYS = ['tkProj', 'tkCfg', 'goals', 'tkAppr', 'cmTpl']
     const r = await env.DB.prepare("SELECT data FROM legacy_records WHERE tbl = 'team_settings' AND legacy_id = 'main'").first()
     const cur = r ? JSON.parse(r.data) : {}
