@@ -2086,3 +2086,31 @@ export async function carriersOne14Dec(env, nowIso) {
   for (let i = 0; i < st.length; i += 40) await DB.batch(st.slice(i, i + 40))
   return true
 }
+
+// 14 Dec (Darshan): jdac.in affiliate program — IT builds it first (Nayan, by 15 Dec); then Swapnil gets 10+ collaborators (3 working days)
+export async function affiliate14Dec(env, legacyPut, nowIso) {
+  const DB = env.DB
+  if (await DB.prepare("SELECT 1 AS x FROM legacy_records WHERE tbl = 'tasks' AND json_extract(data, '$.cid') = 'd14-aff-it'").first()) return true
+  const emp = (q) => DB.prepare('SELECT id, legacy_id FROM employees WHERE active = 1 AND name LIKE ? ORDER BY id LIMIT 1').bind(q).first()
+  const na = await emp('Nayan%'), hi = await emp('Himanshu%'), sw = await emp('Swapnil%')
+  const { results: P } = await DB.prepare("SELECT legacy_id, data FROM legacy_records WHERE tbl = 'projects'").all()
+  const live = P.map((r) => ({ rid: r.legacy_id, d: JSON.parse(r.data) })).filter((x) => !/archiv|closed/i.test(String(x.d.status || '')) && !x.d.mergedInto)
+  const it = live.find((x) => /^(it\b|it team|xenmag)/i.test(String(x.d.name || '').trim())), smm = live.find((x) => /^(smm|marketing)/i.test(String(x.d.name || '').trim()))
+  const pid = (x) => x ? (Number(x.rid) || x.rid) : null
+  const D = '2026-12-14'
+  const t1 = 'Affiliate program on jdac.in — affiliate links, tracking and payouts working'
+  const id1 = await legacyPut(env, 'tasks', { title: t1, status: 'To do', type: 'One-time', priority: 'High', start: D, due: '2026-12-15',
+    notes: 'Get the affiliate program working on jdac.in, end to end, so collaborators (influencers) earn a payout for every customer they bring.\n\nWhat it must do:\n• Each collaborator gets their own affiliate link / code.\n• Bookings that come from that link are tracked to the collaborator.\n• A clear payout rule (how much per booking / per customer) and a payout report, so we pay them properly.\n• A simple page or login where the collaborator can see their clicks, bookings and earnings.\n\nHimanshu: affiliate landing page + the business presentation for collaborators (what JDAC is, how the link works, how and when they get paid).\nSwapnil: once this is live, he starts the next task — 10+ collaborators.\n\nDone when: a test affiliate link books a test shipment and it shows against that collaborator with the right payout.\n\nWho: Nayan (main), Himanshu, Swapnil',
+    projectId: pid(it), assigneeId: na ? (na.legacy_id ?? null) : null, assignee_emp: na ? na.id : null, cid: 'd14-aff-it', tags: [{ n: 'Affiliate', c: '#7C3AED' }],
+    jp: { co: 'log', by: 'darshan', o: 'nayan', st: 'To do', tags: ['Affiliate'], with: ['himanshu', 'swapnil'], withEmp: [hi, sw].filter(Boolean).map((e) => e.id) }, createdAt: nowIso(), createdBy_name: 'Darshan Soni' })
+  const S1 = [['Affiliate link / code for each collaborator on jdac.in', na], ['Track bookings from each link to the collaborator', na], ['Payout rule + payout report (per booking / per customer)', na],
+    ['Collaborator page: clicks, bookings, earnings', na], ['Affiliate landing page on jdac.in', hi], ['Business presentation for collaborators (how it works, how they get paid)', hi], ['Test: book through a test link — booking + payout show correctly', na]]
+  for (let k = 0; k < S1.length; k++) await legacyPut(env, 'task_checklist', { taskId: id1, title: S1[k][0], done: 0, pos: k, due: '2026-12-15', assignee_emp: S1[k][1] ? S1[k][1].id : null, createdAt: nowIso() })
+  const t2 = 'Affiliate: 10+ collaborators onboarded with their links + videos'
+  await legacyPut(env, 'tasks', { title: t2, status: 'To do', type: 'One-time', priority: 'High', start: '2026-12-16', due: '2026-12-18',
+    notes: 'Starts when the IT task "Affiliate program on jdac.in" is done. Finish within 3 working days from then.\n\n• Find and sign up at least 10 collaborators (influencers / creators) for the jdac.in affiliate program.\n• Send each one the business presentation and their own affiliate link.\n• Each collaborator makes videos about JDAC with their link, using the proper update (rates on jdac.in, no login, no advance, pay after pickup).\n• Keep a list: name, platform, followers, link, videos posted, bookings, payout due.\n\nDone when: 10+ collaborators have their link and their first videos are live.\n\nWho: Swapnil',
+    projectId: pid(smm), assigneeId: sw ? (sw.legacy_id ?? null) : null, assignee_emp: sw ? sw.id : null, cid: 'd14-aff-collab', tags: [{ n: 'Affiliate', c: '#7C3AED' }],
+    jp: { co: 'log', by: 'darshan', o: 'swapnil', st: 'To do', tags: ['Affiliate'], with: [], withEmp: [], dep: ['d14-aff-it'] }, createdAt: nowIso(), createdBy_name: 'Darshan Soni' })
+  if (na) await pushNewTask(env, { title: t1, due: '2026-12-15', assignee_emp: na.id, id: 'd14-aff-it' }, 'Darshan sir')
+  return true
+}

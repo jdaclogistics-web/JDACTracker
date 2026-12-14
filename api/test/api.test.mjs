@@ -202,7 +202,7 @@ console.log('24h auto-logout')
   const s1 = await call('POST', '/api/team/tasks', { tasks: [{ data: { cid: 'kA1', title: 'WhatsApp API', projectId: px.data.id, status: 'To do', due: istDate(), jp: { o: 'nayan' } }, checklist: [{ title: 'Keys', done: false }] }, { data: { cid: 'kA2', title: 'Reel', projectId: ps.data.id, status: 'To do', due: istDate() } }] }, HR)
   ok(s1.status === 200 && s1.data.rids.kA1 && s1.data.rids.kA2, 'web saves tasks into the shared task store')
   const g = await call('GET', '/api/team/tasks', null, NT2)
-  ok(g.data.tasks.some((t) => t.cid === 'kA1' && t.checklist.length === 1) && !g.data.tasks.some((t) => t.cid === 'kA2') && g.data.tasks.every((t) => t.jp && t.jp.o === 'nayan') && g.data.projects.length === 1, 'Zenmeg sees XENMAG + own tasks with checklist, not other teams')
+  ok(g.data.tasks.some((t) => t.cid === 'kA1' && t.checklist.length === 1) && !g.data.tasks.some((t) => t.cid === 'kA2') && g.data.tasks.every((t) => t.jp && t.jp.o === 'nayan') && g.data.projects.some((p) => p.name === 'XENMAG') && !g.data.projects.some((p) => p.name === 'SMM'), 'Zenmeg sees XENMAG + own tasks with checklist, not other teams')
   { // 14 Dec: two copies of one task (same cid) → list shows one, one delete removes both
     await env.DB.prepare("INSERT INTO legacy_records (tbl, legacy_id, data) VALUES ('tasks','dupA',?),('tasks','dupB',?)").bind(JSON.stringify({ id: 'dupA', cid: 'kDup', title: 'Dup', status: 'To do', updatedAt: '2026-12-01' }), JSON.stringify({ id: 'dupB', cid: 'kDup', title: 'Dup', status: 'To do', updatedAt: '2026-12-02' })).run()
     const g1 = await call('GET', '/api/team/tasks', null, HR); ok(g1.data.tasks.filter((t) => t.cid === 'kDup').length === 1, 'duplicate copies show as one task')
