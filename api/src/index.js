@@ -140,7 +140,7 @@ on('GET', '/api/admin/att-diag', async (env, req) => {
 // Health (keep-alive + developer panel)
 on('GET', '/api/health', async (env) => {
   const r = await env.DB.prepare('SELECT (SELECT count(*) FROM employees WHERE active=1) employees, (SELECT count(*) FROM location_pings) pings').first()
-  return json({ ok: true, at: nowIso(), ...r })
+  return json({ ok: true, at: nowIso(), ...r, mig: migErr || 'ok' })
 })
 
 // Usage summary (सिर्फ गिनती, कोई personal data नहीं) — GitHub usage-watch इसे हर घंटे पढ़ता है
@@ -1517,9 +1517,14 @@ async function migLock(env) {
   const r = await env.DB.prepare("INSERT INTO app_settings (key, value) VALUES ('mig_lock', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value WHERE CAST(app_settings.value AS INTEGER) < ?").bind(String(now), now - 180000).run()
   return !!(r && r.meta && r.meta.changes)
 }
+let migErr = ''
 async function runMigrationsLogged(env) {
-  if (!(await migLock(env))) return
-  try { await runMigrationsOnce(env) } finally { await env.DB.prepare("DELETE FROM app_settings WHERE key = 'mig_lock'").run() }
+  // a failed migration pass must never block the app (14 Dec): log it, keep serving
+  let locked = false
+  try { locked = await migLock(env) } catch (e) { migErr = 'lock: ' + (e?.message || e); console.error('mig lock', e?.message); return }
+  if (!locked) return
+  try { await runMigrationsOnce(env); migErr = '' } catch (e) { migErr = String(e?.message || e).slice(0, 300); console.error('migrations', e?.message) }
+  finally { try { await env.DB.prepare("DELETE FROM app_settings WHERE key = 'mig_lock'").run() } catch (e) {} }
 }
 function runMigrationsOnce(env) {
   return runMigrations(env).then(() => env.DB.batch([
