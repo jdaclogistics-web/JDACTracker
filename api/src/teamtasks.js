@@ -1829,3 +1829,28 @@ export async function kyc14Dec(env, legacyPut, nowIso) {
   if (mo) await pushNewTask(env, { title, due: D, assignee_emp: mo.id, id: 'd14-kyc' }, 'Darshan sir')
   return true
 }
+
+// 14 Dec (Darshan): Snehal (Accounts) — outstanding list as per Atmaram; Shipmozo orders → billing for everything
+export async function snehalBilling14Dec(env, legacyPut, nowIso) {
+  const DB = env.DB
+  if (await DB.prepare("SELECT 1 AS x FROM legacy_records WHERE tbl = 'tasks' AND json_extract(data, '$.cid') = 's14-out'").first()) return true
+  const sz = await DB.prepare("SELECT id, legacy_id FROM employees WHERE active = 1 AND name LIKE 'Snehal Z%' ORDER BY id LIMIT 1").first()
+    || await DB.prepare("SELECT id, legacy_id FROM employees WHERE active = 1 AND name LIKE 'Snehal%' AND name NOT LIKE 'Snehal B%' ORDER BY id LIMIT 1").first()
+  if (!sz) return false
+  const { results: P } = await DB.prepare("SELECT legacy_id, data FROM legacy_records WHERE tbl = 'projects'").all()
+  const acc = P.map((r) => ({ rid: r.legacy_id, d: JSON.parse(r.data) })).filter((x) => !/archiv|closed/i.test(String(x.d.status || '')) && !x.d.mergedInto).find((x) => /^account/i.test(String(x.d.name || '').trim()))
+  const D = '2026-12-14', pid = acc ? (Number(acc.rid) || acc.rid) : null
+  const mk = async (cid, title, notes, subs) => {
+    const tid = await legacyPut(env, 'tasks', { title, status: 'To do', type: 'One-time', priority: 'High', start: D, due: D, notes, projectId: pid,
+      assigneeId: sz.legacy_id ?? null, assignee_emp: sz.id, cid, jp: { co: 'log', by: 'darshan', cc: ['darshan'], st: 'To do' }, createdAt: nowIso(), createdBy_name: 'Darshan Soni' })
+    for (let k = 0; k < subs.length; k++) await legacyPut(env, 'task_checklist', { taskId: tid, title: subs[k], done: 0, pos: k, due: D, assignee_emp: sz.id, createdAt: nowIso() })
+    await pushNewTask(env, { title, due: D, assignee_emp: sz.id, id: cid }, 'Darshan sir')
+  }
+  await mk('s14-out', 'Show Darshan sir the outstanding list (as per Atmaram) — in the Accounts group today',
+    'Today. Prepare the outstanding list as per Atmaram\'s records — who owes us, how much, since when — and share it with Darshan sir in the Accounts group.\n\nWho: Snehal',
+    ['Get the outstanding figures from Atmaram', 'Make the list: customer · amount · since when', 'Share it in the Accounts group'])
+  await mk('s14-smz', 'Shipmozo orders → billing: bill everything and list pending payments',
+    'Take the logistics orders directly from Shipmozo (not from Mohin\'s list). For every order check whether it has been billed. Do all the pending billing together now — from today going back to the earliest unbilled order — and make a list of whose payment is still pending.\n\nWho: Snehal',
+    ['Download all orders from Shipmozo (from the earliest to today)', 'Match each order: billed or not billed', 'Make bills for every unbilled order', 'List of pending payments: customer · bill · amount · days', 'Share the pending list with Darshan sir'])
+  return true
+}
