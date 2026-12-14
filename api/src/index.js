@@ -362,7 +362,7 @@ on('GET', '/api/admin/today', async (env, req, url) => {
   const date = url.searchParams.get('date') || istDate()
   const [emps, sess, last, leaves, marks] = await Promise.all([
     // directors (Darshan) don't mark attendance — keep them out of the daily list and counts
-    env.DB.prepare("SELECT * FROM employees WHERE active = 1 AND role NOT IN ('boss','developer') AND lower(name) NOT LIKE 'darshan%' AND lower(COALESCE(designation,'')) NOT LIKE '%director%' ORDER BY team, name").all(),
+    env.DB.prepare("SELECT * FROM employees WHERE active = 1 AND role NOT IN ('boss','developer') AND lower(name) NOT LIKE 'darshan%' AND lower(COALESCE(designation,'')) NOT LIKE '%director%' AND lower(COALESCE(designation,'')) NOT LIKE '%retainer%' ORDER BY team, name").all(),
     env.DB.prepare('SELECT * FROM day_sessions WHERE date = ?').bind(date).all(),
     env.DB.prepare('SELECT * FROM last_location').all(),
     env.DB.prepare("SELECT * FROM leave_requests WHERE date = ? AND status = 'Approved'").bind(date).all(),
@@ -1790,6 +1790,8 @@ async function runMigrations(env) {
     } catch (e) { console.error('leaves seed', e?.message) }
   }
   if (!(await done('mig_subdedupe_14dec'))) { try { if (await dedupeSubtasks14Dec(env)) { await mark('mig_subdedupe_14dec'); dropCache() } } catch (e) { console.error('sub dedupe', e?.message) } }
+  // 14 Dec (Darshan): Nayan is a XENMAG retainer, not payroll — mark him so attendance leaves him out
+  if (!(await done('mig_nayan_ret_14dec'))) { try { await env.DB.prepare("UPDATE employees SET designation = 'Retainer · XENMAG (IT)' WHERE active = 1 AND lower(name) LIKE 'nayan%' AND lower(COALESCE(designation,'')) NOT LIKE '%retainer%'").run(); await mark('mig_nayan_ret_14dec'); dropCache() } catch (e) { console.error('nayan ret', e?.message) } }
   if (!(await done('mig_weekplan_14dec'))) { try { if (await weekPlan14Dec(env, legacyPut, nowIso)) { await mark('mig_weekplan_14dec'); dropCache() } } catch (e) { console.error('week plan', e?.message) } }
   if (!(await done('mig_snehal_billing_14dec'))) { try { if (await snehalBilling14Dec(env, legacyPut, nowIso)) { await mark('mig_snehal_billing_14dec'); dropCache() } } catch (e) { console.error('snehal billing', e?.message) } }
   if (!(await done('mig_kyc_14dec'))) { try { if (await kyc14Dec(env, legacyPut, nowIso)) { await mark('mig_kyc_14dec'); dropCache() } } catch (e) { console.error('kyc', e?.message) } }

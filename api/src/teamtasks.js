@@ -19,12 +19,14 @@ export function registerTeamTasks(on, X) {
     if (p.pu) {
       const u = await env.DB.prepare('SELECT * FROM it_partner_users WHERE id = ?').bind(p.pu).first()
       if (!u || !u.active || u.token_version !== p.tv) throw new HttpError(401, 'Login again')
-      return { partner: u.partner, name: u.name }
+      const pkey = u.pkey || (/nayan/i.test(u.name) ? 'nayan' : /krisam|krishna/i.test(u.name) ? 'krishna' : 'rt_' + String(u.name).toLowerCase().replace(/[^a-z0-9]/g, ''))
+      return { partner: u.partner, name: u.name, pkey }
     }
     const me = await env.DB.prepare('SELECT * FROM employees WHERE id = ?').bind(p.sub).first()
     if (!me || !me.active || me.token_version !== p.tv) throw new HttpError(401, 'Login again')
     return { me, name: me.name, admin: ADMIN_ROLES.includes(me.role) }
   }
+  const retMine = (t, k) => { const jp = (t && t.jp) || {}; return !!k && (jp.o === k || (Array.isArray(jp.with) && jp.with.includes(k))) }
   const rows = async (env, tbl) => (await env.DB.prepare('SELECT legacy_id, data FROM legacy_records WHERE tbl = ?').bind(tbl).all()).results.map((r) => ({ ...JSON.parse(r.data), _rid: r.legacy_id }))
   const d10 = (s) => String(s || '').slice(0, 10)
 
@@ -56,7 +58,12 @@ export function registerTeamTasks(on, X) {
     const old = new Date(Date.now() - 45 * 864e5).toISOString().slice(0, 10)
     let P = projects.filter((p) => !/archiv|closed/i.test(String(p.status || '')))
     let T = tasks.filter((t) => !t.deleted && !(DONE.test(String(t.status || '')) && (d10(t.closedAt || t.updatedAt || t.createdAt) || '0') < old))
-    if (w.partner) { P = P.filter(isXen); const ids = new Set(P.map((p) => String(p.id))); T = T.filter((t) => ids.has(String(t.projectId))) }
+    if (w.partner) {
+      // a retainer sees the tasks given to them (main person or helper); XENMAG people also see the whole XENMAG team
+      const xen = new Set(P.filter(isXen).map((p) => String(p.id)))
+      T = T.filter((t) => retMine(t, w.pkey) || (w.partner === 'zenmeg' && xen.has(String(t.projectId))))
+      const ids = new Set(T.map((t) => String(t.projectId))); P = P.filter((p) => ids.has(String(p.id)) || (w.partner === 'zenmeg' && xen.has(String(p.id))))
+    }
     const byTask = {}; for (const c of checks) (byTask[String(c.taskId)] = byTask[String(c.taskId)] || []).push(c)
     return json({
       now: nowIso(), emps,
@@ -79,9 +86,10 @@ export function registerTeamTasks(on, X) {
       let cur = it.rid ? all.find((t) => String(t._rid) === String(it.rid)) : cid ? all.find((t) => t.cid === cid) : null
       if (!cur && !it.deleted && d.title) { const tw = all.find((t) => t.deleted && String(t.title || '') === String(d.title).slice(0, 200)); if (tw) cur = tw }
       if (w.partner) {
-        if (cur && !xen.has(String(cur.projectId))) throw new HttpError(403, 'Zenmeg can only change XENMAG tasks')
-        if (!it.deleted && !xen.has(String(d.projectId))) throw new HttpError(403, 'Zenmeg can only change XENMAG tasks')
+        const okT = (t) => retMine(t, w.pkey) || (w.partner === 'zenmeg' && xen.has(String(t.projectId)))
         if (it.deleted) throw new HttpError(403, 'Only JDAC can delete tasks')
+        if (cur && !okT(cur)) throw new HttpError(403, 'You can only change the tasks given to you')
+        if (!cur && !okT(d)) throw new HttpError(403, 'You can only add tasks for yourself')
       }
       if (it.deleted) {
         if (cur) { const nd = { ...cur, deleted: true, status: 'Closed', closedAt: nowIso(), updatedAt: nowIso(), updatedBy_name: w.name }; delete nd._rid

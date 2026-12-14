@@ -12,10 +12,19 @@ const IT_TABLES = [
   `CREATE TABLE IF NOT EXISTS it_notes (id INTEGER PRIMARY KEY AUTOINCREMENT, task_id INTEGER NOT NULL, by_kind TEXT NOT NULL, by_id INTEGER, by_name TEXT, text TEXT NOT NULL,
     status_to TEXT, created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')))`,
 ]
-export const IT_PARTNERS = { zenmeg: { name: 'XENMAG', about: 'IT retainer · websites, integrations, servers' } }
+export const IT_PARTNERS = {
+  zenmeg: { name: 'XENMAG', about: 'IT retainer · websites, integrations, servers', team: 'it' },
+  shipians: { name: 'Shipians', about: 'IT retainer', team: 'it' },
+  acc: { name: 'Accounts retainer', about: 'Accounts retainer', team: 'acc' },
+}
+// Retainers (14 Dec, Darshan): not payroll, not attendance — they log in only to see and update the tasks given to them.
+// [partner, name, title, login ID, panel key]
 const SEED_USERS = [
-  ['zenmeg', 'Nayan', 'POC · daily coordination', 'ZEN-NAYAN'],
-  ['zenmeg', 'Krisam', 'Founder', 'ZEN-KRISHNA'],
+  ['zenmeg', 'Nayan', 'POC · daily coordination', 'ZEN-NAYAN', 'nayan'],
+  ['zenmeg', 'Krisam', 'Founder', 'ZEN-KRISHNA', 'krishna'],
+  ['shipians', 'Abhishek', 'IT · Shipians POC', 'RET-ABHISHEK', 'rt_abhishek'],
+  ['acc', 'Rachit', 'Accounts', 'RET-RACHIT', 'rt_rachit'],
+  ['acc', 'Meet', 'Accounts', 'RET-MEET', 'rt_meet'],
 ]
 export const IT_STATUS = ['To do', 'Working', 'Check', 'Done', 'Stuck']
 const KINDS = ['Bug / fix', 'Integration', 'New feature', 'Server & email', 'Content update', 'Other']
@@ -24,7 +33,11 @@ let ready = false
 async function ensureIt(env) {
   if (ready) return
   for (const s of IT_TABLES) await env.DB.prepare(s).run()
-  for (const [p, n, t, u] of SEED_USERS) await env.DB.prepare('INSERT OR IGNORE INTO it_partner_users (partner, name, title, username) VALUES (?,?,?,?)').bind(p, n, t, u).run()
+  try { await env.DB.prepare('ALTER TABLE it_partner_users ADD COLUMN pkey TEXT').run() } catch (e) {}
+  for (const [p, n, t, u, k] of SEED_USERS) {
+    await env.DB.prepare('INSERT OR IGNORE INTO it_partner_users (partner, name, title, username, pkey) VALUES (?,?,?,?,?)').bind(p, n, t, u, k).run()
+    await env.DB.prepare('UPDATE it_partner_users SET pkey = ? WHERE username = ? AND pkey IS NULL').bind(k, u).run()
+  }
   try { await env.DB.prepare("UPDATE it_partner_users SET name = 'Krisam' WHERE name = 'Krishna' AND partner = 'zenmeg'").run() } catch (e) {}
   ready = true
 }
@@ -51,7 +64,7 @@ export function registerIt(on, X) {
     if (!me || !me.active || me.token_version !== p.tv) throw new HttpError(401, 'Login again')
     return { kind: 'emp', me, name: me.name, admin: isAdmin(me) }
   }
-  const pubUser = (u) => ({ id: u.id, partner: u.partner, partner_name: (IT_PARTNERS[u.partner] || {}).name || u.partner, name: u.name, title: u.title, username: u.username, phone: u.phone, email: u.email, active: !!u.active, has_password: !!u.pass_hash, last_login_at: u.last_login_at })
+  const pubUser = (u) => ({ id: u.id, pkey: u.pkey || null, team: (IT_PARTNERS[u.partner] || {}).team || 'it', partner: u.partner, partner_name: (IT_PARTNERS[u.partner] || {}).name || u.partner, name: u.name, title: u.title, username: u.username, phone: u.phone, email: u.email, active: !!u.active, has_password: !!u.pass_hash, last_login_at: u.last_login_at })
 
   function canSee(w, t) {
     if (w.kind === 'partner') return t.doer === 'partner' && t.partner === w.partner
@@ -106,9 +119,9 @@ export function registerIt(on, X) {
       return json({ ok: true })
     }
     const partner = IT_PARTNERS[b.partner] ? b.partner : 'zenmeg', name = clean(b.name, 60), username = clean(b.username, 30).toUpperCase()
-    if (!name || !/^ZEN-[A-Z0-9]{2,20}$/.test(username)) throw bad('Name and a login ID like ZEN-RAHUL are needed')
+    if (!name || !/^(ZEN|RET)-[A-Z0-9]{2,20}$/.test(username)) throw bad('Name and a login ID like RET-RAHUL are needed')
     const pw = String(b.password || '').trim(); if (pw && pw.length < 6) throw bad('Password must be at least 6 characters')
-    try { await env.DB.prepare('INSERT INTO it_partner_users (partner, name, title, username, phone, email, pass_hash) VALUES (?,?,?,?,?,?,?)').bind(partner, name, clean(b.title, 60), username, clean(b.phone, 20), clean(b.email, 80), pw ? await hashPassword(pw) : null).run() }
+    try { await env.DB.prepare('INSERT INTO it_partner_users (partner, name, title, username, phone, email, pass_hash, pkey) VALUES (?,?,?,?,?,?,?,?)').bind(partner, name, clean(b.title, 60), username, clean(b.phone, 20), clean(b.email, 80), pw ? await hashPassword(pw) : null, 'rt_' + username.slice(4).toLowerCase()).run() }
     catch { throw bad('This login ID already exists') }
     await audit(env, w.me.id, 'partner_add', 'it_partner_users', username, null, { name, partner })
     return json({ ok: true })

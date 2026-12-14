@@ -19,15 +19,15 @@ const _vtZ=V.tasks;V.tasks=()=>{if(isZen()){S.kp=ZEN.proj;if(S.ttab==='meet')S.t
 /* ---------- Zenmeg logins (admin, from the XENMAG team toolbar) ---------- */
 let ZU=[];
 async function zenUsers(){if(LIVE&&LV.tok){try{ZU=(await lapi('GET','/api/it/partners')).users}catch(x){toast(x.message)}}else ZU=ZU.length?ZU:[{id:1,name:'Nayan',title:'POC · daily coordination',username:'ZEN-NAYAN',has_password:false,active:true},{id:2,name:'Krishna',title:'Founder',username:'ZEN-KRISHNA',has_password:false,active:true}]}
-A.zenLogins=async()=>{await zenUsers();sheet(`<h2>${ZEN.name} logins</h2><p class="sm mut">Nayan and Krisam open the same JDAC Parent link and log in with these IDs. They see only the <b>XENMAG</b> team in Tasks — no staff, attendance, money or chats.</p>
+A.zenLogins=async()=>{await zenUsers();sheet(`<h2>Retainer logins</h2><p class="sm mut">Retainers (XENMAG, Shipians, Accounts) open the same JDAC Parent link and log in with these IDs. They see only <b>Tasks</b> — the tasks given to them (XENMAG also sees the whole IT Team). No staff list, attendance, payroll, money or chats.</p>
  <div class="note">Link: <b>https://jdaclogistics-web.github.io/JDACTracker/</b></div>
- ${ZU.map(u=>`<div class="card" style="margin:8px 0"><div class="row nw">${av(u.name)}<div style="flex:1"><b>${h(u.name)}</b> <span class="xs mut">${h(u.title||'')}</span><div class="sm">Login ID: <b>${h(u.username)}</b> · ${u.has_password?pill('Password set','g'):pill('Password not set','a')}${u.active===false?' '+pill('Blocked','r'):''}</div>${u.last_login_at?`<div class="xs mut">Last login ${h(String(u.last_login_at).slice(0,16).replace('T',' '))}</div>`:''}</div></div>
+ ${ZU.map(u=>`<div class="card" style="margin:8px 0"><div class="row nw">${av(u.name)}<div style="flex:1"><b>${h(u.name)}</b> <span class="xs mut">${h(u.partner_name||'')} · ${h(u.title||'')}</span><div class="sm">Login ID: <b>${h(u.username)}</b> · ${u.has_password?pill('Password set','g'):pill('Password not set','a')}${u.active===false?' '+pill('Blocked','r'):''}</div>${u.last_login_at?`<div class="xs mut">Last login ${h(String(u.last_login_at).slice(0,16).replace('T',' '))}</div>`:''}</div></div>
  <div class="row nw" style="margin-top:8px"><input id="zpw${u.id}" placeholder="New password (min 6)" style="flex:1"><button class="btn sm" data-a="zenPw" data-id="${u.id}">Set</button><button class="btn sm sec" data-a="zenBlk" data-id="${u.id}" data-on="${u.active===false?1:0}">${u.active===false?'Unblock':'Block'}</button></div></div>`).join('')}
  <p class="xs mut">Setting a new password logs them out everywhere. Share the ID and password with them yourself.</p>`)};
 const zenSave=async b=>{if(LIVE&&LV.tok)await lapi('POST','/api/it/partners',b);else{const u=ZU.find(x=>x.id===b.id);if(b.password)u.has_password=true;if(b.active!=null)u.active=!!b.active}};
 A.zenPw=async e=>{const p=val('zpw'+e.dataset.id);if(p.length<6)return toast('Password must be at least 6 characters');try{await zenSave({id:+e.dataset.id,password:p});toast('Password set');A.zenLogins()}catch(x){toast(x.message)}};
 A.zenBlk=async e=>{try{await zenSave({id:+e.dataset.id,active:e.dataset.on==='1'});toast('Saved');A.zenLogins()}catch(x){toast(x.message)}};
-const _kbZ=kanban;kanban=function(){const o=_kbZ();return isAdm()&&S.kp===ZEN.proj?o.replace('<button class="btn sm sec" data-a="projNew">',`<button class="btn sm sec" data-a="zenLogins">${ic('user')}Zenmeg logins</button><button class="btn sm sec" data-a="projNew">`):o};
+const _kbZ=kanban;kanban=function(){const o=_kbZ();return isAdm()&&(S.kp===ZEN.proj||(typeof retTeamOf==='function'&&retTeamOf(S.kp)))?o.replace('<button class="btn sm sec" data-a="projNew">',`<button class="btn sm sec" data-a="zenLogins">${ic('user')}Retainer logins</button><button class="btn sm sec" data-a="projNew">`):o};
 
 /* ---------- ONE task list: JDAC Parent and the phone app share the same tasks (live site) ---------- */
 const TS={snap:{},busy:false,ready:false,t:null,emp:{},key:{},pid:{},pkey:{}};
@@ -82,13 +82,13 @@ async function zenImport(){if(!isAdm()||isZen()||D.itImported)return;try{const r
  D.itImported=1;save()}catch(x){}}
 
 if(LIVE){
- const _lvIn=A.lvIn;A.lvIn=async()=>{const u=val('lvu');if(!/^zen-/i.test(u))return _lvIn();const p=document.getElementById('lvp').value;LV.u=u;if(!p){LV.err='Enter your password';return render()}LV.busy=true;LV.err='';render();
+ const _lvIn=A.lvIn;A.lvIn=async()=>{const u=val('lvu');if(!/^(zen|ret)-/i.test(u))return _lvIn();const p=document.getElementById('lvp').value;LV.u=u;if(!p){LV.err='Enter your password';return render()}LV.busy=true;LV.err='';render();
   try{const r=await lapi('POST','/api/partner/login',{username:u.trim(),password:p});LV.tok=r.token;LV.me=r.me;localStorage.setItem('jdac_token',r.token);localStorage.setItem('jdac_me',JSON.stringify(r.me));LV.busy=false;await lvLoad()}catch(x){LV.busy=false;LV.err=x.message;render()}};
  const _lvLoad=lvLoad;lvLoad=async function(){
-  if(LV.me&&LV.me.role==='partner'){LV.busy=true;render();const k=/nayan/i.test(LV.me.name)?'nayan':/krishna|krisam/i.test(LV.me.name)?'krishna':'zen'+LV.me.id;
-   if(!P[k])P[k]={n:LV.me.name,r:ZEN.name+' · '+(LV.me.title||''),team:'Zenmeg',kind:'partner',work:['it']};
-   S.me=k;S.v='tasks';S.ttab=S.ttab&&S.ttab!=='meet'&&S.ttab!=='forms'?S.ttab:'proj';S.kp=ZEN.proj;S.kw='all';D.emp=[];D.att=[];D.leave=[];
-   if(!TS.ready){D.tasks=D.tasks.filter(t=>t.proj===ZEN.proj&&!tsSeed(t.id))}
+  if(LV.me&&LV.me.role==='partner'){LV.busy=true;render();const k=LV.me.pkey||(/nayan/i.test(LV.me.name)?'nayan':/krishna|krisam/i.test(LV.me.name)?'krishna':'zen'+LV.me.id),zp=!LV.me.partner||LV.me.partner==='zenmeg';
+   if(!P[k])P[k]={n:LV.me.name,r:(zp?ZEN.name:'Retainer')+' · '+(LV.me.title||''),team:zp?'Zenmeg':'Retainer',kind:'partner',work:[LV.me.team||'it']};
+   S.me=k;S.v='tasks';S.ttab=S.ttab&&S.ttab!=='meet'&&S.ttab!=='forms'?S.ttab:'proj';S.kp=zp?ZEN.proj:'all';S.kw='all';D.emp=[];D.att=[];D.leave=[];
+   if(!TS.ready){D.tasks=D.tasks.filter(t=>(zp&&t.proj===ZEN.proj||t.o===k||(t.with||[]).includes(k))&&!tsSeed(t.id))}
    await tsPull();TS.ready=true;LV.ok=true;LV.at=new Date();LV.busy=false;_saveRaw();render();return}
   await _lvLoad();if(!LV.tok)return;D.tasks=D.tasks.filter(t=>!tsSeed(t.id));await tsPull();TS.ready=true;await tsMoveV1();await zenImport();tsPush()};
  const _out=lvOut;lvOut=function(q){TS.ready=false;TS.snap={};return _out(q)};
@@ -96,7 +96,7 @@ if(LIVE){
  document.addEventListener('visibilitychange',()=>{if(TS.ready&&document.visibilityState==='visible')tsPull()});
  const _whoZ=A.whoSheet;A.whoSheet=()=>{if(LV.me&&LV.me.role==='partner')return sheet(`<h2>${h(LV.me.name)}</h2><p class="mut sm">${ZEN.name} · ${h(LV.me.username)}</p><button class="btn w" style="background:var(--r)" data-a="lvOut">Log out</button>`);return _whoZ()};
  const _rZ=render;render=function(){if(LV.me&&LV.me.role==='partner'&&LV.ok&&S.v!=='tasks')S.v='tasks';return _rZ.apply(this,arguments)};
- const _lh=lvLoginHTML;lvLoginHTML=function(){return _lh().replace('Employee ID (or username / mobile number) and your password.','Employee ID (or username / mobile number) and your password. IT partner (Zenmeg): use your ZEN- login ID.')};
+ const _lh=lvLoginHTML;lvLoginHTML=function(){return _lh().replace('Employee ID (or username / mobile number) and your password.','Employee ID (or username / mobile number) and your password. Retainers (XENMAG, Shipians, Accounts): use your ZEN- or RET- login ID.')};
 }
 /* preview: the person switcher shows the Zenmeg logins too */
 if(!LIVE&&typeof A.whoSheet==='function'){const _ws=A.whoSheet;A.whoSheet=()=>{_ws();const s=document.querySelector('.sheet');if(s&&!s.querySelector('[data-k="krishna"]'))s.insertAdjacentHTML('beforeend',`<div class="xs mut" style="font-weight:700;margin-top:12px">${ZEN.name.toUpperCase()} · IT PARTNER</div>${['nayan','krishna'].map(k=>`<button class="li tap" style="width:100%;text-align:left" data-a="whoSet" data-k="${k}">${av(P[k].n)}<div class="tx"><b>${h(P[k].n)}</b><div class="m">${h(P[k].r)}</div></div></button>`).join('')}`)}}
