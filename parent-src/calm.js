@@ -10,7 +10,7 @@ document.head.insertAdjacentHTML('beforeend',`<style id="calm">
 /* switch off every continuous animation and decorative pseudo-element in the app shell */
 #main *,#main *::before,#main *::after,.sb *,.sb *::before,.sb *::after,.ov *,.ov *::before,.ov *::after,.tkcom,.tkcom *,.tkcom::after,.tkhubm,.tkhubm *,.mwpkm,.mwpkm *,.uidd,.uidd *,.m2vm,.m2vm *,.tkcfp,.tkcfp *{animation:none!important}
 /* moving decorations: gone */
-.uilv,.axfx,.hrfx,.lgfx,.tkbfx,.crfx,.chfx,.sbfx,.jwarr,.dh6 .dsearch:after,.tkb .kc:after,.tkb .kh:after,.tkb .kempty:before,.goal:before,.goal:after,.axk:after,.jwccard:after,.mwhero:before,.mwhero:after,.m2mine .m2hero:before,.m2mine .m2hero:after,.ov .tkpjp-h:after,.sb button[data-a="go"].on:after,.axnav .on:after,.tkcom.tkcom2:after{display:none!important}
+.uilv,.axfx,.hrfx,.lgfx,.tkbfx,.crfx,.chfx,.sbfx,.dh6 .dsearch:after,.tkb .kc:after,.tkb .kh:after,.tkb .kempty:before,.goal:before,.goal:after,.axk:after,.jwccard:after,.mwhero:before,.mwhero:after,.m2mine .m2hero:before,.m2mine .m2hero:after,.ov .tkpjp-h:after,.sb button[data-a="go"].on:after,.axnav .on:after,.tkcom.tkcom2:after{display:none!important}
 /* still backgrounds instead of moving ones */
 .tkb{background:#F4F6FB!important}
 .tkb .kcol{backdrop-filter:none!important;background:#fff!important}

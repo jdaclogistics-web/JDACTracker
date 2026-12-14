@@ -907,7 +907,7 @@ html.in-frame #vbar{display:none!important}
 <body>
 <div id="app"></div>
 <script>
-const PANEL_BUILD='20261214130723';
+const PANEL_BUILD='20261214130826';
 
 'use strict';
 /* =================== helpers =================== */
@@ -14943,7 +14943,7 @@ document.head.insertAdjacentHTML('beforeend',`<style id="calm">
 /* switch off every continuous animation and decorative pseudo-element in the app shell */
 #main *,#main *::before,#main *::after,.sb *,.sb *::before,.sb *::after,.ov *,.ov *::before,.ov *::after,.tkcom,.tkcom *,.tkcom::after,.tkhubm,.tkhubm *,.mwpkm,.mwpkm *,.uidd,.uidd *,.m2vm,.m2vm *,.tkcfp,.tkcfp *{animation:none!important}
 /* moving decorations: gone */
-.uilv,.axfx,.hrfx,.lgfx,.tkbfx,.crfx,.chfx,.sbfx,.jwarr,.dh6 .dsearch:after,.tkb .kc:after,.tkb .kh:after,.tkb .kempty:before,.goal:before,.goal:after,.axk:after,.jwccard:after,.mwhero:before,.mwhero:after,.m2mine .m2hero:before,.m2mine .m2hero:after,.ov .tkpjp-h:after,.sb button[data-a="go"].on:after,.axnav .on:after,.tkcom.tkcom2:after{display:none!important}
+.uilv,.axfx,.hrfx,.lgfx,.tkbfx,.crfx,.chfx,.sbfx,.dh6 .dsearch:after,.tkb .kc:after,.tkb .kh:after,.tkb .kempty:before,.goal:before,.goal:after,.axk:after,.jwccard:after,.mwhero:before,.mwhero:after,.m2mine .m2hero:before,.m2mine .m2hero:after,.ov .tkpjp-h:after,.sb button[data-a="go"].on:after,.axnav .on:after,.tkcom.tkcom2:after{display:none!important}
 /* still backgrounds instead of moving ones */
 .tkb{background:#F4F6FB!important}
 .tkb .kcol{backdrop-filter:none!important;background:#fff!important}
@@ -16800,4 +16800,5 @@ document.head.insertAdjacentHTML('beforeend',`<style>.hrt-pick .hrt-ph{height:58
 /* 14 Dec (Darshan): HR Consultancy pages carry a soft JDAC HR Consultancy logo watermark, fixed while you scroll */
 {const _r=render;render=function(){const o=_r.apply(this,arguments);try{document.body.classList.toggle('hrwm',S.v==='co'&&S.co==='hr')}catch(x){}return o}}
 document.head.insertAdjacentHTML('beforeend',`<style>body.hrwm #main{position:relative}body.hrwm #main:before{content:'';position:fixed;left:calc(50% + 120px);top:55%;width:440px;height:240px;transform:translate(-50%,-50%) rotate(-12deg);background:url(${HRP.logo}) center/contain no-repeat;opacity:.1;pointer-events:none;z-index:60}@media(max-width:900px){body.hrwm #main:before{left:50%;width:300px}}</style>`);
+/* 14 Dec (Darshan): JD Wallet card arrow is shown again (calm.js no longer hides .jwarr) */
 </script></body></html>

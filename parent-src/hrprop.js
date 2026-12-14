@@ -296,3 +296,4 @@ document.head.insertAdjacentHTML('beforeend',`<style>.hrt-pick .hrt-ph{height:58
 /* 14 Dec (Darshan): HR Consultancy pages carry a soft JDAC HR Consultancy logo watermark, fixed while you scroll */
 {const _r=render;render=function(){const o=_r.apply(this,arguments);try{document.body.classList.toggle('hrwm',S.v==='co'&&S.co==='hr')}catch(x){}return o}}
 document.head.insertAdjacentHTML('beforeend',`<style>body.hrwm #main{position:relative}body.hrwm #main:before{content:'';position:fixed;left:calc(50% + 120px);top:55%;width:440px;height:240px;transform:translate(-50%,-50%) rotate(-12deg);background:url(${HRP.logo}) center/contain no-repeat;opacity:.1;pointer-events:none;z-index:60}@media(max-width:900px){body.hrwm #main:before{left:50%;width:300px}}</style>`);
+/* 14 Dec (Darshan): JD Wallet card arrow is shown again (calm.js no longer hides .jwarr) */
