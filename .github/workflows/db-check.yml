@@ -1,0 +1,19 @@
+name: DB check (read-only)
+# Read-only look at tasks and teams on the live database, for checking problems. SELECT only.
+on: { workflow_dispatch: {} }
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: api } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Query
+        env: { CLOUDFLARE_API_TOKEN: '${{ secrets.CLOUDFLARE_API_TOKEN }}' }
+        run: |
+          q() { npx wrangler@4 d1 execute jdac-tracker --remote --json --command "$1" | head -c 8000; echo; }
+          q "SELECT key, value FROM app_settings WHERE key LIKE 'mig_it_meeting%' OR key LIKE 'mig_hi_hr_wa%'"
+          q "SELECT legacy_id, json_extract(data,'$.title') t, json_extract(data,'$.projectId') p, json_extract(data,'$.cid') cid, json_extract(data,'$.deleted') del, json_extract(data,'$.status') st, json_extract(data,'$.jp.o') o, json_extract(data,'$.updatedAt') upd, json_extract(data,'$.updatedBy_name') ub FROM legacy_records WHERE tbl='tasks' AND (json_extract(data,'$.cid') LIKE 'n15-%' OR json_extract(data,'$.cid') IN ('hi-hr-wa-format','n14-dlv'))"
+          q "SELECT legacy_id, json_extract(data,'$.name') n, json_extract(data,'$.status') s, json_extract(data,'$.mergedInto') m FROM legacy_records WHERE tbl='projects'"
+          q "SELECT m.legacy_id, json_extract(m.data,'$.projectId') p, e.name FROM legacy_records m LEFT JOIN employees e ON e.id = json_extract(m.data,'$.emp_id') WHERE m.tbl='project_members'"
