@@ -907,7 +907,7 @@ html.in-frame #vbar{display:none!important}
 <body>
 <div id="app"></div>
 <script>
-const PANEL_BUILD='20261215114321';
+const PANEL_BUILD='20261215114508';
 
 'use strict';
 /* =================== helpers =================== */
@@ -17039,4 +17039,13 @@ document.head.insertAdjacentHTML('beforeend',`<style>.hrt-to{margin:0 0 12px;max
  document.addEventListener('pointerup',up,true);document.addEventListener('pointercancel',up,true);
  document.addEventListener('click',e=>{if(fast&&Date.now()-fast<800&&e.target.closest&&e.target.closest('.sb [data-a=go],.sb [data-a=sbCo],.sb [data-a=sbM]')){fast=0;e.preventDefault();e.stopImmediatePropagation()}},true);
  const _r=render;render=function(){if(down){pend=1;return}const t=performance.now(),o=_r.apply(this,arguments);const d=performance.now()-t;RTIME.push([S.v,Math.round(d)]);if(RTIME.length>60)RTIME.shift();return o}}
+/* 15 Dec (Darshan): every employee can open their own month-wise salary breakup from Tool Section → "My salary slip"
+   (as well as from their Me page). If their login is not linked to their employee record by key, match it by name or mobile. */
+{const _eo=empOf;const lk=()=>{const me=P[S.me]||{},nm=String(me.n||'').trim().toLowerCase(),ph=String(me.ph||me.mob||'').replace(/\D/g,'').slice(-10);
+  return (D.emp||[]).find(e=>e.st!=='Exited'&&((nm&&String(e.n||'').trim().toLowerCase()===nm)||(ph.length===10&&String(e.ph||'').replace(/\D/g,'').slice(-10)===ph)))};
+ if(!window._msLink){window._msLink=1;const _ms=mySalary;mySalary=function(){let s=_ms();if(s)return s;const x=lk();if(!x)return '';const k0=x.k;x.k=S.me;try{s=_ms()}finally{x.k=k0}return s}}
+ const _mv=V.more;V.more=()=>{let o=_mv();if(isTop()||/data-a="msOpen"/.test(o))return o;
+  const t=`<button class="tile" data-a="msOpen"><i style="background:#139B5F1a;color:#139B5F">${ic('rupee')}</i>My salary slip</button>`;
+  return o.replace(/(<div class="tiles">)/,'$1'+t)};
+ const _mo=A.msOpen;A.msOpen=()=>{const s=mySalary();if(!s)return sheet(`<div class="mspop"><section class="mysal"><div class="msh"><div><h3>My salary</h3><span>Month-wise breakup</span></div></div><div class="note">Your login isn't linked to an employee record yet, so your salary can't be shown. Please ask HR (Nameera) to check your Employee Master entry.</div></section></div>`);return _mo()}}
 </script></body></html>
