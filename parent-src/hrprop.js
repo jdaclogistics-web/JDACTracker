@@ -464,3 +464,8 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 /* Tap a selected option (Joining, Startup / Established) again to clear it */
 if(!window._hcoRad){window._hcoRad=1;document.addEventListener('mousedown',e=>{const l=e.target.closest&&e.target.closest('.hco-seg label');if(!l)return;const r=l.querySelector('input[type=radio]');if(r)r.dataset.was=r.checked?'1':''},true);
  document.addEventListener('click',e=>{const r=e.target;if(!(r.type==='radio'&&r.closest&&r.closest('.hco-seg')))return;if(r.dataset.was==='1'){r.checked=false;r.dataset.was=''}},true)}
+/* 15 Dec (Darshan): remove the sample companies Sai Trading Co. and Sunrise Multispeciality Hospital (and their sample jobs / placements) from HR Consultancy */
+(function hrDropDemo(){let n=0;const run=()=>{try{const H=D.hr;if(!H||!H.C)return;const bad=H.C.filter(c=>/^sai trading/i.test(c.n||'')||/^sunrise multispeciality/i.test(c.n||'')).map(c=>c.id);if(!bad.length)return;
+ H.C=H.C.filter(c=>!bad.includes(c.id));if(H.J)H.J=H.J.filter(j=>!bad.includes(j.co));if(H.L)H.L=H.L.filter(l=>!bad.includes(l.co)&&!(H.J&&l.j&&!H.J.some(j=>j.id===l.j)));
+ if(S.jco&&bad.includes(S.jco))S.jco='all';if(S.hcid&&bad.includes(S.hcid))S.hcid=null;save();if(!document.querySelector('.sheet'))render()}catch(x){console.warn(x)}};
+ setTimeout(run,500);const t=setInterval(()=>{n++;run();if(n>40)clearInterval(t)},3000)})();
