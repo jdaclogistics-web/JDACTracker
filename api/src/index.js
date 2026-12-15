@@ -1,5 +1,6 @@
 // JDAC Tracker API — Cloudflare Worker + D1
 // Mobile ऐप और Web panels दोनों यही API use करते हैं.
+import { syncReturnsSheet } from './sheetsync.js'
 import { amanDecember, ROWS as AMAN_ROWS } from './amandec.js'
 import { voiceTask } from './voicetask.js'
 import { istDate, istMinutes, nowIso, hashPassword, verifyPassword, signToken, verifyToken, computeKm, phone10 } from './lib.js'
@@ -1443,6 +1444,7 @@ on('GET', '/api/admin/alerts', async (env, req) => {
 // ── Cron: हर 5 मिनट ─────────────────────────────────────────────────────────
 export async function runCron(env) {
   const today = istDate()
+  try { await syncReturnsSheet(env, legacyPut, nowIso, today) } catch (e) { console.error('returns sheet', e?.message) }
   try { await pollMetaLeads(env) } catch (e) { console.error('meta leads', e?.message) }
   try { await monthlyPayrollTasks(env, legacyPut, nowIso, today) } catch (e) { console.error('payroll tasks', e?.message) }
   const now = Date.now()
