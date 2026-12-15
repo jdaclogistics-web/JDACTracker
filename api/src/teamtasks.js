@@ -2487,3 +2487,37 @@ export async function shubhamRentSubs15Dec(env, legacyPut, nowIso) {
   await DB.prepare("UPDATE legacy_records SET data = ? WHERE tbl = 'tasks' AND legacy_id = ?").bind(JSON.stringify({ ...d, title: 'Clear the rent / renewal pending sheet by Saturday (19 Dec)', notes, updatedAt: nowIso() }), String(r.legacy_id)).run()
   return true
 }
+
+// 15 Dec (Darshan): Shubham's returns task — one subtask per customer still to return, from the PUNE GOODS RETURN sheet
+export async function shubhamReturnSubs15Dec(env, legacyPut, nowIso) {
+  const DB = env.DB
+  const r = await DB.prepare("SELECT legacy_id, data FROM legacy_records WHERE tbl = 'tasks' AND json_extract(data, '$.cid') = 'sh15-returns' LIMIT 1").first()
+  if (!r) return false
+  const sh = await DB.prepare("SELECT id FROM employees WHERE active = 1 AND name LIKE 'Shubham%' ORDER BY id LIMIT 1").first()
+  await DB.prepare("DELETE FROM legacy_records WHERE tbl = 'task_checklist' AND CAST(json_extract(data, '$.taskId') AS TEXT) = ?").bind(String(r.legacy_id)).run()
+  const D = '2026-12-19'
+  const S = [
+    '8888818415 · Chikhali (2F manual bed HSBD-63 — return was due 7 Jun)',
+    'Rushikesh Biradar · 8329250375 · Tathawade (basic wheelchair WLCH-7 — due 30 Jun)',
+    'Anupama Oak · 9689921917 · Ganeshwadi (5F Paramount bed — due 16 Nov)',
+    'Kisan Magar · 7769934333 · Yewalewadi (BiPAP DreamStation — due 25 Nov; O2 concentrator — due 3 Dec)',
+    'Gaurav Gaur · 9950829815 · Hinjewadi (motor recliner Frido — due 9 Dec)',
+    'Dr. Nishant Shegaonkar · 9890388886 · Wadgaonsheri (2F manual bed HSBD-62 — due 10 Dec)',
+    '7385418199 · Hinjewadi (2F manual bed + basic wheelchair — due 14 Dec)',
+    '8070858686 · Hadapsar (walker without wheel WLKR-16 — due 15 Dec)',
+    'Ekta Sen · 9454184699 · Niyati Elan (basic wheelchair — due 15 Dec)',
+    'Chetan Shelar · 9921177209 (walker with wheel WLKR-3 — due 15 Dec)',
+    'Extended rentals — confirm each extension is renewed and paid, else pick up: Arnica Watchmaker, Pranit Gade, Navnath Tandale (₹12,000 pending), Vasant Keskar, 7822810953, Sanket Gajabi',
+    'All returned → items checked into the warehouse, sheet + tracker updated, report to Darshan sir',
+  ]
+  for (let k = 0; k < S.length; k++) await legacyPut(env, 'task_checklist', { taskId: Number(r.legacy_id) || r.legacy_id, title: S[k], done: 0, pos: k, due: D, assignee_emp: sh ? sh.id : null, createdAt: nowIso() })
+  const d = JSON.parse(r.data)
+  const URL = 'https://docs.google.com/spreadsheets/d/1A8IDpQnBiHX_R88FjK3ptCXftt2wNVU72Nwt_rc47as/edit?gid=0#gid=0'
+  const notes = 'Bring all pending Jupiter Pune equipment returns to zero by Saturday, 19 Dec — one subtask per customer below (items and the date the return was due). From now on every return must be closed within 7 days.\n\n' +
+    '• Call each customer, fix the pickup, collect the item, check it and put it back in the warehouse (or mark repair / damaged).\n' +
+    '• Update the PUNE GOODS RETURN sheet and the tracker the same day; tick the subtask.\n' +
+    '• Extended rentals: make sure the extension is paid; if not, pick the item up.\n' +
+    '• Report what is left each evening.\n\nSheet: ' + URL + '\n\nWho: Shubham'
+  await DB.prepare("UPDATE legacy_records SET data = ? WHERE tbl = 'tasks' AND legacy_id = ?").bind(JSON.stringify({ ...d, notes, updatedAt: nowIso() }), String(r.legacy_id)).run()
+  return true
+}
