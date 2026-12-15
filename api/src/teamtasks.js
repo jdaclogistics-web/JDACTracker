@@ -2148,3 +2148,30 @@ export async function itMeeting15Dec(env, legacyPut, nowIso) {
   }
   return true
 }
+
+// 15 Dec (Darshan, meeting with Nayan + Krisam): search-insights page; Delhivery API task (from 14 Dec) moved to today with Krisam
+export async function itMeeting15DecB(env, legacyPut, nowIso) {
+  const DB = env.DB
+  if (await DB.prepare("SELECT 1 AS x FROM legacy_records WHERE tbl = 'tasks' AND json_extract(data, '$.cid') = 'n15-search'").first()) return true
+  const emp = (q) => DB.prepare('SELECT id, legacy_id FROM employees WHERE active = 1 AND name LIKE ? ORDER BY id LIMIT 1').bind(q).first()
+  const na = await emp('Nayan%'), kr = (await emp('Kris%')) || (await emp('Krish%'))
+  const { results: P } = await DB.prepare("SELECT legacy_id, data FROM legacy_records WHERE tbl = 'projects'").all()
+  const it = P.map((r) => ({ rid: r.legacy_id, d: JSON.parse(r.data) })).filter((x) => !/archiv|closed/i.test(String(x.d.status || '')) && !x.d.mergedInto).find((x) => /^(it\b|it team|xenmag)/i.test(String(x.d.name || '').trim()))
+  const D = '2026-12-15'
+  const title = 'Search insights page — pincode-to-pincode searches from the landing page and home page'
+  const tid = await legacyPut(env, 'tasks', { title, status: 'To do', type: 'One-time', priority: 'High', start: D, due: D,
+    notes: 'Build a page (admin) that shows what people search on jdac.in — the landing page and the home page — before they register.\n\nIt must show:\n• Every search: from pincode → to pincode, weight (kg), date and time.\n• Search volume: top routes (from where to where), top cities, weight ranges.\n• Which carriers people click on for each search.\n• Totals: searches, carrier clicks, how many went on to register / book (drop-off before registering).\n• Filters by date range and by page (landing page / home page).\n\nDone when: today\'s searches on jdac.in show on the page with route, kg and carrier clicks, and the totals add up.\n\nWho: Nayan, Krisam',
+    projectId: it ? (Number(it.rid) || it.rid) : null, assigneeId: na ? (na.legacy_id ?? null) : null, assignee_emp: na ? na.id : null, cid: 'n15-search',
+    jp: { co: 'log', by: 'darshan', o: 'nayan', st: 'To do', tags: [], with: kr ? ['krisam'] : [], withEmp: kr ? [kr.id] : [] }, createdAt: nowIso(), createdBy_name: 'Darshan Soni' })
+  const S = ['Log every search on the landing page and home page (from / to pincode, kg, time)', 'Log carrier clicks for each search', 'Search insights page: top routes, cities, weight ranges', 'Totals and drop-off before registering / booking', 'Date and page filters', 'Check with today\'s real searches and tell Darshan sir']
+  for (let k = 0; k < S.length; k++) await legacyPut(env, 'task_checklist', { taskId: tid, title: S[k], done: 0, pos: k, due: D, assignee_emp: na ? na.id : null, createdAt: nowIso() })
+  if (na) await pushNewTask(env, { title, due: D, assignee_emp: na.id, id: 'n15-search' }, 'Darshan sir')
+  const dl = await DB.prepare("SELECT legacy_id, data FROM legacy_records WHERE tbl = 'tasks' AND json_extract(data, '$.cid') = 'n14-dlv' LIMIT 1").first()
+  if (dl) {
+    const d = JSON.parse(dl.data), jp = d.jp || {}
+    const withE = new Set([...(jp.withEmp || []), ...(kr ? [kr.id] : [])]), withN = new Set([...(jp.with || []), ...(kr ? ['krisam'] : [])])
+    const nd = { ...d, due: D, notes: String(d.notes || '') + '\n\n15 Dec meeting (Darshan with Nayan + Krisam): still open — finish and go live today. Krisam works on it with Nayan.', jp: { ...jp, with: [...withN], withEmp: [...withE] }, updatedAt: nowIso() }
+    await DB.prepare("UPDATE legacy_records SET data = ? WHERE tbl = 'tasks' AND legacy_id = ?").bind(JSON.stringify(nd), String(dl.legacy_id)).run()
+  }
+  return true
+}
