@@ -2230,3 +2230,22 @@ export async function fix15Dec(env, legacyPut, nowIso) {
     ['Review the rate cards shared so far (Delhivery LTL, B2C)', 'Ask Ashish for rates from their other carriers', 'Negotiate the rates', 'Complete our onboarding with BigShip', 'Get API access and documents', 'Hand the integration to the IT Team (Nayan)'])
   return true
 }
+
+// 15 Dec (Darshan): Himanshu (Marketing Team) — build the Creative Library as discussed
+export async function hiCreativeLib15Dec(env, legacyPut, nowIso) {
+  const DB = env.DB
+  if (await DB.prepare("SELECT 1 AS x FROM legacy_records WHERE tbl = 'tasks' AND json_extract(data, '$.cid') = 'hi15-crlib'").first()) return true
+  const hi = await DB.prepare("SELECT id, legacy_id FROM employees WHERE active = 1 AND name LIKE 'Himanshu%' ORDER BY id LIMIT 1").first()
+  if (!hi) return false
+  const { results: P } = await DB.prepare("SELECT legacy_id, data FROM legacy_records WHERE tbl = 'projects'").all()
+  const mkt = P.map((r) => ({ rid: r.legacy_id, d: JSON.parse(r.data) })).filter((x) => !/archiv|closed/i.test(String(x.d.status || '')) && !x.d.mergedInto).find((x) => /^(marketing|smm)/i.test(String(x.d.name || '').trim()))
+  const D0 = '2026-12-15', D = '2026-12-16', title = 'Creative Library — build it as discussed'
+  const tid = await legacyPut(env, 'tasks', { title, status: 'To do', type: 'One-time', priority: 'High', start: D0, due: D,
+    notes: 'Build the Creative Library as discussed: one place for all final creatives of every company.\n\n• Every creative we have already made in the Google Drive must show here — pulled straight from the Drive, nothing re-uploaded by hand.\n• Final edited videos, statics, paid and organic creatives, landing page links.\n• Tagged by company / brand and platform (Instagram, Facebook, YouTube), with paid or organic.\n• Full preview with images and video thumbnails, very easy search and filters.\n• Linked with the JDAC Google Drive (design.jdac@gmail.com) so big files stay in Drive, opened through the tracker login.\n• Marketing team adds and edits; everyone else sees only their company\'s items.\n\nWho: Himanshu',
+    projectId: mkt ? (Number(mkt.rid) || mkt.rid) : null, assigneeId: hi.legacy_id ?? null, assignee_emp: hi.id, cid: 'hi15-crlib',
+    jp: { co: 'studios', by: 'darshan', o: 'himanshu', st: 'To do', tags: [] }, createdAt: nowIso(), createdBy_name: 'Darshan Soni' })
+  const S = ['List every creative type and the tags (company, platform, paid / organic)', 'Connect the Google Drive folders so all existing creatives show in the library', 'Library screen with previews, search and filters', 'Upload today\'s and this month\'s final creatives', 'Show Darshan sir and take feedback']
+  for (let k = 0; k < S.length; k++) await legacyPut(env, 'task_checklist', { taskId: tid, title: S[k], done: 0, pos: k, due: D, assignee_emp: hi.id, createdAt: nowIso() })
+  await pushNewTask(env, { title, due: D, assignee_emp: hi.id, id: 'hi15-crlib' }, 'Darshan sir')
+  return true
+}
