@@ -2394,3 +2394,21 @@ export async function shubhamToOps15Dec(env, legacyPut, nowIso) {
   for (const r of T) { const d = JSON.parse(r.data); await DB.prepare("UPDATE legacy_records SET data = ? WHERE tbl = 'tasks' AND legacy_id = ?").bind(JSON.stringify({ ...d, projectId: pid, updatedAt: nowIso() }), String(r.legacy_id)).run() }
   return T.length > 0
 }
+
+// 15 Dec (Darshan): Shubham's two Jupiter tasks back in the Warehouse Team; fix wrong company keys on tasks
+// ('jupiter' → 'jup' Jupiter Pune, 'logistics' → 'log', 'studio' → 'studios') so the Company column shows them right
+export async function shubhamWhCo15Dec(env, legacyPut, nowIso) {
+  const DB = env.DB
+  const { results: P } = await DB.prepare("SELECT legacy_id, data FROM legacy_records WHERE tbl = 'projects'").all()
+  const wh = P.map((r) => ({ rid: r.legacy_id, d: JSON.parse(r.data) })).filter((x) => !/archiv|closed/i.test(String(x.d.status || '')) && !x.d.mergedInto).find((x) => /^warehouse/i.test(String(x.d.name || '').trim()))
+  const FIX = { jupiter: 'jup', logistics: 'log', studio: 'studios' }
+  const { results: T } = await DB.prepare("SELECT legacy_id, data FROM legacy_records WHERE tbl = 'tasks' AND (json_extract(data, '$.jp.co') IN ('jupiter', 'logistics', 'studio') OR json_extract(data, '$.cid') IN ('sh15-returns', 'sh15-renewals'))").all()
+  for (const r of T) {
+    const d = JSON.parse(r.data), jp = { ...(d.jp || {}) }
+    if (FIX[jp.co]) jp.co = FIX[jp.co]
+    const nd = { ...d, jp, updatedAt: nowIso() }
+    if (wh && (d.cid === 'sh15-returns' || d.cid === 'sh15-renewals')) nd.projectId = Number(wh.rid) || wh.rid
+    await DB.prepare("UPDATE legacy_records SET data = ? WHERE tbl = 'tasks' AND legacy_id = ?").bind(JSON.stringify(nd), String(r.legacy_id)).run()
+  }
+  return true
+}
