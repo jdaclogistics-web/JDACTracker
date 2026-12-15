@@ -116,7 +116,24 @@ export function registerTeamTasks(on, X) {
       // 15 Dec audit: an OLD copy of the app (opened before this fix, no "base") must never overwrite an existing task —
       // that is what kept putting due dates back and wiping the history. It reloads to the new version within minutes;
       // until then its edits to existing tasks are ignored (new tasks and subtasks still save).
-      if (cur && !base && !cur.deleted) { stale.push(String(cur.cid || cur.id)); continue }
+      if (cur && !base && !cur.deleted) {
+        // 15 Dec (2nd audit): an old app copy sends the whole task. Don't let it overwrite — but DO keep the real edit it made:
+        // every edit adds a history entry, so take only the fields named by history entries the server doesn't have yet.
+        const key = (e) => (e && (e.id || JSON.stringify(e)))
+        const have = new Set(((cur.jp && cur.jp.log) || []).map(key)), inc = (clean.jp && Array.isArray(clean.jp.log)) ? clean.jp.log : []
+        const fresh = inc.filter((e) => e && !have.has(key(e)))
+        if (!fresh.length) { stale.push(String(cur.cid || cur.id)); continue }
+        const ev = new Set(fresh.map((e) => e.e)), m = { ...cur, jp: { ...(cur.jp || {}) } }, cj = clean.jp || {}
+        if (ev.has('due')) { m.due = clean.due ?? null; if ('start' in clean) m.start = clean.start }
+        if (ev.has('st')) { m.status = clean.status; if ('st' in cj) m.jp.st = cj.st; if ('completedAt' in clean) m.completedAt = clean.completedAt }
+        if (ev.has('own') || ev.has('o')) { for (const k of ['assigneeId', 'assignee_emp']) if (k in clean) m[k] = clean[k]; for (const k of ['o', 'with', 'withEmp']) if (k in cj) m.jp[k] = cj[k] }
+        if (ev.has('team')) { m.projectId = clean.projectId; if ('pj' in cj) m.jp.pj = cj.pj; else delete m.jp.pj }
+        if (ev.has('pj')) { if ('pj' in cj) m.jp.pj = cj.pj; else delete m.jp.pj }
+        if (ev.has('cc')) { if ('cc' in cj) m.jp.cc = cj.cc }
+        m.jp.log = [...((cur.jp && cur.jp.log) || []), ...fresh]
+        for (const k of Object.keys(clean)) if (!(k in m)) m[k] = clean[k]
+        Object.keys(clean).forEach((k) => delete clean[k]); Object.assign(clean, m)
+      } else
       if (cur && base) {
         const eq = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null)
         for (const k of Object.keys(clean)) {

@@ -72,7 +72,9 @@ async function tsPush(){if(!tsOn()||!TS.ready)return;
   if(!sn||sn.c!==c||sn.k!==k)items.push({t,it:{rid:sn&&sn.rid||t.rid||undefined,data:toL(t),...(sn&&sn.c?{base:JSON.parse(sn.c)}:{}),...(!sn||sn.k!==k?{checklist:(t.check||[]).map(x=>({title:x.t,done:!!x.d,due:x.due||null,emp:x.o&&TS.emp[x.o]?TS.emp[x.o].id:null}))}:{})}})});
  if(!isZen())Object.keys(TS.snap).forEach(id=>{if(!ids.has(id))items.push({del:id,it:{rid:TS.snap[id].rid,data:{cid:id},deleted:true}})});
  for(let i=0;i<items.length;i+=100){const part=items.slice(i,i+100);try{const r=await lapi('POST','/api/team/tasks',{tasks:part.map(x=>x.it)});
-  part.forEach(x=>{if(x.del){delete TS.snap[x.del];return}const rid=r.rids[x.t.id]||x.it.rid;TS.snap[x.t.id]={c:coreJ(x.t),k:chkJ(x.t),rid}})}catch(x){toast('Not saved to server: '+x.message);return}}}
+  part.forEach(x=>{if(x.del){delete TS.snap[x.del];return}const rid=r.rids[x.t.id]||x.it.rid;TS.snap[x.t.id]={c:coreJ(x.t),k:chkJ(x.t),rid}})}catch(x){/* 15 Dec: one bad task must never block everyone else's saves — retry one by one, report only the ones that fail */
+   const bad=[];for(const y of part){try{const r1=await lapi('POST','/api/team/tasks',{tasks:[y.it]});if(y.del){delete TS.snap[y.del];continue}TS.snap[y.t.id]={c:coreJ(y.t),k:chkJ(y.t),rid:(r1.rids||{})[y.t.id]||y.it.rid}}catch(e1){bad.push((y.t&&y.t.t)||y.del||'task')}}
+   if(bad.length)toast('Not saved to server: '+bad.slice(0,2).join(', ')+(bad.length>2?' +'+(bad.length-2):'')+' — '+x.message)}}}
 /* one-time: tasks saved on 25 Nov in the separate store move into the shared task list */
 async function tsMoveV1(){if(!isAdm()||isZen()||D.v1Moved)return;try{const r=await lapi('GET','/api/team/v1');if(!r.tasks.length){D.v1Moved=1;_saveRaw();return}r.tasks.forEach(t=>{delete t._u;if(!D.tasks.some(x=>x.id===t.id))D.tasks.push(t)});_saveRaw();await tsPush();await lapi('POST','/api/team/v1/done',{});D.v1Moved=1;_saveRaw()}catch(x){}}
 /* one-time: tasks given earlier on the old IT & Web page move into XENMAG (Zenmeg) or SMM (own team) */
@@ -92,7 +94,7 @@ if(LIVE){
    await tsPull();TS.ready=true;LV.ok=true;LV.at=new Date();LV.busy=false;_saveRaw();render();return}
   await _lvLoad();if(!LV.tok)return;D.tasks=D.tasks.filter(t=>!tsSeed(t.id));await tsPull();TS.ready=true;await tsMoveV1();await zenImport();tsPush()};
  const _out=lvOut;lvOut=function(q){TS.ready=false;TS.snap={};return _out(q)};
- setInterval(()=>{if(TS.ready&&document.visibilityState==='visible')tsPull()},45000);
+ setInterval(()=>{if(TS.ready&&document.visibilityState==='visible')tsPull()},15000); /* 15 Dec: changes by others show within ~15 s */
  document.addEventListener('visibilitychange',()=>{if(TS.ready&&document.visibilityState==='visible')tsPull()});
  const _whoZ=A.whoSheet;A.whoSheet=()=>{if(LV.me&&LV.me.role==='partner')return sheet(`<h2>${h(LV.me.name)}</h2><p class="mut sm">${ZEN.name} · ${h(LV.me.username)}</p><button class="btn w" style="background:var(--r)" data-a="lvOut">Log out</button>`);return _whoZ()};
  const _rZ=render;render=function(){if(LV.me&&LV.me.role==='partner'&&LV.ok&&S.v!=='tasks')S.v='tasks';return _rZ.apply(this,arguments)};
