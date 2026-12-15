@@ -1216,6 +1216,15 @@ on('POST', '/api/push/register', async (env, req) => {
   await savePushToken(env, me.id, token, String(b.platform || 'android').slice(0, 20))
   return json({ ok: true, enabled: !!env.FCM_SERVICE_ACCOUNT })
 })
+// 15 Dec (Darshan): logging out unlinks this phone / browser, so the next person on it does not get the previous person's alerts
+on('POST', '/api/push/forget', async (env, req) => {
+  const me = await authUser(env, req); const b = await body(req)
+  const token = String(b.token || '').trim()
+  if (token) await env.DB.prepare('DELETE FROM push_tokens WHERE token = ? AND emp_id = ?').bind(token, me.id).run()
+  const ep = String(b.endpoint || '').trim()
+  if (/^https:\/\//.test(ep)) await env.DB.prepare("DELETE FROM push_tokens WHERE platform = 'webpush' AND emp_id = ? AND json_extract(token, '$.endpoint') = ?").bind(me.id, ep).run()
+  return json({ ok: true })
+})
 on('POST', '/api/push/test', async (env, req) => {
   const me = await authUser(env, req)
   const sent = await pushToEmployees(env, [me.id], { title: 'JDAC Tracker', body: 'Alerts are working on this phone ✅' })

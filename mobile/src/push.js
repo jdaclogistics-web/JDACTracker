@@ -8,7 +8,7 @@ import { post } from '@shared/api.js'
 const PN = registerPlugin('PushNotifications')
 const App = registerPlugin('App')
 const LN = registerPlugin('LocalNotifications')
-let started = false, onTap = null, onScreen = null
+let started = false, onTap = null, onScreen = null, lastTok = ''
 /** fn(data) → true when that chat is open right now (then no banner) */
 export function onChatScreen(fn) { onScreen = fn }
 
@@ -30,7 +30,7 @@ export async function startPush(force) {
     let p = await PN.checkPermissions()
     if (p.receive !== 'granted') p = await permLock(() => PN.requestPermissions())
     if (p.receive !== 'granted') return
-    await PN.addListener('registration', (t) => { post('/api/push/register', { token: t.value, platform: 'android' }).catch(() => {}) })
+    await PN.addListener('registration', (t) => { lastTok = t.value; post('/api/push/register', { token: t.value, platform: 'android' }).catch(() => {}) })
     await PN.addListener('registrationError', () => {})
     // App open: Android does not show the banner itself, so ring it as a local alert
     await PN.addListener('pushNotificationReceived', (n) => {
@@ -70,4 +70,12 @@ export function pollAlerts(show) {
     try { const { get } = await import('@shared/api.js'); const r = await get('/api/alerts'); for (const a of (r.alerts || []).reverse()) if (!seen.has(a.id)) { seen.add(a.id); show(a) } } catch {}
   }
   setTimeout(tick, 3000); setInterval(tick, 8000); document.addEventListener('visibilitychange', () => { if (!document.hidden) tick() })
+}
+
+/** 15 Dec: before logging out — unlink this phone (and this browser's web push) from the person logging out */
+export async function forgetPush() {
+  const toks = []
+  if (lastTok) toks.push({ token: lastTok })
+  try { if ('serviceWorker' in navigator) { const reg = await navigator.serviceWorker.getRegistration(); const s = reg && await reg.pushManager.getSubscription(); if (s) toks.push({ endpoint: s.endpoint }) } } catch { /* */ }
+  for (const b of toks) { try { await Promise.race([post('/api/push/forget', b), new Promise((r) => setTimeout(r, 2500))]) } catch { /* */ } }
 }

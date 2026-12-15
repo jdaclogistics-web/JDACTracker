@@ -907,7 +907,7 @@ html.in-frame #vbar{display:none!important}
 <body>
 <div id="app"></div>
 <script>
-const PANEL_BUILD='20261215131747';
+const PANEL_BUILD='20261215131951';
 
 'use strict';
 /* =================== helpers =================== */
@@ -17082,4 +17082,6 @@ document.head.insertAdjacentHTML('beforeend',`<style>.hpl-fs{display:flex;flex-w
  if(q.get('open')==='salary'){let n=0;const t=setInterval(()=>{n++;if((!LIVE||(LV&&LV.ok))&&(D.emp||[]).length){clearInterval(t);try{closeM()}catch(x){}A.msOpen()}else if(n>60)clearInterval(t)},500)}
  if(q.has('apk')&&!(LIVE&&LV&&LV.me&&['boss','hr','developer'].includes(LV.me.role))){const add=()=>{if(document.getElementById('bk2app'))return;document.body.insertAdjacentHTML('beforeend','<a id="bk2app" href="./index.html">← Back to app</a>')};setInterval(add,1500);setTimeout(add,300);
   document.head.insertAdjacentHTML('beforeend','<style>#bk2app{position:fixed;left:12px;top:calc(10px + env(safe-area-inset-top));z-index:9990;background:#0B4A6B;color:#fff;text-decoration:none;font-weight:800;font-size:13px;border-radius:999px;padding:8px 13px;box-shadow:0 8px 18px -8px rgba(0,0,0,.5)}body:has(.sheet) #bk2app{display:none}</style>')}}
+/* 15 Dec (Darshan): logging out of the panel unlinks this browser's alerts from that person */
+{const _o=A.lvOut;A.lvOut=async function(){try{if(typeof LIVE!=='undefined'&&LIVE&&LV&&LV.ok&&'serviceWorker' in navigator){const reg=await navigator.serviceWorker.getRegistration();const s=reg&&await reg.pushManager.getSubscription();if(s)await Promise.race([lapi('POST','/api/push/forget',{endpoint:s.endpoint}),new Promise(r=>setTimeout(r,2500))])}}catch(x){}return _o.apply(this,arguments)}}
 </script></body></html>

@@ -9,7 +9,7 @@ import { startTracking, stopTracking, setFieldMode, trackingState, onTracking } 
 import { homeBlocks, bindHome, loadMyHome, myHomeData, renderTasks, renderChat, renderDesk, mountPunch, renderOrdersPage } from './work.js'
 import { flush, queueSize, onQueueChange, lastSyncAt } from './queue.js'
 import { onReminderTap } from './reminders.js'
-import { startPush, onPushTap, onChatScreen, webPush, webPushOk, isIOS, isStandalone, pollAlerts } from './push.js'
+import { startPush, onPushTap, onChatScreen, webPush, webPushOk, isIOS, isStandalone, pollAlerts, forgetPush } from './push.js'
 import { needsApk, showApkPrompt, reportDevice } from './apkupdate.js'
 let devPing = null
 
@@ -128,7 +128,7 @@ function renderLogin(err = '', user = '') {
     e.preventDefault()
     const b = document.getElementById('lb'); b.disabled = true; b.textContent = 'Logging in…'
     const u = document.getElementById('lm').value.trim()
-    try { me = await login(u, document.getElementById('lp').value.trim(), await deviceId()); await boot() }
+    try { me = await login(u, document.getElementById('lp').value.trim(), await deviceId()); await boot(); startPush(true) /* 15 Dec: re-link this phone's alerts to the person who just logged in */ }
     catch (er) { renderLogin(er.message, u) }
   }
 }
@@ -155,7 +155,7 @@ function nav() {
 let outArmed = 0
 async function headerLogout() {
   if (session && !session.end_at && Date.now() - outArmed > 4000) { outArmed = Date.now(); toast('Your day is still open — logging out stops tracking. Tap again to log out', 'bad'); return }
-  await flush(); await stopTracking(); logout(); me = null; session = null; renderLogin()
+  await flush(); await stopTracking(); await forgetPush(); logout(); me = null; session = null; renderLogin()
 }
 function go(t, a = null, b = null, c = null) {
   if (t === 'start') { document.getElementById('day')?.scrollIntoView({ behavior: 'smooth' }); return }
@@ -471,7 +471,7 @@ function renderMe(v) {
   v.querySelector('#sync2').onclick = async () => { await flush(); toast(pending ? `${pending} still waiting — no internet?` : 'All data sent'); render() }
   v.querySelector('#out').onclick = async () => {
     if (session && !session.end_at && !confirm('Day is still open — logout stops tracking. Continue?')) return
-    await flush(); await stopTracking(); logout(); me = null; session = null; renderLogin()
+    await flush(); await stopTracking(); await forgetPush(); logout(); me = null; session = null; renderLogin()
   }
 }
 
