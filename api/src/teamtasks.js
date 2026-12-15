@@ -2382,3 +2382,15 @@ export async function shubhamJupiter15Dec(env, legacyPut, nowIso) {
     [['List every pending renewal payment (customer, item, amount, since when)', D0], ['Call / WhatsApp each customer for payment', '2026-12-17'], ['Payment screenshots uploaded + renewals updated in the tracker', '2026-12-18'], ['Zero pending renewal payments — report to Darshan sir', D]])
   return true
 }
+
+// 15 Dec (Darshan): Shubham's two Jupiter tasks belong in the Operations Team (not Warehouse)
+export async function shubhamToOps15Dec(env, legacyPut, nowIso) {
+  const DB = env.DB
+  const { results: P } = await DB.prepare("SELECT legacy_id, data FROM legacy_records WHERE tbl = 'projects'").all()
+  const ops = P.map((r) => ({ rid: r.legacy_id, d: JSON.parse(r.data) })).filter((x) => !/archiv|closed/i.test(String(x.d.status || '')) && !x.d.mergedInto).find((x) => /^operation/i.test(String(x.d.name || '').trim()))
+  if (!ops) return false
+  const pid = Number(ops.rid) || ops.rid
+  const { results: T } = await DB.prepare("SELECT legacy_id, data FROM legacy_records WHERE tbl = 'tasks' AND json_extract(data, '$.cid') IN ('sh15-returns', 'sh15-renewals')").all()
+  for (const r of T) { const d = JSON.parse(r.data); await DB.prepare("UPDATE legacy_records SET data = ? WHERE tbl = 'tasks' AND legacy_id = ?").bind(JSON.stringify({ ...d, projectId: pid, updatedAt: nowIso() }), String(r.legacy_id)).run() }
+  return T.length > 0
+}
