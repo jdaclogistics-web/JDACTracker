@@ -8,6 +8,7 @@ import { loadAll, dropCache, homeSummary, companyPage, myHome, cargoDesk, COMPAN
 import { DESK_TABLES, migrateDesks, registerDesks, seedHrOnboardForm, seedHrCompanyForm, shortenHrCompanyForm, payInHrCompanyForm, walletNoteHrCompanyForm, walletStartHrCompanyForm } from './desks.js'
 import { registerIt } from './it.js'
 import { savePushToken, pushToEmployees } from './push.js'
+import { registerEncRead, logErr } from './encread.js'
 import { vapidKeys, inboxList, inboxSeen } from './webpush.js'
 import { registerPChat } from './pchat.js'
 import { registerLeads, pollMetaLeads } from './leads.js'
@@ -1297,6 +1298,7 @@ registerIt(on, { json, body, bad, HttpError, audit, ADMIN_ROLES, hashPassword, v
 registerTeamTasks(on, { json, body, bad, HttpError, ADMIN_ROLES, verifyToken, nowIso, legacyPut, dropCache, audit })
 registerPChat(on, { json, body, bad, HttpError, ADMIN_ROLES, verifyToken })
 registerLeads(on, { json, body, bad, HttpError, authUser, needAdmin })
+registerEncRead(on)
 
 // Import page (सिर्फ import window खुली हो तब) — JSON file चुनो, chunks में भेजता है
 on('GET', '/api/setup/import-page', async (env) => {
@@ -2017,7 +2019,7 @@ export default {
       throw new HttpError(404, 'Not found')
     } catch (e) {
       const status = e.status || 500
-      if (status === 500) console.error(e)
+      if (status === 500) { console.error(e); try { ctx && ctx.waitUntil ? ctx.waitUntil(logErr(env, req.method + ' ' + url.pathname, e)) : await logErr(env, req.method + ' ' + url.pathname, e) } catch { /* */ } }
       return json({ error: status === 500 ? 'Server error — data safe, try again' : e.message, ...(status === 500 && url.pathname === '/api/health' ? { why: String(e?.message || e).slice(0, 300) } : {}) }, status, h)
     }
   },
