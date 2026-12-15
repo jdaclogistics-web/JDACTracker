@@ -490,7 +490,17 @@ export async function payInHrCompanyForm(env) {
   const r = await env.DB.prepare("SELECT id, meta FROM public_forms WHERE slug = 'jdac-company-onboarding'").first()
   if (!r) return false
   let m = {}; try { m = JSON.parse(r.meta || '{}') } catch (e) {}
-  m.pay = { title: 'Pay the ₹999 onboarding deposit', note: 'One-time, comes back 100% to your JDAC wallet. Paid to JDAC SALES PVT LTD · JDAC HR Consultancy. Recharge ₹10,000 and get ₹10,000 free.', link: 'https://rzp.io/rzp/jdachr', qr: 'https://ultimate-darkgoldenrod-elk-26.hostingersite.com/pay/qr.png' }
+  m.pay = { title: 'Pay the ₹999 onboarding deposit', note: 'One-time, comes back 100% to your JDAC wallet. Paid to JDAC SALES PVT LTD · JDAC HR Consultancy. First JDAC wallet recharge only: recharge up to ₹10,000 and get 100% cashback, valid for 14 days from your first candidate's joining date.', link: 'https://rzp.io/rzp/jdachr', qr: 'https://ultimate-darkgoldenrod-elk-26.hostingersite.com/pay/qr.png' }
+  await env.DB.prepare('UPDATE public_forms SET meta = ? WHERE id = ?').bind(JSON.stringify(m), r.id).run()
+  return true
+}
+
+// 15 Dec (Darshan): wallet offer = first recharge only, up to ₹10,000, valid 14 days from the first candidate's joining date
+export async function walletNoteHrCompanyForm(env) {
+  const r = await env.DB.prepare("SELECT id, meta FROM public_forms WHERE slug = 'jdac-company-onboarding'").first()
+  if (!r) return false
+  let m = {}; try { m = JSON.parse(r.meta || '{}') } catch (e) {}
+  if (m.pay) m.pay.note = "One-time, comes back 100% to your JDAC wallet. Paid to JDAC SALES PVT LTD · JDAC HR Consultancy. First JDAC wallet recharge only: recharge up to ₹10,000 and get 100% cashback, valid for 14 days from your first candidate's joining date."
   await env.DB.prepare('UPDATE public_forms SET meta = ? WHERE id = ?').bind(JSON.stringify(m), r.id).run()
   return true
 }
