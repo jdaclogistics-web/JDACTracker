@@ -2521,3 +2521,37 @@ export async function shubhamReturnSubs15Dec(env, legacyPut, nowIso) {
   await DB.prepare("UPDATE legacy_records SET data = ? WHERE tbl = 'tasks' AND legacy_id = ?").bind(JSON.stringify({ ...d, notes, updatedAt: nowIso() }), String(r.legacy_id)).run()
   return true
 }
+
+// 15 Dec (Darshan): Shubham's renewal-payments task — from the "pending bills data" tab (Jupiter till Sep), one subtask per customer
+export async function shubhamPendingBills15Dec(env, legacyPut, nowIso) {
+  const DB = env.DB
+  const r = await DB.prepare("SELECT legacy_id, data FROM legacy_records WHERE tbl = 'tasks' AND json_extract(data, '$.cid') = 'sh15-renewals' LIMIT 1").first()
+  if (!r) return false
+  const sh = await DB.prepare("SELECT id FROM employees WHERE active = 1 AND name LIKE 'Shubham%' ORDER BY id LIMIT 1").first()
+  await DB.prepare("DELETE FROM legacy_records WHERE tbl = 'task_checklist' AND CAST(json_extract(data, '$.taskId') AS TEXT) = ?").bind(String(r.legacy_id)).run()
+  const D = '2026-12-19'
+  const S = [
+    ['7498607895 (₹51,000 — 9 renewals, Mar–Dec) · ₹45k security cheque given but not deposited · con call done by Shubham + Iqbal: promised to pay on 28 Dec (Iqbal agreed)', '2026-12-28', 0],
+    ['Manipal Hospital Pvt Ltd (₹44,232 — Oct ₹867 + Nov ₹43,365) · will pay at Dec month end', '2026-12-31', 0],
+    ['Kunal Dinkar Gaikwad · 8208748291 (₹25,000 — Jun–Oct) · item returned 14 Oct · we hold his blank cheque · no answer', D, 0],
+    ['Arnica Darius Watchmaker · 9834752669 (₹24,500 — May–Dec) · still on rent · no answer', D, 0],
+    ['Rishikesh Bhise · 8482889234 (₹16,000 — Sep–Dec) · still on rent · no answer', D, 0],
+    ['Navnath Parameswar Tandale · 9702393164 (₹15,000 — May–Sep) · item returned 21 Oct · keeps giving new dates', D, 0],
+    ['Manda Kailash Bansode · 7743865368 / 8329034035 (₹9,000 — Sep–Nov) · following up', D, 0],
+    ['8888818415 (₹6,000 — Apr–May) · bed not returned since 7 Jun · no answer — AT RISK', D, 0],
+    ['9175278919 (₹6,000 — Oct ₹500 + Nov ₹5,500) · Samiya following up', D, 0],
+    ['Ravindra Sakharam Waghmare · 7263867063 (₹3,000 — Jan) · item returned 6 Feb · no answer', D, 0],
+    ['Tanmayee · 8897229404 (₹8,000) — already done', D, 1],
+    ['All collected → payment screenshots in the tracker, Jupiter sheet updated, report to Darshan sir', D, 0],
+  ]
+  for (let k = 0; k < S.length; k++) await legacyPut(env, 'task_checklist', { taskId: Number(r.legacy_id) || r.legacy_id, title: S[k][0], done: S[k][2], pos: k, due: S[k][1], assignee_emp: sh ? sh.id : null, createdAt: nowIso() })
+  const d = JSON.parse(r.data)
+  const URL = 'https://docs.google.com/spreadsheets/d/1fqPFn0AXDMxiQDz07Na-9UeQn44T32j8IDZhM4Z3w2Q/edit?gid=988846899#gid=988846899'
+  const notes = 'Collect every pending Jupiter Pune renewal payment on the "pending bills data" tab (Jupiter till Sep sheet) — one subtask per customer below, amount in brackets.\n\n' +
+    'TOTAL PENDING: ₹1,99,732 across 10 customers (Tanmayee already done).\n' +
+    '• Iqbal (Jupiter Equipment) has assigned these follow-ups to Shubham, Pune warehouse manager. Do con calls with the customer + Iqbal, like the one already done for 7498607895.\n' +
+    '• 7498607895 has promised 28 Dec (₹45k security cheque with us) and Manipal Hospital Dec month end — follow up on those dates; everyone else by Saturday 19 Dec.\n' +
+    '• Payment goes to Jupiter\'s QR; upload the screenshot on the subtask and tick it.\n\nSheet: ' + URL + '\n\nWho: Shubham'
+  await DB.prepare("UPDATE legacy_records SET data = ? WHERE tbl = 'tasks' AND legacy_id = ?").bind(JSON.stringify({ ...d, title: 'Collect all pending renewal payments (₹1,99,732) — by Saturday 19 Dec', notes, updatedAt: nowIso() }), String(r.legacy_id)).run()
+  return true
+}
