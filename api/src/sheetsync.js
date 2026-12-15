@@ -35,7 +35,7 @@ export function pendingFromSheet(rows, todayIso) {
     const short = item.replace(/\s*(FA-|Batch|\().*$/i, '').slice(0, 40) || item.slice(0, 40)
     const d = toDate(due), late = d ? Math.floor((today - d) / 86400000) : 0
     const p = byParty.get(party) || { party, addr: addr.split(',').slice(-2).join(',').slice(0, 40), items: [], worst: -1e9 }
-    p.items.push(`${short} — pickup due ${due}`); p.worst = Math.max(p.worst, late); byParty.set(party, p)
+    p.items.push(`${short.split(' ').slice(0, 4).join(' ')} (due ${due})`); p.worst = Math.max(p.worst, late); byParty.set(party, p)
   }
   const list = [...byParty.values()].sort((a, b) => b.worst - a.worst)
   return { list, items: list.reduce((n, p) => n + p.items.length, 0), ext: [...ext.keys()].filter((k) => !byParty.has(k)) }
@@ -54,8 +54,10 @@ export async function syncReturnsSheet(env, legacyPut, nowIso, todayIso, force) 
   const { list, items, ext } = pendingFromSheet(parseCsv(txt), todayIso)
   const sh = await DB.prepare("SELECT id FROM employees WHERE active = 1 AND name LIKE 'Shubham%' ORDER BY id LIMIT 1").first()
   const tk = String(r.legacy_id), due = d.due || '2026-12-19'
-  const want = list.map((p) => `${p.worst > 30 ? '⚠ AT RISK (' + p.worst + ' days late, customer not answering?) · ' : ''}${p.party}${p.addr ? ' · ' + p.addr : ''} (${p.items.join('; ')})`)
-  if (ext.length) want.push('Extended rentals — confirm each extension is paid, else pick up: ' + ext.join(', '))
+  // short subtasks (15 Dec, Darshan): contact number · items · pickup due — no long names/addresses/batch numbers
+  const num = (p) => (p.match(/\d[\d\s]{8,}\d/g) || []).map((x) => x.replace(/\s/g, '')).join(' / ') || p
+  const want = list.map((p) => `${p.worst > 30 ? '⚠ AT RISK · ' : ''}${num(p.party)} · ${p.items.join(' + ')}`)
+  if (ext.length) want.push('Extended rentals — confirm paid, else pick up: ' + ext.map(num).join(', '))
   want.push('All returned → items checked into the warehouse, sheet + tracker updated, report to Darshan sir')
   const { results: C } = await DB.prepare("SELECT legacy_id, data FROM legacy_records WHERE tbl = 'task_checklist' AND CAST(json_extract(data, '$.taskId') AS TEXT) = ?").bind(tk).all()
   const cur = C.map((x) => ({ rid: x.legacy_id, d: JSON.parse(x.data) }))

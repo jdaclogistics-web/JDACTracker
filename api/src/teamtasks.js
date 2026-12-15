@@ -2555,3 +2555,53 @@ export async function shubhamPendingBills15Dec(env, legacyPut, nowIso) {
   await DB.prepare("UPDATE legacy_records SET data = ? WHERE tbl = 'tasks' AND legacy_id = ?").bind(JSON.stringify({ ...d, title: 'Collect all pending renewal payments (₹1,99,732) — by Saturday 19 Dec', notes, updatedAt: nowIso() }), String(r.legacy_id)).run()
   return true
 }
+
+// 15 Dec (Darshan): short subtasks (number · amount · remark) on Shubham's renewals task; new task for the
+// "updated rent pending sheet" tab; returns task re-synced now in the short format
+export async function shubhamShort15Dec(env, legacyPut, nowIso) {
+  const DB = env.DB
+  const sh = await DB.prepare("SELECT id, legacy_id FROM employees WHERE active = 1 AND name LIKE 'Shubham%' ORDER BY id LIMIT 1").first()
+  if (!sh) return false
+  const D0 = '2026-12-15', D = '2026-12-19'
+  const subs = async (tid, S) => {
+    await DB.prepare("DELETE FROM legacy_records WHERE tbl = 'task_checklist' AND CAST(json_extract(data, '$.taskId') AS TEXT) = ?").bind(String(tid)).run()
+    for (let k = 0; k < S.length; k++) await legacyPut(env, 'task_checklist', { taskId: Number(tid) || tid, title: S[k][0], done: S[k][2] || 0, pos: k, due: S[k][1] || D, assignee_emp: sh.id, createdAt: nowIso() })
+  }
+  const r = await DB.prepare("SELECT legacy_id FROM legacy_records WHERE tbl = 'tasks' AND json_extract(data, '$.cid') = 'sh15-renewals' LIMIT 1").first()
+  if (r) await subs(r.legacy_id, [
+    ['7498607895 · ₹51,000 · ₹45k cheque with us — promised 28 Dec', '2026-12-28'],
+    ['Manipal Hospital · ₹44,232 · paying Dec month end', '2026-12-31'],
+    ['8208748291 (Kunal) · ₹25,000 · returned, blank cheque with us, no answer'],
+    ['9834752669 (Arnica) · ₹24,500 · on rent, no answer'],
+    ['8482889234 (Rishikesh) · ₹16,000 · on rent, no answer'],
+    ['9702393164 (Navnath) · ₹15,000 · returned, keeps giving dates'],
+    ['7743865368 (Manda) · ₹9,000 · following up'],
+    ['8888818415 · ₹6,000 · bed not returned, no answer — AT RISK'],
+    ['9175278919 · ₹6,000 · Samiya following up'],
+    ['7263867063 (Ravindra) · ₹3,000 · returned, no answer'],
+    ['8897229404 (Tanmayee) · ₹8,000 · done', D, 1],
+    ['All collected → screenshots in tracker, sheet updated, report to Darshan sir'],
+  ])
+  if (!(await DB.prepare("SELECT 1 AS x FROM legacy_records WHERE tbl = 'tasks' AND json_extract(data, '$.cid') = 'sh15-rentpend'").first())) {
+    const { results: P } = await DB.prepare("SELECT legacy_id, data FROM legacy_records WHERE tbl = 'projects'").all()
+    const wh = P.map((x) => ({ rid: x.legacy_id, d: JSON.parse(x.data) })).filter((x) => !/archiv|closed/i.test(String(x.d.status || '')) && !x.d.mergedInto).find((x) => /^warehouse/i.test(String(x.d.name || '').trim()))
+    const title = 'Updated rent pending sheet — collect Manipal ₹55,755, settle ₹19,000 received by JDAC with Jupiter — by Saturday 19 Dec'
+    const tid = await legacyPut(env, 'tasks', { title, status: 'To do', type: 'One-time', priority: 'High', start: D0, due: D,
+      notes: 'Clear the "updated rent pending sheet" tab in the Jupiter till Sep sheet.\n\n• Still to collect: Manipal Hospital ₹55,755 (rent bill, 5 Sep).\n• "yes" = the customer paid JDAC (Darshan sir / Deepak sir a/c or cash) and Darshan sir has accepted it: ₹19,000 in total. JDAC owes this to Jupiter — settle it with Jupiter (Iqbal) in the reconciliation so it is closed in their records, then tick each.\n• Shadab Tamboli ₹1,000 cash: confirm it was received.\n• Update the sheet; report to Darshan sir.\n\nSheet: https://docs.google.com/spreadsheets/d/1fqPFn0AXDMxiQDz07Na-9UeQn44T32j8IDZhM4Z3w2Q/edit?gid=1442225837#gid=1442225837\n\nWho: Shubham',
+      projectId: wh ? (Number(wh.rid) || wh.rid) : null, assigneeId: sh.legacy_id ?? null, assignee_emp: sh.id, cid: 'sh15-rentpend',
+      jp: { co: 'jup', by: 'darshan', o: 'shubham', st: 'To do', tags: [] }, createdAt: nowIso(), createdBy_name: 'Darshan Soni' })
+    await subs(tid, [
+      ['Manipal Hospital · ₹55,755 · PENDING — collect'],
+      ['9850675189 · ₹6,000 · came to JDAC (Darshan sir a/c) — accepted, settle with Jupiter'],
+      ['9960832813 · ₹3,000 · came to JDAC (Deepak sir a/c) — accepted, settle with Jupiter'],
+      ['9552597898 (Rupali) · ₹4,500 · came to JDAC (Deepak sir a/c) — accepted, settle with Jupiter'],
+      ['8407992509 · ₹4,000 · cash by Shubham to Darshan sir — settle with Jupiter'],
+      ['9067402416 (Suman) · ₹1,500 · cash to Darshan bhai a/c — settle with Jupiter'],
+      ['9767865558 (Shadab) · ₹1,000 · cash 23 Jul — need to confirm'],
+      ['Settle ₹19,000 received by JDAC with Jupiter in the reconciliation + update sheet, report to Darshan sir'],
+    ])
+    await pushNewTask(env, { title, due: D, assignee_emp: sh.id, id: 'sh15-rentpend' }, 'Darshan sir')
+  }
+  try { const { syncReturnsSheet } = await import('./sheetsync.js'); await syncReturnsSheet(env, legacyPut, nowIso, D0, true) } catch (e) { console.error('resync', e?.message) }
+  return true
+}
