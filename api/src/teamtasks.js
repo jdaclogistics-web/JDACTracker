@@ -84,7 +84,7 @@ export function registerTeamTasks(on, X) {
     const list = Array.isArray(b.tasks) ? b.tasks.slice(0, 150) : []
     const projects = await rows(env, 'projects'); const xen = new Set(projects.filter(isXen).map((p) => String(p.id)))
     const all = await rows(env, 'tasks')
-    const out = {}, alerts = []
+    const out = {}, alerts = [], stale = []
     const myId = w.me ? w.me.id : null
     for (const it of list) {
       const d = it && it.data && typeof it.data === 'object' ? it.data : {}
@@ -113,6 +113,10 @@ export function registerTeamTasks(on, X) {
       // Marketing went back to IT). The app now sends the version it last saw ("base"); fields it did not change keep
       // the server's current value, so only the person's real edits are saved.
       const base = it.base && typeof it.base === 'object' ? it.base : null
+      // 15 Dec audit: an OLD copy of the app (opened before this fix, no "base") must never overwrite an existing task —
+      // that is what kept putting due dates back and wiping the history. It reloads to the new version within minutes;
+      // until then its edits to existing tasks are ignored (new tasks and subtasks still save).
+      if (cur && !base && !cur.deleted) { stale.push(String(cur.cid || cur.id)); continue }
       if (cur && base) {
         const eq = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null)
         for (const k of Object.keys(clean)) {
@@ -125,6 +129,9 @@ export function registerTeamTasks(on, X) {
           for (const k of Object.keys(base.jp)) if (!(k in clean.jp) && eq(cur.jp[k], base.jp[k])) delete j[k]
           clean.jp = j
         }
+        // history is only ever added to, never lost: keep every entry from both copies
+        const cl = cur.jp && Array.isArray(cur.jp.log) ? cur.jp.log : [], nl = clean.jp && Array.isArray(clean.jp.log) ? clean.jp.log : []
+        if (cl.length && clean.jp) { const seen = new Set(); clean.jp.log = [...cl, ...nl].filter((e) => { const k = e && (e.id || JSON.stringify(e)); if (seen.has(k)) return false; seen.add(k); return true }).sort((a, b) => String(a.ts || '').localeCompare(String(b.ts || ''))) }
       }
       let rid, tid
       if (cur) {
@@ -160,7 +167,7 @@ export function registerTeamTasks(on, X) {
     }
     dropCache()
     for (const t of alerts.slice(0, 20)) await pushNewTask(env, t, w.name)
-    return json({ ok: true, rids: out, now: nowIso() })
+    return json({ ok: true, rids: out, now: nowIso(), ...(stale.length ? { stale, reload: true } : {}) })
   })
 
   // New team (project) from JDAC Parent → a real project with members
@@ -2338,5 +2345,16 @@ export async function batch15DecC(env, legacyPut, nowIso) {
   const rc = await DB.prepare("SELECT legacy_id, data FROM legacy_records WHERE tbl = 'tasks' AND json_extract(data, '$.cid') = 'd15-ratecards' LIMIT 1").first()
   if (rc) { const d = JSON.parse(rc.data); await DB.prepare("UPDATE legacy_records SET data = ? WHERE tbl = 'tasks' AND legacy_id = ?").bind(JSON.stringify({ ...d, due: '2026-12-16', updatedAt: nowIso() }), String(rc.legacy_id)).run()
     await DB.prepare("UPDATE legacy_records SET data = json_set(data, '$.due', '2026-12-16') WHERE tbl = 'task_checklist' AND CAST(json_extract(data, '$.taskId') AS TEXT) = ?").bind(String(rc.legacy_id)).run() }
+  return true
+}
+
+// 15 Dec (Darshan): Aman's stay task was set to 16 Dec by Darshan but an old app copy put it back to 11 Dec — set it again
+export async function amanStayDue15Dec(env, legacyPut, nowIso) {
+  const DB = env.DB
+  const r = await DB.prepare("SELECT legacy_id, data FROM legacy_records WHERE tbl = 'tasks' AND json_extract(data, '$.cid') = 'na-aman-hotel' LIMIT 1").first()
+  if (!r) return true
+  const d = JSON.parse(r.data); const log = Array.isArray(d.jp && d.jp.log) ? d.jp.log : []
+  log.push({ id: 'l-fix15', ts: nowIso(), d: '2026-12-15', by: 'darshan', k: 'ev', e: 'due', t: 'Due date set back to Wed 16 Dec (Darshan sir had moved it; an old app copy had undone it)' })
+  await DB.prepare("UPDATE legacy_records SET data = ? WHERE tbl = 'tasks' AND legacy_id = ?").bind(JSON.stringify({ ...d, due: '2026-12-16', jp: { ...(d.jp || {}), log }, updatedAt: nowIso() }), String(r.legacy_id)).run()
   return true
 }
