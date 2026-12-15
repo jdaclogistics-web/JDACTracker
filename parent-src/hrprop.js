@@ -91,7 +91,7 @@ function hrpCur(){const L=hrpCos();return L.find(x=>x.k===S.hrpK)||{k:'',company
 function hrpDraw(){const L=hrpCos(),c=hrpCur(),sent=hrpSent(c.k),v={company:c.company,name:c.name};
  sheet(`<div class="hrp"><div class="hrp-h"><h2>${h(hrpSubj(c.company))}</h2><div class="hrp-sub">· ${h(c.company||'Pick a company')} <span class="hrp-st ${sent?'ok':''}">${sent?'Sent '+h(fmt(sent.d))+(sent.by?' by '+h(nm(sent.by)):''):'Not sent yet'}</span></div>
  <button class="btn sec sm" data-a="hrpCoOpen" ${c.k?'':'disabled'}>Open company</button></div>
- <div class="hrp-f"><label for="hrpCo">Company</label><select id="hrpCo" onchange="S.hrpK=this.value;hrpDraw()">${L.length?'':'<option value="">No clients yet — add one in Clients or the Client CRM</option>'}${L.map(x=>`<option value="${h(x.k)}" ${x.k===c.k?'selected':''}>${h(x.company||'(no name)')} · ${x.kind}${hrpSent(x.k)?' · sent':''}</option>`).join('')}</select>
+ <div class="hrp-f"><label for="hrpCo">Company</label><div class="hrp-co"><select id="hrpCo" onchange="S.hrpK=this.value;hrpDraw()">${L.length?'':'<option value="">No clients yet — add one in Clients or the Client CRM</option>'}${L.map(x=>`<option value="${h(x.k)}" ${x.k===c.k?'selected':''}>${h(x.company||'(no name)')} · ${x.kind}${hrpSent(x.k)?' · sent':''}</option>`).join('')}</select><button class="btn sm sec" data-a="hrpAddCo" title="Add a new company">＋ Add</button></div>
  <label for="hrpFr">From</label><select id="hrpFr"><option>${HRP.from}</option></select>
  <label for="hrpTo">To</label><input id="hrpTo" type="email" value="${h(c.to)}" placeholder="client@company.com">
  <label for="hrpNm">Name</label><input id="hrpNm" value="${h(c.name)}" placeholder="Contact person" oninput="hrpLive()">
@@ -148,7 +148,8 @@ if(!CTABS.hr.some(x=>x[0]==='tpl'))CTABS.hr.push(['tpl','Templates']);
 CP['hr:tpl']=()=>{const k=S.hrtK||'';const wa=typeof ctList==='function'?ctList('hr','wa'):[],ml=typeof ctList==='function'?ctList('hr','mail'):[],fill=s=>String(s||'').split('{me}').join(HRP.me).split('{company}').join('JDAC HR Consultancy');
  const pick=`<div class="hrt-pick"><button class="hrt-opt ${k==='mail'?'on':''}" data-a="hrtK" data-k="mail" aria-pressed="${k==='mail'}"><i>✉</i><b>Email</b><small>The designed partnership proposal and plain email templates</small></button><button class="hrt-opt wa ${k==='wa'?'on':''}" data-a="hrtK" data-k="wa" aria-pressed="${k==='wa'}"><i>✆</i><b>WhatsApp</b><small>Ready messages to copy and send</small></button></div>`;
  const phb=ctCanP()?`<div class="hrt-ph ${hrPhSet()?'':'need'}"><label for="hrPh" title="HR contact number used in every email and WhatsApp message">📞 HR no.</label><div><span>+91</span><input id="hrPh" inputmode="numeric" maxlength="11" value="${hrPhSet()?h(HRP.ph):''}" placeholder="10-digit number"><button class="btn sm" data-a="hrPhSave">Save</button></div>${hrPhSet()?'<small style="color:#1F7A45">✓ Used in every email and WhatsApp message</small>':'<small>Not set yet — messages show {HR number}</small>'}</div>`:'';
- const pickP=pick.replace('<div class="hrt-pick">','<div class="hrt-pick">'+phb);
+ const addC=`<button class="hrt-opt add" data-a="hrQuickCo" title="Quick add a company"><i>＋</i><b>Add company</b></button>`;
+ const pickP=pick.replace('<div class="hrt-pick">','<div class="hrt-pick">'+phb).replace(/<\/div>$/,addC+'</div>');
  if(!k)return `<div class="hrt"><h3 class="hrt-q">How do you want to reach the client?</h3>${pickP}</div>`;
  if(k==='wa')return `<div class="hrt">${pickP}<h4 class="hrt-h">WhatsApp templates <span>${wa.length}</span></h4><div class="hrt-grid">${wa.map((t,i)=>`<div class="hrt-c wa"><b>${h(t.n)}</b><pre>${h(fill(t.t))}</pre><button class="btn sm sec" data-a="hrtCp" data-k="wa" data-i="${i}">Copy</button></div>`).join('')||'<p class="mut sm">None yet</p>'}</div>${ctCanP()?'<p style="margin-top:12px"></p>':''}</div>`;
  return `<div class="hrt">${pickP}<div class="hrt-hero"><div class="hrt-prev"><div class="hrt-frame">${hrpFill(hrpTpl(),{company:'Your Client',name:'Client Name'})}</div></div>
@@ -331,3 +332,24 @@ function lvPair(){if(S.v!=='people'||S.ptab!=='leave')return;const m=document.ge
  const p=cw.querySelector('p,.mut');if(p&&p.textContent.length>80){p.title=p.textContent;p.textContent='Staff swap their weekly off with a colleague for one week; approving updates both attendances.'}}
 {const _r=render;render=function(){const o=_r.apply(this,arguments);try{lvPair()}catch(x){}return o}}
 document.head.insertAdjacentHTML('beforeend',`<style>.lvpair{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:stretch;margin-bottom:14px}.lvpair>*{margin:0!important;transition:transform .16s,box-shadow .16s}.lvpair>*:hover{transform:translateY(-2px);box-shadow:0 14px 28px -16px rgba(16,40,80,.4)}@media(max-width:900px){.lvpair{grid-template-columns:1fr}}</style>`);
+
+/* 15 Dec (Darshan): add a company quickly from Connect Hub and from the emailer */
+A.hrpAddCo=()=>{S.hrqBack=1;closeM();setTimeout(()=>A.hrQuickCo(),60)};
+document.head.insertAdjacentHTML('beforeend',`<style>.hrt-pick{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr) minmax(0,1fr) minmax(0,1fr)!important;max-width:1000px!important}
+.hrt-opt.add{border-top-color:#0B4A6B!important;background:#F4FAFB}.hrt-opt.add i{background:#0B4A6B!important;color:#fff!important;font-weight:800}
+.hrp-co{display:flex;gap:8px;align-items:center}.hrp-co select{flex:1;min-width:0}
+@media(max-width:980px){.hrt-pick{grid-template-columns:1fr 1fr!important}}@media(max-width:560px){.hrt-pick{grid-template-columns:1fr!important}}</style>`);
+
+/* 15 Dec (Darshan): Quick add company — company name, contact name, mobile, city, email. Full details (login, billing) can be added later from Clients. */
+A.hrQuickCo=()=>sheet(`<div class="hqc"><h2>＋ Add company</h2><p class="mut sm">Quick add — you can complete billing and login later from Company → Clients.</p>
+ <label for="qcn">Company name *</label><input id="qcn" placeholder="e.g. Kaarp Automation" autocomplete="off">
+ <div class="grid g2"><div><label for="qcp">Contact name *</label><input id="qcp" placeholder="e.g. Kamlesh Tak"></div><div><label for="qcm">Mobile number *</label><input id="qcm" inputmode="numeric" maxlength="11" placeholder="10-digit mobile"></div></div>
+ <div class="grid g2"><div><label for="qcc">City *</label><input id="qcc" placeholder="e.g. Pune"></div><div><label for="qce">Email</label><input id="qce" type="email" placeholder="hr@company.com"></div></div>
+ <button class="btn w" data-a="hrQuickSave" style="margin-top:14px">Add company</button></div>`);
+A.hrQuickSave=()=>{const g=id=>((document.getElementById(id)||{}).value||'').trim(),n=g('qcn'),cp=g('qcp'),m=g('qcm').replace(/\D/g,''),c=g('qcc'),e=g('qce').toLowerCase();
+ if(!n||!cp||!c)return toast('Company name, contact name and city are needed');if(m.length!==10)return toast('Enter a 10-digit mobile number');if(e&&!/^[\w.+-]+@[\w-]+(\.[\w-]+)+$/.test(e))return toast('Check the email address');
+ if(HR.C.some(x=>String(x.n).toLowerCase()===n.toLowerCase()))return toast('This company is already added');
+ const id='c'+(HR.C.length+1)+Math.random().toString(36).slice(2,4);
+ HR.C.push({id,n,city:c,ind:'—',type:'—',est:new Date().getFullYear(),size:'—',contact:cp,mob:m.replace(/^(\d{5})(\d{5})$/,'$1 $2'),email:e,since:TODAY,kyc:'Pending',gst:0,trust:0,rating:0,wallet:0,plan:{fee:100,a:1,b:60},login:'Not created',last:'',perks:[],quick:1});
+ try{syncPersonas()}catch(x){}save();closeM();toast('✓ '+n+' added');if(S.hrqBack){S.hrqBack=0;S.hrpK='cl:'+id;hrpDraw()}else render()};
+document.head.insertAdjacentHTML('beforeend',`<style>.hqc{max-width:520px}.hqc h2{color:#0B4A6B;margin:0 0 4px}.hqc label{display:block;font-weight:700;color:#475467;font-size:13.5px;margin:10px 0 4px}.hqc input{width:100%;color:#1D2939!important;background:#fff!important}</style>`);
