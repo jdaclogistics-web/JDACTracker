@@ -2605,3 +2605,25 @@ export async function shubhamShort15Dec(env, legacyPut, nowIso) {
   try { const { syncReturnsSheet } = await import('./sheetsync.js'); await syncReturnsSheet(env, legacyPut, nowIso, D0, true) } catch (e) { console.error('resync', e?.message) }
   return true
 }
+
+// 15 Dec (Darshan): rent-pending task = ONLY the 3 suspense payments Shubham must explain (Manipal already paid; 6000/3000/4500 accepted)
+export async function shubhamSuspense15Dec(env, legacyPut, nowIso) {
+  const DB = env.DB
+  const r = await DB.prepare("SELECT legacy_id, data FROM legacy_records WHERE tbl = 'tasks' AND json_extract(data, '$.cid') = 'sh15-rentpend' LIMIT 1").first()
+  if (!r) return false
+  const sh = await DB.prepare("SELECT id FROM employees WHERE active = 1 AND name LIKE 'Shubham%' ORDER BY id LIMIT 1").first()
+  const D = '2026-12-19', tk = String(r.legacy_id)
+  await DB.prepare("DELETE FROM legacy_records WHERE tbl = 'task_checklist' AND CAST(json_extract(data, '$.taskId') AS TEXT) = ?").bind(tk).run()
+  const S = ['8407992509 · ₹4,000 · R&R payment received by Shubham — where is it? give history',
+    '9067402416 (Suman) · ₹1,500 · cash for rental bill — where is it? give history',
+    '9767865558 (Shadab) · ₹1,000 · cash 23 Jul — confirm received, give history',
+    'Send the history to Jupiter (Iqbal) so they update the sheet and remove these 3; report to Darshan sir']
+  for (let k = 0; k < S.length; k++) await legacyPut(env, 'task_checklist', { taskId: Number(tk) || tk, title: S[k], done: 0, pos: k, due: D, assignee_emp: sh ? sh.id : null, createdAt: nowIso() })
+  const d = JSON.parse(r.data)
+  const notes = 'On the "updated rent pending sheet" tab (Jupiter till Sep sheet), three payments are sitting as suspense payments against your name. Jupiter is the admin of this sheet — they will remove them only when you explain them.\n\n' +
+    'For each one, confirm to Darshan sir: where the money is (whose account / cash with whom), the date and the history. Then send it to Jupiter (Iqbal) so they update the sheet.\n\n' +
+    '(Manipal Hospital is already paid. ₹6,000, ₹3,000 and ₹4,500 are accepted by Darshan sir — not part of this task.)\n\n' +
+    'Sheet: https://docs.google.com/spreadsheets/d/1fqPFn0AXDMxiQDz07Na-9UeQn44T32j8IDZhM4Z3w2Q/edit?gid=1442225837#gid=1442225837\n\nWho: Shubham'
+  await DB.prepare("UPDATE legacy_records SET data = ? WHERE tbl = 'tasks' AND legacy_id = ?").bind(JSON.stringify({ ...d, title: 'Explain 3 suspense payments (₹4,000 + ₹1,500 + ₹1,000) to Darshan sir and get Jupiter to clear them — by Saturday 19 Dec', notes, updatedAt: nowIso() }), tk).run()
+  return true
+}
