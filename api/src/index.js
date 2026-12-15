@@ -4,7 +4,7 @@ import { amanDecember, ROWS as AMAN_ROWS } from './amandec.js'
 import { voiceTask } from './voicetask.js'
 import { istDate, istMinutes, nowIso, hashPassword, verifyPassword, signToken, verifyToken, computeKm, phone10 } from './lib.js'
 import { loadAll, dropCache, homeSummary, companyPage, myHome, cargoDesk, COMPANIES, journeyOf } from './cc.js'
-import { DESK_TABLES, migrateDesks, registerDesks, seedHrOnboardForm } from './desks.js'
+import { DESK_TABLES, migrateDesks, registerDesks, seedHrOnboardForm, seedHrCompanyForm } from './desks.js'
 import { registerIt } from './it.js'
 import { savePushToken, pushToEmployees } from './push.js'
 import { vapidKeys, inboxList, inboxSeen } from './webpush.js'
@@ -1839,6 +1839,7 @@ async function runMigrations(env) {
   if (!(await done('mig_hotel_bahiram_10dec'))) { try { if (await hotelBahiram10Dec(env, legacyPut, nowIso)) { await mark('mig_hotel_bahiram_10dec'); dropCache() } } catch (e) { console.error('hotel bahiram', e?.message) } }
   if (!(await done('mig_aman_mumbai_sat_10dec'))) { try { if (await amanMumbaiSat10Dec(env, legacyPut, nowIso)) { await mark('mig_aman_mumbai_sat_10dec'); dropCache() } } catch (e) { console.error('aman sat', e?.message) } }
   if (!(await done('mig_hr_onboard_form_10dec'))) { try { if (await seedHrOnboardForm(env)) { await mark('mig_hr_onboard_form_10dec'); dropCache() } } catch (e) { console.error('hr form', e?.message) } }
+  if (!(await done('mig_hr_company_form_15dec'))) { try { if (await seedHrCompanyForm(env)) { await mark('mig_hr_company_form_15dec'); dropCache() } } catch (e) { console.error('hr company form', e?.message) } }
   if (!(await done('mig_snehalz_out_hr_9dec'))) { try { if (await snehalZOutOfHr9Dec(env)) { await mark('mig_snehalz_out_hr_9dec'); dropCache() } } catch (e) { console.error('snehalz hr', e?.message) } }
   if (!(await done('mig_hi_hr_wa_9dec'))) { try { if (await himanshuHrWhatsapp9Dec(env, legacyPut, nowIso)) { await mark('mig_hi_hr_wa_9dec'); dropCache() } } catch (e) { console.error('hi hr wa', e?.message) } }
   if (!(await done('mig_hi_diwali_8dec'))) { try { if (await himanshuDiwali8Dec(env, legacyPut, nowIso)) { await mark('mig_hi_diwali_8dec'); dropCache() } } catch (e) { console.error('hi diwali', e?.message) } }

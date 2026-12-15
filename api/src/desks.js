@@ -435,3 +435,35 @@ export async function seedHrOnboardForm(env) {
     .bind('jdac-employee-onboarding', 'JDAC – Employee Onboarding Form', '🧑‍💼', JSON.stringify(fields), null, 'HR Consultancy', 'entry', 'live', null, JSON.stringify(meta)).run()
   return true
 }
+
+// 15 Dec (Darshan): HR Consultancy → Forms — the JDAC Company Onboarding Form (same questions as "Add company"). After submitting, clients go to the ₹999 payment page (link + QR).
+export async function seedHrCompanyForm(env) {
+  try { await env.DB.prepare('ALTER TABLE public_forms ADD COLUMN meta TEXT').run() } catch (e) {}
+  if (await env.DB.prepare("SELECT 1 x FROM public_forms WHERE slug = 'jdac-company-onboarding'").first()) return true
+  const DESIG = ['Accountant', 'Back office', 'Customer support executive', 'Data entry operator', 'Delivery executive', 'Driver', 'Electrical engineer', 'Field sales executive', 'HR executive', 'HR intern', 'Housekeeping staff', 'Nurse', 'Medical representative', 'Pharmacist', 'Receptionist', 'Sales executive', 'Staff nurse', 'Technician', 'Telecaller', 'Warehouse in-charge', 'Other']
+  const F = [['Company & contact', 'section', 0, 'Takes about 2 minutes — we start sourcing the same day'],
+    ['Company name', 'text', 1, '', 'e.g. Kaarp Automation'], ['Contact person', 'text', 1, '', 'Full name'],
+    ['Designation', 'choice', 0, '', '', ['Proprietor', 'Owner / Director', 'HR Manager', 'HR Executive', 'Talent Acquisition', 'Operations Manager', 'Admin Manager', 'Accounts Manager', 'Other']],
+    ['Contact number', 'phone', 1, '', '98765 43210'], ['Email ID', 'email', 1, '', 'hr@company.com'],
+    ['City', 'text', 1, '', 'e.g. Pune'], ['Area', 'text', 0, '', 'e.g. Hinjewadi Phase 1'], ['Full address', 'long', 0, '', 'Building, street, landmark, PIN'],
+    ['About the company', 'section', 0, ''], ['Business type', 'text', 0, 'What your business does in a few words', 'e.g. Medical equipment rental'],
+    ['Startup or established', 'radio', 0, '', '', ['Startup', 'Established']],
+    ['Company type', 'choice', 0, '', '', ['MNC', 'Family business', 'Proprietorship', 'Partnership', 'Private limited', 'Government', 'Hospital / clinic', 'Franchisee', 'Trading', 'To be discussed', 'Other']],
+    ['Year of incorporation', 'number', 0, '', 'e.g. 2015'],
+    ['How did you hear about us?', 'choice', 0, '', '', ['Meta ads', 'Website', 'Job portals', 'Referral', 'Walk-in', 'Existing network', 'Other']],
+    ['What the company does', 'long', 0, '', 'Products / services, customers, team size…'],
+    ['Hiring details', 'section', 0, 'The position you need first — add more positions in the box below'],
+    ['Designation needed', 'choice', 1, '', '', DESIG], ['If other, which designation?', 'text', 0, ''],
+    ['Number of vacancies', 'number', 1, '', '1'], ['Job location', 'text', 1, 'City where they will work', 'e.g. Baramati'],
+    ['Work mode', 'choice', 0, '', '', ['Work from office', 'Work from home', 'Hybrid', 'Full time', 'Part time', 'Rotational shift', 'Field job', 'Other']],
+    ['Experience', 'choice', 0, '', '', ['Fresher', '0–1 year', '1–3 years', '3–5 years', '5–7 years', '8+ years', 'Other']],
+    ['Qualification', 'choice', 0, '', '', ['Any', 'Below 10th', '10th pass', '12th pass', 'ITI / Diploma', 'Graduate', 'B.Com', 'BBA', 'B.Sc', 'ANM', 'GNM', 'B.Sc Nursing', 'B.Pharm', 'D.Pharm', 'Engineering (BE / B.Tech)', 'MBA', 'Post-graduate', 'Other']],
+    ['Joining', 'radio', 0, '', '', ['Immediate joiner', 'Can wait for notice period']],
+    ['More positions', 'long', 0, 'Any other roles — designation, vacancies, location, salary', 'e.g. 2 telecallers, Pune, ₹15,000'],
+    ['Anything else', 'section', 0, ''], ['Notes', 'long', 0, '', 'Salary range, timings, special needs…'], ['Best date for us to call you', 'date', 0, '']]
+  const fields = F.map(([label, type, req, help, ph, options], i) => ({ key: 'q' + (i + 1), label, type, required: !!req, help: help || undefined, ph: ph || undefined, options: options || undefined }))
+  const meta = { desc: 'Welcome to JDAC HR Consultancy! Tell us about your company and who you want to hire. Next, you can pay the one-time ₹999 onboarding deposit — it comes back 100% to your JDAC wallet.', thanks: 'Thank you! Your details have reached JDAC HR Consultancy. Taking you to the ₹999 deposit page…', redirect: 'https://ultimate-darkgoldenrod-elk-26.hostingersite.com/pay/', color: '#0796A6', co: 'hr', logo: 'hr' }
+  await env.DB.prepare("INSERT INTO public_forms (slug, title, icon, fields, project_id, project_name, becomes, status, created_by, meta) VALUES (?,?,?,?,?,?,?,?,?,?)")
+    .bind('jdac-company-onboarding', 'JDAC – Company Onboarding Form', '🏢', JSON.stringify(fields), null, 'HR Consultancy', 'entry', 'live', null, JSON.stringify(meta)).run()
+  return true
+}
