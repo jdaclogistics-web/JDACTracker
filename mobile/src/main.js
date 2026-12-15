@@ -16,7 +16,7 @@ let devPing = null
 const app = document.getElementById('app')
 let me = null, session = null, tab = 'home', tabArg = null, tabArg2 = null, tabArg3 = null, busy = false, tick = null, pending = 0
 
-window.addEventListener('jdac-logout', () => { stopTracking(); me = null; renderLogin('Session ended — please log in again') })
+window.addEventListener('jdac-logout', () => { if (!me && document.getElementById('lf')) return; stopTracking(); me = null; renderLogin('Session ended — please log in again') })
 onQueueChange((n) => { pending = n; refreshSync() })
 onTracking((s) => { if (s?.error === 'denied') toast('Location permission is off — Allow it in Settings', 'bad'); refreshSync() })
 // task reminders: tap opens Tasks; re-plan every 10 min while the app runs (also during duty tracking in background)
@@ -94,6 +94,9 @@ function iosGuide() {
 }
 if (IOS_WEB && location.hash === '#install') setTimeout(iosGuide, 600)
 function renderLogin(err = '', user = '') {
+  // 15 Dec: keep what the person is typing if the login screen is drawn again (background checks used to wipe it)
+  const _pu = document.getElementById('lm'), _pp = document.getElementById('lp'), _fa = document.activeElement && document.activeElement.id, _keep = { u: _pu ? _pu.value : '', p: _pp ? _pp.value : '', f: _fa, s: document.activeElement && document.activeElement.selectionStart }
+  if (!user && _keep.u) user = _keep.u
   if (pfr) { pfr.remove(); pfr = null; pready = false } document.body.classList.remove('pmode')
   clearInterval(tick)
   setTimeout(() => { const g = document.getElementById('iosg'); if (g) g.onclick = iosGuide }, 0)
@@ -114,7 +117,9 @@ function renderLogin(err = '', user = '') {
     <div class="lnote">${ic('shield', 18, '#FDBA74')}<span>Your User ID is your Employee ID (e.g. JD1001) and your password is your 10-digit mobile number.</span></div>
   </div>
   </div>`
-  askPermissionsOnce()
+  if (_keep.p && !err) { const pp = document.getElementById('lp'); if (pp) pp.value = _keep.p }
+  if (_keep.f === 'lm' || _keep.f === 'lp') { const el = document.getElementById(_keep.f); if (el) { el.focus(); try { if (_keep.s != null) el.setSelectionRange(_keep.s, _keep.s) } catch { /* */ } } }
+  else if (!_pu) askPermissionsOnce()
   document.getElementById('le').onclick = () => {
     const p = document.getElementById('lp'), b = document.getElementById('le'), show = p.type === 'password'
     p.type = show ? 'text' : 'password'; b.innerHTML = ic(show ? 'eyeoff' : 'eye', 20); b.setAttribute('aria-label', show ? 'Hide password' : 'Show password')

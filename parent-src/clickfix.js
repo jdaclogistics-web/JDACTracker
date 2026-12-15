@@ -18,3 +18,7 @@
   const t=`<button class="tile" data-a="msOpen"><i style="background:#139B5F1a;color:#139B5F">${ic('rupee')}</i>My salary slip</button>`;
   return o.replace(/(<div class="tiles">)/,'$1'+t)};
  const _mo=A.msOpen;A.msOpen=()=>{const s=mySalary();if(!s)return sheet(`<div class="mspop"><section class="mysal"><div class="msh"><div><h3>My salary</h3><span>Month-wise breakup</span></div></div><div class="note">Your login isn't linked to an employee record yet, so your salary can't be shown. Please ask HR (Nameera) to check your Employee Master entry.</div></section></div>`);return _mo()}}
+/* 15 Dec (Darshan): login page — background refreshes redraw the page; keep what is typed in the ID / password boxes and the cursor */
+{const _rl=render;render=function(){const u=document.getElementById('lvu'),p=document.getElementById('lvp');if(!u&&!p)return _rl.apply(this,arguments);
+ const a=document.activeElement,k={u:u?u.value:'',p:p?p.value:'',f:a&&a.id,s:a&&a.selectionStart};const o=_rl.apply(this,arguments);
+ try{const u2=document.getElementById('lvu'),p2=document.getElementById('lvp');if(u2&&k.u&&!u2.value)u2.value=k.u;if(p2&&k.p&&!p2.value)p2.value=k.p;if(k.f==='lvu'||k.f==='lvp'){const el=document.getElementById(k.f);if(el&&document.activeElement!==el){el.focus();try{if(k.s!=null)el.setSelectionRange(k.s,k.s)}catch(x){}}}}catch(x){}return o}}
