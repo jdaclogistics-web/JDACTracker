@@ -2412,3 +2412,14 @@ export async function shubhamWhCo15Dec(env, legacyPut, nowIso) {
   }
   return true
 }
+
+// 15 Dec (Darshan): Shubham's returns + renewals tasks — work from the Jupiter Google Sheet
+export async function shubhamSheet15Dec(env, legacyPut, nowIso) {
+  const DB = env.DB
+  const URL = 'https://docs.google.com/spreadsheets/d/1fqPFn0AXDMxiQDz07Na-9UeQn44T32j8IDZhM4Z3w2Q/edit?gid=988846899#gid=988846899'
+  const add = '\n\nWORK FROM THIS SHEET (Jupiter Pune — returns pending and renewal payments pending): ' + URL + '\nAbout 10 entries are on it; some are already done (settled by Tanmay) — mark those done first, then clear the rest by Saturday.'
+  const { results: T } = await DB.prepare("SELECT legacy_id, data FROM legacy_records WHERE tbl = 'tasks' AND json_extract(data, '$.cid') IN ('sh15-returns', 'sh15-renewals')").all()
+  for (const r of T) { const d = JSON.parse(r.data); if (String(d.notes || '').includes(URL)) continue
+    await DB.prepare("UPDATE legacy_records SET data = ? WHERE tbl = 'tasks' AND legacy_id = ?").bind(JSON.stringify({ ...d, notes: String(d.notes || '').replace(/\n\nWho: Shubham\s*$/, '') + add + '\n\nWho: Shubham', updatedAt: nowIso() }), String(r.legacy_id)).run() }
+  return T.length > 0
+}
