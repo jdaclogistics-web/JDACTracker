@@ -109,6 +109,23 @@ export function registerTeamTasks(on, X) {
       const s = JSON.stringify(d); if (s.length > 40000) throw bad('Task is too large')
       const clean = {}; for (const k of ['title', 'status', 'priority', 'due', 'start', 'notes', 'projectId', 'assignee_emp', 'assigneeId', 'tags', 'type', 'cid', 'jp', 'closedAt']) if (k in d) clean[k] = d[k]
       clean.title = String(clean.title || '').slice(0, 200) || 'Untitled'
+      // 15 Dec fix: a screen with an old copy used to save the WHOLE task and undo newer changes (e.g. a task moved to
+      // Marketing went back to IT). The app now sends the version it last saw ("base"); fields it did not change keep
+      // the server's current value, so only the person's real edits are saved.
+      const base = it.base && typeof it.base === 'object' ? it.base : null
+      if (cur && base) {
+        const eq = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null)
+        for (const k of Object.keys(clean)) {
+          if (k === 'jp' || k === 'title' && !clean.title) continue
+          if (k in base && eq(clean[k], base[k]) && k in cur) clean[k] = cur[k]
+        }
+        if (clean.jp && typeof clean.jp === 'object' && base.jp && typeof base.jp === 'object' && cur.jp && typeof cur.jp === 'object') {
+          const j = { ...cur.jp }
+          for (const k of Object.keys(clean.jp)) if (!(k in base.jp) || !eq(clean.jp[k], base.jp[k])) j[k] = clean.jp[k]
+          for (const k of Object.keys(base.jp)) if (!(k in clean.jp) && eq(cur.jp[k], base.jp[k])) delete j[k]
+          clean.jp = j
+        }
+      }
       let rid, tid
       if (cur) {
         rid = String(cur._rid); tid = cur.id
@@ -2173,5 +2190,43 @@ export async function itMeeting15DecB(env, legacyPut, nowIso) {
     const nd = { ...d, due: D, notes: String(d.notes || '') + '\n\n15 Dec meeting (Darshan with Nayan + Krisam): still open — finish and go live today. Krisam works on it with Nayan.', jp: { ...jp, with: [...withN], withEmp: [...withE] }, updatedAt: nowIso() }
     await DB.prepare("UPDATE legacy_records SET data = ? WHERE tbl = 'tasks' AND legacy_id = ?").bind(JSON.stringify(nd), String(dl.legacy_id)).run()
   }
+  return true
+}
+
+// 15 Dec (Darshan): (1) Mohin and Shubham out of the IT Team (XENMAG) — a task in a team never makes someone a member;
+// (2) today's IT tasks: helpers come from withEmp (the app works out the right person), not a typed key;
+// (3) two Admin tasks for Darshan: GovaaBazaar orders review with Mohin, BigShip onboarding.
+export async function fix15Dec(env, legacyPut, nowIso) {
+  const DB = env.DB
+  const emp = (q) => DB.prepare('SELECT id, legacy_id, name FROM employees WHERE active = 1 AND name LIKE ? ORDER BY id LIMIT 1').bind(q).first()
+  const ds = await emp('Darshan%'), mo = await emp('Mohin%'), sh = await emp('Shubham%')
+  const { results: P } = await DB.prepare("SELECT legacy_id, data FROM legacy_records WHERE tbl = 'projects'").all()
+  const live = P.map((r) => ({ rid: r.legacy_id, d: JSON.parse(r.data) })).filter((x) => !/archiv|closed/i.test(String(x.d.status || '')) && !x.d.mergedInto)
+  const xen = live.find((x) => /^(xenmag|it team)/i.test(String(x.d.name || '').trim())), adm = live.find((x) => /^admin/i.test(String(x.d.name || '').trim()))
+  if (xen) for (const e of [mo, sh].filter(Boolean)) {
+    const xids = [String(xen.rid), String(xen.d.id ?? xen.rid)]
+    await DB.prepare("DELETE FROM legacy_records WHERE tbl = 'project_members' AND json_extract(data, '$.emp_id') = ? AND CAST(json_extract(data, '$.projectId') AS TEXT) IN (?, ?)").bind(e.id, xids[0], xids[1]).run()
+  }
+  for (const cid of ['n15-login', 'n15-wallet', 'n15-routx', 'n15-insure', 'n15-search', 'n14-dlv']) {
+    const r = await DB.prepare("SELECT legacy_id, data FROM legacy_records WHERE tbl = 'tasks' AND json_extract(data, '$.cid') = ?").bind(cid).all()
+    for (const x of r.results) { const d = JSON.parse(x.data); if (!d.jp || !Array.isArray(d.jp.with)) continue
+      const jp = { ...d.jp }; delete jp.with
+      await DB.prepare("UPDATE legacy_records SET data = ? WHERE tbl = 'tasks' AND legacy_id = ?").bind(JSON.stringify({ ...d, jp }), String(x.legacy_id)).run() }
+  }
+  if (!ds) return false
+  const D = '2026-12-15', pid = adm ? (Number(adm.rid) || adm.rid) : null
+  const mk = async (cid, title, co, withE, notes, S) => {
+    if (await DB.prepare("SELECT 1 AS x FROM legacy_records WHERE tbl = 'tasks' AND json_extract(data, '$.cid') = ?").bind(cid).first()) return
+    const tid = await legacyPut(env, 'tasks', { title, status: 'To do', type: 'One-time', priority: 'High', start: D, due: D, notes, projectId: pid,
+      assigneeId: ds.legacy_id ?? null, assignee_emp: ds.id, cid, jp: { co, by: 'darshan', o: 'darshan', st: 'To do', tags: [], withEmp: withE.map((e) => e.id) }, createdAt: nowIso(), createdBy_name: 'Darshan Soni' })
+    for (let k = 0; k < S.length; k++) await legacyPut(env, 'task_checklist', { taskId: tid, title: S[k], done: 0, pos: k, due: D, assignee_emp: ds.id, createdAt: nowIso() })
+    for (const e of withE) await pushNewTask(env, { title, due: D, assignee_emp: e.id, id: cid }, 'Darshan sir')
+  }
+  await mk('d15-gb-orders', 'Review GovaaBazaar orders with Mohin', 'gb', [mo].filter(Boolean),
+    'Go through the GovaaBazaar orders with Mohin: status of each order, dispatch warehouse (Goa or Nashik), and anything pending or stuck.\n\nWho: Darshan, Mohin',
+    ['Pull the list of open GovaaBazaar orders', 'Check status and dispatch warehouse (Goa / Nashik) for each', 'List pending / stuck orders with next step and owner'])
+  await mk('d15-bigship', 'BigShip onboarding — negotiate rates, take their API and offer their carriers on our panel', 'log', [],
+    'BigShip is an aggregator like us. Get rates for all their carriers, negotiate, complete our onboarding with them, then take their API so their services and rates show on our panel for customers.\n\nContact: Ashish Rawat (BigShip, ID BSDN793) — 84485 50482\n\nRate cards received so far: Delhivery LTL Rate Card (1 June 2026) and B2C Rate Cards (19 June 2026) — attach both PDFs here (Files → + File).\n\nWho: Darshan',
+    ['Review the rate cards shared so far (Delhivery LTL, B2C)', 'Ask Ashish for rates from their other carriers', 'Negotiate the rates', 'Complete our onboarding with BigShip', 'Get API access and documents', 'Hand the integration to the IT Team (Nayan)'])
   return true
 }

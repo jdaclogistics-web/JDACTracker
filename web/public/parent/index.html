@@ -907,7 +907,7 @@ html.in-frame #vbar{display:none!important}
 <body>
 <div id="app"></div>
 <script>
-const PANEL_BUILD='20261215063339';
+const PANEL_BUILD='20261215063409';
 
 'use strict';
 /* =================== helpers =================== */
@@ -1146,7 +1146,8 @@ function save(){try{localStorage.setItem(KEY,JSON.stringify(D))}catch(e){}}
 
 
 /* person filter: owner, working with, cc, or has a subtask */
-function tkWhoHas(t,k){return !!t&&(t.o===k||(t.with||[]).includes(k)||(t.check||[]).some(c=>c.o===k))}
+/* 15 Dec (Darshan): picking a person shows only tasks they are assigned to (owner or working with) — not tasks they only gave, and not where they have just a subtask */
+function tkWhoHas(t,k){return !!t&&(t.o===k||(t.with||[]).includes(k))}
 
 /* =================== v3 · audited rebuild =================== */
 Object.assign(I,{
@@ -4003,7 +4004,7 @@ async function tsPush(){if(!tsOn()||!TS.ready)return;
  if(isAdm()&&!isZen())for(const p of D.projects.filter(p=>!p.lid&&!TS.pid[p.id])){try{const r=await lapi('POST','/api/team/projects',{name:p.n,emp_ids:(p.m||[]).map(k=>TS.emp[k]&&TS.emp[k].id).filter(Boolean)});p.lid=r.id;TS.pid[p.id]=r.id;TS.pkey[r.id]=p.id}catch(x){}}
  const ids=new Set(),items=[];
  D.tasks.forEach(t=>{ids.add(t.id);if(tsSeed(t.id))return;if(isZen()&&t.proj!==ZEN.proj)return;if(t.proj&&!TS.pid[t.proj])return;const sn=TS.snap[t.id],c=coreJ(t),k=chkJ(t);
-  if(!sn||sn.c!==c||sn.k!==k)items.push({t,it:{rid:sn&&sn.rid||t.rid||undefined,data:toL(t),...(!sn||sn.k!==k?{checklist:(t.check||[]).map(x=>({title:x.t,done:!!x.d,due:x.due||null,emp:x.o&&TS.emp[x.o]?TS.emp[x.o].id:null}))}:{})}})});
+  if(!sn||sn.c!==c||sn.k!==k)items.push({t,it:{rid:sn&&sn.rid||t.rid||undefined,data:toL(t),...(sn&&sn.c?{base:JSON.parse(sn.c)}:{}),...(!sn||sn.k!==k?{checklist:(t.check||[]).map(x=>({title:x.t,done:!!x.d,due:x.due||null,emp:x.o&&TS.emp[x.o]?TS.emp[x.o].id:null}))}:{})}})});
  if(!isZen())Object.keys(TS.snap).forEach(id=>{if(!ids.has(id))items.push({del:id,it:{rid:TS.snap[id].rid,data:{cid:id},deleted:true}})});
  for(let i=0;i<items.length;i+=100){const part=items.slice(i,i+100);try{const r=await lapi('POST','/api/team/tasks',{tasks:part.map(x=>x.it)});
   part.forEach(x=>{if(x.del){delete TS.snap[x.del];return}const rid=r.rids[x.t.id]||x.it.rid;TS.snap[x.t.id]={c:coreJ(x.t),k:chkJ(x.t),rid}})}catch(x){toast('Not saved to server: '+x.message);return}}}

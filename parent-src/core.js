@@ -236,4 +236,5 @@ function save(){try{localStorage.setItem(KEY,JSON.stringify(D))}catch(e){}}
 
 
 /* person filter: owner, working with, cc, or has a subtask */
-function tkWhoHas(t,k){return !!t&&(t.o===k||(t.with||[]).includes(k)||(t.check||[]).some(c=>c.o===k))}
+/* 15 Dec (Darshan): picking a person shows only tasks they are assigned to (owner or working with) — not tasks they only gave, and not where they have just a subtask */
+function tkWhoHas(t,k){return !!t&&(t.o===k||(t.with||[]).includes(k))}
