@@ -19,6 +19,7 @@ jobs:
           mv dist/old/f dist/f
           mv dist/old/training dist/training
           mv dist/old/install dist/install
+          mv dist/old/pay dist/pay
           cp dist/old/parent/index.html dist/index.html && mkdir -p dist/parent && printf '<!doctype html><meta charset=utf-8><meta http-equiv=refresh content="0;url=../"><script>location.replace("../"+location.search+location.hash)</script><a href="../">Open JDAC Parent</a>' > dist/parent/index.html && rm -rf dist/old/parent
           cp dist/old/*.png dist/old/manifest.webmanifest dist/old/sw.js dist/ 2>/dev/null || true
           cp dist/old/px.php dist/px.php 2>/dev/null || true
