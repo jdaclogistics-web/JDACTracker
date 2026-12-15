@@ -907,7 +907,7 @@ html.in-frame #vbar{display:none!important}
 <body>
 <div id="app"></div>
 <script>
-const PANEL_BUILD='20261215131951';
+const PANEL_BUILD='20261215132204';
 
 'use strict';
 /* =================== helpers =================== */
@@ -17084,4 +17084,25 @@ document.head.insertAdjacentHTML('beforeend',`<style>.hpl-fs{display:flex;flex-w
   document.head.insertAdjacentHTML('beforeend','<style>#bk2app{position:fixed;left:12px;top:calc(10px + env(safe-area-inset-top));z-index:9990;background:#0B4A6B;color:#fff;text-decoration:none;font-weight:800;font-size:13px;border-radius:999px;padding:8px 13px;box-shadow:0 8px 18px -8px rgba(0,0,0,.5)}body:has(.sheet) #bk2app{display:none}</style>')}}
 /* 15 Dec (Darshan): logging out of the panel unlinks this browser's alerts from that person */
 {const _o=A.lvOut;A.lvOut=async function(){try{if(typeof LIVE!=='undefined'&&LIVE&&LV&&LV.ok&&'serviceWorker' in navigator){const reg=await navigator.serviceWorker.getRegistration();const s=reg&&await reg.pushManager.getSubscription();if(s)await Promise.race([lapi('POST','/api/push/forget',{endpoint:s.endpoint}),new Promise(r=>setTimeout(r,2500))])}}catch(x){}return _o.apply(this,arguments)}}
+/* 15 Dec (Darshan): every dropdown in Tasks (list, board, task window) opens a designed menu — zoom + shadow on hover.
+   Mouse/touch only; the keyboard still uses the normal dropdown. Picking fires the same change event as before. */
+{const inTask=s=>s&&!s.disabled&&!s.multiple&&(S.v==='tasks'||s.closest('.tkw,.tkg,.tkl,#ov'))&&!s.closest('.hco,.hcb')&&!s.closest('[data-native]');
+ const close=()=>{const m=document.getElementById('tdd');if(m)m.remove()};
+ const open=s=>{close();const r=s.getBoundingClientRect(),O=[...s.options].filter(o=>!o.hidden);const groups=[...s.children].some(c=>c.tagName==='OPTGROUP');
+  let html='';[...s.children].forEach(c=>{if(c.tagName==='OPTGROUP'){html+=`<div class="tdd-g">${h(c.label)}</div>`;[...c.children].forEach(o=>{if(!o.hidden)html+=it(o)})}else if(!c.hidden)html+=it(c)});
+  function it(o){const i=[...s.options].indexOf(o);return `<button type="button" class="tdd-o${o.selected?' on':''}${o.disabled?' dis':''}" data-i="${i}" ${o.disabled?'disabled':''}>${h(o.textContent)}</button>`}
+  document.body.insertAdjacentHTML('beforeend',`<div id="tdd" role="listbox">${html}</div>`);const m=document.getElementById('tdd');
+  const w=Math.max(r.width,190),left=Math.min(Math.max(8,r.left),innerWidth-w-8);m.style.minWidth=w+'px';m.style.left=left+'px';
+  const below=innerHeight-r.bottom,mh=Math.min(320,m.scrollHeight);if(below<mh+12&&r.top>below){m.style.bottom=(innerHeight-r.top+6)+'px'}else m.style.top=(r.bottom+6)+'px';
+  const on=m.querySelector('.on');if(on)m.scrollTop=Math.max(0,on.offsetTop-m.clientHeight/2);m._s=s;m._t=Date.now()};
+ document.addEventListener('mousedown',e=>{const s=e.target.closest&&e.target.closest('select');if(s&&inTask(s)&&e.button===0){e.preventDefault();e.stopPropagation();if(document.getElementById('tdd')&&document.getElementById('tdd')._s===s)return close();open(s);return}
+  const o=e.target.closest&&e.target.closest('#tdd .tdd-o');if(o){e.preventDefault();const m=document.getElementById('tdd'),s=m._s,i=+o.dataset.i;close();if(s&&s.selectedIndex!==i){s.selectedIndex=i;s.dispatchEvent(new Event('input',{bubbles:true}));s.dispatchEvent(new Event('change',{bubbles:true}))}return}
+  if(!(e.target.closest&&e.target.closest('#tdd')))close()},true);
+ document.addEventListener('keydown',e=>{if(e.key==='Escape')close()});addEventListener('scroll',e=>{const m=document.getElementById('tdd');if(m&&Date.now()-m._t>250&&!(e.target.closest&&e.target.closest('#tdd')))close()},true);addEventListener('resize',close);
+ document.head.insertAdjacentHTML('beforeend',`<style>#tdd{position:fixed;z-index:10060;max-height:320px;overflow:auto;background:#fff;border:1px solid #D5EDF1;border-radius:14px;padding:6px;box-shadow:0 20px 44px -14px rgba(11,74,107,.45);animation:tddIn .14s ease}
+ @keyframes tddIn{from{opacity:0;transform:translateY(-4px) scale(.98)}to{opacity:1;transform:none}}
+ .tdd-o{display:block;width:100%;text-align:left;border:0;background:#fff;border-radius:10px;padding:9px 12px;font:inherit;font-size:14px;color:#1D2939;cursor:pointer;white-space:nowrap;transition:transform .14s,box-shadow .14s,background .14s}
+ .tdd-o:hover{transform:scale(1.04);background:#EEF4FF;color:#24408E;font-weight:600;box-shadow:0 8px 18px -10px rgba(36,64,142,.55)}.tdd-o.on{background:#24408E;color:#fff;font-weight:700}.tdd-o.dis{opacity:.45;cursor:default;transform:none!important;box-shadow:none!important}
+ .tdd-g{padding:8px 12px 4px;font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#98A2B3}
+ select.tkg-ed,select.tkl-s,.tkw select{cursor:pointer;transition:transform .15s,box-shadow .15s}select.tkg-ed:hover,select.tkl-s:hover,.tkw select:hover{transform:scale(1.04);box-shadow:0 8px 18px -10px rgba(36,64,142,.5)}</style>`)}
 </script></body></html>
