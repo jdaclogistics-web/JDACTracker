@@ -2020,7 +2020,7 @@ export default {
     } catch (e) {
       const status = e.status || 500
       if (status === 500) { console.error(e); try { ctx && ctx.waitUntil ? ctx.waitUntil(logErr(env, req.method + ' ' + url.pathname, e)) : await logErr(env, req.method + ' ' + url.pathname, e) } catch { /* */ } }
-      return json({ error: status === 500 ? 'Server error — data safe, try again' : e.message, ...(status === 500 && url.pathname === '/api/health' ? { why: String(e?.message || e).slice(0, 300) } : {}) }, status, h)
+      return json({ error: status === 500 ? 'Server error — data safe, try again' : e.message, ...(status === 500 && (url.pathname === '/api/health' || url.pathname === '/api/dev/encread') ? { why: String(e?.message || e).slice(0, 300) } : {}) }, status, h)
     }
   },
   async scheduled(event, env, ctx) {
