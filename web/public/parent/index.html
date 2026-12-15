@@ -907,7 +907,7 @@ html.in-frame #vbar{display:none!important}
 <body>
 <div id="app"></div>
 <script>
-const PANEL_BUILD='20261215071026';
+const PANEL_BUILD='20261215095652';
 
 'use strict';
 /* =================== helpers =================== */
@@ -15740,7 +15740,13 @@ A.tkPpl=e=>{const t=(D.tasks||[]).find(x=>x.id===(e.dataset.id||S.tkId));if(!t)r
   <div class="tkpp-l">${order.map(k=>li(k,ass.includes(k),'tkppA')).join('')}</div>
   ${cc.length?`<div class="tkpp-h">Only in the chat (can read and reply)</div><div class="tkpp-l">${cc.map(k=>li(k,true,'tkppC')).join('')}</div>`:''}
   <button class="btn w" style="margin-top:12px" data-a="tkPplGo" data-id="${t.id}">Save</button></div>`)};
-document.addEventListener('input',e=>{if(!e.target.classList||!e.target.classList.contains('tkpp-q'))return;const q=e.target.value.trim().toLowerCase();document.querySelectorAll('.tkpp .tkpp-r').forEach(r=>{r.style.display=!q||r.dataset.nm.includes(q)?'':'none'})});
+/* 15 Dec fix: search in "Who is doing this task?" did not narrow the list (typed, pasted or autofilled text). Filter on every
+   kind of text change, match name + role, hide with a class that can't be overridden, and hide empty group headings. */
+function tkppFilter(inp){const box=inp.closest('.tkpp');if(!box)return;const q=inp.value.trim().toLowerCase();
+ box.querySelectorAll('.tkpp-r').forEach(r=>{const t=((r.dataset.nm||'')+' '+r.textContent).toLowerCase();r.classList.toggle('tkpp-x',!!q&&!t.includes(q))});
+ box.querySelectorAll('.tkpp-l').forEach(l=>{const any=[...l.querySelectorAll('.tkpp-r')].some(r=>!r.classList.contains('tkpp-x'));l.classList.toggle('tkpp-x',!any);const hd=l.previousElementSibling;if(hd&&hd.classList.contains('tkpp-h'))hd.classList.toggle('tkpp-x',!any)})}
+['input','keyup','change','search','compositionend','paste'].forEach(ev=>document.addEventListener(ev,e=>{const t=e.target;if(t&&t.classList&&t.classList.contains('tkpp-q'))setTimeout(()=>tkppFilter(t),0)},true));
+document.head.insertAdjacentHTML('beforeend','<style>.tkpp .tkpp-x{display:none!important}</style>');
 A.tkPplGo=e=>{const t=(D.tasks||[]).find(x=>x.id===e.dataset.id);if(!t)return;const box=document.querySelector('.tkpp'),back=box&&box.dataset.back;
  const sel=[...document.querySelectorAll('.tkpp input[name=tkppA]:checked')].map(x=>x.value),keepC=[...document.querySelectorAll('.tkpp input[name=tkppC]:checked')].map(x=>x.value);
  if(!sel.length)return toast('Tick at least one person');
