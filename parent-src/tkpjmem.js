@@ -10,7 +10,7 @@ const tkPjSees=(p,k)=>{k=k||S.me;const m=tkPjMem(p);if(!m)return true;return ['d
 function tkWhoPj(p,cur){const base=tkWhoChips(p?p.team:'',cur);const m=tkPjMem(p);if(!m)return base;const L=tkTeamPeople(p.team).filter(k=>m.includes(k)||['darshan','nameera'].includes(k)),o=L.includes(cur)?cur:(L.find(k=>!['darshan','nameera'].includes(k))||L[0]);
  return [`<div class="chips wrap2" id="nwho" data-multi="1">${L.map(k=>`<button type="button" data-a="pick" data-k="${k}" class="${k===o?'on':''}" aria-pressed="${k===o}">${h(nmF(k))}</button>`).join('')}</div>`,o]}
 /* visibility */
-{const _m=myTasks;myTasks=function(){const L=_m.apply(this,arguments);if(isAdm())return L;return L.filter(t=>{const p=t.pj&&tkPj(t.pj);return !p||tkPjSees(p)||t.o===S.me||t.by===S.me||(t.with||[]).includes(S.me)})}}
+{const _m=myTasks;myTasks=function(){const L=_m.apply(this,arguments);if(isAdm())return L;return L.filter(t=>{const p=t.pj&&tkPj(t.pj);return !p||tkPjSees(p)||t.o===S.me||t.by===S.me||(t.with||[]).includes(S.me)||(t.cc||[]).includes(S.me)||(t.check||[]).some(c=>c.o===S.me)})}}
 {const _p=A.tkPj;A.tkPj=function(){_p.apply(this,arguments);if(isAdm())return;document.querySelectorAll('.tkpl [data-a=tkPjGo][data-t]').forEach(b=>{const p=tkPj(b.dataset.t);if(p&&!tkPjSees(p))b.remove()})}}
 {const _tf=taskForm;taskForm=function(){let o=_tf.apply(this,arguments);if(isAdm())return o;return o.replace(/<option value="([^"]+)"([^>]*)>[^<]*<\/option>/g,(m,id)=>{const p=tkPj(id);return p&&!tkPjSees(p)?'':m})}}
 /* members on new / edit project */

@@ -907,7 +907,7 @@ html.in-frame #vbar{display:none!important}
 <body>
 <div id="app"></div>
 <script>
-const PANEL_BUILD='20261215132330';
+const PANEL_BUILD='20261215132437';
 
 'use strict';
 /* =================== helpers =================== */
@@ -12049,7 +12049,7 @@ const tkPjSees=(p,k)=>{k=k||S.me;const m=tkPjMem(p);if(!m)return true;return ['d
 function tkWhoPj(p,cur){const base=tkWhoChips(p?p.team:'',cur);const m=tkPjMem(p);if(!m)return base;const L=tkTeamPeople(p.team).filter(k=>m.includes(k)||['darshan','nameera'].includes(k)),o=L.includes(cur)?cur:(L.find(k=>!['darshan','nameera'].includes(k))||L[0]);
  return [`<div class="chips wrap2" id="nwho" data-multi="1">${L.map(k=>`<button type="button" data-a="pick" data-k="${k}" class="${k===o?'on':''}" aria-pressed="${k===o}">${h(nmF(k))}</button>`).join('')}</div>`,o]}
 /* visibility */
-{const _m=myTasks;myTasks=function(){const L=_m.apply(this,arguments);if(isAdm())return L;return L.filter(t=>{const p=t.pj&&tkPj(t.pj);return !p||tkPjSees(p)||t.o===S.me||t.by===S.me||(t.with||[]).includes(S.me)})}}
+{const _m=myTasks;myTasks=function(){const L=_m.apply(this,arguments);if(isAdm())return L;return L.filter(t=>{const p=t.pj&&tkPj(t.pj);return !p||tkPjSees(p)||t.o===S.me||t.by===S.me||(t.with||[]).includes(S.me)||(t.cc||[]).includes(S.me)||(t.check||[]).some(c=>c.o===S.me)})}}
 {const _p=A.tkPj;A.tkPj=function(){_p.apply(this,arguments);if(isAdm())return;document.querySelectorAll('.tkpl [data-a=tkPjGo][data-t]').forEach(b=>{const p=tkPj(b.dataset.t);if(p&&!tkPjSees(p))b.remove()})}}
 {const _tf=taskForm;taskForm=function(){let o=_tf.apply(this,arguments);if(isAdm())return o;return o.replace(/<option value="([^"]+)"([^>]*)>[^<]*<\/option>/g,(m,id)=>{const p=tkPj(id);return p&&!tkPjSees(p)?'':m})}}
 /* members on new / edit project */
@@ -14200,7 +14200,7 @@ document.head.insertAdjacentHTML('beforeend',`<style>
    "Who's doing what today" reads myTasks(), so staff see only people on the tasks they share. */
 /* 9 Dec: a team manager sees every task of that team */
 function tkLeads(pid){const p=pid&&(D.projects||[]).find(x=>x.id===pid);return !!(p&&p.lead&&p.lead===S.me)}
-const tkInvolved=(t,me)=>t.o===me||t.by===me||(t.with||[]).includes(me)||(t.check||[]).some(c=>c.o===me);
+const tkInvolved=(t,me)=>t.o===me||t.by===me||(t.with||[]).includes(me)||(t.cc||[]).includes(me)||(t.check||[]).some(c=>c.o===me)||(t.log||[]).some(l=>(l.men||[]).includes(me)||(l.to||[]).includes(me)); /* 15 Dec: tagged / @mentioned people see the task too */
 {const _m=myTasks;myTasks=function(){const L=_m.apply(this,arguments);if(isAdm()||(typeof isTop==='function'&&isTop())||(typeof isZen==='function'&&isZen())||!S.me)return L;
  const ids=new Set(L.map(t=>t.id));const extra=(D.tasks||[]).filter(t=>!ids.has(t.id)&&!t.del&&(tkInvolved(t,S.me)||tkLeads(t.proj)));
  return L.concat(extra).filter(t=>tkInvolved(t,S.me)||tkLeads(t.proj))}}
