@@ -2249,3 +2249,37 @@ export async function hiCreativeLib15Dec(env, legacyPut, nowIso) {
   await pushNewTask(env, { title, due: D, assignee_emp: hi.id, id: 'hi15-crlib' }, 'Darshan sir')
   return true
 }
+
+// 15 Dec (Darshan, follow-up): Creative Library task — full description, in the "JDAC Tracker" project too, detailed subtasks
+export async function hiCreativeLib15DecB(env, legacyPut, nowIso) {
+  const DB = env.DB
+  const r = await DB.prepare("SELECT legacy_id, data FROM legacy_records WHERE tbl = 'tasks' AND json_extract(data, '$.cid') = 'hi15-crlib' LIMIT 1").first()
+  if (!r) return false
+  const hi = await DB.prepare("SELECT id FROM employees WHERE active = 1 AND name LIKE 'Himanshu%' ORDER BY id LIMIT 1").first()
+  const d = JSON.parse(r.data), D = '2026-12-16'
+  const title = 'Creative Library in the Tracker — every creative from Google Drive in one place'
+  const notes = 'This was given to Himanshu a few days back; now it must be done fully and properly.\n\n' +
+    'GOAL: one Creative Library inside the JDAC Tracker where Darshan sir (owner) can see EVERYTHING we have made, in one single place — all reels and videos, all creatives (paid and organic statics), packaging designs, logos, brand files, landing page links, documents.\n\n' +
+    'WHAT TO DO\n' +
+    '• Take all the data we have in the JDAC Google Drive (design.jdac@gmail.com) and bring it into the Creative Library — every existing file, nothing left behind in Drive only.\n' +
+    '• Upload / link all the documents and creatives, and organise them properly: by company / brand (JDAC Logistics, GovaaBazaar, Retailer Bazaar, Distributor Bazaar, HR Consultancy, Jupiter, Studios, Bahiram), by type (reel, video, static, packaging, logo, document, landing page) and by platform (Instagram, Facebook, YouTube), paid or organic.\n' +
+    '• Every item shows a proper preview (image / video thumbnail), its name, company, type, date and a link to open or download.\n' +
+    '• Easy search and filters so anyone finds a file in seconds.\n' +
+    '• Shown properly to everyone: the Marketing team adds and edits; every other staff member sees their own company\'s items; Darshan sir sees all.\n' +
+    '• Start now and show Darshan sir as you go — upload the first set and send him a reference of exactly how you are organising it before doing the rest.\n\n' +
+    'DONE WHEN: Darshan sir opens Creative Library in the Tracker and sees all reels, creatives, packaging and logos from the Drive in one place, organised and searchable.\n\nWho: Himanshu'
+  const nd = { ...d, title, notes, due: D, priority: 'High', jp: { ...(d.jp || {}), co: 'studios', pj: 'pj_tracker', tags: [...new Set([...((d.jp && d.jp.tags) || []), 'Creative Library'])] }, updatedAt: nowIso() }
+  await DB.prepare("UPDATE legacy_records SET data = ? WHERE tbl = 'tasks' AND legacy_id = ?").bind(JSON.stringify(nd), String(r.legacy_id)).run()
+  await DB.prepare("DELETE FROM legacy_records WHERE tbl = 'task_checklist' AND CAST(json_extract(data, '$.taskId') AS TEXT) = ? AND COALESCE(json_extract(data, '$.done'), 0) = 0").bind(String(r.legacy_id)).run()
+  const S = [
+    ['List everything in the Google Drive: reels, videos, statics, packaging, logos, documents', '2026-12-15'],
+    ['Decide the folders and tags (company, type, platform, paid / organic)', '2026-12-15'],
+    ['Upload the first set and send Darshan sir a reference of how it is organised', '2026-12-15'],
+    ['Bring in all remaining Drive files with previews', D],
+    ['Search and filters working', D],
+    ['Access: Marketing edits, staff see own company, Darshan sir sees all', D],
+    ['Show Darshan sir the full library and take feedback', D],
+  ]
+  for (let k = 0; k < S.length; k++) await legacyPut(env, 'task_checklist', { taskId: Number(r.legacy_id) || r.legacy_id, title: S[k][0], done: 0, pos: k, due: S[k][1], assignee_emp: hi ? hi.id : null, createdAt: nowIso() })
+  return true
+}
