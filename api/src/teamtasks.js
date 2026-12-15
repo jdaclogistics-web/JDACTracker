@@ -2114,3 +2114,37 @@ export async function affiliate14Dec(env, legacyPut, nowIso) {
   if (na) await pushNewTask(env, { title: t1, due: '2026-12-15', assignee_emp: na.id, id: 'd14-aff-it' }, 'Darshan sir')
   return true
 }
+
+// 15 Dec (Darshan): meeting with Nayan + Krisam — four IT Team tasks for jdac.in
+export async function itMeeting15Dec(env, legacyPut, nowIso) {
+  const DB = env.DB
+  if (await DB.prepare("SELECT 1 AS x FROM legacy_records WHERE tbl = 'tasks' AND json_extract(data, '$.cid') = 'n15-login'").first()) return true
+  const emp = (q) => DB.prepare('SELECT id, legacy_id FROM employees WHERE active = 1 AND name LIKE ? ORDER BY id LIMIT 1').bind(q).first()
+  const na = await emp('Nayan%'), kr = (await emp('Kris%')) || (await emp('Krish%'))
+  const { results: P } = await DB.prepare("SELECT legacy_id, data FROM legacy_records WHERE tbl = 'projects'").all()
+  const it = P.map((r) => ({ rid: r.legacy_id, d: JSON.parse(r.data) })).filter((x) => !/archiv|closed/i.test(String(x.d.status || '')) && !x.d.mergedInto).find((x) => /^(it\b|it team|xenmag)/i.test(String(x.d.name || '').trim()))
+  const pid = it ? (Number(it.rid) || it.rid) : null
+  const D = '2026-12-15'
+  const T = [
+    ['n15-login', 'Seller login on jdac.in — direct login to the seller panel from the website',
+      'Right now the jdac.in website (landing page) has no direct login for sellers, so they cannot get into their seller panel from the site.\n\nAdd a clear "Login" on jdac.in (header and mobile menu) that takes sellers straight to their panel login.\n\nDone when: a seller opens jdac.in, taps Login and reaches their panel.\n\nWho: Nayan, Krisam',
+      ['Add a Login button on jdac.in (header + mobile menu)', 'Link it to the seller panel login', 'Test with a real seller account on desktop and phone', 'Make it live and tell Darshan sir']],
+    ['n15-wallet', 'Customer wallet: debits not showing in the wallet summary (Shivam\'s complaint)',
+      'Customer Shivam added ₹500 twice (₹1,000) to his jdac.in wallet. He booked a shipment, which is already picked up. His current balance shows ₹140, but the wallet summary shows only the two ₹500 credits — the ₹860 debit for his booking is not shown.\n\nFix the wallet summary so every debit (bookings, charges) shows with date, booking / AWB and amount, and the running balance adds up.\n\nAlso: admin must be able to open any customer\'s bookings (e.g. Shivam\'s) properly in the admin panel.\n\nDone when: Shivam\'s wallet summary shows both credits, the booking debit and ₹140 balance, and admin can see his booking.\n\nWho: Nayan, Krisam',
+      ['Check Shivam\'s wallet entries and booking in the database', 'Fix the wallet summary to show every debit with booking / AWB', 'Admin can open any customer\'s bookings (e.g. Shivam\'s) in the admin panel', 'Check a few other customers\' wallets add up', 'Make it live and tell Darshan sir']],
+    ['n15-routx', 'RoutXMitra API Integration',
+      'Link the RoutXMitra API to the JDAC panel so its services and rates show and can be booked.\n\nDone when: one real test booking goes through RoutXMitra from the panel with AWB and tracking.\n\nWho: Nayan, Krisam',
+      ['Get RoutXMitra API keys and documents', 'Connect rates / serviceability to the panel', 'Create booking and get AWB + label back', 'Show tracking in the panel', 'Test one real booking end to end', 'Make it live and tell Darshan sir']],
+    ['n15-insure', 'Insurance Functionality in the Franchise Panel',
+      'Sort out the insurance option in the franchise panel so it works properly: a franchisee can add insurance for their customer\'s shipment, with the correct charge shown and saved on the booking.\n\nDone when: a franchisee books a test shipment with insurance and the insurance and its charge show correctly on the booking.\n\nWho: Nayan, Krisam',
+      ['Check how insurance works in the franchise panel today', 'Fix insurance so the franchisee can add it against their customer\'s shipment', 'Correct insurance charge shown and saved on the booking', 'Test a franchise booking with insurance', 'Make it live and tell Darshan sir']],
+  ]
+  for (const [cid, title, notes, S] of T) {
+    const tid = await legacyPut(env, 'tasks', { title, status: 'To do', type: 'One-time', priority: 'High', start: D, due: D, notes,
+      projectId: pid, assigneeId: na ? (na.legacy_id ?? null) : null, assignee_emp: na ? na.id : null, cid,
+      jp: { co: 'log', by: 'darshan', o: 'nayan', st: 'To do', tags: [], with: kr ? ['krisam'] : [], withEmp: kr ? [kr.id] : [] }, createdAt: nowIso(), createdBy_name: 'Darshan Soni' })
+    for (let k = 0; k < S.length; k++) await legacyPut(env, 'task_checklist', { taskId: tid, title: S[k], done: 0, pos: k, due: D, assignee_emp: na ? na.id : null, createdAt: nowIso() })
+    if (na) await pushNewTask(env, { title, due: D, assignee_emp: na.id, id: cid }, 'Darshan sir')
+  }
+  return true
+}
