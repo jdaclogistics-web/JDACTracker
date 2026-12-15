@@ -356,19 +356,34 @@ document.head.insertAdjacentHTML('beforeend',`<style>.hqc{max-width:520px}.hqc h
 
 /* 15 Dec (Darshan): Company onboarding form — one form for Connect Hub (quick add + full details) and Company → Clients (same form + login). */
 const HCO_CITIES='Agra,Ahmedabad,Ahmednagar,Aizawl,Ajmer,Akola,Alappuzha,Aligarh,Allahabad (Prayagraj),Alwar,Ambala,Ambernath,Amravati,Amritsar,Anand,Anantapur,Ankleshwar,Asansol,Aurangabad (Chhatrapati Sambhajinagar),Badlapur,Bahadurgarh,Ballari,Baramati,Bardhaman,Bareilly,Barshi,Bathinda,Beed,Belagavi,Bengaluru,Bhagalpur,Bharuch,Bhandara,Bhavnagar,Bhilai,Bhilwara,Bhiwandi,Bhopal,Bhubaneswar,Bhuj,Bidar,Bijapur (Vijayapura),Bikaner,Bilaspur,Bokaro,Buldhana,Chakan,Chandigarh,Chandrapur,Chennai,Chhindwara,Chiplun,Coimbatore,Cuttack,Dahod,Daman,Darbhanga,Davanagere,Dehradun,Delhi,Dewas,Dhanbad,Dharwad,Dhule,Dombivli,Durg,Durgapur,Erode,Faridabad,Firozabad,Gandhinagar,Gangtok,Gaya,Ghaziabad,Goa (Panaji),Gondia,Gorakhpur,Greater Noida,Gulbarga (Kalaburagi),Guntur,Gurugram,Guwahati,Gwalior,Haldwani,Haridwar,Hinjewadi,Hingoli,Hisar,Hosur,Howrah,Hubballi,Hyderabad,Ichalkaranji,Imphal,Indore,Itanagar,Jabalpur,Jaipur,Jalandhar,Jalgaon,Jalna,Jammu,Jamnagar,Jamshedpur,Jhansi,Jodhpur,Junagadh,Kakinada,Kalyan,Kannur,Kanpur,Karad,Karimnagar,Karnal,Kochi,Kolhapur,Kolkata,Kollam,Kota,Kottayam,Kozhikode,Kurnool,Latur,Lonavala,Lucknow,Ludhiana,Madurai,Mahad,Malegaon,Mangaluru,Mapusa,Margao,Mathura,Meerut,Mira-Bhayandar,Moradabad,Mumbai,Mysuru,Nagpur,Nanded,Nandurbar,Nashik,Navi Mumbai,Nellore,Noida,Osmanabad (Dharashiv),Palghar,Panipat,Panvel,Parbhani,Pathankot,Patiala,Patna,Pen,Pimpri-Chinchwad,Pondicherry,Pune,Raigad,Raipur,Rajahmundry,Rajkot,Ranchi,Ratnagiri,Rohtak,Rourkela,Sagar,Saharanpur,Salem,Sangamner,Sangli,Satara,Shillong,Shimla,Shirdi,Shirur,Siliguri,Sindhudurg,Solapur,Sonipat,Srinagar,Surat,Talegaon,Thane,Thanjavur,Thiruvananthapuram,Thrissur,Tiruchirappalli,Tirunelveli,Tirupati,Tiruppur,Udaipur,Udupi,Ujjain,Ulhasnagar,Vadodara,Valsad,Vapi,Varanasi,Vasai-Virar,Vellore,Vijayawada,Visakhapatnam,Wardha,Warangal,Washim,Yavatmal'.split(',');
-const HCO={ctype:['MNC','Family business','Proprietorship','Partnership','Private limited','Government','Hospital / clinic','Franchisee','Trading','To be discussed','Other'],
- src:['Meta ads','Website','Job portals','Referral','Walk-in','Existing network','Other'],
- desig:['Accountant','Back office','Customer support executive','Data entry operator','Delivery executive','Driver','Electrical engineer','Field sales executive','HR executive','HR intern','Housekeeping staff','Nurse','Medical representative','Pharmacist','Receptionist','Sales executive','Staff nurse','Technician','Telecaller','Warehouse in-charge','Other'],
- mode:['Work from office','Work from home','Hybrid','Full time','Part time','Rotational shift','Field job','Other'],
- exp:['Fresher','0–1 year','1–3 years','3–5 years','5–7 years','8+ years','Other'],
- qual:['Any','Below 10th','10th pass','12th pass','ITI / Diploma','Graduate','B.Com','BBA','B.Sc','ANM','GNM','B.Sc Nursing','B.Pharm','D.Pharm','Engineering (BE / B.Tech)','MBA','Post-graduate','Other'],
+const HCO={ctype:['MNC','Family business','Proprietorship','Partnership','Private limited','Government','Hospital / clinic','Franchisee','Trading','To be discussed'],
+ src:['Meta ads','Website','Job portals','Referral','Walk-in','Existing network'],
+ desig:['Accountant','Back office','Customer support executive','Data entry operator','Delivery executive','Driver','Electrical engineer','Field sales executive','HR executive','HR intern','Housekeeping staff','Nurse','Medical representative','Pharmacist','Receptionist','Sales executive','Staff nurse','Technician','Telecaller','Warehouse in-charge'],
+ mode:['Work from office','Work from home','Hybrid','Full time','Part time','Rotational shift','Field job'],
+ exp:['Fresher','0–1 year','1–3 years','3–5 years','5–7 years','8+ years'],
+ qual:['Any','Below 10th','10th pass','12th pass','ITI / Diploma','Graduate','B.Com','BBA','B.Sc','ANM','GNM','B.Sc Nursing','B.Pharm','D.Pharm','Engineering (BE / B.Tech)','MBA','Post-graduate'],
  join:['Immediate joiner','Can wait for notice period']};
-const hcoSel=(id,L,v,cls)=>{const oth=v&&!L.includes(v);return `<select id="${id}" class="${cls||''}" onchange="const o=this.nextElementSibling;o.hidden=this.value!=='Other';if(!o.hidden)o.focus()"><option value="">Select</option>${L.map(x=>`<option ${(oth?x==='Other':x===v)?'selected':''}>${h(x)}</option>`).join('')}</select><input class="hco-oth ${cls?cls+'o':''}" ${oth?'':'hidden'} value="${oth?h(v):''}" placeholder="Type it here">`};
+const hcoSel=(id,L,v,cls,key)=>`<div class="hcb"><input ${id?`id="${id}"`:''} class="hcb-in ${cls||''}" data-k="${key||''}" value="${h(v||'')}" placeholder="Select or type" autocomplete="off"><i class="hcb-ar">▾</i><div class="hcb-l" hidden></div></div>`;
+const hcoOpts=k=>{const ex=((D.hcoL||{})[k])||[];const base=k==='city'?HCO_CITIES:k==='yr'?(()=>{const a=[];for(let y=new Date().getFullYear();y>=1950;y--)a.push(String(y));return a})():k==='hdes'?['Proprietor','Owner / Director','HR Manager','HR Executive','Talent Acquisition','Operations Manager','Admin Manager','Accounts Manager']:(HCO[k]||[]);const r=[...base,...ex.filter(x=>!base.includes(x))];return k==='city'||k==='yr'?r:[...r.filter(x=>x!=='Other'),'Other']};
+const hcbDraw=inp=>{const box=inp.parentElement.querySelector('.hcb-l'),k=inp.dataset.k,q=inp.value.trim().toLowerCase(),all=hcoOpts(k);
+ let L=inp.dataset.typed?all.filter(x=>x.toLowerCase().includes(q)):all;L.sort((a,b)=>q&&inp.dataset.typed?(a.toLowerCase().startsWith(q)?0:1)-(b.toLowerCase().startsWith(q)?0:1):0);L=L.slice(0,80);
+ const add=q&&!all.some(x=>x.toLowerCase()===q)&&['desig','hdes','ctype','src','mode','exp','qual','city'].includes(k);
+ box.innerHTML=L.map((x,i)=>`<button type="button" class="hcb-o ${x===inp.value?'on':''}" data-v="${h(x)}">${h(x)}</button>`).join('')+(add?`<button type="button" class="hcb-o hcb-add" data-v="${h(inp.value.trim())}">＋ Add “${h(inp.value.trim())}”</button>`:'')+(!L.length&&!add?'<div class="hcb-no">No match</div>':'');box.hidden=false};
+const hcbAdd=(k,v)=>{v=String(v||'').trim();if(!k||!v||hcoOpts(k).some(x=>x.toLowerCase()===v.toLowerCase()))return;D.hcoL=D.hcoL||{};(D.hcoL[k]=D.hcoL[k]||[]).push(v);try{save()}catch(x){}};
+if(!window._hcbOn){window._hcbOn=1;
+ document.addEventListener('focusin',e=>{const t=e.target;if(t.classList&&t.classList.contains('hcb-in')){delete t.dataset.typed;hcbDraw(t)}});
+ document.addEventListener('input',e=>{const t=e.target;if(t.classList&&t.classList.contains('hcb-in')){t.dataset.typed=1;hcbDraw(t)}});
+ document.addEventListener('mousedown',e=>{const o=e.target.closest&&e.target.closest('.hcb-o');if(o){e.preventDefault();const inp=o.closest('.hcb').querySelector('.hcb-in');if(o.dataset.v==='Other'&&!o.classList.contains('hcb-add')){inp.value='';inp.placeholder='Type it here';o.parentElement.hidden=true;inp.dataset.typed=1;setTimeout(()=>inp.focus(),0);return}inp.value=o.dataset.v;if(o.classList.contains('hcb-add'))hcbAdd(inp.dataset.k,o.dataset.v);o.parentElement.hidden=true;inp.blur();return}
+  const a=e.target.closest&&e.target.closest('.hcb-ar');if(a){e.preventDefault();const inp=a.parentElement.querySelector('.hcb-in');const l=a.parentElement.querySelector('.hcb-l');if(l.hidden)inp.focus();else{l.hidden=true;inp.blur()}}});
+ document.addEventListener('focusout',e=>{const t=e.target;if(t.classList&&t.classList.contains('hcb-in')){setTimeout(()=>{const l=t.parentElement&&t.parentElement.querySelector('.hcb-l');if(l)l.hidden=true},120)}});
+ document.addEventListener('keydown',e=>{const t=e.target;if(!(t.classList&&t.classList.contains('hcb-in')))return;const l=t.parentElement.querySelector('.hcb-l');const O=[...l.querySelectorAll('.hcb-o')];let i=O.findIndex(x=>x.classList.contains('kb'));
+  if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();if(l.hidden)hcbDraw(t);O.forEach(x=>x.classList.remove('kb'));i=e.key==='ArrowDown'?Math.min(O.length-1,i+1):Math.max(0,i-1);if(O[i]){O[i].classList.add('kb');O[i].scrollIntoView({block:'nearest'})}}
+  else if(e.key==='Enter'&&!l.hidden&&O[i]){e.preventDefault();O[i].dispatchEvent(new MouseEvent('mousedown',{bubbles:true}))}else if(e.key==='Escape')l.hidden=true})}
 const hcoPw=n=>{const s=String(n||'').replace(/[^A-Za-z]/g,'').slice(0,4);return s?s[0].toUpperCase()+s.slice(1).toLowerCase()+'12345':''};
 const hcoPos=(p={})=>`<div class="hcoP"><div class="hcoPh"><b>Position</b><button type="button" class="lnk" onclick="this.closest('.hcoP').remove()">Remove</button></div>
- <div class="grid g2"><div><label>Designation</label>${hcoSel('',HCO.desig,p.role,'pD')}</div><div><label>No. of vacancies</label><input class="pV" type="number" min="1" value="${h(p.open||1)}"></div>
- <div><label>Job location</label><input class="pL" list="hcoCities" value="${h(p.city||'')}" placeholder="Start typing a city"></div><div><label>Work mode</label>${hcoSel('',HCO.mode,p.mode,'pM')}</div>
- <div><label>Experience</label>${hcoSel('',HCO.exp,p.exp,'pE')}</div><div><label>Qualification</label>${hcoSel('',HCO.qual,p.qual,'pQ')}</div></div>
+ <div class="grid g2"><div><label>Designation</label>${hcoSel('',HCO.desig,p.role,'pD','desig')}</div><div><label>No. of vacancies</label><input class="pV" type="number" min="1" value="${h(p.open||1)}"></div>
+ <div><label>Job location</label>${hcoSel('',[],p.city,'pL','city').replace('Select or type','Start typing a city')}</div><div><label>Work mode</label>${hcoSel('',HCO.mode,p.mode,'pM','mode')}</div>
+ <div><label>Experience</label>${hcoSel('',HCO.exp,p.exp,'pE','exp')}</div><div><label>Qualification</label>${hcoSel('',HCO.qual,p.qual,'pQ','qual')}</div></div>
  <label>Joining</label><div class="hco-seg">${HCO.join.map(x=>`<label><input type="radio" name="pJ${Math.random().toString(36).slice(2,7)}" class="pJ" value="${x}" ${(p.join||HCO.join[0])===x?'checked':''}> ${x}</label>`).join('')}</div></div>`;
 A.hcoPosAdd=()=>{const b=document.getElementById('hcoPs');if(b){b.insertAdjacentHTML('beforeend',hcoPos());b.lastElementChild.scrollIntoView({block:'nearest',behavior:'smooth'})}};
 function hcoForm(mode,c){c=c||{};const cl=mode==='client',ed=!!c.id,yrs=[];for(let y=new Date().getFullYear();y>=1950;y--)yrs.push(y);
@@ -376,9 +391,9 @@ function hcoForm(mode,c){c=c||{};const cl=mode==='client',ed=!!c.id,yrs=[];for(l
  const full=`<div class="pcfs"><div class="pcft"><span>2</span>About the company</div>
   <div class="grid g2"><div><label for="hcoI">Business type</label><input id="hcoI" value="${h(c.ind&&c.ind!=='—'?c.ind:'')}" placeholder="e.g. Medical equipment rental"></div>
   <div><label>Startup or established</label><div class="hco-seg">${['Startup','Established'].map(x=>`<label><input type="radio" name="hcoSt" value="${x}" ${c.stage===x?'checked':''}> ${x}</label>`).join('')}</div></div>
-  <div><label for="hcoT">Company type</label>${hcoSel('hcoT',HCO.ctype,c.ctype)}</div>
-  <div><label for="hcoY">Year of incorporation</label><input id="hcoY" list="hcoYrs" inputmode="numeric" maxlength="4" value="${h(c.yr||'')}" placeholder="Pick or type, e.g. 2015"><datalist id="hcoYrs">${yrs.map(y=>`<option value="${y}">`).join('')}</datalist></div>
-  <div><label for="hcoS">Source</label>${hcoSel('hcoS',HCO.src,c.src)}</div></div>
+  <div><label for="hcoT">Company type</label>${hcoSel('hcoT',HCO.ctype,c.ctype,'','ctype')}</div>
+  <div><label for="hcoY">Year of incorporation</label><input id="hcoY" inputmode="numeric" maxlength="4" value="${h(c.yr||'')}" placeholder="e.g. 2015"></div>
+  <div><label for="hcoS">Source</label>${hcoSel('hcoS',HCO.src,c.src,'','src')}</div></div>
   <label for="hcoA">What the company does</label><textarea id="hcoA" rows="3" placeholder="Products / services, customers, size of team…">${h(c.about||'')}</textarea></div>
  <div class="pcfs"><div class="pcft"><span>3</span>Hiring details</div><div id="hcoPs">${(pos.length?pos:[{}]).map(hcoPos).join('')}</div>
   <button type="button" class="btn sm sec" data-a="hcoPosAdd" style="margin-top:8px">＋ Add another position</button></div>
@@ -390,14 +405,13 @@ function hcoForm(mode,c){c=c||{};const cl=mode==='client',ed=!!c.id,yrs=[];for(l
   <label for="hcoN">Notes</label><textarea id="hcoN" rows="3" placeholder="What was discussed, salary range, special needs…">${h(c.notes||'')}</textarea>
   <label for="hcoF">Next follow-up date</label><input id="hcoF" type="date" value="${h(c.fu||'')}"></div>`;
  sheet(`<div class="pcf hco" data-mode="${mode}" data-id="${h(c.id||'')}"><div class="pcfh"><i>${ic('users')}</i><div><h2>${ed?'Company details':'＋ Add company'}</h2><small>${cl?'Company onboarding form · creates their login':'Quick add needs the first 5 fields — the rest is optional'}</small></div></div>
- <datalist id="hcoCities">${HCO_CITIES.map(x=>`<option value="${x}">`).join('')}</datalist>
  <div class="pcfs"><div class="pcft"><span>1</span>Company & contact</div>
   <label for="qcn">Company name *</label><input id="qcn" value="${h(c.n||'')}" placeholder="e.g. Kaarp Automation" autocomplete="off" oninput="const p=document.getElementById('hcw');if(p&&(!p.value||p.dataset.auto)){p.value=hcoPw(this.value);p.dataset.auto=1}">
   <div class="grid g2"><div><label for="qcp">Contact person *</label><input id="qcp" value="${h(c.contact&&c.contact!=='—'?c.contact:'')}" placeholder="e.g. Kamlesh Tak"></div>
-  <div><label for="hcoD">Designation</label><input id="hcoD" list="hcdl2" value="${h(c.desig&&c.desig!=='—'?c.desig:'')}" placeholder="HR Manager"><datalist id="hcdl2">${['HR Manager','HR Executive','Talent Acquisition','Owner / Director','Operations Manager','Admin Manager','Accounts Manager'].map(x=>`<option value="${x}">`).join('')}</datalist></div>
+  <div><label for="hcoD">Designation</label>${hcoSel('hcoD',[],c.desig&&c.desig!=='—'?c.desig:'','','hdes').replace('Select or type','HR Manager')}</div>
   <div><label for="qcm">Contact number *</label><input id="qcm" inputmode="numeric" maxlength="11" value="${h(String(c.mob||'').replace(/\D/g,''))}" placeholder="10-digit mobile"></div>
   <div><label for="qce">Email ID</label><input id="qce" type="email" value="${h(c.email||'')}" placeholder="hr@company.com" ${cl?`oninput="const l=document.getElementById('hce');if(l&&(!l.value||l.dataset.auto)){l.value=this.value;l.dataset.auto=1}"`:''}></div>
-  <div><label for="qcc">City *</label><input id="qcc" list="hcoCities" value="${h(c.city||'')}" placeholder="Start typing, e.g. Bara → Baramati"></div>
+  <div><label for="qcc">City *</label>${hcoSel('qcc',[],c.city,'','city').replace('Select or type','Start typing, e.g. Bara → Baramati')}</div>
   <div><label for="hcoAr">Area</label><input id="hcoAr" value="${h(c.area||'')}" placeholder="e.g. Hinjewadi Phase 1"></div></div>
   <details class="hco-addr" ${c.addr?'open':''}><summary>＋ Full address</summary><textarea id="hcoAd" rows="2" placeholder="Building, street, landmark, PIN">${h(c.addr||'')}</textarea></details></div>
  ${mode==='quick'&&!ed?`<details class="hco-more"><summary>Full onboarding details — about the company, hiring, notes & follow-up</summary>${full}</details>`:full}
@@ -407,17 +421,17 @@ A.hrQuickCo=()=>hcoForm('quick');
 A.hrCoNew=()=>hcoForm('client');
 A.hcoEdit=e=>{const c=HR.C.find(x=>x.id===e.dataset.id);if(c)hcoForm(c.login&&c.login!=='Not created'?'client':'quick',c)};
 A.hcoSave=()=>{const f=document.querySelector('.hco');if(!f)return;const mode=f.dataset.mode,eid=f.dataset.id,g=id=>((document.getElementById(id)||{}).value||'').trim();
- const so=(sel,root)=>{const s=(root||document).querySelector(sel);if(!s)return '';return s.value==='Other'?(s.nextElementSibling.value||'').trim()||'Other':s.value};
+ const so=(sel,root)=>{const x=(root||document).querySelector(sel);if(!x)return '';const v=x.value.trim();if(v)hcbAdd(x.dataset.k,v);return v};
  const n=g('qcn'),cp=g('qcp'),m=g('qcm').replace(/\D/g,'').replace(/^91(?=\d{10}$)/,''),city=g('qcc'),e=g('qce').toLowerCase();
  if(!n||!cp||!city)return toast('Company name, contact person and city are needed');if(m.length!==10)return toast('Enter a 10-digit contact number');
  const okE=x=>/^[\w.+-]+@[\w-]+(\.[\w-]+)+$/.test(x);if(e&&!okE(e))return toast('Check the email address');
  if(HR.C.some(x=>x.id!==eid&&String(x.n).toLowerCase()===n.toLowerCase()))return toast('This company is already added');
  let le='',pw='';if(document.getElementById('hcw')){le=g('hce').toLowerCase();pw=g('hcw');if(!okE(le))return toast('Enter the login email');if(pw.length<6)return toast('Password needs at least 6 characters');if(HR.C.some(x=>x.id!==eid&&x.email===le&&x.login&&x.login!=='Not created'))return toast('This email already has a login')}
- const P=[...document.querySelectorAll('#hcoPs .hcoP')].map(r=>({role:so('select.pD',r),open:+(r.querySelector('.pV').value)||1,city:r.querySelector('.pL').value.trim(),mode:so('select.pM',r),exp:so('select.pE',r),qual:so('select.pQ',r),join:(r.querySelector('.pJ:checked')||{}).value||''})).filter(p=>p.role);
+ const P=[...document.querySelectorAll('#hcoPs .hcoP')].map(r=>({role:so('.pD',r),open:+(r.querySelector('.pV').value)||1,city:so('.pL',r),mode:so('.pM',r),exp:so('.pE',r),qual:so('.pQ',r),join:(r.querySelector('.pJ:checked')||{}).value||''})).filter(p=>p.role);
  const st=(document.querySelector('input[name=hcoSt]:checked')||{}).value||'';
  let c=eid&&HR.C.find(x=>x.id===eid);const isNew=!c;
  if(!c){c={id:'c'+(HR.C.length+1)+Math.random().toString(36).slice(2,4),est:new Date().getFullYear(),size:'—',since:TODAY,kyc:'Pending',gst:0,trust:0,rating:0,wallet:0,plan:{fee:100,a:1,b:60},login:'Not created',last:'',perks:[],type:'—'};HR.C.push(c)}
- Object.assign(c,{n,contact:cp,desig:g('hcoD')||c.desig||'—',mob:m.replace(/^(\d{5})(\d{5})$/,'$1 $2'),email:le||e||c.email||'',city,area:g('hcoAr'),addr:g('hcoAd')});
+ Object.assign(c,{n,contact:cp,desig:so('#hcoD')||c.desig||'—',mob:m.replace(/^(\d{5})(\d{5})$/,'$1 $2'),email:le||e||c.email||'',city,area:g('hcoAr'),addr:g('hcoAd')});
  if(document.getElementById('hcoA')){const yr=g('hcoY').replace(/\D/g,'');Object.assign(c,{ind:g('hcoI')||c.ind||'—',stage:st,ctype:so('#hcoT'),yr,src:so('#hcoS'),about:g('hcoA'),notes:g('hcoN'),fu:g('hcoF')});if(yr.length===4)c.est=+yr;if(st)c.type=st;delete c.quick}
  else if(isNew){c.ind='—';c.quick=1}
  if(pw){const mail=document.getElementById('hcy')&&document.getElementById('hcy').checked;Object.assign(c,{pass:pw,login:mail?'Invite sent':'Active',mustChange:false,loginEmail:le})}
@@ -435,3 +449,15 @@ document.head.insertAdjacentHTML('beforeend',`<style>.sheet:has(.hco){max-width:
 .hco-more{border:1.5px dashed #9FD8DF;border-radius:14px;padding:4px 12px 8px;margin-bottom:10px;background:#F4FAFB}.hco-more[open]>summary{margin-bottom:6px}.hco-more>summary:before{content:'▸ '}.hco-more[open]>summary:before{content:'▾ '}
 .hcoP{border:1px solid #E2E8F0;border-radius:12px;padding:10px 12px;margin-top:8px;background:#fff}.hcoPh{display:flex;justify-content:space-between;align-items:center}.hcoPh b{color:#6E1E83;font-size:13px;letter-spacing:.04em;text-transform:uppercase}
 #hcoPs .hcoP:only-child .hcoPh .lnk{display:none}</style>`);
+document.head.insertAdjacentHTML('beforeend',`<style>
+.hco input:not([type=radio]):not([type=checkbox]),.hco textarea{transition:transform .16s ease,box-shadow .16s ease,border-color .16s!important}
+.hco input:not([type=radio]):not([type=checkbox]):hover,.hco textarea:hover{transform:scale(1.015);box-shadow:0 10px 22px -12px rgba(11,74,107,.45)!important}
+.hco input:not([type=radio]):not([type=checkbox]):focus,.hco textarea:focus{transform:scale(1.02);box-shadow:0 0 0 3px rgba(7,150,166,.18),0 12px 26px -12px rgba(11,74,107,.5)!important;border-color:#0796A6!important;position:relative;z-index:2}
+.hco-seg label{transition:transform .16s,box-shadow .16s}.hco-seg label:hover{transform:scale(1.04);box-shadow:0 10px 20px -12px rgba(11,74,107,.5)}.hco-seg label{padding:8px 12px!important;min-height:0}
+.hcb{position:relative}.hcb .hcb-in{padding-right:34px!important;cursor:pointer}.hcb-ar{position:absolute;right:12px;top:50%;transform:translateY(-50%);font-style:normal;color:#0B4A6B;cursor:pointer;z-index:3}
+.hcb-l{position:absolute;left:0;right:0;top:calc(100% + 6px);z-index:50;max-height:260px;overflow:auto;background:#fff;border:1px solid #D5EDF1;border-radius:14px;padding:6px;box-shadow:0 18px 40px -14px rgba(11,74,107,.45);animation:hcbIn .14s ease}
+@keyframes hcbIn{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+.hcb-o{display:block;width:100%;text-align:left;border:0;background:#fff;border-radius:10px;padding:9px 12px;font:inherit;font-size:14px;color:#1D2939;cursor:pointer;transition:transform .14s,box-shadow .14s,background .14s}
+.hcb-o:hover,.hcb-o.kb{transform:scale(1.03);background:#E6F4F6;color:#0B4A6B;box-shadow:0 8px 18px -10px rgba(11,74,107,.5);font-weight:600}
+.hcb-o.on{background:#0B4A6B;color:#fff;font-weight:700}.hcb-add{color:#6E1E83!important;font-weight:700;border-top:1px dashed #E4E7EC!important;border-radius:0 0 10px 10px}.hcb-no{padding:9px 12px;color:#98A2B3;font-size:13.5px}
+.hco .pcfs{overflow:visible}</style>`);
