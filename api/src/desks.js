@@ -467,3 +467,20 @@ export async function seedHrCompanyForm(env) {
     .bind('jdac-company-onboarding', 'JDAC – Company Onboarding Form', '🏢', JSON.stringify(fields), null, 'HR Consultancy', 'entry', 'live', null, JSON.stringify(meta)).run()
   return true
 }
+
+// 15 Dec (Darshan): the Company Onboarding Form kept short — company & contact, city, area, full address, website. No "about the company" or hiring details.
+export const HR_CO_FIELDS_SHORT = [['Company details', 'section', 0, 'Takes about a minute — we start sourcing the same day'],
+  ['Company name', 'text', 1, '', 'e.g. Kaarp Automation'], ['Contact person', 'text', 1, '', 'Full name'],
+  ['Designation', 'choice', 0, '', '', ['Proprietor', 'Owner / Director', 'HR Manager', 'HR Executive', 'Talent Acquisition', 'Operations Manager', 'Admin Manager', 'Accounts Manager', 'Other']],
+  ['Contact number', 'phone', 1, '', '98765 43210'], ['Email ID', 'email', 1, '', 'hr@company.com'],
+  ['City', 'text', 1, '', 'e.g. Pune'], ['Area', 'text', 0, '', 'e.g. Hinjewadi Phase 1'],
+  ['Full address', 'long', 0, '', 'Building, street, landmark, PIN'], ['Website', 'text', 0, '', 'e.g. www.company.com']]
+  .map(([label, type, req, help, ph, options], i) => ({ key: 'q' + (i + 1), label, type, required: !!req, help: help || undefined, ph: ph || undefined, options: options || undefined }))
+export async function shortenHrCompanyForm(env) {
+  const r = await env.DB.prepare("SELECT id, meta FROM public_forms WHERE slug = 'jdac-company-onboarding'").first()
+  if (!r) return false
+  let m = {}; try { m = JSON.parse(r.meta || '{}') } catch (e) {}
+  m.desc = 'Welcome to JDAC HR Consultancy! Share your company details and we will call you to understand who you want to hire. Next, you can pay the one-time ₹999 onboarding deposit — it comes back 100% to your JDAC wallet.'
+  await env.DB.prepare('UPDATE public_forms SET fields = ?, meta = ? WHERE id = ?').bind(JSON.stringify(HR_CO_FIELDS_SHORT), JSON.stringify(m), r.id).run()
+  return true
+}

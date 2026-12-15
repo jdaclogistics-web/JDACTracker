@@ -416,7 +416,8 @@ function hcoForm(mode,c){c=c||{};const cl=mode==='client',ed=!!c.id,yrs=[];for(l
   <div><label for="qce">Email ID</label><input id="qce" type="email" value="${h(c.email||'')}" placeholder="hr@company.com" ${cl?`oninput="const l=document.getElementById('hce');if(l&&(!l.value||l.dataset.auto)){l.value=this.value;l.dataset.auto=1}"`:''}></div>
   <div><label for="qcc">City *</label>${hcoSel('qcc',[],c.city,'','city').replace('Select or type','Start typing, e.g. Bara → Baramati')}</div>
   <div><label for="hcoAr">Area</label><input id="hcoAr" value="${h(c.area||'')}" placeholder="e.g. Hinjewadi Phase 1"></div></div>
-  <details class="hco-addr" ${c.addr?'open':''}><summary>＋ Full address</summary><textarea id="hcoAd" rows="2" placeholder="Building, street, landmark, PIN">${h(c.addr||'')}</textarea></details></div>
+  <details class="hco-addr" ${c.addr?'open':''}><summary>＋ Full address</summary><textarea id="hcoAd" rows="2" placeholder="Building, street, landmark, PIN">${h(c.addr||'')}</textarea></details>
+  <label for="hcoW">Website</label><input id="hcoW" value="${h(c.web||'')}" placeholder="e.g. www.company.com"></div>
  ${mode==='quick'&&!ed?`<details class="hco-more"><summary>Full onboarding details — about the company, hiring, notes & follow-up</summary>${full}</details>`:full}
  <button class="btn w pcfgo" data-a="hcoSave">${ic('check')}${ed?'Save changes':cl?'Add company & create login':'Add company'}</button></div>`)}
 A.hcoPwSet=()=>{const p=document.getElementById('hcw'),n=document.getElementById('qcn');if(p&&n){p.value=hcoPw(n.value);p.dataset.auto=1}};
@@ -434,7 +435,7 @@ A.hcoSave=()=>{const f=document.querySelector('.hco');if(!f)return;const mode=f.
  const st=(document.querySelector('input[name=hcoSt]:checked')||{}).value||'';
  let c=eid&&HR.C.find(x=>x.id===eid);const isNew=!c;
  if(!c){c={id:'c'+(HR.C.length+1)+Math.random().toString(36).slice(2,4),est:new Date().getFullYear(),size:'—',since:TODAY,kyc:'Pending',gst:0,trust:0,rating:0,wallet:0,plan:{fee:100,a:1,b:60},login:'Not created',last:'',perks:[],type:'—'};HR.C.push(c)}
- Object.assign(c,{n,contact:cp,desig:so('#hcoD')||c.desig||'—',mob:m.replace(/^(\d{5})(\d{5})$/,'$1 $2'),email:le||e||c.email||'',city,area:g('hcoAr'),addr:g('hcoAd')});
+ Object.assign(c,{n,contact:cp,desig:so('#hcoD')||c.desig||'—',mob:m.replace(/^(\d{5})(\d{5})$/,'$1 $2'),email:le||e||c.email||'',city,area:g('hcoAr'),addr:g('hcoAd'),web:g('hcoW')});
  if(document.getElementById('hcoA')){const yr=g('hcoY').replace(/\D/g,'');Object.assign(c,{ind:g('hcoI')||c.ind||'—',stage:st,ctype:so('#hcoT'),yr,src:so('#hcoS'),about:g('hcoA'),notes:g('hcoN'),fu:g('hcoF')});if(yr.length===4)c.est=+yr;if(st)c.type=st;delete c.quick}
  else if(isNew){c.ind='—';c.quick=1}
  if(pw){const mail=document.getElementById('hcy')&&document.getElementById('hcy').checked;Object.assign(c,{pass:pw,login:mail?'Invite sent':'Active',mustChange:false,loginEmail:le})}
