@@ -907,7 +907,7 @@ html.in-frame #vbar{display:none!important}
 <body>
 <div id="app"></div>
 <script>
-const PANEL_BUILD='20261215115157';
+const PANEL_BUILD='20261215115825';
 
 'use strict';
 /* =================== helpers =================== */
@@ -17073,4 +17073,11 @@ document.head.insertAdjacentHTML('beforeend',`<style>.hpl-fs{display:flex;flex-w
 {const _rl=render;render=function(){const u=document.getElementById('lvu'),p=document.getElementById('lvp');if(!u&&!p)return _rl.apply(this,arguments);
  const a=document.activeElement,k={u:u?u.value:'',p:p?p.value:'',f:a&&a.id,s:a&&a.selectionStart};const o=_rl.apply(this,arguments);
  try{const u2=document.getElementById('lvu'),p2=document.getElementById('lvp');if(u2&&k.u&&!u2.value)u2.value=k.u;if(p2&&k.p&&!p2.value)p2.value=k.p;if(k.f==='lvu'||k.f==='lvp'){const el=document.getElementById(k.f);if(el&&document.activeElement!==el){el.focus();try{if(k.s!=null)el.setSelectionRange(k.s,k.s)}catch(x){}}}}catch(x){}return o}}
+/* 15 Dec (Darshan): phone — "My salary slip" in the More sheet; panel.html?apk=1&open=salary opens the slip straight away;
+   staff who open the full panel from the phone app get a "Back to app" button */
+{const _mm=A.mobMore;A.mobMore=function(){_mm.apply(this,arguments);try{const t=document.querySelector('.mmore .mtiles');if(t&&!t.querySelector('[data-a="msOpen"]')&&(D.emp||[]).length)t.insertAdjacentHTML('afterbegin',`<button class="mtile" data-a="msOpen"><i style="background:#139B5F14;color:#139B5F">${ic('rupee')}</i><span>My salary slip</span></button>`)}catch(x){}}}
+{const q=new URLSearchParams(location.search);
+ if(q.get('open')==='salary'){let n=0;const t=setInterval(()=>{n++;if((!LIVE||(LV&&LV.ok))&&(D.emp||[]).length){clearInterval(t);try{closeM()}catch(x){}A.msOpen()}else if(n>60)clearInterval(t)},500)}
+ if(q.has('apk')&&!(LIVE&&LV&&LV.me&&['boss','hr','developer'].includes(LV.me.role))){const add=()=>{if(document.getElementById('bk2app'))return;document.body.insertAdjacentHTML('beforeend','<a id="bk2app" href="./index.html">← Back to app</a>')};setInterval(add,1500);setTimeout(add,300);
+  document.head.insertAdjacentHTML('beforeend','<style>#bk2app{position:fixed;left:12px;top:calc(10px + env(safe-area-inset-top));z-index:9990;background:#0B4A6B;color:#fff;text-decoration:none;font-weight:800;font-size:13px;border-radius:999px;padding:8px 13px;box-shadow:0 8px 18px -8px rgba(0,0,0,.5)}body:has(.sheet) #bk2app{display:none}</style>')}}
 </script></body></html>

@@ -453,6 +453,8 @@ function renderMe(v) {
       .map(([k, val]) => `<div><span>${k}</span><b>${esc(val || '—')}</b></div>`).join('')}</div>
     <p class="sub" style="margin:8px 0 0">Something wrong? Ask HR to correct it — you cannot edit this yourself.</p></section>
   <section class="card" style="padding:4px 14px"><div class="list">
+    <a class="li" href="./panel.html?apk=1&open=salary" style="text-decoration:none;color:inherit">${ic('doc', 20, '#139B5F')}<div class="nm"><b>My salary slip</b><span>Month-wise breakup — days, earnings, deductions, net pay</span></div>${ic('chev', 18, '#9AA4B5')}</a>
+    ${admin ? '' : `<a class="li" href="./panel.html?apk=1" style="text-decoration:none;color:inherit">${ic('layout', 20, '#24408E')}<div class="nm"><b>Open full panel</b><span>Everything you see on the computer — CRM, HR, tools</span></div>${ic('chev', 18, '#9AA4B5')}</a>`}
     <button class="li" id="gol">${ic('cal', 20, '#3A4558')}<div class="nm"><b>Leave</b><span>Apply for leave, see status</span></div>${ic('chev', 18, '#9AA4B5')}</button>
     <button class="li" id="gom">${ic('clock', 20, '#3A4558')}<div class="nm"><b>My attendance</b><span>Month calendar</span></div>${ic('chev', 18, '#9AA4B5')}</button>
     ${isNative() ? `<button class="li" id="perm">${ic('battery', 20, '#3A4558')}<div class="nm"><b>Tracking settings</b><span>Battery unrestricted, location always</span></div>${ic('chev', 18, '#9AA4B5')}</button>` : ''}
