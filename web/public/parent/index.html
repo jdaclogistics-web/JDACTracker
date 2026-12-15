@@ -907,7 +907,7 @@ html.in-frame #vbar{display:none!important}
 <body>
 <div id="app"></div>
 <script>
-const PANEL_BUILD='20261215132216';
+const PANEL_BUILD='20261215132313';
 
 'use strict';
 /* =================== helpers =================== */
@@ -17105,4 +17105,6 @@ document.head.insertAdjacentHTML('beforeend',`<style>.hpl-fs{display:flex;flex-w
  .tdd-o:hover{transform:scale(1.04);background:#EEF4FF;color:#24408E;font-weight:600;box-shadow:0 8px 18px -10px rgba(36,64,142,.55)}.tdd-o.on{background:#24408E;color:#fff;font-weight:700}.tdd-o.dis{opacity:.45;cursor:default;transform:none!important;box-shadow:none!important}
  .tdd-g{padding:8px 12px 4px;font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#98A2B3}
  select.tkg-ed,select.tkl-s,.tkw select{cursor:pointer;transition:transform .15s,box-shadow .15s}select.tkg-ed:hover,select.tkl-s:hover,.tkw select:hover{transform:scale(1.04);box-shadow:0 8px 18px -10px rgba(36,64,142,.5)}</style>`)}
+/* 15 Dec (Darshan): Tasks list — the Team name was cut ("Marketing te…"); show the whole name */
+document.head.insertAdjacentHTML('beforeend',`<style>.tkg-t select[data-tkge=proj],td select[data-tkge=proj],.tkg-tmw select.tkg-ed{width:auto!important;min-width:max-content!important;max-width:none!important;field-sizing:content;padding-right:10px!important}.tkg-tm,.tkg-tmw{white-space:nowrap}</style>`);
 </script></body></html>
