@@ -2456,3 +2456,34 @@ export async function shubhamRenewalSubs15Dec(env, legacyPut, nowIso) {
   if (!String(d.notes || '').includes('TOTAL PENDING')) await DB.prepare("UPDATE legacy_records SET data = ? WHERE tbl = 'tasks' AND legacy_id = ?").bind(JSON.stringify({ ...d, notes: String(d.notes || '').replace(/\n\nWho: Shubham\s*$/, '') + add + '\n\nWho: Shubham', updatedAt: nowIso() }), String(r.legacy_id)).run()
   return true
 }
+
+// 15 Dec (Darshan): Shubham's renewal/rent task uses ONLY the "updated rent pending sheet" tab — redo the subtasks
+export async function shubhamRentSubs15Dec(env, legacyPut, nowIso) {
+  const DB = env.DB
+  const r = await DB.prepare("SELECT legacy_id, data FROM legacy_records WHERE tbl = 'tasks' AND json_extract(data, '$.cid') = 'sh15-renewals' LIMIT 1").first()
+  if (!r) return false
+  const sh = await DB.prepare("SELECT id FROM employees WHERE active = 1 AND name LIKE 'Shubham%' ORDER BY id LIMIT 1").first()
+  await DB.prepare("DELETE FROM legacy_records WHERE tbl = 'task_checklist' AND CAST(json_extract(data, '$.taskId') AS TEXT) = ?").bind(String(r.legacy_id)).run()
+  const D = '2026-12-19'
+  const S = [
+    ['Manipal Hospital Pvt Ltd (₹55,755 — bill PNBR/1204, 5 Sep) · PENDING — collect', D],
+    ['7498607895 (₹45,000) · promised to pay on 28 Dec — wait, follow up on 28th', '2026-12-28'],
+    ['9850675189 (₹6,000 — PNBR/1265) · received in Darshan sir a/c — confirm with Jupiter and close', D],
+    ['9960832813 (₹3,000 — PNBR/1306) · received in Deepak sir a/c — confirm with Jupiter and close', D],
+    ['Rupali Deshmukh · 9552597898 (₹4,500 — PNBR/1275) · received in Deepak sir a/c — confirm and close', D],
+    ['8407992509 (₹4,000 — RN/1073) · cash collected by Shubham, given to Darshan sir — confirm and close', D],
+    ['Suman Lashakare · 9067402416 / 8378098116 (₹1,500 — RN/1288) · cash received, Darshan bhai a/c — confirm and close', D],
+    ['Shadab Tamboli · 9767865558 (₹1,000 — RN/856) · paid ₹1,000 cash on 23 Jul — need to confirm', D],
+    ['All closed → update the sheet + tracker, report to Darshan sir', D],
+  ]
+  for (let k = 0; k < S.length; k++) await legacyPut(env, 'task_checklist', { taskId: Number(r.legacy_id) || r.legacy_id, title: S[k][0], done: 0, pos: k, due: S[k][1], assignee_emp: sh ? sh.id : null, createdAt: nowIso() })
+  const d = JSON.parse(r.data)
+  const URL = 'https://docs.google.com/spreadsheets/d/1fqPFn0AXDMxiQDz07Na-9UeQn44T32j8IDZhM4Z3w2Q/edit?gid=988846899#gid=988846899'
+  const notes = 'Clear every entry on the "updated rent pending sheet" tab by Saturday, 19 Dec — one subtask per customer below, amount in brackets.\n\n' +
+    '• Still to collect: Manipal Hospital ₹55,755; 7498607895 ₹45,000 (promised on 28 Dec — wait till then).\n' +
+    '• Already received (Darshan sir / Deepak sir a/c or cash): confirm each with Jupiter so it is closed in their records, then tick it.\n' +
+    '• Shadab Tamboli ₹1,000 cash: confirm it was received.\n' +
+    '• Upload the payment screenshot / proof on each, and report what is left each evening.\n\nSheet: ' + URL + '\n\nWho: Shubham'
+  await DB.prepare("UPDATE legacy_records SET data = ? WHERE tbl = 'tasks' AND legacy_id = ?").bind(JSON.stringify({ ...d, title: 'Clear the rent / renewal pending sheet by Saturday (19 Dec)', notes, updatedAt: nowIso() }), String(r.legacy_id)).run()
+  return true
+}
