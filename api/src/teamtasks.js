@@ -2283,3 +2283,23 @@ export async function hiCreativeLib15DecB(env, legacyPut, nowIso) {
   for (let k = 0; k < S.length; k++) await legacyPut(env, 'task_checklist', { taskId: Number(r.legacy_id) || r.legacy_id, title: S[k][0], done: 0, pos: k, due: S[k][1], assignee_emp: hi ? hi.id : null, createdAt: nowIso() })
   return true
 }
+
+// 15 Dec (Darshan): Admin — Darshan + Mohin: branded B2B and B2C rate card / quotation PDFs, like BigShip's
+export async function rateCards15Dec(env, legacyPut, nowIso) {
+  const DB = env.DB
+  if (await DB.prepare("SELECT 1 AS x FROM legacy_records WHERE tbl = 'tasks' AND json_extract(data, '$.cid') = 'd15-ratecards'").first()) return true
+  const emp = (q) => DB.prepare('SELECT id, legacy_id FROM employees WHERE active = 1 AND name LIKE ? ORDER BY id LIMIT 1').bind(q).first()
+  const ds = await emp('Darshan%'), mo = await emp('Mohin%')
+  if (!ds) return false
+  const { results: P } = await DB.prepare("SELECT legacy_id, data FROM legacy_records WHERE tbl = 'projects'").all()
+  const adm = P.map((r) => ({ rid: r.legacy_id, d: JSON.parse(r.data) })).filter((x) => !/archiv|closed/i.test(String(x.d.status || '')) && !x.d.mergedInto).find((x) => /^admin/i.test(String(x.d.name || '').trim()))
+  const D = '2026-12-15', title = 'JDAC rate cards / quotations — B2B and B2C, properly branded PDFs'
+  const tid = await legacyPut(env, 'tasks', { title, status: 'To do', type: 'One-time', priority: 'High', start: D, due: D,
+    notes: 'Make our own rate card / quotation PDFs for B2B and B2C, very properly and beautifully branded in JDAC Logistics style — the way BigShip (Ashish Rawat) shared theirs with us (see the Delhivery LTL and B2C rate cards on the BigShip task). We must be ready to send such PDFs to any customer, franchisee or partner.\n\n• B2B (LTL / cargo) rate card and B2C (courier) rate card, separately.\n• Zone-wise / weight-slab rates, minimum charges, extra charges (fuel, ODA, COD, insurance, docket), volumetric rule, terms.\n• JDAC branding: logo, colours, contact, website jdac.in, validity date.\n• A quotation format we can fill per customer quickly.\n\nWho: Darshan, Mohin',
+    projectId: adm ? (Number(adm.rid) || adm.rid) : null, assigneeId: ds.legacy_id ?? null, assignee_emp: ds.id, cid: 'd15-ratecards',
+    jp: { co: 'log', by: 'darshan', o: 'darshan', st: 'To do', tags: [], withEmp: mo ? [mo.id] : [] }, createdAt: nowIso(), createdBy_name: 'Darshan Soni' })
+  const S = ['Collect our current B2B and B2C rates (per carrier, zone, weight slab)', 'Decide the selling rates and extra charges', 'Design the branded B2B rate card PDF', 'Design the branded B2C rate card PDF', 'Make a quick quotation format per customer', 'Final check by Darshan sir']
+  for (let k = 0; k < S.length; k++) await legacyPut(env, 'task_checklist', { taskId: tid, title: S[k], done: 0, pos: k, due: D, assignee_emp: k < 2 && mo ? mo.id : ds.id, createdAt: nowIso() })
+  if (mo) await pushNewTask(env, { title, due: D, assignee_emp: mo.id, id: 'd15-ratecards' }, 'Darshan sir')
+  return true
+}
