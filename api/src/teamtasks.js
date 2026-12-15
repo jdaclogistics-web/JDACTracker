@@ -2303,3 +2303,40 @@ export async function rateCards15Dec(env, legacyPut, nowIso) {
   if (mo) await pushNewTask(env, { title, due: D, assignee_emp: mo.id, id: 'd15-ratecards' }, 'Darshan sir')
   return true
 }
+
+// 15 Dec (Darshan, approved): Snehal Z — Cashfree gateway, Prakash Foods PO, D-U-N-S document; Himanshu — franchise panel prototype; rate cards task → 16 Dec
+export async function batch15DecC(env, legacyPut, nowIso) {
+  const DB = env.DB
+  if (await DB.prepare("SELECT 1 AS x FROM legacy_records WHERE tbl = 'tasks' AND json_extract(data, '$.cid') = 'sz15-cashfree'").first()) return true
+  const sn = (await DB.prepare("SELECT id, legacy_id FROM employees WHERE active = 1 AND name LIKE 'Snehal%' AND (department LIKE '%ccount%' OR designation LIKE '%ccount%') ORDER BY id LIMIT 1").first())
+    || (await DB.prepare("SELECT id, legacy_id FROM employees WHERE active = 1 AND (name LIKE 'Snehal Z%' OR name LIKE 'Snehal Za%') ORDER BY id LIMIT 1").first())
+  const hi = await DB.prepare("SELECT id, legacy_id FROM employees WHERE active = 1 AND name LIKE 'Himanshu%' ORDER BY id LIMIT 1").first()
+  const { results: P } = await DB.prepare("SELECT legacy_id, data FROM legacy_records WHERE tbl = 'projects'").all()
+  const live = P.map((r) => ({ rid: r.legacy_id, d: JSON.parse(r.data) })).filter((x) => !/archiv|closed/i.test(String(x.d.status || '')) && !x.d.mergedInto)
+  const team = (re) => { const x = live.find((y) => re.test(String(y.d.name || '').trim())); return x ? (Number(x.rid) || x.rid) : null }
+  const acc = team(/^accounts/i), mkt = team(/^(marketing|smm)/i)
+  const mk = async (cid, who, okey, pid, co, title, due, notes, S) => {
+    if (!who) return
+    const tid = await legacyPut(env, 'tasks', { title, status: 'To do', type: 'One-time', priority: 'High', start: '2026-12-15', due, notes, projectId: pid,
+      assigneeId: who.legacy_id ?? null, assignee_emp: who.id, cid, jp: { co, by: 'darshan', o: okey, st: 'To do', tags: [] }, createdAt: nowIso(), createdBy_name: 'Darshan Soni' })
+    for (let k = 0; k < S.length; k++) await legacyPut(env, 'task_checklist', { taskId: tid, title: S[k], done: 0, pos: k, due, assignee_emp: who.id, createdAt: nowIso() })
+    await pushNewTask(env, { title, due, assignee_emp: who.id, id: cid }, 'Darshan sir')
+  }
+  const T = '2026-12-15'
+  await mk('sz15-cashfree', sn, 'snehalz', acc, 'log', 'Set up the Cashfree payment gateway for jdac.in', T,
+    'Open and activate a Cashfree payment gateway account for JDAC Logistics so customers can pay on jdac.in.\n\nWho: Snehal Z',
+    ['Apply and submit KYC documents to Cashfree', 'Get the account approved and the API keys', 'Hand the keys to the IT Team (Nayan) to connect to jdac.in', 'Test one payment and its settlement to the bank'])
+  await mk('sz15-prakash-po', sn, 'snehalz', acc, 'gb', 'Send a PO to Prakash Foods for Choconuts we are out of', T,
+    'Raise and send a purchase order to Prakash Foods (Nashik) for every Choconut item we are out of or short on.\n\nWho: Snehal Z',
+    ['Check stock in the Goa warehouse and at Nashik', 'List the Choconut items and quantities that are short', 'Raise the PO and send it to Prakash Foods', 'Get confirmation and a dispatch date from Sameer'])
+  await mk('sz15-duns', sn, 'snehalz', acc, 'log', 'Send the pending document for the D-U-N-S number (needed for the Android app release)', T,
+    'Our D-U-N-S number application is verified, but they are asking for one more document before the number is issued. Google Play needs the D-U-N-S number to publish the Android app under the company name.\n\nWho: Snehal Z',
+    ['Check the D-U-N-S email for exactly which document they want', 'Prepare the document', 'Send it to the address / email given', 'Get the D-U-N-S number issued and share it with Darshan sir and the IT Team'])
+  await mk('hi15-fr-proto', hi, 'himanshu', mkt, 'log', 'Exact working prototype (clone) of the JDAC franchise panel', '2026-12-16',
+    'Build an exact, working clone of the franchise panel — every screen, flow and field as it works today. Franchise panel only for now; the seller panel comes later.\n\nEnd goal: a live prototype of JDAC that Darshan sir can keep changing; the tech team then builds the next version from that prototype.\n\nWho: Himanshu',
+    ['Walk through the live franchise panel and list every screen and flow (login, dashboard, booking, rates, wallet, insurance, bookings, KYC, profile)', 'Map the working wireframe of how each screen connects', 'Build the clickable clone with the same layout, fields and flows', 'Check it side by side with the live panel — nothing missing', 'Share the link with Darshan sir for changes'])
+  const rc = await DB.prepare("SELECT legacy_id, data FROM legacy_records WHERE tbl = 'tasks' AND json_extract(data, '$.cid') = 'd15-ratecards' LIMIT 1").first()
+  if (rc) { const d = JSON.parse(rc.data); await DB.prepare("UPDATE legacy_records SET data = ? WHERE tbl = 'tasks' AND legacy_id = ?").bind(JSON.stringify({ ...d, due: '2026-12-16', updatedAt: nowIso() }), String(rc.legacy_id)).run()
+    await DB.prepare("UPDATE legacy_records SET data = json_set(data, '$.due', '2026-12-16') WHERE tbl = 'task_checklist' AND CAST(json_extract(data, '$.taskId') AS TEXT) = ?").bind(String(rc.legacy_id)).run() }
+  return true
+}
