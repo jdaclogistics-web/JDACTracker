@@ -907,7 +907,7 @@ html.in-frame #vbar{display:none!important}
 <body>
 <div id="app"></div>
 <script>
-const PANEL_BUILD='20261215114521';
+const PANEL_BUILD='20261215114558';
 
 'use strict';
 /* =================== helpers =================== */
@@ -17028,6 +17028,27 @@ if(!window._hrtTo){window._hrtTo=1;document.addEventListener('change',e=>{const 
  const box=`<div class="hrt-to"><label for="hrtTo">📲 Send to</label>${hcoSel('hrtTo',[],cur,'',k).replace('Select or type',k==='wato-cand'?'Pick a candidate — type a name':'Pick a company — type a name')}${S.hrtCtx&&S.hrtCtx.k===k&&!S.hrtCtx.ph?'<small class="hrt-noph">No mobile number saved for them — WhatsApp will ask you to pick the chat</small>':''}</div>`;
  const at=o.indexOf('<div class="hrt-wt"');return at<0?o:o.slice(0,at)+box+o.slice(at)}}
 document.head.insertAdjacentHTML('beforeend',`<style>.hrt-to{margin:0 0 12px;max-width:520px}.hrt-to label{display:block;font-weight:800;color:#0B4A6B;font-size:13.5px;margin-bottom:6px}.hrt-to .hcb-in{width:100%;box-sizing:border-box;border:1.5px solid #9FD8DF;border-radius:12px;padding:11px 36px 11px 12px;font:inherit;color:#1D2939;background:#fff;transition:transform .16s,box-shadow .16s}.hrt-to .hcb-in:hover,.hrt-to .hcb-in:focus{transform:scale(1.015);box-shadow:0 10px 22px -12px rgba(11,74,107,.45);border-color:#0796A6;outline:0}.hrt-noph{display:block;color:#B54708;margin-top:6px}</style>`);
+/* 15 Dec (Darshan): HR Consultancy → Employees — change each placed employee's status from the list */
+const HRL_ST=[['Joined','Working','g'],['Notice','Notice period','a'],['Completed','Completed 60 days',''],['Exited','Exited','r'],['Absconded','Absconded','r'],['Terminated','Terminated','r'],['Replaced','Replaced','a']];
+const hrlLab=s=>(HRL_ST.find(x=>x[0]===s)||[s,s,''])[1];
+CP['hr:placed']=()=>{const keep=HRL_ST.map(x=>x[0]),L=HR.L.filter(l=>keep.includes(l.st)),f=S.hplF||'all',V=f==='all'?L:L.filter(l=>l.st===f),cnt=s=>L.filter(l=>l.st===s).length;
+ const chip=(k,t,n)=>`<button class="hpl-f ${f===k?'on':''}" data-a="hplF" data-f="${k}">${t} <i>${n}</i></button>`;
+ return `<div class="stats"><div><b>${cnt('Joined')+cnt('Notice')}</b><span>employees working now</span></div><div><b>${cnt('Exited')+cnt('Absconded')+cnt('Terminated')}</b><span>exited</span></div><div><b>${L.length}</b><span>total placed</span></div></div>
+ <div class="hpl-fs">${chip('all','All',L.length)}${HRL_ST.filter(x=>cnt(x[0])).map(x=>chip(x[0],x[1],cnt(x[0]))).join('')}</div>
+ <div class="xsheet"><table><thead><tr><th class="stk">Employee</th><th>Company</th><th>Role</th><th>Joined</th><th>Days</th><th class="n">Salary</th><th>Status</th><th></th></tr></thead><tbody>${V.map(l=>{const p=hP(l.p),c=hC(l.co),j=hJ(l.j),o=HRL_ST.find(x=>x[0]===l.st)||HRL_ST[0];
+  return `<tr><td class="stk"><b>${h(p.n)}</b><span>${h(p.mob||'')}</span></td><td>${h(c.n)}</td><td>${h(j.role||'')}</td><td>${fmt(l.join)}</td><td class="n">${tenure(l)}</td><td class="n">${inr(l.sal)}</td>
+  <td><div class="hpl-sw"><button class="hpl-st ${o[2]}" data-a="hplOpen" data-id="${l.id}" aria-haspopup="true" aria-expanded="${S.hplO===l.id}">${o[1]} ▾</button>${l.exit&&['Exited','Absconded','Terminated','Replaced'].includes(l.st)?`<small>since ${fmt(l.exit)}</small>`:''}${S.hplO===l.id?`<div class="hpl-m" role="menu">${HRL_ST.map(x=>`<button role="menuitem" class="${x[0]===l.st?'on':''}" data-a="hplSet" data-id="${l.id}" data-s="${x[0]}"><i class="d ${x[2]}"></i>${x[1]}</button>`).join('')}</div>`:''}</div></td>
+  <td><button class="lnk" data-a="hrBill" data-id="${c.id}">MIS & billing</button></td></tr>`}).join('')||`<tr><td colspan="8">${empty('No one here')}</td></tr>`}</tbody></table></div>
+ <div class="note">Employees = job seekers who joined a client through us. Tap a status to change it — Working, Notice period, Completed 60 days, Exited, Absconded, Terminated or Replaced.</div>`};
+A.hplF=e=>{S.hplF=e.dataset.f;render()};
+A.hplOpen=e=>{S.hplO=S.hplO===e.dataset.id?null:e.dataset.id;render()};
+A.hplSet=e=>{const l=HR.L.find(x=>x.id===e.dataset.id);S.hplO=null;if(!l)return render();const s=e.dataset.s;if(l.st!==s){const was=l.st;l.st=s;if(['Exited','Absconded','Terminated','Replaced'].includes(s))l.exit=l.exit&&['Exited','Absconded','Terminated','Replaced'].includes(was)?l.exit:TODAY;else delete l.exit;
+ try{logA('HR employee status · '+hP(l.p).n+' → '+hrlLab(s))}catch(x){}save();toast(hP(l.p).n+' → '+hrlLab(s))}render()};
+if(!window._hplC){window._hplC=1;document.addEventListener('click',e=>{if(S.hplO&&!(e.target.closest&&e.target.closest('.hpl-sw'))){S.hplO=null;render()}})}
+document.head.insertAdjacentHTML('beforeend',`<style>.hpl-fs{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}.hpl-f{border:1px solid #D5DEE8;background:#fff;border-radius:999px;padding:7px 12px;font:inherit;font-size:13px;font-weight:700;color:#344054;cursor:pointer;transition:transform .15s,box-shadow .15s}.hpl-f i{font-style:normal;color:#667085;margin-left:3px}.hpl-f:hover{transform:scale(1.05);box-shadow:0 8px 16px -10px rgba(11,74,107,.5)}.hpl-f.on{background:#0B4A6B;color:#fff;border-color:#0B4A6B}.hpl-f.on i{color:#BFE3EA}
+.hpl-sw{position:relative;display:inline-block}.hpl-sw small{display:block;color:#98A2B3;font-size:11px;margin-top:2px}.hpl-st{border:0;border-radius:999px;padding:5px 11px;font:inherit;font-size:12.5px;font-weight:800;cursor:pointer;background:#EEF2F6;color:#344054;transition:transform .15s,box-shadow .15s}.hpl-st:hover{transform:scale(1.06);box-shadow:0 8px 16px -10px rgba(11,74,107,.55)}.hpl-st.g{background:#E3F6EA;color:#1F7A45}.hpl-st.a{background:#FFF4DB;color:#A15C00}.hpl-st.r{background:#FDE8E8;color:#B42318}
+.hpl-m{position:absolute;z-index:60;top:calc(100% + 6px);left:0;min-width:200px;background:#fff;border:1px solid #D5EDF1;border-radius:14px;padding:6px;box-shadow:0 18px 40px -14px rgba(11,74,107,.45);animation:hcbIn .14s ease}.hpl-m button{display:flex;align-items:center;gap:8px;width:100%;border:0;background:#fff;border-radius:10px;padding:9px 11px;font:inherit;font-size:13.5px;color:#1D2939;cursor:pointer;text-align:left;transition:transform .14s,box-shadow .14s,background .14s}.hpl-m button:hover{transform:scale(1.03);background:#E6F4F6;box-shadow:0 8px 18px -10px rgba(11,74,107,.5)}.hpl-m button.on{font-weight:800;color:#0B4A6B}.hpl-m .d{width:9px;height:9px;border-radius:50%;background:#98A2B3}.hpl-m .d.g{background:#22A55A}.hpl-m .d.a{background:#E0A100}.hpl-m .d.r{background:#D92D20}
+.xsheet:has(.hpl-m){overflow:visible}</style>`);
 /* 15 Dec (Darshan): sidebar taps needed 3–4 tries. Background refreshes (chat, tasks, alerts) were redrawing the page
    between press and release, so the browser dropped the click. Now: (1) no redraw while a finger/mouse is pressed — it waits
    until release; (2) sidebar menu items open on press for a mouse, so they react instantly. */
