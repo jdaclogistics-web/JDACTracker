@@ -49,7 +49,9 @@ function toL(t){const e=TS.emp[t.o];const {id,rid,t:ti,desc,o,proj,due,start,pri
   tags:(tags||[]).map(n=>({n,c:'#64748B'})),jp:{...rest,o,st,tags,with:rest.with||[],withEmp:(rest.with||[]).map(k=>TS.emp[k]&&TS.emp[k].id).filter(x=>x!=null)}}}
 const coreJ=t=>JSON.stringify(toL(t)),chkJ=t=>JSON.stringify((t.check||[]).map(c=>[c.t,!!c.d,c.due||'',c.o||'']));
 async function tsPull(){if(!tsOn()||TS.busy)return;TS.busy=true;let ch=false;
- try{const r=await lapi('GET','/api/team/tasks');
+ try{TS.nf=(TS.nf||0)+1;const r=await lapi('GET','/api/team/tasks'+(TS.v&&TS.nf%20?'?v='+encodeURIComponent(TS.v):''));
+  if(r&&r.same){TS.busy=false;return} /* 15 Dec: nothing changed on the server — skip (saves database reads) */
+  TS.v=r.v||null;
   TS.emp={};TS.key={};TS.keyL={};(r.emps||[]).forEach(e=>{const k=lvKey(e);if(e.active||!TS.emp[k])TS.emp[k]=e;TS.key[e.id]=k;if(e.legacy_id!=null)TS.keyL[e.legacy_id]=k});
   TS.pid={};TS.pkey={};const PR=r.projects.map(p=>{const nk=lvNorm(p.name),k=PKEY[nk]||'P'+p.id;TS.pid[k]=p.id;TS.pkey[p.id]=k;const old=D.projects.find(x=>x.id===k)||{};
    const m=[...new Set(p.members.map(x=>x.emp_id!=null?TS.key[x.emp_id]:x.person_id!=null?TS.keyL[x.person_id]:null).filter(Boolean))];return {...old,id:k,n:p.name,lid:p.id,m:m.length?m:(old.m||[]),lead:p.manager_emp!=null?(TS.key[p.manager_emp]||null):('manager_emp' in p?null:(old.lead||null))}});
@@ -94,7 +96,7 @@ if(LIVE){
    await tsPull();TS.ready=true;LV.ok=true;LV.at=new Date();LV.busy=false;_saveRaw();render();return}
   await _lvLoad();if(!LV.tok)return;D.tasks=D.tasks.filter(t=>!tsSeed(t.id));await tsPull();TS.ready=true;await tsMoveV1();await zenImport();tsPush()};
  const _out=lvOut;lvOut=function(q){TS.ready=false;TS.snap={};return _out(q)};
- setInterval(()=>{if(TS.ready&&document.visibilityState==='visible')tsPull()},15000); /* 15 Dec: changes by others show within ~15 s */
+ setInterval(()=>{if(TS.ready&&document.visibilityState==='visible')tsPull()},15000); /* 15 Dec: changes by others show within ~15 s — a check with no change now costs 1 database read */
  document.addEventListener('visibilitychange',()=>{if(TS.ready&&document.visibilityState==='visible')tsPull()});
  const _whoZ=A.whoSheet;A.whoSheet=()=>{if(LV.me&&LV.me.role==='partner')return sheet(`<h2>${h(LV.me.name)}</h2><p class="mut sm">${ZEN.name} · ${h(LV.me.username)}</p><button class="btn w" style="background:var(--r)" data-a="lvOut">Log out</button>`);return _whoZ()};
  const _rZ=render;render=function(){if(LV.me&&LV.me.role==='partner'&&LV.ok&&S.v!=='tasks')S.v='tasks';return _rZ.apply(this,arguments)};

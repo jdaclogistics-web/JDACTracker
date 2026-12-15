@@ -9,6 +9,7 @@ const T = [
   `CREATE TABLE IF NOT EXISTS pchat_groups (id TEXT PRIMARY KEY, data TEXT NOT NULL, srv TEXT NOT NULL)`,
   `CREATE TABLE IF NOT EXISTS pchat_msgs (id TEXT PRIMARY KEY, g TEXT NOT NULL, data TEXT NOT NULL, srv TEXT NOT NULL)`,
   `CREATE INDEX IF NOT EXISTS pchat_msgs_srv ON pchat_msgs (srv)`,
+  `CREATE INDEX IF NOT EXISTS pchat_groups_srv ON pchat_groups (srv)`,
   `CREATE TABLE IF NOT EXISTS pchat_keys (emp_id INTEGER PRIMARY KEY, k TEXT NOT NULL)`,
 ]
 let ready = false
@@ -42,12 +43,21 @@ export function registerPChat(on, X) {
   // everything new since `since` (ISO) for the groups I can see
   on('GET', '/api/pchat', async (env, req, url) => {
     const w = await who(env, req); const since = String(url.searchParams.get('since') || '')
-    const { results: G } = await env.DB.prepare('SELECT data FROM pchat_groups').all()
+    // 15 Dec (D1 read limit): with "since", read only what changed — not every group on every 5-second check
+    const { results: M } = since
+      ? await env.DB.prepare('SELECT data, srv, g FROM pchat_msgs WHERE srv > ? ORDER BY srv LIMIT 800').bind(since).all()
+      : await env.DB.prepare('SELECT data, srv, g FROM pchat_msgs ORDER BY srv DESC LIMIT 1500').all()
+    let G
+    if (since) {
+      const gids = [...new Set(M.map((r) => r.g).filter(Boolean))]
+      const { results: G1 } = await env.DB.prepare('SELECT data FROM pchat_groups WHERE srv > ?').bind(since).all()
+      const have = new Set(G1.map((r) => { try { return JSON.parse(r.data).id } catch { return '' } }))
+      const need = gids.filter((x) => !have.has(x))
+      const G2 = need.length ? (await env.DB.prepare(`SELECT data FROM pchat_groups WHERE id IN (${need.map(() => '?').join(',')})`).bind(...need).all()).results : []
+      G = [...G1, ...G2]
+    } else G = (await env.DB.prepare('SELECT data FROM pchat_groups').all()).results
     const groups = G.map((r) => JSON.parse(r.data)).filter((g) => canSee(w, g))
     const ids = new Set(groups.map((g) => g.id))
-    const { results: M } = since
-      ? await env.DB.prepare('SELECT data, srv FROM pchat_msgs WHERE srv > ? ORDER BY srv LIMIT 800').bind(since).all()
-      : await env.DB.prepare('SELECT data, srv FROM pchat_msgs ORDER BY srv DESC LIMIT 1500').all()
     const msgs = M.map((r) => ({ ...JSON.parse(r.data), _srv: r.srv })).filter((m) => ids.has(m.g))
     return json({ now: now(), key: w.key, groups: since ? groups.filter((g) => (g._srv || '') > since) : groups, msgs })
   })

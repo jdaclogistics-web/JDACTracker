@@ -10,6 +10,22 @@ import { pushNewTask, pushToEmployees } from './push.js'
 // 7 Dec 2026 (Darshan): projects are real cross-team missions only — no per-team "General", and these were removed
 export const PJ_GONE = ['pj_vid10', 'pj_bahiram', 'pj_gb50']
 export const pjDropped = (x) => !!x.gen || /^gen_/.test(String(x.id || '')) || PJ_GONE.includes(x.id) || /^(christmas campaign|goa reconciliation)$/i.test(String(x.n || '').trim())
+let tvReady = false
+async function tasksVer(env) {
+  try {
+    if (!tvReady) {
+      await env.DB.prepare('CREATE TABLE IF NOT EXISTS app_conf (k TEXT PRIMARY KEY, v TEXT NOT NULL)').run()
+      for (const ev of ['INSERT', 'UPDATE', 'DELETE']) {
+        const R = ev === 'DELETE' ? 'OLD' : 'NEW'
+        await env.DB.prepare(`CREATE TRIGGER IF NOT EXISTS tv_${ev.toLowerCase()} AFTER ${ev} ON legacy_records WHEN ${R}.tbl IN ('tasks','task_checklist','projects','project_members') BEGIN INSERT INTO app_conf (k, v) VALUES ('tv', CAST(abs(random()) AS TEXT)) ON CONFLICT(k) DO UPDATE SET v = excluded.v; END`).run()
+      }
+      await env.DB.prepare("INSERT OR IGNORE INTO app_conf (k, v) VALUES ('tv', CAST(abs(random()) AS TEXT))").run()
+      tvReady = true
+    }
+    const r = await env.DB.prepare("SELECT v FROM app_conf WHERE k = 'tv'").first()
+    return r ? String(r.v) : null
+  } catch { return null }
+}
 export function registerTeamTasks(on, X) {
   const { json, body, bad, HttpError, ADMIN_ROLES, verifyToken, nowIso, legacyPut, dropCache, audit } = X
   async function who(env, req) {
@@ -56,8 +72,12 @@ export function registerTeamTasks(on, X) {
     else await env.DB.prepare("INSERT INTO legacy_records (tbl, legacy_id, data) VALUES ('team_settings', 'main', ?)").bind(t).run()
     return json({ ok: true, updatedAt: cur.updatedAt })
   })
-  on('GET', '/api/team/tasks', async (env, req) => {
+  on('GET', '/api/team/tasks', async (env, req, url) => {
     const w = await who(env, req)
+    // 15 Dec (D1 read limit): a version number changes on every task / subtask / team write (database triggers).
+    // If the app already has this version, answer "same" — 1 row read instead of every task and subtask.
+    const tv = await tasksVer(env), have = url && url.searchParams ? url.searchParams.get('v') : null
+    if (tv && have && have === tv) return json({ same: true, v: tv })
     const [tasks, checks, projects, members] = await Promise.all([rows(env, 'tasks'), rows(env, 'task_checklist'), rows(env, 'projects'), rows(env, 'project_members')])
     const emps = w.partner ? [] : (await env.DB.prepare('SELECT id, legacy_id, name, role, active, department, designation FROM employees').all()).results
     const old = new Date(Date.now() - 45 * 864e5).toISOString().slice(0, 10)
@@ -72,7 +92,7 @@ export function registerTeamTasks(on, X) {
     }
     const byTask = {}; for (const c of checks) (byTask[String(c.taskId)] = byTask[String(c.taskId)] || []).push(c)
     return json({
-      now: nowIso(), emps,
+      v: tv, now: nowIso(), emps,
       projects: P.map((p) => ({ id: String(p.id), name: p.name, manager_emp: p.manager_emp ?? null, members: w.partner ? [] : members.filter((m) => String(m.projectId) === String(p.id)).map((m) => ({ emp_id: m.emp_id ?? null, person_id: m.personId ?? null })) })),
       tasks: T.map((t) => ({ ...t, checklist: (byTask[String(t.id)] || []).sort((a, b) => (a.pos ?? 999) - (b.pos ?? 999) || String(a._rid).localeCompare(String(b._rid))).map((c) => ({ title: c.title, done: String(c.done) === '1' || c.done === true, due: c.due || null, emp: c.assignee_emp ?? null })) })),
     })

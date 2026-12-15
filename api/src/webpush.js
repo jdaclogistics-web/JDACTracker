@@ -68,7 +68,7 @@ export async function sendWebPush(env, sub, payload) {
 
 /* ---------- in-app inbox (fallback when a phone has no push) ---------- */
 let inboxOk = false
-async function inbox(env) { if (inboxOk) return; await env.DB.prepare('CREATE TABLE IF NOT EXISTS alert_inbox (id INTEGER PRIMARY KEY AUTOINCREMENT, emp_id INTEGER NOT NULL, title TEXT, body TEXT, data TEXT, created_at TEXT NOT NULL, seen INTEGER DEFAULT 0)').run(); inboxOk = true }
+async function inbox(env) { if (inboxOk) return; await env.DB.prepare('CREATE TABLE IF NOT EXISTS alert_inbox (id INTEGER PRIMARY KEY AUTOINCREMENT, emp_id INTEGER NOT NULL, title TEXT, body TEXT, data TEXT, created_at TEXT NOT NULL, seen INTEGER DEFAULT 0)').run(); await env.DB.prepare('CREATE INDEX IF NOT EXISTS alert_inbox_emp ON alert_inbox (emp_id, seen, id)').run(); inboxOk = true }
 export async function inboxAdd(env, ids, title, body, data) {
   try { await inbox(env); const at = new Date().toISOString(); for (const id of ids) await env.DB.prepare('INSERT INTO alert_inbox (emp_id, title, body, data, created_at) VALUES (?, ?, ?, ?, ?)').bind(id, String(title || '').slice(0, 100), String(body || '').slice(0, 240), JSON.stringify(data || {}), at).run() } catch {}
 }

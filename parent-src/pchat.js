@@ -27,7 +27,7 @@ async function pcPull(){if(!PC.on)return;let r;try{r=await lapi('GET','/api/pcha
 async function pcStart(){if(PC.on||!(typeof tsOn==='function'&&tsOn())||!S.me)return;PC.on=true;
  try{await lapi('POST','/api/pchat/me',{key:S.me})}catch(e){console.warn('chat key',e&&e.message)}
  pcBase();await pcPull();await pcPush();
- PC.timer=setInterval(()=>{if(document.visibilityState==='visible'){pcPull()}},5000)}
+ PC.timer=setInterval(()=>{if(document.visibilityState==='visible'){pcPull()}},8000)}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&PC.on)pcPull()});
 {const _sv=save;save=function(){_sv.apply(this,arguments);if(PC.on){clearTimeout(PC.t);PC.t=setTimeout(pcPush,250)}}}
 /* start once the live login is ready */

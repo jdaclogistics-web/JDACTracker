@@ -189,6 +189,8 @@ export function registerLeads(on, X) {
   on('GET', '/api/crm/leads', async (env, req, url) => {
     await authUser(env, req)
     const since = url.searchParams.get('since') || ''
+    // 15 Dec (D1 read limit): index on the lead's server time, so a check reads only the new leads — not all of them every minute
+    if (!globalThis.__leadIx) { try { await env.DB.prepare("CREATE INDEX IF NOT EXISTS ix_lr_srv ON legacy_records (tbl, json_extract(data, '$.srv'))").run(); globalThis.__leadIx = 1 } catch { /* */ } }
     const { results } = await env.DB.prepare("SELECT data FROM legacy_records WHERE tbl = ? AND json_extract(data, '$.srv') > ? ORDER BY json_extract(data, '$.srv') LIMIT 500").bind(TBL, since).all()
     const leads = results.map((r) => JSON.parse(r.data))
     const st = await env.DB.prepare("SELECT key, value FROM app_settings WHERE key LIKE 'meta_poll_%'").all()
