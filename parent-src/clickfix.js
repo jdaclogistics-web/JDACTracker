@@ -110,3 +110,15 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 .atd-none{padding:28px;text-align:center;color:#667085}
 @media(max-width:900px){.atd-r{grid-template-columns:1fr auto;row-gap:8px}.atd-t,.atd-loc{display:none}.atd-st{grid-column:1}.atd-ch{grid-row:1/3;grid-column:2}}
 </style>`);
+/* 15 Dec (Darshan): refreshing the page keeps you where you were (Tasks, HR Desk tab, company tab …) instead of jumping to the Dashboard.
+   While the login data is still loading the access check can push the view to Home — the last real page is remembered separately and put back. */
+{const K='jdac_lastview',ready=()=>typeof LIVE==='undefined'||!LIVE||(LV&&LV.ok);let restored=false;
+ const keys=['v','ptab','tab','co','av','kv','tkpj','kp'];
+ const take=()=>{const o={};keys.forEach(k=>{if(S[k]!==undefined)o[k]=S[k]});return o};
+ let saved=null;try{saved=JSON.parse(sessionStorage.getItem(K)||'null')}catch(x){}
+ const _r=render;render=function(){
+  if(!restored&&ready()&&saved&&saved.v&&saved.v!=='home'){restored=true;try{if(typeof allowed!=='function'||isTop()||allowed(saved.v)){Object.assign(S,saved)}}catch(x){}}
+  else if(!restored&&ready())restored=true;
+  const o=_r.apply(this,arguments);
+  if(restored&&ready()){try{sessionStorage.setItem(K,JSON.stringify(take()))}catch(x){}}
+  return o}}
