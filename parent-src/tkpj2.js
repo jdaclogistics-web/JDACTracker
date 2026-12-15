@@ -75,7 +75,8 @@ if(typeof mtkHead==='function'){const _h2=mtkHead;mtkHead=function(){const o=_h2
 /* ---- owner's dashboard: "Projects you own" on Home and on top of Tasks ---- */
 function tkPjOwnBand(){if(S.tkpj)return '';const L=(D.tkProj||[]).filter(p=>!p.gen&&p.st!=='Done'&&tkPjOwnsMe(p));if(!L.length)return '';
  return `<div class="tkpjo"><div class="tkpjp-s">📁 Projects you own</div><div class="tkpjp-g">${L.map(tkPjCard).join('')}</div></div>`}
-{const _v=V.tasks;V.tasks=function(){return tkPjOwnBand()+_v.apply(this,arguments)}}
+/* 15 Dec (Darshan): no "Projects you own" band on top of Tasks — it cluttered project owners' Tasks page (e.g. Aman);
+   their projects are in the Projects filter like everyone else. The band stays on Home only. */
 if(typeof staffHome==='function'){const _sh=staffHome;staffHome=function(){const o=_sh.apply(this,arguments);return tkPjOwnBand()+o}}
 
 document.head.insertAdjacentHTML('beforeend',`<style>
