@@ -2423,3 +2423,36 @@ export async function shubhamSheet15Dec(env, legacyPut, nowIso) {
     await DB.prepare("UPDATE legacy_records SET data = ? WHERE tbl = 'tasks' AND legacy_id = ?").bind(JSON.stringify({ ...d, notes: String(d.notes || '').replace(/\n\nWho: Shubham\s*$/, '') + add + '\n\nWho: Shubham', updatedAt: nowIso() }), String(r.legacy_id)).run() }
   return T.length > 0
 }
+
+// 15 Dec (Darshan): Shubham's renewal payments task — one subtask per customer from the RENEWAL PAYMENT PENDING sheet, amount in brackets
+export async function shubhamRenewalSubs15Dec(env, legacyPut, nowIso) {
+  const DB = env.DB
+  const r = await DB.prepare("SELECT legacy_id, data FROM legacy_records WHERE tbl = 'tasks' AND json_extract(data, '$.cid') = 'sh15-renewals' LIMIT 1").first()
+  if (!r) return false
+  const sh = await DB.prepare("SELECT id FROM employees WHERE active = 1 AND name LIKE 'Shubham%' ORDER BY id LIMIT 1").first()
+  await DB.prepare("DELETE FROM legacy_records WHERE tbl = 'task_checklist' AND CAST(json_extract(data, '$.taskId') AS TEXT) = ?").bind(String(r.legacy_id)).run()
+  const D = '2026-12-19'
+  const S = [
+    ['7498607895 (₹47,000 — 8 renewals, Mar–Oct) · promised to pay on 28 Dec, wait till then', '2026-12-28', 0],
+    ['Manipal Hospital Pvt Ltd (₹44,232 — Oct ₹867 + Nov ₹43,365)', D, 0],
+    ['Kunal Dinkar Gaikwad · 8208748291 (₹25,000 — Jun–Oct)', D, 0],
+    ['9175278919 (₹21,000 — Sep–Nov)', D, 0],
+    ['Arnica Darius Watchmaker · 9834752669 (₹21,000 — May–Oct)', D, 0],
+    ['Navnath Parameswar Tandale · 9702393164 (₹15,000 — May–Sep)', D, 0],
+    ['Rishikesh Bhise · 8482889234 (₹12,000 — Sep–Nov)', D, 0],
+    ['9823087251 (₹9,000 — Oct–Nov)', D, 0],
+    ['Manda Kailash Bansode · 7743865368 / 8329034035 (₹9,000 — Sep–Nov)', D, 0],
+    ['8888818415 (₹8,000 — Apr–May)', D, 0],
+    ['8407992509 (₹4,000 — Aug)', D, 0],
+    ['8421790176 (₹3,000 — Oct)', D, 0],
+    ['Ravindra Sakharam Waghmare · 7263867063 (₹3,000 — marked "journal": confirm with accounts)', D, 0],
+    ['Shadab Tamboli · 9767865558 (₹1,000 — marked "cash payment": confirm cash received)', D, 0],
+    ['Tanmayee · 8897229404 (₹8,000) — already PAID', D, 1],
+    ['All collected → screenshots in the tracker, report to Darshan sir', D, 0],
+  ]
+  for (let k = 0; k < S.length; k++) await legacyPut(env, 'task_checklist', { taskId: Number(r.legacy_id) || r.legacy_id, title: S[k][0], done: S[k][2], pos: k, due: S[k][1], assignee_emp: sh ? sh.id : null, createdAt: nowIso() })
+  const d = JSON.parse(r.data)
+  const add = '\n\nTOTAL PENDING: ₹2,22,232 across 14 customers (Tanmayee already paid). 7498607895 has promised to pay on 28 Dec — follow up then; everyone else by Saturday 19 Dec.'
+  if (!String(d.notes || '').includes('TOTAL PENDING')) await DB.prepare("UPDATE legacy_records SET data = ? WHERE tbl = 'tasks' AND legacy_id = ?").bind(JSON.stringify({ ...d, notes: String(d.notes || '').replace(/\n\nWho: Shubham\s*$/, '') + add + '\n\nWho: Shubham', updatedAt: nowIso() }), String(r.legacy_id)).run()
+  return true
+}
