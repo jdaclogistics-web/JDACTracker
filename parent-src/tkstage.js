@@ -55,7 +55,7 @@ function tkBoard(){const pid=S.kp&&S.kp!=='all'?S.kp:'all',ST=tkStages(pid),L=tk
 
 /* ---- compact list (like the CRM list) ---- */
 function tkList(){const pid=S.kp&&S.kp!=='all'?S.kp:'all',ST=tkStages(pid),L=tkScope(),all=pid==='all';
- const row=t=>{const s=tkStageOf(t,ST),late=t.st!=='Done'&&t.due&&t.due<TODAY,can=isAdm()||t.o===S.me||t.by===S.me;
+ const row=t=>{const s=tkStageOf(t,ST),late=t.st!=='Done'&&t.due&&t.due<TODAY,can=isAdm()||t.o===S.me||t.by===S.me||(t.with||[]).includes(S.me);
   return `<tr data-a="tOpen" data-id="${t.id}" style="--sc:${s.c}"><td class="tkl-t"><b>${h(t.t)}</b>${(t.tags||[]).slice(0,2).map(g=>`<em>${h(g)}</em>`).join('')}</td>${all?`<td><i class="tkdot" style="background:${projCol(t.proj)}"></i>${h(((D.projects||[]).find(p=>p.id===t.proj)||{}).n||'—')}</td>`:''}
   <td><span class="tkl-p">${av(nm(t.o||''),'s')}${h(t.o?nmF(t.o):'—')}</span></td><td class="${late?'bad':''}">${t.due?fmt(t.due):'—'}${late?' · late':''}</td><td>${t.pri==='High'?'<span class="tkl-hi">High</span>':'<span class="mut">Normal</span>'}</td>
   <td onclick="event.stopPropagation()">${can?`<select class="tkl-s" data-ch="tkstg" data-id="${t.id}" aria-label="Stage">${ST.map(x=>`<option value="${x.k}" ${x.k===s.k?'selected':''}>${h(x.n)}</option>`).join('')}</select>`:`<span class="tkl-b">${h(s.n)}</span>`}</td></tr>`};

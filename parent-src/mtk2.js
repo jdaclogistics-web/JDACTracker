@@ -6,7 +6,7 @@
 if(typeof MTKV!=='undefined'){MTKV.length=0;MTKV.push(['mine','My work'],['tasks','Tasks'],['list','List'],['cal','Calendar'],['time','Timeline'],['ins','Insights'])}
 S.m2c=S.m2c||{};S.m2f=S.m2f||'open';
 A.mtkV=e=>{const t=e.dataset.t;S.mtkv=t;S.mtkL=false;if(t==='cal')S.ttab='cal';else if(t==='time')S.ttab='time';else S.ttab='proj';render();scrollTo(0,0)};
-const m2Can=t=>isAdm()||t.o===S.me||t.by===S.me;
+const m2Can=t=>isAdm()||t.o===S.me||t.by===S.me||(t.with||[]).includes(S.me);
 function m2Due(t){if(!t.due)return '<span class="m2d nd">No date</span>';const done=t.st==='Done',late=!done&&t.due<TODAY,tod=t.due===TODAY,tm=t.due===addD(TODAY,1);
  return `<span class="m2d ${late?'late':tod?'tod':''}">${tod?'Today':tm?'Tomorrow':fmt(t.due)}</span>`}
 function m2Row(t){const done=t.st==='Done',can=m2Can(t),p=tkPj(t.pj),ck=t.check||[],dn=ck.filter(c=>c.d).length,W=(t.with||[]).length,sel=S.tkselOn&&(S.tksel||[]).includes(t.id);

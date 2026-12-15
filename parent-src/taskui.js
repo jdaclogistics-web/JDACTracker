@@ -74,7 +74,7 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 const tStart=t=>{const s=t.start||addD(t.due,-(t.pri==='High'?4:2));return s>t.due?t.due:s};
 const tActive=t=>t.st!=='Done'&&tStart(t)<=TODAY&&t.due>=TODAY;
 const tLate=t=>t.st!=='Done'&&t.due<TODAY;
-const canMove=t=>isAdm()||t.o===S.me||t.by===S.me;
+const canMove=t=>isAdm()||t.o===S.me||t.by===S.me||(t.with||[]).includes(S.me);
 const dDiff=(a,b)=>Math.round((new Date(b+'T12:00:00')-new Date(a+'T12:00:00'))/864e5);
 function scopeTasks(){S.kp=S.kp||'all';return myTasks().filter(t=>S.kp==='all'||t.proj===S.kp)}
 

@@ -182,7 +182,7 @@ document.addEventListener('click',e=>{const s=e.target.closest&&e.target.closest
 /* ---- phone: List tab — compact rows grouped by stage: task · team · who · due ---- */
 function tkMList(){const pid=S.kp&&S.kp!=='all'&&!S.tkpj?S.kp:'all',ST=tkStages(pid),L=tkScope();
  const PPL=typeof tkAllPeople==='function'?tkAllPeople():STAFF;
- const row=t=>{const late=t.st!=='Done'&&t.due&&t.due<TODAY,p=tkPj(t.pj),can=isAdm()||t.o===S.me||t.by===S.me,W=(t.with||[]).length;
+ const row=t=>{const late=t.st!=='Done'&&t.due&&t.due<TODAY,p=tkPj(t.pj),can=isAdm()||t.o===S.me||t.by===S.me||(t.with||[]).includes(S.me),W=(t.with||[]).length;
   const who=h(tkWhoLbl(t)),due=t.due?fmt(t.due):'—';
   return `<div class="mlr"><button class="mlr-t" data-a="tOpen" data-id="${t.id}"><b>${h(t.t)}</b>${p?`<small>📁 ${h(p.n)}</small>`:''}</button><span class="mlr-tm"><i style="background:${projCol(t.proj)}"></i>${h(projN(t.proj))}</span>
   ${can?`<label class="mlr-o mlr-ed"><span>${who}</span><em>▾</em><select class="tkg-ed" data-tkge="o" data-id="${t.id}" aria-label="Assigned to">${[...new Set([...(t.o?[t.o]:[]),...PPL])].map(k=>`<option value="${k}" ${k===t.o?'selected':''}>${h(nmF(k))}</option>`).join('')}</select></label>`:`<span class="mlr-o">${who}</span>`}
@@ -291,7 +291,7 @@ body:has(.mtkfab) .vt-fab{right:calc(14px + 112px)!important}
      the list — Regional Carriers — was shown and could get saved by mistake).
    • Company (JDAC Logistics, GovaaBazaar, Studios…) is its own dropdown, after Team.
    • Phone: compact layout. */
-{const _w=tkWin;tkWin=function(t){let o=_w.apply(this,arguments);if(!t)return o;const can=isAdm()||t.o===S.me||t.by===S.me;
+{const _w=tkWin;tkWin=function(t){let o=_w.apply(this,arguments);if(!t)return o;const can=isAdm()||t.o===S.me||t.by===S.me||(t.with||[]).includes(S.me);
  const L=tkFormPjs(t.proj).filter(p=>p.id!==t.pj),cur=tkPj(t.pj),dis=can?'':'disabled';
  o=o.replace(/(<select data-ch="tkwP"[^>]*>)[\s\S]*?(<\/select>)/,(m,a,c)=>a+`<option value="" ${cur?'':'selected'}>— No project —</option>${cur?`<option value="${cur.id}" selected>📁 ${h(cur.n)}</option>`:''}${L.map(p=>`<option value="${p.id}">📁 ${h(p.n)}</option>`).join('')}`+c);
  const co=(typeof COK!=='undefined'?COK:Object.keys(CO||{}));
@@ -331,7 +331,7 @@ document.head.insertAdjacentHTML('beforeend',`<style>
  new MutationObserver(()=>{try{fixD()}catch(x){}}).observe(document.body,{childList:true,subtree:true})}
 
 /* Task window: tap "Due" to change the date (same saving as the list: logged, phone alert, synced) */
-{const _w=tkWin;tkWin=function(t){let o=_w.apply(this,arguments);if(!t)return o;const can=isAdm()||t.o===S.me||t.by===S.me;if(!can)return o;
+{const _w=tkWin;tkWin=function(t){let o=_w.apply(this,arguments);if(!t)return o;const can=isAdm()||t.o===S.me||t.by===S.me||(t.with||[]).includes(S.me);if(!can)return o;
  return o.replace(/<span class="tkdue([^"]*)"><small>Due<b>([^<]*)<\/b><\/small><\/span>/,(m,c,d)=>`<label class="tkdue tkdue-ed${c}" title="Change due date"><small>Due ✎<b>${d}</b></small><input type="date" class="tkg-ed" data-tkge="due" data-id="${t.id}" value="${t.due||''}" aria-label="Change due date"></label>`)}}
 document.addEventListener('change',e=>{const x=e.target;if(x&&x.dataset&&x.dataset.tkge==='due'&&x.closest&&x.closest('.tkdue-ed')){const t=(D.tasks||[]).find(y=>y.id===x.dataset.id);setTimeout(()=>{try{tkRe(t)}catch(_){}},50)}});
 document.head.insertAdjacentHTML('beforeend',`<style>
