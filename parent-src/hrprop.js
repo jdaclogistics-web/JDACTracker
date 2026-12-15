@@ -469,3 +469,10 @@ if(!window._hcoRad){window._hcoRad=1;document.addEventListener('mousedown',e=>{c
  H.C=H.C.filter(c=>!bad.includes(c.id));if(H.J)H.J=H.J.filter(j=>!bad.includes(j.co));if(H.L)H.L=H.L.filter(l=>!bad.includes(l.co)&&!(H.J&&l.j&&!H.J.some(j=>j.id===l.j)));
  if(S.jco&&bad.includes(S.jco))S.jco='all';if(S.hcid&&bad.includes(S.hcid))S.hcid=null;save();if(!document.querySelector('.sheet'))render()}catch(x){console.warn(x)}};
  setTimeout(run,500);const t=setInterval(()=>{n++;run();if(n>40)clearInterval(t)},3000)})();
+/* 15 Dec (Darshan): also remove the sample "Sunrise Hospital" lead from CRM and the "Sunrise Multispeciality" party (and its sample entries) from Accounts */
+(function sunDrop(){let n=0;const run=()=>{try{let ch=0;const isS=x=>/^sunrise (hospital|multispeciality)/i.test(String(x||''));
+ if(Array.isArray(D.wa)){const k=D.wa.length;D.wa=D.wa.filter(w=>!(w.team==='hr'&&isS(w.n)));if(D.wa.length!==k)ch=1}
+ const ax=D.ax;if(ax&&Array.isArray(ax.parties)){const ids=ax.parties.filter(p=>isS(p.n)).map(p=>p.id);if(ids.length){ax.parties=ax.parties.filter(p=>!ids.includes(p.id));if(Array.isArray(ax.txns))ax.txns=ax.txns.filter(t=>!ids.includes(t.party));ch=1}}
+ if(Array.isArray(D.invoices)){const k=D.invoices.length;D.invoices=D.invoices.filter(v=>!(v.co==='hr'&&(isS(v.to)||/^sai trading/i.test(String(v.to||'')))));if(D.invoices.length!==k)ch=1}
+ if(ch){save();if(!document.querySelector('.sheet'))render()}}catch(x){console.warn(x)}};
+ setTimeout(run,600);const t=setInterval(()=>{n++;run();if(n>40)clearInterval(t)},3000)})();
