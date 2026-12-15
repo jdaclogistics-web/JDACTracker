@@ -78,7 +78,11 @@ function tkMenFind(txt){return tkMenPpl().concat(S.me?[]:[]).filter(k=>new RegEx
   K.forEach(k=>{if(!tkAss(t).includes(k)&&k!==(t.by||'darshan')&&!(t.cc||[]).includes(k))(t.cc=t.cc||[]).push(k)});save();
   if(typeof LIVE!=='undefined'&&LIVE&&typeof lapi==='function'){lapi('POST','/api/tasks/mention',{taskId:t.id,title:t.t,text:v,keys:K,names:K.map(nmF),ids:K.map(k=>typeof TS!=='undefined'&&TS.emp&&TS.emp[k]?TS.emp[k].id:null).filter(Boolean)})
    .then(r=>{const no=(r&&r.noapp)||[];if(r&&!r.people)toast('Tagged '+K.map(nmF).join(', ')+' — but could not find them on the server');else if(no.length)toast('Tagged ✓ · no phone alert for '+no.join(', ')+': alerts are not switched on in their JDAC app yet',6000);else toast('Tagged '+K.map(nmF).join(', ')+' · phone alert sent 🔔')}).catch(x=>toast('Tagged, but the alert failed: '+x.message))}
-  else toast('Tagged '+K.map(nmF).join(', '))}}}catch(x){}return r}}
+  else toast('Tagged '+K.map(nmF).join(', '))}}
+  /* 15 Dec (Darshan): every message in a task's chat alerts everyone on that task (owner, working with, giver, people in the chat) — not only @tags */
+  if(t&&v&&typeof LIVE!=='undefined'&&LIVE&&typeof lapi==='function'){const tagged=/@/.test(v)?tkMenFind(v):[];const W=[...new Set([...tkAss(t),t.by||'darshan',...(t.cc||[])])].filter(k=>k&&k!==S.me&&!tagged.includes(k));
+   if(W.length)lapi('POST','/api/tasks/mention',{kind:'msg',taskId:t.id,title:t.t,text:v,keys:W,names:W.map(nmF),ids:W.map(k=>typeof TS!=='undefined'&&TS.emp&&TS.emp[k]?TS.emp[k].id:null).filter(Boolean)}).catch(()=>{})}
+ }catch(x){}return r}}
 /* highlight @names in the comments */
 new MutationObserver(()=>{try{document.querySelectorAll('#ov .tkw .tkb:not([data-mh]), #ov .tkw .w4m:not([data-mh]), #ov .tkw .tkmsg:not([data-mh])').forEach(el=>{el.dataset.mh=1;if(!/@/.test(el.textContent))return;
   tkMenPpl().concat([S.me]).filter(Boolean).forEach(k=>{const n=nmF(k);el.querySelectorAll('*').forEach(()=>{});el.innerHTML=el.innerHTML.split('@'+h(n)).join(`<b class="tkmen-at${k===S.me?' me':''}">@${h(n)}</b>`)})})}catch(x){}}).observe(document.body,{childList:true,subtree:true});

@@ -2358,3 +2358,27 @@ export async function amanStayDue15Dec(env, legacyPut, nowIso) {
   await DB.prepare("UPDATE legacy_records SET data = ? WHERE tbl = 'tasks' AND legacy_id = ?").bind(JSON.stringify({ ...d, due: '2026-12-16', jp: { ...(d.jp || {}), log }, updatedAt: nowIso() }), String(r.legacy_id)).run()
   return true
 }
+
+// 15 Dec (Darshan, voice): Shubham (Jupiter Pune) — by Saturday 19 Dec: clear pending equipment returns; collect pending renewal payments
+export async function shubhamJupiter15Dec(env, legacyPut, nowIso) {
+  const DB = env.DB
+  if (await DB.prepare("SELECT 1 AS x FROM legacy_records WHERE tbl = 'tasks' AND json_extract(data, '$.cid') = 'sh15-returns'").first()) return true
+  const sh = await DB.prepare("SELECT id, legacy_id FROM employees WHERE active = 1 AND name LIKE 'Shubham%' ORDER BY id LIMIT 1").first()
+  if (!sh) return false
+  const { results: P } = await DB.prepare("SELECT legacy_id, data FROM legacy_records WHERE tbl = 'projects'").all()
+  const wh = P.map((r) => ({ rid: r.legacy_id, d: JSON.parse(r.data) })).filter((x) => !/archiv|closed/i.test(String(x.d.status || '')) && !x.d.mergedInto).find((x) => /^warehouse/i.test(String(x.d.name || '').trim()))
+  const D0 = '2026-12-15', D = '2026-12-19', pid = wh ? (Number(wh.rid) || wh.rid) : null
+  const mk = async (cid, title, notes, S) => {
+    const tid = await legacyPut(env, 'tasks', { title, status: 'To do', type: 'One-time', priority: 'High', start: D0, due: D, notes, projectId: pid,
+      assigneeId: sh.legacy_id ?? null, assignee_emp: sh.id, cid, jp: { co: 'jupiter', by: 'darshan', o: 'shubham', st: 'To do', tags: [] }, createdAt: nowIso(), createdBy_name: 'Darshan Soni' })
+    for (let k = 0; k < S.length; k++) await legacyPut(env, 'task_checklist', { taskId: tid, title: S[k][0], done: 0, pos: k, due: S[k][1], assignee_emp: sh.id, createdAt: nowIso() })
+    await pushNewTask(env, { title, due: D, assignee_emp: sh.id, id: cid }, 'Darshan sir')
+  }
+  await mk('sh15-returns', 'Clear all pending returns by Saturday (19 Dec)',
+    'Bring the pending Jupiter equipment returns down to zero by this Saturday, 19 Dec. From now on every return must be closed within 7 days.\n\n• List every return pending today, with customer, item and since when.\n• Plan pickups, oldest first.\n• Collect, check the item, put it back in the warehouse (or mark repair / damaged) and update the status.\n• Report the count left each evening until it is zero.\n\nWho: Shubham',
+    [['List every pending return (customer, item, since when)', D0], ['Plan pickups, oldest first', '2026-12-16'], ['Collect, check and update each return in the tracker', '2026-12-18'], ['Zero pending returns — report to Darshan sir', D]])
+  await mk('sh15-renewals', 'Collect all pending renewal payments by Saturday (19 Dec)',
+    'Get every pending Jupiter renewal payment collected by this Saturday, 19 Dec.\n\n• List every customer whose renewal payment is pending: name, item, amount, since when.\n• Call / WhatsApp each customer and get the payment on Jupiter\'s QR; take the payment screenshot.\n• Update each renewal in the tracker with the screenshot so Jupiter can verify it.\n• If a customer will not renew, arrange the return pickup instead.\n• Report the pending amount left each evening until it is zero.\n\nWho: Shubham',
+    [['List every pending renewal payment (customer, item, amount, since when)', D0], ['Call / WhatsApp each customer for payment', '2026-12-17'], ['Payment screenshots uploaded + renewals updated in the tracker', '2026-12-18'], ['Zero pending renewal payments — report to Darshan sir', D]])
+  return true
+}
