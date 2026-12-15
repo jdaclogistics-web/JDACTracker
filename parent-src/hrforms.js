@@ -27,7 +27,9 @@ const hfIcon=t=>(HF_T[t]||HF_T.text)[1];
 function hfInput(x){const ph=h(x.ph||'');switch(x.type){
  case 'long':return `<div class="hf-in hf-ta">${ph||'Enter text…'}</div>`;case 'date':return `<div class="hf-in">📅 <span>Pick a date…</span></div>`;case 'phone':return `<div class="hf-in">☎ <span>${ph||'98765 43210'}</span></div>`;
  case 'email':return `<div class="hf-in">✉ <span>${ph||'email@example.com'}</span></div>`;case 'file':return `<div class="hf-drop">⬆<span>Drop files or click to upload</span></div>`;
- case 'choice':case 'radio':case 'check':return `<textarea class="hf-ops" data-hf="ops" data-k="${x.key}" rows="3" placeholder="One option per line">${h((x.options||[]).join('\n'))}</textarea>`;
+ case 'choice':case 'radio':case 'check':{const O=x.options||[],op=S.hfOps===x.key;
+  const pv=x.type==='choice'?`<div class="hf-in hf-dd"><span>Select</span><i>▾</i></div>`:`<div class="hf-opv">${O.slice(0,4).map(o=>`<span>${x.type==='radio'?'◯':'☐'} ${h(o)}</span>`).join('')}${O.length>4?`<span class="mut">+${O.length-4} more</span>`:''}</div>`;
+  return pv+`<button type="button" class="hf-opb" data-a="hfOpsT" data-k="${x.key}">${op?'✓ Done':'✎ Edit options'} <small>${O.length} option${O.length===1?'':'s'}</small></button>`+(op?`<textarea class="hf-ops" data-hf="ops" data-k="${x.key}" rows="${Math.min(10,Math.max(3,O.length+1))}" placeholder="One option per line">${h(O.join('\n'))}</textarea>`:'')}
  case 'yesno':return `<div class="hf-yn"><span>Yes</span><span>No</span></div>`;case 'rating':return `<div class="hf-yn">${[1,2,3,4,5].map(n=>`<span>★${n}</span>`).join('')}</div>`;case 'section':return '';
  default:return `<div class="hf-in">T <span>${ph||'Enter text…'}</span></div>`}}
 function hfDraw(){const f=HFB;if(!f)return;const old=document.getElementById('hfb'),sc=old?(old.querySelector('.hf-mid')||{}).scrollTop:0,ls=old?(old.querySelector('.hf-fl')||{}).scrollTop:0;if(old)old.remove();
@@ -159,3 +161,8 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 .hfa-k{display:flex;gap:12px;padding:6px 0;border-top:1px solid #F2F4F7}.hfa-k span{width:42%;color:#667085;font-size:12.5px}.hfa-k b{flex:1;font-size:13.5px;word-break:break-word}
 .hfa-f{display:flex;flex-wrap:wrap;gap:6px;flex:1}.hfa-f button{border:1px solid #D0D5DD;background:#F9FAFB;border-radius:8px;padding:5px 9px;font:inherit;font-size:12.5px;cursor:pointer}.hfa-f button:hover{background:#EEF4FF;border-color:#2F6BE0}
 </style>`);
+
+/* 15 Dec (Darshan): dropdown questions show as a closed dropdown in the builder; the option list opens only with "Edit options" */
+A.hfOpsT=e=>{const k=e.dataset.k;S.hfOps=S.hfOps===k?null:k;hfDraw()};
+document.head.insertAdjacentHTML('beforeend',`<style>.hf-dd{display:flex;justify-content:space-between;align-items:center;color:#667085}.hf-dd i{font-style:normal;color:#0B4A6B}
+.hf-opv{display:flex;flex-direction:column;gap:6px;color:#475467;font-size:13.5px}.hf-opb{margin-top:8px;border:1px dashed #9FD8DF;background:#F4FAFB;color:#0B4A6B;border-radius:9px;padding:6px 10px;font:inherit;font-size:12.5px;font-weight:700;cursor:pointer}.hf-opb small{color:#667085;font-weight:500;margin-left:4px}.hf-opb:hover{transform:scale(1.03);box-shadow:0 8px 16px -10px rgba(11,74,107,.5)}</style>`);
