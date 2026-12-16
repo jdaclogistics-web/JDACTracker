@@ -907,7 +907,7 @@ html.in-frame #vbar{display:none!important}
 <body>
 <div id="app"></div>
 <script>
-const PANEL_BUILD='20261216172751';
+const PANEL_BUILD='20261216173751';
 
 'use strict';
 /* =================== helpers =================== */
@@ -12966,7 +12966,7 @@ html.mob.mconvon .ptrb{display:none}body:has(.gabar) .ptrb{bottom:calc(150px + e
 (function(){const C=window.Capacitor;if(!C||!(C.isNativePlatform&&C.isNativePlatform())||window.parent!==window)return;
  let U;try{U=C.registerPlugin?C.registerPlugin('CapacitorUpdater'):(C.Plugins||{}).CapacitorUpdater}catch(x){}if(!U)return;
  try{U.notifyAppReady()}catch(x){}
- const FEED='https://raw.githubusercontent.com/jdaclogistics-web/JDACTracker/live/version.json';let busy=false;
+ const FEED='https://jdac-tracker-api.jdaclogistics.workers.dev/app/version.json' /* 16 Dec: through our own server — GitHub fails on some networks */;let busy=false;
  /* 9 Dec fix: never block the screen while downloading (small bar at the top instead), give up after 2 min,
     and reuse a copy that was already downloaded (the app's own updater may have fetched it a moment earlier). */
  const bar=(pc,msg)=>{let x=document.getElementById('apkbar');if(pc===null){x&&x.remove();return}if(!x){x=document.createElement('div');x.id='apkbar';x.style.cssText='position:fixed;left:0;right:0;top:0;z-index:99999;background:#1F3780;color:#fff;font:600 12.5px/1.2 system-ui,sans-serif;padding:calc(env(safe-area-inset-top,0px) + 6px) 14px 7px;display:flex;gap:10px;align-items:center;box-shadow:0 2px 8px rgba(0,0,0,.2)';document.body.appendChild(x)}
