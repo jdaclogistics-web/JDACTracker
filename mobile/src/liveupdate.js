@@ -18,6 +18,8 @@ export async function liveUpdate({ onStatus, quiet } = {}) {
     if (cur?.bundle?.version === v.version) return
     let bundle = null
     try { const L = await Updater.list(); bundle = (L?.bundles || []).find((x) => x.version === v.version && !/error|delete/i.test(x.status || '')) || null } catch { /* */ }
+    // 16 Dec: if the new version is already downloaded and the app has only just opened (nobody is working yet), switch to it now
+    if (quiet && bundle && typeof performance !== 'undefined' && performance.now() < 8000) { try { await Updater.set(bundle); return } catch { /* */ } }
     if (quiet) { // 12 Dec: download in the background and use it from the next app start — never restart mid-work
       if (!bundle) bundle = await Updater.download({ url: v.url, version: v.version })
       try { await Updater.next({ id: bundle.id }) } catch { /* */ }
