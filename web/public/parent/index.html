@@ -907,7 +907,7 @@ html.in-frame #vbar{display:none!important}
 <body>
 <div id="app"></div>
 <script>
-const PANEL_BUILD='20261216173751';
+const PANEL_BUILD='20261216175522';
 
 'use strict';
 /* =================== helpers =================== */
@@ -3987,7 +3987,8 @@ function toL(t){const e=TS.emp[t.o];const {id,rid,t:ti,desc,o,proj,due,start,pri
  return {cid:t.id,title:ti,notes:desc||'',status:ST2L(t),priority:pri||'Normal',due,start:start||null,type:type||'One-time',projectId:TS.pid[proj]||null,assignee_emp:e?e.id:null,assigneeId:e&&e.legacy_id!=null?e.legacy_id:null,
   tags:(tags||[]).map(n=>({n,c:'#64748B'})),jp:{...rest,o,st,tags,with:rest.with||[],withEmp:(rest.with||[]).map(k=>TS.emp[k]&&TS.emp[k].id).filter(x=>x!=null)}}}
 const coreJ=t=>JSON.stringify(toL(t)),chkJ=t=>JSON.stringify((t.check||[]).map(c=>[c.t,!!c.d,c.due||'',c.o||'']));
-async function tsPull(){if(!tsOn()||TS.busy)return;TS.busy=true;let ch=false;
+async function tsPull(){if(TS.busy&&TS.t0&&Date.now()-TS.t0>40000)TS.busy=false; /* 16 Dec: a stuck sync never blocks the next one */
+ if(!tsOn()||TS.busy)return;TS.busy=true;TS.t0=Date.now();let ch=false;
  try{TS.nf=(TS.nf||0)+1;const r=await lapi('GET','/api/team/tasks'+(TS.v&&TS.nf%20?'?v='+encodeURIComponent(TS.v):''));
   if(r&&r.same){TS.busy=false;return} /* 15 Dec: nothing changed on the server — skip (saves database reads) */
   TS.v=r.v||null;TS.diag=Object.assign({at:new Date()},r.diag||{});
@@ -12938,7 +12939,8 @@ const ptrGo=()=>{const el=document.querySelector('.ptrb');el&&el.classList.add('
  /* inside the employee app's Tasks screen: the app itself checks for an update, then reloads this screen */
  if(typeof APPM!=='undefined'&&APPM&&window.parent!==window){try{parent.postMessage({jdacRefresh:1},'*')}catch(x){}return}
  /* phone app (admin screen): get the newest version first */
- if(typeof window.apkUpdateNow==='function'){try{toast('Checking for updates…')}catch(x){}if(await window.apkUpdateNow(true))return}
+ /* 16 Dec: phone app (admin screen) — pull down / ↻ = the full Sync in place (no app restart). App updates download quietly and apply at next open. */
+ if(window.Capacitor&&typeof A!=='undefined'&&typeof A.appSync==='function'&&typeof tsOn==='function'&&tsOn()){try{await A.appSync()}catch(x){}const el2=document.querySelector('.ptrb');el2&&el2.classList.remove('spin');try{ptrShow(0)}catch(x){}return}
  if(typeof window.ptrGoFresh==='function')window.ptrGoFresh();else location.reload()},150)};
 const ptrTop=t=>{for(let e=t;e&&e!==document.body;e=e.parentElement){const cs=getComputedStyle(e);if(/(auto|scroll)/.test(cs.overflowY)&&e.scrollHeight>e.clientHeight+2&&e.scrollTop>0)return false}return (document.scrollingElement||document.documentElement).scrollTop<=0};
 const ptrBlock=()=>document.querySelector('.sheet,.ov.on,.tmplay,.modal.on,dialog[open]')||document.documentElement.classList.contains('mconvon');
@@ -13822,7 +13824,8 @@ A.appSync=async()=>{if(window.__syncing)return;window.__syncing=1;const b=docume
   try{if(typeof tsPush==='function')await tsPush()}catch(x){}
   try{TS.busy=false;TS.v=null;TS.nf=0;const bkT=D.tasks,bkS=TS.snap,keep=(D.tasks||[]).filter(t=>!t.rid&&!TS.snap[t.id]);TS.snap={};D.tasks=keep;TS.err='';await tsPull();if(TS.err||!TS.v){D.tasks=bkT;TS.snap=bkS;toast('⚠ Could not reach the server — '+(TS.err||'try again'))}}catch(x){}try{TKS.busy=false;await tksPull()}catch(x){}try{if(typeof pcPull==='function')await pcPull()}catch(x){}
   render();
-  if(window.Capacitor&&typeof window.apkUpdateNow==='function'){const up=await window.apkUpdateNow(true);if(!up)toast('Synced ✓ · version '+(typeof PANEL_BUILD!=='undefined'?PANEL_BUILD.slice(4,8)+'-'+PANEL_BUILD.slice(8,12):''))}
+  /* 16 Dec: in the phone app, Sync NEVER restarts the app — a new version downloads quietly and is used the next time the app opens */
+  if(window.Capacitor&&typeof window.apkUpdateNow==='function'){try{window.apkUpdateNow(false)}catch(x){}toast(TS.diag&&TS.diag.total!=null?'Synced ✓ · '+TS.diag.sent+' tasks':'Synced ✓')}
   else if(/^https:/.test(location.protocol)&&typeof PANEL_BUILD!=='undefined'){const t=await (await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'})).text();const m=t.match(/PANEL_BUILD='(\w+)'/);if(m&&m[1]!==PANEL_BUILD){toast('New version — reloading');setTimeout(()=>location.replace(wvFresh()),600)}else toast('Synced ✓')}
   else toast('Synced ✓')}finally{window.__syncing=0;const b2=document.querySelector('[data-a=appSync]');if(b2)b2.classList.remove('spin')}};
 if(typeof mtkHead==='function'){const _h3=mtkHead;mtkHead=function(){return _h3.apply(this,arguments).replace('<button class="mtkib','<button class="mtkib mtksync" data-a="appSync" aria-label="Sync now" title="Sync now">⟳</button><button class="mtkib')}}
@@ -17382,6 +17385,8 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 
 /* 16 Dec: sync status line on Tasks (last wrapper, so nothing redraws over it) — login the server sees, tasks sent / total, or the sync error */
 {const _r=render;render=function(){const o=_r.apply(this,arguments);try{if(S.v==='tasks'){const m=document.getElementById('main');if(m&&!m.querySelector('.syncln')){const d=TS.diag||{},t=d.at?d.at.toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'}):'';
- const txt=TS.err?`⚠ Sync error: ${h(TS.err)} · showing ${(D.tasks||[]).length} saved tasks`:d.total!=null?`Last synced ${t} · ${d.sent} of ${d.total} tasks · login: ${h(d.login||'')} (${h(d.role||'')})${d.all?' · sees all':''}`:`Not synced yet · ${(D.tasks||[]).length} saved tasks · live ${typeof tsOn==='function'&&tsOn()?'on':'off'}`;
- m.insertAdjacentHTML('afterbegin',`<div class="syncln" style="font-size:12px;color:${TS.err?'#C0392B':'#667085'};padding:4px 4px 8px;font-weight:600">${txt}</div>`)}}}catch(x){}return o}}
+ const txt=TS.err?`⚠ Sync error: ${h(TS.err)} · showing ${(D.tasks||[]).length} saved tasks`:d.total!=null?`Last synced ${t} · ${d.sent} of ${d.total} tasks · login: ${h(d.login||'')} (${h(d.role||'')})${d.all?' · sees all':''}`:TS.busy?`Syncing with the server… · ${(D.tasks||[]).length} saved tasks shown meanwhile`:`Not synced yet · ${(D.tasks||[]).length} saved tasks · live ${typeof tsOn==='function'&&tsOn()?'on':'off'}`;
+ const st0=TS.busy?'busy':TS.diag?String(TS.diag.at):'none';m.insertAdjacentHTML('afterbegin',`<div class="syncln" data-st="${h(st0)}" style="font-size:12px;color:${TS.err?'#C0392B':'#667085'};padding:4px 4px 8px;font-weight:600">${txt}</div>`)}}}catch(x){}return o}}
+/* 16 Dec: keep the sync line current while a sync runs */
+setInterval(()=>{try{if(S.v==='tasks'&&!document.querySelector('.sheet')){const e=document.querySelector('.syncln');const want=TS.busy?'busy':TS.diag?String(TS.diag.at):'none';if(e&&e.dataset.st!==want){e.remove();render()}}}catch(x){}},2000);
 </script></body></html>

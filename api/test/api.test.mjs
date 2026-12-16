@@ -252,6 +252,11 @@ console.log('24h auto-logout')
     r = await seeR(); ok(r.has('vWh') && !r.has('vOther'), 'team owner sees every task of his team only')
     const all2 = new Set((await call('GET', '/api/team/tasks', null, DEV)).data.tasks.map((t) => t.cid)); ok(['vOwn', 'vGave', 'vOther', 'vWh'].every((c) => all2.has(c)), 'Darshan sees every task')
     ok((await call('GET', '/api/legacy/rows?tbl=tasks', null, KT)).status === 403, 'staff cannot read raw task rows')
+    // a screen can never wipe many tasks at once (16 Dec data-loss)
+    const ids = ['vOwn', 'vGave', 'vOther', 'vTag', 'vWh', 'kA1']
+    const rr = await call('POST', '/api/team/tasks', { tasks: ids.map((c) => ({ data: { cid: c }, deleted: true })) }, HR)
+    const left = new Set((await call('GET', '/api/team/tasks', null, HR)).data.tasks.map((t) => t.cid))
+    ok(ids.every((c) => left.has(c)) && ids.every((c) => rr.data.stale.includes(c)), 'more than 5 deletes in one save are refused — tasks stay')
     // the login that owns Darshan's tasks sees everything, whatever name is on it
     const cd = await call('POST', '/api/admin/employees', { name: 'JDAC Director', phone: '9811100088', password: 'abcdef' }, HR)
     const DT = (await call('POST', '/api/login', { username: cd.data.username, password: 'abcdef', device_id: 'd-dd' })).data.token

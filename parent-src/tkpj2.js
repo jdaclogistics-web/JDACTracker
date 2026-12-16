@@ -222,7 +222,8 @@ A.appSync=async()=>{if(window.__syncing)return;window.__syncing=1;const b=docume
   try{if(typeof tsPush==='function')await tsPush()}catch(x){}
   try{TS.busy=false;TS.v=null;TS.nf=0;const bkT=D.tasks,bkS=TS.snap,keep=(D.tasks||[]).filter(t=>!t.rid&&!TS.snap[t.id]);TS.snap={};D.tasks=keep;TS.err='';await tsPull();if(TS.err||!TS.v){D.tasks=bkT;TS.snap=bkS;toast('⚠ Could not reach the server — '+(TS.err||'try again'))}}catch(x){}try{TKS.busy=false;await tksPull()}catch(x){}try{if(typeof pcPull==='function')await pcPull()}catch(x){}
   render();
-  if(window.Capacitor&&typeof window.apkUpdateNow==='function'){const up=await window.apkUpdateNow(true);if(!up)toast('Synced ✓ · version '+(typeof PANEL_BUILD!=='undefined'?PANEL_BUILD.slice(4,8)+'-'+PANEL_BUILD.slice(8,12):''))}
+  /* 16 Dec: in the phone app, Sync NEVER restarts the app — a new version downloads quietly and is used the next time the app opens */
+  if(window.Capacitor&&typeof window.apkUpdateNow==='function'){try{window.apkUpdateNow(false)}catch(x){}toast(TS.diag&&TS.diag.total!=null?'Synced ✓ · '+TS.diag.sent+' tasks':'Synced ✓')}
   else if(/^https:/.test(location.protocol)&&typeof PANEL_BUILD!=='undefined'){const t=await (await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'})).text();const m=t.match(/PANEL_BUILD='(\w+)'/);if(m&&m[1]!==PANEL_BUILD){toast('New version — reloading');setTimeout(()=>location.replace(wvFresh()),600)}else toast('Synced ✓')}
   else toast('Synced ✓')}finally{window.__syncing=0;const b2=document.querySelector('[data-a=appSync]');if(b2)b2.classList.remove('spin')}};
 if(typeof mtkHead==='function'){const _h3=mtkHead;mtkHead=function(){return _h3.apply(this,arguments).replace('<button class="mtkib','<button class="mtkib mtksync" data-a="appSync" aria-label="Sync now" title="Sync now">⟳</button><button class="mtkib')}}

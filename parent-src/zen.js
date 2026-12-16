@@ -48,7 +48,8 @@ function toL(t){const e=TS.emp[t.o];const {id,rid,t:ti,desc,o,proj,due,start,pri
  return {cid:t.id,title:ti,notes:desc||'',status:ST2L(t),priority:pri||'Normal',due,start:start||null,type:type||'One-time',projectId:TS.pid[proj]||null,assignee_emp:e?e.id:null,assigneeId:e&&e.legacy_id!=null?e.legacy_id:null,
   tags:(tags||[]).map(n=>({n,c:'#64748B'})),jp:{...rest,o,st,tags,with:rest.with||[],withEmp:(rest.with||[]).map(k=>TS.emp[k]&&TS.emp[k].id).filter(x=>x!=null)}}}
 const coreJ=t=>JSON.stringify(toL(t)),chkJ=t=>JSON.stringify((t.check||[]).map(c=>[c.t,!!c.d,c.due||'',c.o||'']));
-async function tsPull(){if(!tsOn()||TS.busy)return;TS.busy=true;let ch=false;
+async function tsPull(){if(TS.busy&&TS.t0&&Date.now()-TS.t0>40000)TS.busy=false; /* 16 Dec: a stuck sync never blocks the next one */
+ if(!tsOn()||TS.busy)return;TS.busy=true;TS.t0=Date.now();let ch=false;
  try{TS.nf=(TS.nf||0)+1;const r=await lapi('GET','/api/team/tasks'+(TS.v&&TS.nf%20?'?v='+encodeURIComponent(TS.v):''));
   if(r&&r.same){TS.busy=false;return} /* 15 Dec: nothing changed on the server — skip (saves database reads) */
   TS.v=r.v||null;TS.diag=Object.assign({at:new Date()},r.diag||{});

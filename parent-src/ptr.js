@@ -6,7 +6,8 @@ const ptrGo=()=>{const el=document.querySelector('.ptrb');el&&el.classList.add('
  /* inside the employee app's Tasks screen: the app itself checks for an update, then reloads this screen */
  if(typeof APPM!=='undefined'&&APPM&&window.parent!==window){try{parent.postMessage({jdacRefresh:1},'*')}catch(x){}return}
  /* phone app (admin screen): get the newest version first */
- if(typeof window.apkUpdateNow==='function'){try{toast('Checking for updates…')}catch(x){}if(await window.apkUpdateNow(true))return}
+ /* 16 Dec: phone app (admin screen) — pull down / ↻ = the full Sync in place (no app restart). App updates download quietly and apply at next open. */
+ if(window.Capacitor&&typeof A!=='undefined'&&typeof A.appSync==='function'&&typeof tsOn==='function'&&tsOn()){try{await A.appSync()}catch(x){}const el2=document.querySelector('.ptrb');el2&&el2.classList.remove('spin');try{ptrShow(0)}catch(x){}return}
  if(typeof window.ptrGoFresh==='function')window.ptrGoFresh();else location.reload()},150)};
 const ptrTop=t=>{for(let e=t;e&&e!==document.body;e=e.parentElement){const cs=getComputedStyle(e);if(/(auto|scroll)/.test(cs.overflowY)&&e.scrollHeight>e.clientHeight+2&&e.scrollTop>0)return false}return (document.scrollingElement||document.documentElement).scrollTop<=0};
 const ptrBlock=()=>document.querySelector('.sheet,.ov.on,.tmplay,.modal.on,dialog[open]')||document.documentElement.classList.contains('mconvon');
