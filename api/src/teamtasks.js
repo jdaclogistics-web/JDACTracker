@@ -2878,3 +2878,24 @@ export async function gstFix16Dec(env, legacyPut, nowIso) {
   }
   return true
 }
+
+// 16 Dec (Darshan): Mohin + Balaji — list of potential franchisees who want to invest in a JDAC franchise (today)
+export async function franchList16Dec(env, legacyPut, nowIso) {
+  const DB = env.DB
+  if (await DB.prepare("SELECT 1 AS x FROM legacy_records WHERE tbl = 'tasks' AND json_extract(data, '$.cid') = 'm16-fr-list'").first()) return true
+  const emp = (q) => DB.prepare('SELECT id, legacy_id FROM employees WHERE active = 1 AND name LIKE ? ORDER BY id LIMIT 1').bind(q).first()
+  const mo = await emp('Mohin%'), ba = await emp('Balaji%')
+  if (!mo) return false
+  const { results: P } = await DB.prepare("SELECT legacy_id, data FROM legacy_records WHERE tbl = 'projects'").all()
+  const al = P.map((r) => ({ rid: r.legacy_id, d: JSON.parse(r.data) })).filter((x) => !/archiv|closed/i.test(String(x.d.status || '')) && !x.d.mergedInto).find((x) => /^alliances?/i.test(String(x.d.name || '').trim()))
+  const D = '2026-12-16', title = 'Potential franchisee list — everyone who wants to invest in a JDAC franchise (send to Darshan sir today)'
+  const tid = await legacyPut(env, 'tasks', { title, status: 'To do', type: 'One-time', priority: 'High', start: D, due: D,
+    notes: 'Give Darshan sir today the list of potential franchisees who want to invest in a JDAC franchise.\n\nFor each person: name, mobile, city / area, current business, investment ready (amount), interest level (hot / warm / cold), last talk date and next step.\nSources: franchisee leads in the CRM (Meta ads), calls and meetings done so far, references.\n\nWho: Mohin, Balaji',
+    projectId: al ? (Number(al.rid) || al.rid) : null, assigneeId: mo.legacy_id ?? null, assignee_emp: mo.id, cid: 'm16-fr-list',
+    jp: { co: 'log', by: 'darshan', o: 'mohin', st: 'To do', pj: 'pj_franchise', tags: ['Franchise'], withEmp: ba ? [ba.id] : [] }, createdAt: nowIso(), createdBy_name: 'Darshan Soni' })
+  const S = ['Pull every franchisee lead from the CRM + calls / meetings so far', 'Call to confirm interest and investment amount', 'Mark each hot / warm / cold with next step', 'Send the list to Darshan sir today']
+  for (let k = 0; k < S.length; k++) await legacyPut(env, 'task_checklist', { taskId: tid, title: S[k], done: 0, pos: k, due: D, assignee_emp: k === 1 && ba ? ba.id : mo.id, createdAt: nowIso() })
+  await pushNewTask(env, { title, due: D, assignee_emp: mo.id, id: 'm16-fr-list' }, 'Darshan sir')
+  if (ba) await pushNewTask(env, { title, due: D, assignee_emp: ba.id, id: 'm16-fr-list' }, 'Darshan sir')
+  return true
+}
