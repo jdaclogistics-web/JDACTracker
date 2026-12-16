@@ -46,6 +46,45 @@ export function registerTeamTasks(on, X) {
   const cidOne = (L) => { const best = {}; for (const t of L) { if (!t.cid) continue; const b = best[t.cid]; if (!b || String(t.updatedAt || t.createdAt || '') > String(b.updatedAt || b.createdAt || '')) best[t.cid] = t }
     return L.filter((t) => !t.cid || best[t.cid] === t) }
   const retMine = (t, k) => { const jp = (t && t.jp) || {}; return !!k && (jp.o === k || (Array.isArray(jp.with) && jp.with.includes(k))) }
+  // 16 Dec (Darshan): WHO SEES WHICH TASK — decided on the server, so no screen, search or phone can show more.
+  //  • Darshan and Nameera see every task.
+  //  • A team owner (the team's manager) sees every task of that team only.
+  //  • Everyone else sees a task only if they own it, work on it with someone, have a subtask in it, gave it, or were tagged in it.
+  const TOP_RE = /^(darshan|nameera|namira)\b/i
+  const isTopEmp = (me) => !!me && TOP_RE.test(String(me.name || '').trim())
+  const nmParts = (n) => String(n || '').toLowerCase().replace(/[^a-z ]/g, ' ').split(/\s+/).filter(Boolean)
+  const nameKeys = (n) => { const p = nmParts(n); if (!p.length) return []; const f = p[0], l = p[p.length - 1]; return [...new Set([f, p.join(''), p.length > 1 ? f + l[0] : f, p.length > 1 ? f + l : f])] }
+  // the panel stores people by a short key (jp.o, jp.by, jp.cc…); every saved task also carries the owner's employee id,
+  // so the tasks themselves tell which key belongs to which employee
+  function keyMap(tasks, emps) {
+    const cnt = {}, bump = (k, e) => { if (!k || e == null) return; const c = cnt[k] = cnt[k] || {}; c[e] = (c[e] || 0) + 1 }
+    for (const t of tasks) { const jp = t.jp || {}; bump(jp.o, t.assignee_emp); const W = Array.isArray(jp.with) ? jp.with : [], E = Array.isArray(jp.withEmp) ? jp.withEmp : []; if (W.length && W.length === E.length) W.forEach((k, i) => bump(k, E[i])) }
+    const m = {}; for (const k in cnt) { const best = Object.entries(cnt[k]).sort((a, b) => b[1] - a[1])[0]; m[k] = Number(best[0]) }
+    // keys never seen next to an id: match by name, only when exactly one active employee fits
+    const byName = {}; for (const e of emps || []) if (e.active) for (const k of nameKeys(e.name)) (byName[k] = byName[k] || []).push(e.id)
+    return { m, byName }
+  }
+  function myKeys(me, km) {
+    const K = new Set(); for (const k in km.m) if (km.m[k] === me.id) K.add(k)
+    for (const k of nameKeys(me.name)) { if (k in km.m) continue; const L = km.byName[k] || []; if (L.length === 1 && L[0] === me.id) K.add(k) }
+    return K
+  }
+  function seeRule(me, tasks, projects, emps) {
+    if (!me) return () => false
+    if (isTopEmp(me)) return () => true
+    const km = keyMap(tasks, emps), K = myKeys(me, km), id = me.id, has = (a) => Array.isArray(a) && a.some((x) => K.has(x))
+    const lead = new Set((projects || []).filter((p) => p.manager_emp != null && Number(p.manager_emp) === Number(id)).map((p) => String(p.id)))
+    return (t, chk) => {
+      const jp = t.jp || {}
+      if (Number(t.assignee_emp) === Number(id) && t.assignee_emp != null) return true
+      if (K.has(jp.o) || K.has(jp.by) || has(jp.with) || has(jp.cc)) return true
+      if (Array.isArray(jp.withEmp) && jp.withEmp.some((x) => Number(x) === Number(id))) return true
+      if (Array.isArray(jp.log) && jp.log.some((l) => l && (has(l.men) || has(l.to)))) return true
+      if (Array.isArray(chk) && chk.some((c) => c.assignee_emp != null && Number(c.assignee_emp) === Number(id))) return true
+      if (t.projectId != null && lead.has(String(t.projectId))) return true
+      return false
+    }
+  }
   const rows = async (env, tbl) => (await env.DB.prepare('SELECT legacy_id, data FROM legacy_records WHERE tbl = ?').bind(tbl).all()).results.map((r) => ({ ...JSON.parse(r.data), _rid: r.legacy_id }))
   const d10 = (s) => String(s || '').slice(0, 10)
 
@@ -77,7 +116,8 @@ export function registerTeamTasks(on, X) {
     // 15 Dec (D1 read limit): a version number changes on every task / subtask / team write (database triggers).
     // If the app already has this version, answer "same" — 1 row read instead of every task and subtask.
     const tv = await tasksVer(env), have = url && url.searchParams ? url.searchParams.get('v') : null
-    if (tv && have && have === tv) return json({ same: true, v: tv })
+    const vOut = tv ? tv + '.s1' : null  // '.s1': per-person task lists (16 Dec) — older copies refetch once
+    if (vOut && have && have === vOut) return json({ same: true, v: vOut })
     const [tasks, checks, projects, members] = await Promise.all([rows(env, 'tasks'), rows(env, 'task_checklist'), rows(env, 'projects'), rows(env, 'project_members')])
     const emps = w.partner ? [] : (await env.DB.prepare('SELECT id, legacy_id, name, role, active, department, designation FROM employees').all()).results
     const old = new Date(Date.now() - 45 * 864e5).toISOString().slice(0, 10)
@@ -91,8 +131,9 @@ export function registerTeamTasks(on, X) {
       const ids = new Set(T.map((t) => String(t.projectId))); P = P.filter((p) => ids.has(String(p.id)) || (w.partner === 'zenmeg' && xen.has(String(p.id))))
     }
     const byTask = {}; for (const c of checks) (byTask[String(c.taskId)] = byTask[String(c.taskId)] || []).push(c)
+    if (!w.partner) { const sees = seeRule(w.me, tasks, projects, emps); T = T.filter((t) => sees(t, byTask[String(t.id)])) }
     return json({
-      v: tv, now: nowIso(), emps,
+      v: vOut, now: nowIso(), emps,
       projects: P.map((p) => ({ id: String(p.id), name: p.name, manager_emp: p.manager_emp ?? null, members: w.partner ? [] : members.filter((m) => String(m.projectId) === String(p.id)).map((m) => ({ emp_id: m.emp_id ?? null, person_id: m.personId ?? null })) })),
       tasks: T.map((t) => ({ ...t, checklist: (byTask[String(t.id)] || []).sort((a, b) => (a.pos ?? 999) - (b.pos ?? 999) || String(a._rid).localeCompare(String(b._rid))).map((c) => ({ title: c.title, done: String(c.done) === '1' || c.done === true, due: c.due || null, emp: c.assignee_emp ?? null })) })),
     })
@@ -106,6 +147,7 @@ export function registerTeamTasks(on, X) {
     const all = await rows(env, 'tasks')
     const out = {}, alerts = [], stale = []
     const myId = w.me ? w.me.id : null
+    let seeFn = null, chkAll = null
     for (const it of list) {
       const d = it && it.data && typeof it.data === 'object' ? it.data : {}
       const cid = String(d.cid || '').slice(0, 40)
@@ -116,6 +158,10 @@ export function registerTeamTasks(on, X) {
         if (it.deleted) throw new HttpError(403, 'Only JDAC can delete tasks')
         if (cur && !okT(cur)) throw new HttpError(403, 'You can only change the tasks given to you')
         if (!cur && !okT(d)) throw new HttpError(403, 'You can only add tasks for yourself')
+      } else if (cur && !cur.deleted && w.me && !isTopEmp(w.me)) {
+        // 16 Dec: staff change only tasks they can see (an old saved copy of someone else's task is ignored, never written)
+        if (!seeFn) { seeFn = seeRule(w.me, all, projects, (await env.DB.prepare('SELECT id, name, active FROM employees').all()).results) }
+        if (!seeFn(cur) && !seeFn(cur, (chkAll = chkAll || await rows(env, 'task_checklist')).filter((c) => String(c.taskId) === String(cur.id)))) { stale.push(cid || String(cur.cid || '')); continue }
       }
       if (it.deleted) {
         // delete every copy with the same task id (old duplicates used to come back one by one — 14 Dec)

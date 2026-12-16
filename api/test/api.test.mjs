@@ -235,6 +235,24 @@ console.log('24h auto-logout')
   ok(st2.data.settings.tkProj[0].n === 'Camp' && !('junk' in st2.data.settings), 'shared task settings read back (only known keys)')
   ok((await call('POST', '/api/team/settings', { settings: { tkProj: [] } }, NT2)).status === 403, 'partner cannot change task settings')
   ok(!(await call('GET', '/api/team/tasks', null, HR)).data.tasks.some((t) => t.cid === 'kA2'), 'deleted task disappears')
+  { // 16 Dec (Darshan): staff see only their own tasks; a team owner sees his team; Darshan / Nameera see all
+    const ce = await call('POST', '/api/admin/employees', { name: 'Kiran Vis', phone: '9811100099', password: 'abcdef' }, HR)
+    const KT = (await call('POST', '/api/login', { username: ce.data.username, password: 'abcdef', device_id: 'd-kv' })).data.token
+    const rid = (await call('GET', '/api/me', null, KT)).data.me.id
+    const pw = await call('POST', '/api/team/projects', { name: 'Warehouse Team', emp_ids: [rid] }, HR)
+    const mk = (cid, extra) => ({ data: { cid, title: cid, projectId: ps.data.id, status: 'To do', due: istDate(), ...extra } })
+    await call('POST', '/api/team/tasks', { tasks: [mk('vOwn', { assignee_emp: rid, jp: { o: 'kiran' } }), mk('vGave', { jp: { o: 'swapnil', by: 'kiran' } }), mk('vOther', { jp: { o: 'om', by: 'darshan', with: ['himanshu'] } }), mk('vTag', { jp: { o: 'om', log: [{ men: ['kiran'] }] } }), mk('vWh', { projectId: pw.data.id, jp: { o: 'zubair' } })] }, HR)
+    const seeR = async () => new Set((await call('GET', '/api/team/tasks', null, KT)).data.tasks.map((t) => t.cid))
+    let r = await seeR()
+    ok(r.has('vOwn') && r.has('vGave') && r.has('vTag'), 'staff see tasks they own, gave or were tagged in')
+    ok(!r.has('vOther') && !r.has('kA1') && !r.has('vWh'), 'staff do not see other people\'s tasks, even in their own team')
+    ok((await call('POST', '/api/team/tasks', { tasks: [{ base: {}, data: { cid: 'vOther', title: 'hacked', status: 'Done' } }] }, KT)).data.stale?.includes('vOther'), 'staff cannot change a task they cannot see')
+    ok((await call('GET', '/api/team/tasks', null, HR)).data.tasks.find((t) => t.cid === 'vOther').title === 'vOther', 'hidden task left unchanged')
+    await env.DB.prepare("UPDATE legacy_records SET data = json_set(data, '$.manager_emp', ?) WHERE tbl = 'projects' AND legacy_id = ?").bind(rid, String(pw.data.id)).run()
+    r = await seeR(); ok(r.has('vWh') && !r.has('vOther'), 'team owner sees every task of his team only')
+    const all2 = new Set((await call('GET', '/api/team/tasks', null, DEV)).data.tasks.map((t) => t.cid)); ok(['vOwn', 'vGave', 'vOther', 'vWh'].every((c) => all2.has(c)), 'Darshan sees every task')
+    ok((await call('GET', '/api/legacy/rows?tbl=tasks', null, KT)).status === 403, 'staff cannot read raw task rows')
+  }
 }
 console.log('Studios')
 { const mk = async (name, phone) => { const c = await call('POST', '/api/admin/employees', { name, phone, password: 'abcdef' }, HR); return (await call('POST', '/api/login', { username: c.data.username, password: 'abcdef', device_id: 'd-' + phone })).data.token }

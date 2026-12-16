@@ -907,7 +907,7 @@ html.in-frame #vbar{display:none!important}
 <body>
 <div id="app"></div>
 <script>
-const PANEL_BUILD='20261216103822';
+const PANEL_BUILD='20261216121548';
 
 'use strict';
 /* =================== helpers =================== */
@@ -2843,9 +2843,9 @@ const _p11=V.people;V.people=()=>{let out=_p11();if(S.ptab!=='leave')return out;
  return out.replace('<div style="margin-top:12px"></div>','<div style="margin-top:12px"></div>'+`<div class="card" style="margin-bottom:14px"><b>Phone reset requests</b><div class="list" style="margin:10px 0 0;box-shadow:none">${L.map(r=>{const e=empOf(r.k)||{n:r.k};return `<div class="li"><div class="tx"><b>${h(e.n)}</b><div class="m">${h(r.why)} · ${fmt(r.at)}</div></div>${r.st==='Pending'?`<button class="btn sm" data-a="devSt" data-id="${r.id}" data-s="Approved">Approve</button><button class="btn sm sec" data-a="devSt" data-id="${r.id}" data-s="Rejected">Reject</button>`:pill(r.st,r.st==='Approved'?'g':'r')}</div>`}).join('')}</div></div>`)};
 /* ===== Privacy: own attendance + own tasks only; admins can switch on task sharing per team ===== */
 if(!D.shareTeams)D.shareTeams=[];
-const _myTasks=myTasks;myTasks=function(){if(isAdm())return _myTasks();const tm=(P[S.me]||{}).team;const share=tm&&D.shareTeams.includes(tm);return D.tasks.filter(t=>t.o===S.me||t.by===S.me||(share&&P[t.o]&&P[t.o].team===tm))};
+const _myTasks=myTasks;myTasks=function(){if(isAdm())return _myTasks();const tm=(P[S.me]||{}).team;const share=false; /* 16 Dec: team sharing removed — only a team owner sees the whole team */return D.tasks.filter(t=>t.o===S.me||t.by===S.me||(share&&P[t.o]&&P[t.o].team===tm))};
 A.shareTog=e=>{if(!isAdm())return;const t=e.dataset.t;D.shareTeams=D.shareTeams.includes(t)?D.shareTeams.filter(x=>x!==t):[...D.shareTeams,t];save();render();toast(D.shareTeams.includes(t)?t+' can now see each other\'s tasks':t+' see only their own tasks')};
-const _pR=pRules;pRules=function(){const teams=[...new Set(STAFF.filter(k=>!['darshan','nameera'].includes(k)).map(k=>P[k].team))].filter(Boolean);
+const _pR=pRules;pRules=function(){return _pR() /* 16 Dec: 'Task sharing by team' card removed */;const teams=[...new Set(STAFF.filter(k=>!['darshan','nameera'].includes(k)).map(k=>P[k].team))].filter(Boolean);
  return `<div class="card" style="margin-bottom:14px"><b>Task sharing by team</b><div class="xs mut" style="margin-top:4px">Off = everyone sees only their own tasks (default). On = people in that team can see each other's tasks. Attendance is always private.</div><div class="list" style="margin:10px 0 0;box-shadow:none">${teams.map(t=>{const on=D.shareTeams.includes(t);return `<div class="li"><div class="tx"><b>${h(t)}</b><div class="m">${STAFF.filter(k=>P[k].team===t).map(k=>h(nm(k))).join(', ')}</div></div><button class="sw ${on?'on':''}" data-a="shareTog" data-t="${h(t)}" role="switch" aria-checked="${on}" aria-label="Task sharing for ${h(t)}"></button></div>`}).join('')}</div></div>`+_pR()};
 /* ===== Downloads: only Darshan & Nameera (staff can download only their own shared slip) ===== */
 let ALLOWDL=false;
@@ -5936,8 +5936,8 @@ document.head.insertAdjacentHTML('beforeend',`<style>.sb{overflow:hidden!importa
 /* Tasks: Timeline only for Darshan and Nameera */
 const _tHeadAC=taskHead;taskHead=function(me){const o=_tHeadAC(me);return isTop()?o:o.replace(/<button[^>]*data-t="time"[\s\S]*?<\/button>/,'')};
 const _vtAC=V.tasks;V.tasks=()=>{if(!isTop()&&S.ttab==='time')S.ttab='proj';return _vtAC()};
-/* Tasks for staff: only their own tasks and tasks in projects they are a member of; no Forms tab */
-const _myTAC=myTasks;myTasks=function(){if(isTop()||isZen())return _myTAC();const mp=new Set(myProjects().map(p=>p.id));return D.tasks.filter(t=>t.o===S.me||t.by===S.me||(t.cc||[]).includes(S.me)||mp.has(t.proj))};
+/* Tasks for staff (16 Dec): only tasks they are part of; a team owner sees his whole team; no Forms tab */
+const _myTAC=myTasks;myTasks=function(){if(isTop()||isZen())return _myTAC();const mp=new Set(myProjects().map(p=>p.id));return D.tasks.filter(t=>t.o===S.me||t.by===S.me||(t.cc||[]).includes(S.me)||(t.with||[]).includes(S.me)||(t.check||[]).some(c=>c.o===S.me)||(typeof tkLeads==='function'&&tkLeads(t.proj)))};
 const _tHeadAC2=taskHead;taskHead=function(me){const o=_tHeadAC2(me);return isTop()?o:o.replace(/<button[^>]*data-t="forms"[\s\S]*?<\/button>/,'')};
 const _vtAC2=V.tasks;V.tasks=()=>{if(!isTop()&&S.ttab==='forms')S.ttab='proj';return _vtAC2()};
 /* side menu never scrolls: mouse wheel over it does nothing */

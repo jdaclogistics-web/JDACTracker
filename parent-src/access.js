@@ -21,8 +21,8 @@ document.head.insertAdjacentHTML('beforeend',`<style>.sb{overflow:hidden!importa
 /* Tasks: Timeline only for Darshan and Nameera */
 const _tHeadAC=taskHead;taskHead=function(me){const o=_tHeadAC(me);return isTop()?o:o.replace(/<button[^>]*data-t="time"[\s\S]*?<\/button>/,'')};
 const _vtAC=V.tasks;V.tasks=()=>{if(!isTop()&&S.ttab==='time')S.ttab='proj';return _vtAC()};
-/* Tasks for staff: only their own tasks and tasks in projects they are a member of; no Forms tab */
-const _myTAC=myTasks;myTasks=function(){if(isTop()||isZen())return _myTAC();const mp=new Set(myProjects().map(p=>p.id));return D.tasks.filter(t=>t.o===S.me||t.by===S.me||(t.cc||[]).includes(S.me)||mp.has(t.proj))};
+/* Tasks for staff (16 Dec): only tasks they are part of; a team owner sees his whole team; no Forms tab */
+const _myTAC=myTasks;myTasks=function(){if(isTop()||isZen())return _myTAC();const mp=new Set(myProjects().map(p=>p.id));return D.tasks.filter(t=>t.o===S.me||t.by===S.me||(t.cc||[]).includes(S.me)||(t.with||[]).includes(S.me)||(t.check||[]).some(c=>c.o===S.me)||(typeof tkLeads==='function'&&tkLeads(t.proj)))};
 const _tHeadAC2=taskHead;taskHead=function(me){const o=_tHeadAC2(me);return isTop()?o:o.replace(/<button[^>]*data-t="forms"[\s\S]*?<\/button>/,'')};
 const _vtAC2=V.tasks;V.tasks=()=>{if(!isTop()&&S.ttab==='forms')S.ttab='proj';return _vtAC2()};
 /* side menu never scrolls: mouse wheel over it does nothing */
