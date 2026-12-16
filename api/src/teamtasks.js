@@ -50,8 +50,9 @@ export function registerTeamTasks(on, X) {
   //  • Darshan and Nameera see every task.
   //  • A team owner (the team's manager) sees every task of that team only.
   //  • Everyone else sees a task only if they own it, work on it with someone, have a subtask in it, gave it, or were tagged in it.
-  const TOP_RE = /^(darshan|nameera|namira)\b/i
-  const isTopEmp = (me) => !!me && TOP_RE.test(String(me.name || '').trim())
+  const TOP_RE = /^\W*(darshan|nameera|namira)/i
+  // the boss login (Darshan) always sees everything, whatever name is on the login; Nameera by name
+  const isTopEmp = (me) => !!me && (me.role === 'boss' || TOP_RE.test(String(me.name || '').trim()) || TOP_RE.test(String(me.username || '').trim()) || /director|\bmd\b|owner|founder/i.test(String(me.designation || '')))
   const nmParts = (n) => String(n || '').toLowerCase().replace(/[^a-z ]/g, ' ').split(/\s+/).filter(Boolean)
   const nameKeys = (n) => { const p = nmParts(n); if (!p.length) return []; const f = p[0], l = p[p.length - 1]; return [...new Set([f, p.join(''), p.length > 1 ? f + l[0] : f, p.length > 1 ? f + l : f])] }
   // the panel stores people by a short key (jp.o, jp.by, jp.cc…); every saved task also carries the owner's employee id,

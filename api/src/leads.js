@@ -128,8 +128,8 @@ export async function leadSummary(env, today) {
   const L = (results || []).map((r) => JSON.parse(r.data)).filter((x) => !x.hidden), by = {}
   for (const x of L) { const n = (CO_NM[x.co] || x.co) + ' · ' + (CRM_NM[x.co + ':' + x.seg] || 'CRM'); by[n] = (by[n] || 0) + 1 }
   const lines = Object.entries(by).sort((a, b) => b[1] - a[1]).map(([n, c]) => `${n}: ${c}`)
-  const { results: tops } = await env.DB.prepare('SELECT id, name FROM employees WHERE active = 1').all()
-  const ids = (tops || []).filter((e) => /^(darshan|nameera|namira)\b/i.test(String(e.name || '').trim())).map((e) => e.id)
+  const { results: tops } = await env.DB.prepare('SELECT id, name, username, role FROM employees WHERE active = 1').all()
+  const ids = (tops || []).filter((e) => e.role === 'boss' || /^(darshan|nameera|namira)\b/i.test(String(e.name || '').trim()) || /^(darshan|nameera|namira)/i.test(String(e.username || ''))).map((e) => e.id)
   if (!ids.length) return
   await pushToEmployees(env, ids, { title: `📊 Today's leads: ${L.length}`, body: L.length ? lines.join('\n') : 'No new leads today.', data: { tab: 'crm' }, tag: 'lead-sum-' + today })
 }
