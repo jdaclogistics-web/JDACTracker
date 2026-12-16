@@ -19,14 +19,15 @@ jobs:
       - run: (for i in 1 2 3 4; do npm install --no-audit --no-fund && exit 0; echo retry $i; sleep 20; done; exit 1)
       - run: VITE_BUILD="apk-$(date -u +%Y%m%d%H%M)" npm run build
       - run: node scripts/android-init.mjs
+      # 16 Dec: release build (not debug) — phone security scanners (Vivo/Xiaomi/Oppo) flag debuggable APKs as "risk".
       # हमेशा एक ही key से sign → नया APK पुराने के ऊपर install हो जाता है (uninstall नहीं करना पड़ता)
       - run: |
-          cd android && chmod +x gradlew && ./gradlew assembleDebug --no-daemon \
+          cd android && chmod +x gradlew && ./gradlew assembleRelease --no-daemon \
             -Pandroid.injected.signing.store.file=$GITHUB_WORKSPACE/mobile/keystore/jdac-app.jks \
             -Pandroid.injected.signing.store.password=jdacapp123 \
             -Pandroid.injected.signing.key.alias=jdac \
             -Pandroid.injected.signing.key.password=jdacapp123
-          cp app/build/outputs/apk/debug/app-debug.apk $GITHUB_WORKSPACE/JDAC-Tracker.apk
+          cp app/build/outputs/apk/release/app-release.apk $GITHUB_WORKSPACE/JDAC-Tracker.apk
       - name: Publish release apk-latest
         working-directory: .
         env: { GH_TOKEN: '${{ secrets.GITHUB_TOKEN }}' }
