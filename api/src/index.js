@@ -51,6 +51,9 @@ async function authUser(env, req) {
   const tok = (req.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '')
   const p = await verifyToken(tok, env.TOKEN_SECRET)
   if (!p) { await authFail(env, req, null, tok ? 'token invalid or expired' : 'no token'); throw new HttpError(401, 'Login again') }
+  // 16 Dec: a retainer (XENMAG / Shipians / Accounts) login is valid — it just can't use staff-only screens. 403, not 401,
+  // so the app does not log them out (Nayan was logged out every time a screen asked for staff data).
+  if (p.pu) throw new HttpError(403, 'Not available for retainer logins')
   const me = await env.DB.prepare('SELECT * FROM employees WHERE id = ?').bind(p.sub).first()
   if (!me || !me.active || me.token_version !== p.tv) {
     await authFail(env, req, p.sub, !me ? 'employee not found' : !me.active ? 'employee is inactive' : `session ended (login version ${p.tv}, now ${me.token_version})`)

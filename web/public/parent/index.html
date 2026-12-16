@@ -907,7 +907,7 @@ html.in-frame #vbar{display:none!important}
 <body>
 <div id="app"></div>
 <script>
-const PANEL_BUILD='20261216072942';
+const PANEL_BUILD='20261216075540';
 
 'use strict';
 /* =================== helpers =================== */
@@ -3857,7 +3857,9 @@ const LIVE=/github\.io$|^localhost$|^127\./.test(location.hostname);
 const API='https://jdac-tracker-api.jdaclogistics.workers.dev';
 const LV={tok:null,me:null,ok:false,err:'',busy:false,at:null};
 try{LV.tok=localStorage.getItem('jdac_token');LV.me=JSON.parse(localStorage.getItem('jdac_me')||'null')}catch(x){}
-async function lapi(m,p,b){/* 15 Dec: never wait forever — 25 s limit per call */const ac=typeof AbortController==='function'?new AbortController():null,tm=ac?setTimeout(()=>ac.abort(),25000):0;let r;try{r=await fetch(API+p,{method:m,headers:{'Content-Type':'application/json',...(LV.tok?{Authorization:'Bearer '+LV.tok}:{})},body:b?JSON.stringify(b):undefined,...(ac?{signal:ac.signal}:{})})}catch(x){throw new Error(x&&x.name==='AbortError'?'The server took too long — tap Try again':'Could not reach the server — check the internet and tap Try again')}finally{clearTimeout(tm)}const d=await r.json().catch(()=>({}));if(r.status===401&&p!=='/api/login'){lvOut(true);throw new Error('Login expired — please log in again')}if(!r.ok)throw new Error(d.error||('Error '+r.status));return d}
+async function lapi(m,p,b){/* 15 Dec: never wait forever — 25 s limit per call */const ac=typeof AbortController==='function'?new AbortController():null,tm=ac?setTimeout(()=>ac.abort(),25000):0;let r;try{r=await fetch(API+p,{method:m,headers:{'Content-Type':'application/json',...(LV.tok?{Authorization:'Bearer '+LV.tok}:{})},body:b?JSON.stringify(b):undefined,...(ac?{signal:ac.signal}:{})})}catch(x){throw new Error(x&&x.name==='AbortError'?'The server took too long — tap Try again':'Could not reach the server — check the internet and tap Try again')}finally{clearTimeout(tm)}const d=await r.json().catch(()=>({}));if(r.status===401&&p!=='/api/login'&&!/^\/api\/partner\/login/.test(p)){/* 16 Dec: a 401 from ONE screen's API (e.g. a retainer opening something not meant for them) must not log the person out — log out only if the login itself is really no longer valid */
+  if(!/^\/api\/team\/tasks/.test(p)&&LV.tok){let still=false;try{const c=await fetch(API+'/api/team/tasks?v='+encodeURIComponent((typeof TS!=='undefined'&&TS.v)||'x'),{headers:{Authorization:'Bearer '+LV.tok}});still=c.status!==401}catch(x){still=true}if(still)throw new Error(d.error||'Not allowed for this login')}
+  lvOut(true);throw new Error('Login expired — please log in again')}if(!r.ok)throw new Error(d.error||('Error '+r.status));return d}
 function lvOut(quiet){LV.tok=null;LV.me=null;LV.ok=false;try{localStorage.removeItem('jdac_token');localStorage.removeItem('jdac_me')}catch(x){}if(!quiet)render()}
 const istHM=s=>{if(!s)return'';const d=new Date(s);return d.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit',hour12:false,timeZone:'Asia/Kolkata'})};
 const lvNorm=s=>String(s||'').toLowerCase().replace(/[^a-z ]/g,' ').replace(/\s+/g,' ').trim();
