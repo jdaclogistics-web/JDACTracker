@@ -907,7 +907,7 @@ html.in-frame #vbar{display:none!important}
 <body>
 <div id="app"></div>
 <script>
-const PANEL_BUILD='20261215134012';
+const PANEL_BUILD='20261216071023';
 
 'use strict';
 /* =================== helpers =================== */
@@ -14467,6 +14467,8 @@ const TKHUB=[['tkMenu','⚙️','Settings'],['taOpenPanel','📈','Activity'],['
  const tp=document.createElement('template');tp.innerHTML=o;const c=tp.content;let first=null,tot=0;const items=[];
  TKHUB.forEach(([a,ic,l])=>{const b=c.querySelector(`button[data-a="${a}"]`);if(!b)return;const em=b.querySelector('em');const n0=em?parseInt(em.textContent)||0:0,n=a==='taOpenPanel'?0:hubLeft(a,n0);/* 11 Dec: no count on Activity */if(em){if(n)em.textContent=n>99?'99+':n;else em.remove()}tot+=n;
   items.push(`<button class="tkmi" data-a="${a}" data-n="${n0}"><span class="tkmi-i">${ic}</span><span class="tkmi-l">${l}</span>${n?`<em>${n>99?'99+':n}</em>`:''}</button>`);if(!first)first=b;else b.remove()});
+ /* 16 Dec (Darshan): Retainer logins (Nayan, Krisam, Abhishek, Rachit, Meet) always in the Menu for admins */
+ if(isAdm()&&typeof A.zenLogins==='function')items.push(`<button class="tkmi" data-a="zenLogins"><span class="tkmi-i">🔑</span><span class="tkmi-l">Retainer logins</span></button>`);
  if(first){const w=document.createElement('div');w.className='tkhub';w.innerHTML=`<button class="tkbell tkhubb" data-a="tkHub" aria-haspopup="true" title="Settings, Activity, Notifications, My work, Today">☰<span>Menu</span>${tot?`<em>${tot>99?'99+':tot}</em>`:''}</button><div class="tkhubm" hidden>${items.join('')}</div>`;first.replaceWith(w)}
  const pj=c.querySelector('button[data-a="tkPj"]');if(pj){const k=S.tkco,co=CO[k];pj.insertAdjacentHTML('beforebegin',`<span class="tkcow"><button class="btn sm sec cmdb tkcob ${co?'on':''}" data-a="tkCoPick" style="${co?'--cc:'+co.c:''}">🏢 ${co?h(co.n):'Company'} ▾</button></span>`)}
  return tp.innerHTML}}
