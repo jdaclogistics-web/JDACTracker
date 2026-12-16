@@ -2664,3 +2664,47 @@ export async function shubhamSuspense15Dec(env, legacyPut, nowIso) {
   await DB.prepare("UPDATE legacy_records SET data = ? WHERE tbl = 'tasks' AND legacy_id = ?").bind(JSON.stringify({ ...d, title: 'Explain 3 suspense payments (₹4,000 + ₹1,500 + ₹1,000) to Darshan sir and get Jupiter to clear them — by Saturday 19 Dec', notes, updatedAt: nowIso() }), tk).run()
   return true
 }
+
+// 16 Dec (Darshan, voice): (1) "Go live and get attendance working for everyone" (Krisam) — due today, no company,
+// Krisam + Nayan + Nameera on it, description updated; (2) merge the two Aman stay tasks (budget stay + Zolo) into one.
+export async function attendAmanMerge16Dec(env, legacyPut, nowIso) {
+  const DB = env.DB, D = '2026-12-16'
+  const emp = (q) => DB.prepare('SELECT id, legacy_id, name FROM employees WHERE active = 1 AND name LIKE ? ORDER BY id LIMIT 1').bind(q).first()
+  const kr = (await emp('Krisam%')) || (await emp('Kris%')), ny = await emp('Nayan%'), na = (await emp('Nameera%')) || (await emp('Namira%'))
+  const save = (id, d) => DB.prepare("UPDATE legacy_records SET data = ? WHERE tbl = 'tasks' AND legacy_id = ?").bind(JSON.stringify(d), String(id)).run()
+  const logAdd = (d, id, t) => { const log = Array.isArray(d.jp && d.jp.log) ? d.jp.log : []; log.push({ id, ts: nowIso(), d: D, by: 'darshan', k: 'ev', e: 'edit', t }); return log }
+  // 1 · attendance
+  const a = await DB.prepare("SELECT legacy_id, data FROM legacy_records WHERE tbl = 'tasks' AND json_extract(data, '$.cid') = 'trk-live' LIMIT 1").first()
+  if (a) {
+    const d = JSON.parse(a.data), jp = d.jp || {}
+    const owner = kr || (d.assignee_emp ? { id: d.assignee_emp, legacy_id: d.assigneeId } : null)
+    const withE = [...new Set([...(jp.withEmp || []), ...[kr, ny, na].filter(Boolean).map((e) => e.id)])].filter((x) => !owner || x !== owner.id)
+    const notes = 'Attendance is not working in the Tracker for the team: staff clock in, but their attendance does not reach the Tracker (people show "Not started" and only a few attendances with selfie come through).\n\n' +
+      'Nameera (HR) and Nayan (IT Team) are looking into it today, with Krisam. Find why each clock-in is not landing and fix it so every employee\'s attendance (selfie + GPS) shows in the Tracker.\n\n' +
+      'Done when: every active employee who clocks in today shows as present in the Tracker, and Nameera confirms it on the attendance page.\n\nWho: Krisam, Nayan, Nameera'
+    const nd = { ...d, title: 'Go live and get attendance working for everyone', notes, due: D, start: d.start || D, priority: 'Urgent', status: d.status === 'Closed' ? 'To do' : d.status, deleted: false,
+      assigneeId: owner ? (owner.legacy_id ?? d.assigneeId ?? null) : d.assigneeId, assignee_emp: owner ? owner.id : d.assignee_emp,
+      jp: { ...jp, co: 'none', withEmp: withE, log: logAdd(d, 'l-att16', 'Due today (Wed 16 Dec); Krisam, Nayan and Nameera on it; description updated') }, updatedAt: nowIso() }
+    delete nd.jp.forNames
+    await save(a.legacy_id, nd)
+    for (const e of [kr, ny, na]) if (e) await pushNewTask(env, { title: nd.title, due: D, assignee_emp: e.id, id: 'trk-live' }, 'Darshan sir')
+  }
+  // 2 · Aman stay: keep the budget-stay task, close the Zolo one into it
+  const h = await DB.prepare("SELECT legacy_id, data FROM legacy_records WHERE tbl = 'tasks' AND json_extract(data, '$.cid') = 'na-aman-hotel' LIMIT 1").first()
+  const z = await DB.prepare("SELECT legacy_id, data FROM legacy_records WHERE tbl = 'tasks' AND json_extract(data, '$.cid') = 'n12-zolo' LIMIT 1").first()
+  if (h) {
+    const d = JSON.parse(h.data), tk = String(h.legacy_id)
+    const notes = 'Aman needs a budget stay near Swargate, Pune for his long stay (we keep him for the next 3 months if it works out). Zolo looks like the best option — good and clean — so talk to Zolo today and close the booking.\n\n' +
+      'Check the Zolo options near Swargate, get the long-stay / monthly price, confirm with Darshan sir, book it today and send the details to Aman.\n\nWho: Nameera'
+    await save(tk, { ...d, title: 'Find a budget stay for Aman near Swargate — Zolo booking, talk to them and close it today', notes, due: D, status: d.status === 'Closed' ? 'To do' : d.status,
+      jp: { ...(d.jp || {}), co: 'none', log: logAdd(d, 'l-merge16', 'Merged with "Zolo booking — talk to them and close it today" (same work); due today') }, updatedAt: nowIso() })
+    for (const k of [...new Set([tk, String(d.id ?? tk)])]) await DB.prepare("DELETE FROM legacy_records WHERE tbl = 'task_checklist' AND CAST(json_extract(data, '$.taskId') AS TEXT) = ?").bind(k).run()
+    const S = ['Call Zolo — rooms near Swargate, long-stay / monthly price', 'Confirm the option and price with Darshan sir', 'Book it today', 'Send the booking details to Aman']
+    for (let k = 0; k < S.length; k++) await legacyPut(env, 'task_checklist', { taskId: Number(tk) || tk, title: S[k], done: 0, pos: k, due: D, assignee_emp: d.assignee_emp || (na ? na.id : null), createdAt: nowIso() })
+  }
+  if (z) {
+    const d = JSON.parse(z.data)
+    await save(z.legacy_id, { ...d, deleted: true, status: 'Closed', closedAt: nowIso(), mergedInto: 'na-aman-hotel', updatedAt: nowIso() })
+  }
+  return true
+}
