@@ -1,5 +1,6 @@
 // JDAC Tracker API — Cloudflare Worker + D1
 // Mobile ऐप और Web panels दोनों यही API use करते हैं.
+import { repeatSweep } from './repeat.js'
 import { syncReturnsSheet } from './sheetsync.js'
 import { amanDecember, ROWS as AMAN_ROWS } from './amandec.js'
 import { voiceTask } from './voicetask.js'
@@ -7,13 +8,13 @@ import { istDate, istMinutes, nowIso, hashPassword, verifyPassword, signToken, v
 import { loadAll, dropCache, homeSummary, companyPage, myHome, cargoDesk, COMPANIES, journeyOf } from './cc.js'
 import { DESK_TABLES, migrateDesks, registerDesks, seedHrOnboardForm, seedHrCompanyForm, shortenHrCompanyForm, payInHrCompanyForm, walletNoteHrCompanyForm, walletStartHrCompanyForm } from './desks.js'
 import { registerIt } from './it.js'
-import { savePushToken, pushToEmployees } from './push.js'
+import { savePushToken, pushToEmployees, pushNewTask } from './push.js'
 import { registerEncRead, logErr } from './encread.js'
 import { cseNotes16Dec } from './csenotes.js'
 import { vapidKeys, inboxList, inboxSeen } from './webpush.js'
 import { registerPChat } from './pchat.js'
 import { registerLeads, pollMetaLeads } from './leads.js'
-import { snehalZ16Dec, priyaDone16Dec, priyaExecution16Dec, attendAmanMerge16Dec, priyaMerge14Dec, naDailyDedupe11Dec, naDailyRepeat11Dec, hotelBahiram10Dec, nameeraAmanHotel10Dec, amanMumbaiSat10Dec, snehalZOutOfHr9Dec, himanshuHrWhatsapp9Dec, registerTeamTasks, seedGoaRecon, setCseMembers, seedOmExitMail, monthlyPayrollTasks, addSnehalToHr, seedChatTasks, CHAT_TASKS_1DEC, CHAT_TASKS_1DEC_B, updateChatTasks1Dec, adminTeamMove, CHAT_TASKS_1DEC_D, CHAT_TASKS_1DEC_E, mohinVendorAdd, goaReconRedate, shubhamOps, goaReconMerge, goaReconTomb, eveningTasks1Dec, adSetsMerge, titleCleanup2Dec, fiberFitHire, smmMeeting2Dec, smmMeetingAgenda, smmMeetingAgenda2, smmMeetingAgenda3, amanHandover, franchiseKitSplit, franchisePlan7Dec, franchiseTitleClean, franchiseOwner, projectTicksOff, restructure7Dec, restoreProjectLinks, regionalUnlink, restoreVendorPj, himanshuTeams, mergeItIntoXenmag, itTasks8Dec, dayPlan10Dec, salesAgentTrain10Dec, superfoneQs10Dec, nameera12Dec, himanshuFbCrm12Dec, snehalCoi13Dec, apiZones14Dec, metaLeads14Dec, kyc14Dec, snehalBilling14Dec, dedupeSubtasks14Dec, weekPlan14Dec, dedupeCid14Dec, choconutDispatch14Dec, kycMeeting14Dec, carriersOne14Dec, affiliate14Dec, itMeeting15Dec, itMeeting15DecB, fix15Dec, hiCreativeLib15Dec, hiCreativeLib15DecB, rateCards15Dec, batch15DecC, amanStayDue15Dec, shubhamJupiter15Dec, shubhamToOps15Dec, shubhamWhCo15Dec, shubhamSheet15Dec, shubhamRenewalSubs15Dec, shubhamRentSubs15Dec, shubhamReturnSubs15Dec, shubhamPendingBills15Dec, shubhamShort15Dec, shubhamSuspense15Dec, trackerProject8Dec, govaaAds8Dec, swapnilVideos8Dec, himanshuFirebase8Dec, himanshuHrLink8Dec, himanshuDiwali8Dec, videoTitles8Dec, communityToLog8Dec, himanshuItFix8Dec, amanVisits8Dec, kitLinks8Dec, acplMail8Dec, amanVisitsFix8Dec, salesAgent8Dec, salesAgentPeople8Dec, vendorMeet8Dec, nameeraCheck8Dec, hrPolicy8Dec, costCalcs8Dec, naySofeon16Dec } from './teamtasks.js'
+import { snehalZ16Dec, priyaDone16Dec, priyaExecution16Dec, attendAmanMerge16Dec, priyaMerge14Dec, naDailyDedupe11Dec, naDailyRepeat11Dec, hotelBahiram10Dec, nameeraAmanHotel10Dec, amanMumbaiSat10Dec, snehalZOutOfHr9Dec, himanshuHrWhatsapp9Dec, registerTeamTasks, seedGoaRecon, setCseMembers, seedOmExitMail, monthlyPayrollTasks, addSnehalToHr, seedChatTasks, CHAT_TASKS_1DEC, CHAT_TASKS_1DEC_B, updateChatTasks1Dec, adminTeamMove, CHAT_TASKS_1DEC_D, CHAT_TASKS_1DEC_E, mohinVendorAdd, goaReconRedate, shubhamOps, goaReconMerge, goaReconTomb, eveningTasks1Dec, adSetsMerge, titleCleanup2Dec, fiberFitHire, smmMeeting2Dec, smmMeetingAgenda, smmMeetingAgenda2, smmMeetingAgenda3, amanHandover, franchiseKitSplit, franchisePlan7Dec, franchiseTitleClean, franchiseOwner, projectTicksOff, restructure7Dec, restoreProjectLinks, regionalUnlink, restoreVendorPj, himanshuTeams, mergeItIntoXenmag, itTasks8Dec, dayPlan10Dec, salesAgentTrain10Dec, superfoneQs10Dec, nameera12Dec, himanshuFbCrm12Dec, snehalCoi13Dec, apiZones14Dec, metaLeads14Dec, kyc14Dec, snehalBilling14Dec, dedupeSubtasks14Dec, weekPlan14Dec, dedupeCid14Dec, choconutDispatch14Dec, kycMeeting14Dec, carriersOne14Dec, affiliate14Dec, itMeeting15Dec, itMeeting15DecB, fix15Dec, hiCreativeLib15Dec, hiCreativeLib15DecB, rateCards15Dec, batch15DecC, amanStayDue15Dec, shubhamJupiter15Dec, shubhamToOps15Dec, shubhamWhCo15Dec, shubhamSheet15Dec, shubhamRenewalSubs15Dec, shubhamRentSubs15Dec, shubhamReturnSubs15Dec, shubhamPendingBills15Dec, shubhamShort15Dec, shubhamSuspense15Dec, trackerProject8Dec, govaaAds8Dec, swapnilVideos8Dec, himanshuFirebase8Dec, himanshuHrLink8Dec, himanshuDiwali8Dec, videoTitles8Dec, communityToLog8Dec, himanshuItFix8Dec, amanVisits8Dec, kitLinks8Dec, acplMail8Dec, amanVisitsFix8Dec, salesAgent8Dec, salesAgentPeople8Dec, vendorMeet8Dec, nameeraCheck8Dec, hrPolicy8Dec, costCalcs8Dec, naySofeon16Dec, gstRepeat16Dec } from './teamtasks.js'
 import { savePhoto, readPhoto, flushPendingPhotos, bytesToB64, saveFile, readFile, deleteFile } from './photos.js'
 
 const ADMIN_ROLES = ['hr', 'boss', 'developer']
@@ -1460,6 +1461,7 @@ on('GET', '/api/admin/alerts', async (env, req) => {
 export async function runCron(env) {
   const today = istDate()
   try { await syncReturnsSheet(env, legacyPut, nowIso, today) } catch (e) { console.error('returns sheet', e?.message) }
+  try { await repeatSweep(env, legacyPut, nowIso, today, pushNewTask) } catch (e) { console.error('repeat sweep', e?.message) }
   try { await pollMetaLeads(env) } catch (e) { console.error('meta leads', e?.message) }
   try { await monthlyPayrollTasks(env, legacyPut, nowIso, today) } catch (e) { console.error('payroll tasks', e?.message) }
   const now = Date.now()
@@ -1848,6 +1850,7 @@ async function runMigrations(env) {
   if (!(await done('mig_sh_short_15dec'))) { try { if (await shubhamShort15Dec(env, legacyPut, nowIso)) { await mark('mig_sh_short_15dec'); dropCache() } } catch (e) { console.error('sh short', e?.message) } }
   if (!(await done('mig_sh_suspense_15dec'))) { try { if (await shubhamSuspense15Dec(env, legacyPut, nowIso)) { await mark('mig_sh_suspense_15dec'); dropCache() } } catch (e) { console.error('sh suspense', e?.message) } }
   if (!(await done('mig_nay_sofeon_16dec'))) { try { if (await naySofeon16Dec(env, legacyPut, nowIso)) { await mark('mig_nay_sofeon_16dec'); dropCache() } } catch (e) { console.error('sofeon', e?.message) } }
+  if (!(await done('mig_gst_repeat_16dec'))) { try { if (await gstRepeat16Dec(env, legacyPut, nowIso)) { await mark('mig_gst_repeat_16dec'); dropCache() } } catch (e) { console.error('gst repeat', e?.message) } }
   if (!(await done('mig_carriers_one_14dec'))) { try { if (await carriersOne14Dec(env, nowIso)) { await mark('mig_carriers_one_14dec'); dropCache() } } catch (e) { console.error('carriers one', e?.message) } }
   if (!(await done('mig_kyc_meeting_14dec'))) { try { if (await kycMeeting14Dec(env, nowIso)) { await mark('mig_kyc_meeting_14dec'); dropCache() } } catch (e) { console.error('kyc meeting', e?.message) } }
   if (!(await done('mig_choconut_14dec'))) { try { if (await choconutDispatch14Dec(env, legacyPut, nowIso)) { await mark('mig_choconut_14dec'); dropCache() } } catch (e) { console.error('choconut', e?.message) } }

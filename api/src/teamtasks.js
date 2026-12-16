@@ -2812,3 +2812,29 @@ export async function naySofeon16Dec(env, legacyPut, nowIso) {
   if (na) await pushNewTask(env, { title, due: D, assignee_emp: na.id, id: 'n16-sofeon' }, 'Darshan sir')
   return true
 }
+
+// 16 Dec (Darshan): first repeating tasks on the new repeat structure — GST for Snehal Z + Meet (Accounts Team)
+export async function gstRepeat16Dec(env, legacyPut, nowIso) {
+  const DB = env.DB
+  if (await DB.prepare("SELECT 1 AS x FROM legacy_records WHERE tbl = 'tasks' AND json_extract(data, '$.jp.rep.sid') = 'rep-gst5'").first()) return true
+  const sz = (await DB.prepare("SELECT id, legacy_id FROM employees WHERE active = 1 AND name LIKE 'Snehal%' AND (department LIKE '%ccount%' OR designation LIKE '%ccount%') ORDER BY id LIMIT 1").first())
+    || (await DB.prepare("SELECT id, legacy_id FROM employees WHERE active = 1 AND name LIKE 'Snehal Z%' ORDER BY id LIMIT 1").first())
+  if (!sz) return false
+  const { results: P } = await DB.prepare("SELECT legacy_id, data FROM legacy_records WHERE tbl = 'projects'").all()
+  const acc = P.map((r) => ({ rid: r.legacy_id, d: JSON.parse(r.data) })).filter((x) => !/archiv|closed/i.test(String(x.d.status || '')) && !x.d.mergedInto).find((x) => /^accounts?\b/i.test(String(x.d.name || '').trim()))
+  const pid = acc ? (Number(acc.rid) || acc.rid) : null
+  const mk = async (sid, rule, start, due, title, notes, S) => {
+    const cid = (sid + '-' + due).slice(0, 40)
+    const tid = await legacyPut(env, 'tasks', { title, status: 'To do', type: 'Recurring', priority: 'High', start, due, notes, projectId: pid,
+      assigneeId: sz.legacy_id ?? null, assignee_emp: sz.id, cid, jp: { co: 'log', by: 'darshan', o: 'snehalz', st: 'To do', tags: ['GST', 'Monthly'], with: ['rt_meet'], rep: { on: true, sid, ...rule } }, createdAt: nowIso(), createdBy_name: 'Darshan Soni' })
+    for (let k = 0; k < S.length; k++) await legacyPut(env, 'task_checklist', { taskId: tid, title: S[k], done: 0, pos: k, due, assignee_emp: sz.id, createdAt: nowIso() })
+    await pushNewTask(env, { title, due, assignee_emp: sz.id, id: cid }, 'Darshan sir')
+  }
+  await mk('rep-gst5', { f: 'monthly', s: 5, d: 5 }, '2027-01-05', '2027-01-05', 'GST: monthly GSTR filing — 5th of every month',
+    'Repeating task (every month on the 5th). File the GST return due on the 5th for every company, with Meet (Accounts retainer).\nWhen you mark it Done, next month\'s task appears automatically on the 5th.\n\nWho: Snehal Z, Meet',
+    ['Collect the month\'s sales / purchase data for each company', 'Check with Meet and file', 'Save the filing acknowledgement in the tracker'])
+  await mk('rep-gst3b', { f: 'monthly', s: 18, d: 20 }, '2026-12-18', '2026-12-20', 'GST: GSTR-2B check + GSTR-3B filing — start 18th, file by 20th',
+    'Repeating task (every month: starts on the 18th, GSTR-3B due on the 20th). Match purchases with GSTR-2B, then file GSTR-3B for every company, with Meet (Accounts retainer).\nWhen you mark it Done, next month\'s task appears automatically on the 18th.\n\nWho: Snehal Z, Meet',
+    ['Download GSTR-2B and match with purchase entries', 'Prepare GSTR-3B for each company (with Meet)', 'File GSTR-3B by the 20th and pay tax', 'Save the filing acknowledgement in the tracker'])
+  return true
+}
