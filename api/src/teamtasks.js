@@ -117,7 +117,7 @@ export function registerTeamTasks(on, X) {
     // 15 Dec (D1 read limit): a version number changes on every task / subtask / team write (database triggers).
     // If the app already has this version, answer "same" — 1 row read instead of every task and subtask.
     const tv = await tasksVer(env), have = url && url.searchParams ? url.searchParams.get('v') : null
-    const vOut = tv ? tv + '.s1' : null  // '.s1': per-person task lists (16 Dec) — older copies refetch once
+    const vOut = tv ? tv + '.s2' : null  // '.s1': per-person task lists (16 Dec) — older copies refetch once
     if (vOut && have && have === vOut) return json({ same: true, v: vOut })
     const [tasks, checks, projects, members] = await Promise.all([rows(env, 'tasks'), rows(env, 'task_checklist'), rows(env, 'projects'), rows(env, 'project_members')])
     const emps = w.partner ? [] : (await env.DB.prepare('SELECT id, legacy_id, name, role, active, department, designation FROM employees').all()).results
