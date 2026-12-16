@@ -125,7 +125,7 @@ export async function leadSummary(env, today) {
   await env.DB.prepare('INSERT INTO app_settings (key, value) VALUES (?, ?)').bind(k, '1').run()
   const from = new Date(Date.parse(today + 'T00:00:00+05:30')).toISOString()
   const { results } = await env.DB.prepare("SELECT data FROM legacy_records WHERE tbl = ? AND json_extract(data, '$.srv') >= ?").bind(TBL, from).all()
-  const L = (results || []).map((r) => JSON.parse(r.data)), by = {}
+  const L = (results || []).map((r) => JSON.parse(r.data)).filter((x) => !x.hidden), by = {}
   for (const x of L) { const n = (CO_NM[x.co] || x.co) + ' · ' + (CRM_NM[x.co + ':' + x.seg] || 'CRM'); by[n] = (by[n] || 0) + 1 }
   const lines = Object.entries(by).sort((a, b) => b[1] - a[1]).map(([n, c]) => `${n}: ${c}`)
   const { results: tops } = await env.DB.prepare('SELECT id, name FROM employees WHERE active = 1').all()
@@ -241,6 +241,21 @@ export function registerLeads(on, X) {
     return json({ leads, now: nowIso(), poll: Object.fromEntries((st.results || []).map((r) => [r.key.slice(10), JSON.parse(r.value)])) })
   })
 
+  // 16 Dec (Darshan): remove test leads made while building the panel. Only Darshan / Nameera.
+  // The lead is hidden everywhere (every panel drops it on its next check) and kept (hidden) on the server, so a real one ticked by mistake can be brought back.
+  on('POST', '/api/crm/leads/remove', async (env, req) => {
+    const me = await authUser(env, req)
+    if (!(me.role === 'boss' || /^(darshan|nameera|namira)\b/i.test(String(me.name || '').trim()))) throw new HttpError(403, 'Only Darshan and Nameera remove leads')
+    const b = await body(req), ids = (Array.isArray(b.ids) ? b.ids : []).map(String).slice(0, 2000)
+    let n = 0
+    for (const id of ids) {
+      const r = await env.DB.prepare('SELECT data FROM legacy_records WHERE tbl = ? AND legacy_id = ?').bind(TBL, id).first(); if (!r) continue
+      const d = JSON.parse(r.data); if (d.hidden) continue
+      Object.assign(d, { hidden: 1, hiddenAt: nowIso(), hiddenBy: me.name, srv: nowIso() })
+      await env.DB.prepare('UPDATE legacy_records SET data = ? WHERE tbl = ? AND legacy_id = ?').bind(JSON.stringify(d), TBL, id).run(); n++
+    }
+    return json({ ok: true, removed: n })
+  })
   // Admin: read the Page's forms right now (button "Fetch leads now")
   on('POST', '/api/crm/leads/pull', async (env, req) => {
     const me = await authUser(env, req); needAdmin(me)

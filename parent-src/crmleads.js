@@ -15,7 +15,7 @@ const mlQA=x=>{const L=(x.qa||[]).filter(([q])=>!/^(full name|first name|last na
   [x.camp&&'Campaign: '+x.camp,x.adset&&'Ad set: '+x.adset,x.ad&&'Ad: '+x.ad,x.platform&&'Came from: '+({ig:'Instagram',fb:'Facebook'}[x.platform]||x.platform)].filter(Boolean).join('\n')+
   `\n\nName: ${x.n}\nPhone: ${x.ph?'+91 '+x.ph:'—'}${x.email?'\nEmail: '+x.email:''}`+
   (L.length?'\n\nQuestions asked on the form:\n'+L.map(([q,a],i)=>`${i+1}. ${q}\n   → ${a||'—'}`).join('\n'):'')};
-function mlAdd(x){if(!Array.isArray(D.wa))D.wa=[];if(D.wa.some(c=>c.metaId===x.id))return false;
+function mlAdd(x){if(!Array.isArray(D.wa))D.wa=[];if(x.hidden){const n0=D.wa.length;D.wa=D.wa.filter(c=>c.metaId!==x.id);if(D.wa.length!==n0)save();return false} /* 16 Dec: removed test lead */if(D.wa.some(c=>c.metaId===x.id))return false;
  const ph=String(x.ph||''),dup=ph&&D.wa.find(c=>telOf(c.ph||'').slice(-10)===ph&&(c.seg||'')===x.seg);
  const d=String(x.created||'').slice(0,10)||TODAY,tm=new Date(x.created||Date.now()).toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit',hour12:false,timeZone:'Asia/Kolkata'}),desc=mlQA(x);
  if(dup){dup.metaId=x.id;dup.ms=[...(dup.ms||[]),{f:'note',by:'darshan',t:'Filled the lead form again\n\n'+desc,at:tm,d}];dup.unread=(dup.unread||0)+1;waLog(dup,'New lead form entry');return true}
@@ -47,3 +47,26 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 {let crmSent='';const crmSlim=()=>{const o={};Object.entries(D.crmCfg||{}).forEach(([fk,c])=>{if(c&&Array.isArray(c.team))o[fk]={team:c.team,assign:c.assign||'rr',fixed:c.fixed||''}});return JSON.stringify(o)};
  const crmCfgSync=async()=>{try{if(!isAdm()||!(typeof cmLive==='function'&&cmLive()))return;const j=crmSlim();if(j===crmSent||j==='{}')return;await lapi('POST','/api/team/settings',{settings:{crmCfg:JSON.parse(j)}});crmSent=j}catch(x){}};
  setTimeout(crmCfgSync,6000);setInterval(crmCfgSync,15000)}
+
+/* 16 Dec (Darshan): "🧹 Clean test leads" — Darshan / Nameera tick the test leads made while building the panel and remove them.
+   Leads that look like tests are ticked already (test / dummy names, staff names, fake numbers, Meta test-tool data). Real leads stay. */
+const mlIsLead=c=>!!(c&&(c.metaId||(c.tags||[]).some(t=>/meta lead|website lead/i.test(t))||/lead ad|website/i.test(c.src||'')));
+function mlLooksTest(c){const n=String(c.n||'').trim(),nl=n.toLowerCase(),ph=String(c.ph||'').replace(/\D/g,'').slice(-10),all=JSON.stringify(c.qa||[])+' '+(c.desc||'');
+ if(/test lead|dummy data|<test/i.test(all))return 'Meta test data';
+ if(/\b(test|testing|dummy|demo|sample|asdf|qwerty|xyz|abc)\b/i.test(nl)||n.length<=2)return 'test name';
+ if(STAFF.some(k=>P[k]&&String(P[k].n||'').trim().toLowerCase()===nl)||/^(darshan|nameera)\b/.test(nl))return 'our staff';
+ if(ph&&(!/^[6-9]\d{9}$/.test(ph)||/^(\d)\1{9}$/.test(ph)||/^(1234567890|9876543210|9999999999)$/.test(ph)))return 'fake number';
+ if(!mlIsLead(c))return '';return ''}
+A.mlClean=()=>{if(!(typeof isTop==='function'?isTop():isAdm()))return toast('Only Darshan and Nameera');const L=(D.wa||[]).filter(c=>mlIsLead(c)||mlLooksTest(c));S.mlSel=new Set(L.filter(c=>mlLooksTest(c)).map(c=>c.id));mlCleanDraw()};
+function mlCleanDraw(){const L=(D.wa||[]).filter(c=>mlIsLead(c)||mlLooksTest(c)).sort((a,b)=>(mlLooksTest(b)?1:0)-(mlLooksTest(a)?1:0)||String(b.created||'').localeCompare(String(a.created||'')));
+ sheet(`<div class="ctsh"><h2>🧹 Clean test leads</h2><p class="ctnote">Ticked = will be removed from every CRM and every panel. Leads that look like tests are ticked for you — untick any real lead, tick any other test. ${S.mlSel.size} of ${L.length} ticked.</p>
+ <div style="display:flex;gap:8px;margin:8px 0"><button class="btn sm sec" data-a="mlCAll">Tick all</button><button class="btn sm sec" data-a="mlCNone">Untick all</button></div>
+ <div style="max-height:52vh;overflow:auto;border:1px solid var(--line);border-radius:10px">${L.map(c=>{const w=mlLooksTest(c);return `<label style="display:flex;gap:10px;align-items:center;padding:8px 10px;border-bottom:1px solid var(--line);cursor:pointer"><input type="checkbox" data-a="mlCTog" data-id="${h(c.id)}" ${S.mlSel.has(c.id)?'checked':''}><span style="flex:1;min-width:0"><b>${h(c.n||'—')}</b> <span class="xs mut">${h(c.ph||'')}</span><br><span class="xs mut">${h(c.src||'')} · ${h(String(c.created||c.at||'').slice(0,10))}${c.campName?' · '+h(c.campName):''}</span></span>${w?`<span class="xs" style="color:#C0392B;font-weight:600">${h(w)}</span>`:''}</label>`}).join('')}</div>
+ <button class="btn" style="width:100%;margin-top:12px;background:#C0392B" data-a="mlCGo">Remove ${S.mlSel.size} ticked lead${S.mlSel.size===1?'':'s'}</button></div>`)}
+A.mlCTog=e=>{const id=e.dataset.id;if(S.mlSel.has(id))S.mlSel.delete(id);else S.mlSel.add(id);const b=document.querySelector('.sheet div[style*="overflow:auto"]'),t=b?b.scrollTop:0;mlCleanDraw();const s2=document.querySelector('.sheet div[style*="overflow:auto"]');if(s2)s2.scrollTop=t};
+A.mlCAll=()=>{(D.wa||[]).filter(c=>mlIsLead(c)||mlLooksTest(c)).forEach(c=>S.mlSel.add(c.id));mlCleanDraw()};
+A.mlCNone=()=>{S.mlSel=new Set();mlCleanDraw()};
+A.mlCGo=async()=>{const sel=(D.wa||[]).filter(c=>S.mlSel.has(c.id));if(!sel.length)return toast('Nothing ticked');
+ const ids=sel.map(c=>c.metaId).filter(Boolean);if(ids.length){if(!cmLive())return toast('Log in to the server first');try{for(let i=0;i<ids.length;i+=200)await lapi('POST','/api/crm/leads/remove',{ids:ids.slice(i,i+200)})}catch(x){return toast('Could not remove: '+x.message)}}
+ const kill=new Set(sel.map(c=>c.id));D.wa=D.wa.filter(c=>!kill.has(c.id));save();closeM();render();toast(sel.length+' test lead'+(sel.length===1?'':'s')+' removed')};
+{const _r=render;render=function(){const out=_r.apply(this,arguments);try{if((typeof isTop==='function'?isTop():isAdm())&&(S.v==='crm'||S.v==='chat')){const bar=document.querySelector('.cmbar');if(bar&&!bar.querySelector('.mlclean'))bar.insertAdjacentHTML('beforeend','<button class="btn sm sec mlclean" data-a="mlClean" style="margin-left:8px">🧹 Clean test leads</button>')}}catch(x){}return out}}
