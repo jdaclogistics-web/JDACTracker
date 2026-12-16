@@ -2850,3 +2850,31 @@ export async function gstRepeat16Dec(env, legacyPut, nowIso) {
     ['Download GSTR-2B and match with purchase entries', 'Prepare GSTR-3B for each company (with Meet)', 'File GSTR-3B by the 20th and pay tax', 'Save the filing acknowledgement in the tracker'])
   return true
 }
+
+// 16 Dec (Darshan): GST/TDS repeats corrected — every one starts 2 days before its due date
+//   GSTR-2B: 3rd → 5th · TDS payment: 5th → 7th · GSTR-3B: 18th → 20th (Snehal Z + Meet)
+export async function gstFix16Dec(env, legacyPut, nowIso) {
+  const DB = env.DB
+  const upd = async (sid, f) => { const { results } = await DB.prepare("SELECT legacy_id, data FROM legacy_records WHERE tbl = 'tasks' AND json_extract(data, '$.jp.rep.sid') = ?").bind(sid).all()
+    for (const r of results) { const d = JSON.parse(r.data); if (/^(done|completed?)$/i.test(String(d.status || ''))) continue; const nd = f(d); await DB.prepare("UPDATE legacy_records SET data = ? WHERE tbl = 'tasks' AND legacy_id = ?").bind(JSON.stringify({ ...nd, updatedAt: nowIso() }), String(r.legacy_id)).run() } }
+  await upd('rep-gst5', (d) => ({ ...d, title: 'GST: GSTR-2B check — start 3rd, due 5th', start: '2027-01-03', due: '2027-01-05',
+    notes: 'Repeating task (every month: starts on the 3rd, due on the 5th). Download GSTR-2B for every company and match it with our purchase entries; list mismatches to fix before GSTR-3B. With Meet (Accounts retainer).\nWhen you mark it Done, next month\'s task appears automatically on the 3rd.\n\nWho: Snehal Z, Meet',
+    jp: { ...d.jp, rep: { ...d.jp.rep, s: 3, d: 5 } } }))
+  await upd('rep-gst3b', (d) => ({ ...d, title: 'GST: GSTR-3B filing — start 18th, file by 20th',
+    notes: 'Repeating task (every month: starts on the 18th, GSTR-3B due on the 20th). Prepare and file GSTR-3B for every company and pay the tax, with Meet (Accounts retainer).\nWhen you mark it Done, next month\'s task appears automatically on the 18th.\n\nWho: Snehal Z, Meet' }))
+  if (!(await DB.prepare("SELECT 1 AS x FROM legacy_records WHERE tbl = 'tasks' AND json_extract(data, '$.jp.rep.sid') = 'rep-tds'").first())) {
+    const sz = (await DB.prepare("SELECT id, legacy_id FROM employees WHERE active = 1 AND name LIKE 'Snehal%' AND (department LIKE '%ccount%' OR designation LIKE '%ccount%') ORDER BY id LIMIT 1").first())
+      || (await DB.prepare("SELECT id, legacy_id FROM employees WHERE active = 1 AND name LIKE 'Snehal Z%' ORDER BY id LIMIT 1").first())
+    const g = await DB.prepare("SELECT data FROM legacy_records WHERE tbl = 'tasks' AND json_extract(data, '$.jp.rep.sid') = 'rep-gst3b' LIMIT 1").first()
+    if (sz) {
+      const pid = g ? JSON.parse(g.data).projectId : null, title = 'TDS payment — start 5th, pay by 7th', due = '2027-01-07', cid = 'rep-tds-2027-01-07'
+      const tid = await legacyPut(env, 'tasks', { title, status: 'To do', type: 'Recurring', priority: 'High', start: '2027-01-05', due, projectId: pid,
+        notes: 'Repeating task (every month: starts on the 5th, TDS due on the 7th). Work out last month\'s TDS for every company (salaries, contractors, rent, professional fees), pay it by the 7th and save the challans. With Meet (Accounts retainer).\nWhen you mark it Done, next month\'s task appears automatically on the 5th.\n\nWho: Snehal Z, Meet',
+        assigneeId: sz.legacy_id ?? null, assignee_emp: sz.id, cid, jp: { co: 'log', by: 'darshan', o: 'snehalz', st: 'To do', tags: ['TDS', 'Monthly'], with: ['rt_meet'], rep: { on: true, sid: 'rep-tds', f: 'monthly', s: 5, d: 7 } }, createdAt: nowIso(), createdBy_name: 'Darshan Soni' })
+      const S = ['List last month\'s TDS deductions for each company', 'Check the amounts with Meet', 'Pay TDS by the 7th', 'Save the challans in the tracker']
+      for (let k = 0; k < S.length; k++) await legacyPut(env, 'task_checklist', { taskId: tid, title: S[k], done: 0, pos: k, due, assignee_emp: sz.id, createdAt: nowIso() })
+      await pushNewTask(env, { title, due, assignee_emp: sz.id, id: cid }, 'Darshan sir')
+    }
+  }
+  return true
+}
