@@ -907,7 +907,7 @@ html.in-frame #vbar{display:none!important}
 <body>
 <div id="app"></div>
 <script>
-const PANEL_BUILD='20261216125452';
+const PANEL_BUILD='20261216125641';
 
 'use strict';
 /* =================== helpers =================== */
@@ -16483,6 +16483,8 @@ A.mlCGo=async()=>{const sel=(D.wa||[]).filter(c=>S.mlSel.has(c.id));if(!sel.leng
  const kill=new Set(sel.map(c=>c.id));D.wa=D.wa.filter(c=>!kill.has(c.id));save();closeM();render();toast(sel.length+' test lead'+(sel.length===1?'':'s')+' removed')};
 {const _r=render;render=function(){const out=_r.apply(this,arguments);try{if((typeof isTop==='function'?isTop():isAdm())&&(S.v==='crm'||S.v==='chat')){const bar=document.querySelector('.cmbar');if(bar&&!bar.querySelector('.mlclean'))bar.insertAdjacentHTML('beforeend','<button class="btn sm sec mlclean" data-a="mlClean" style="margin-left:8px">🧹 Clean test leads</button>')}}catch(x){}return out}}
 document.head.insertAdjacentHTML('beforeend','<style>.mlcl label{display:flex!important;flex-direction:row!important;align-items:center!important;gap:10px}.mlcl input.mlck{width:20px!important;height:20px!important;min-width:20px!important;max-width:20px!important;flex:0 0 20px!important;margin:0!important;padding:0!important;appearance:auto!important;-webkit-appearance:checkbox!important}.mlcl label>span{flex:1 1 auto!important;min-width:0;text-align:left;word-break:normal;white-space:normal}</style>'); /* 16 Dec: checkbox was stretched by the sheet's input style */
+/* 16 Dec (Darshan): wipe every lead card outside the Franchisee CRM in this browser — they were all tests. Once per browser. */
+{const wipe=()=>{try{if(D.crmWipe16||!Array.isArray(D.wa)||typeof crmFkOf!=='function')return;const n0=D.wa.length;D.wa=D.wa.filter(c=>crmFkOf(c)==='log:fr'||c.seg==='fr');D.crmWipe16=1;save();if(D.wa.length!==n0){try{render()}catch(x){}}}catch(x){}};setTimeout(wipe,1500)}
 /* ===================== Retainers (14 Dec 2026, Darshan) =====================
    Retainers are outside people JDAC works with on a retainer — not payroll, not attendance.
    • IT Team: Nayan + Krisam (XENMAG), Abhishek (Shipians POC). Accounts: Rachit, Meet.
