@@ -907,7 +907,7 @@ html.in-frame #vbar{display:none!important}
 <body>
 <div id="app"></div>
 <script>
-const PANEL_BUILD='20261216124333';
+const PANEL_BUILD='20261216125452';
 
 'use strict';
 /* =================== helpers =================== */
@@ -16473,7 +16473,7 @@ A.mlClean=()=>{if(!(typeof isTop==='function'?isTop():isAdm()))return toast('Onl
 function mlCleanDraw(){const L=(D.wa||[]).filter(c=>mlIsLead(c)||mlLooksTest(c)).sort((a,b)=>(mlLooksTest(b)?1:0)-(mlLooksTest(a)?1:0)||String(b.created||'').localeCompare(String(a.created||'')));
  sheet(`<div class="ctsh"><h2>🧹 Clean test leads</h2><p class="ctnote">Ticked = will be removed from every CRM and every panel. Leads that look like tests are ticked for you — untick any real lead, tick any other test. ${S.mlSel.size} of ${L.length} ticked.</p>
  <div style="display:flex;gap:8px;margin:8px 0"><button class="btn sm sec" data-a="mlCAll">Tick all</button><button class="btn sm sec" data-a="mlCNone">Untick all</button></div>
- <div style="max-height:52vh;overflow:auto;border:1px solid var(--line);border-radius:10px">${L.map(c=>{const w=mlLooksTest(c);return `<label style="display:flex;gap:10px;align-items:center;padding:8px 10px;border-bottom:1px solid var(--line);cursor:pointer"><input type="checkbox" data-a="mlCTog" data-id="${h(c.id)}" ${S.mlSel.has(c.id)?'checked':''}><span style="flex:1;min-width:0"><b>${h(c.n||'—')}</b> <span class="xs mut">${h(c.ph||'')}</span><br><span class="xs mut">${h(c.src||'')} · ${h(String(c.created||c.at||'').slice(0,10))}${c.campName?' · '+h(c.campName):''}</span></span>${w?`<span class="xs" style="color:#C0392B;font-weight:600">${h(w)}</span>`:''}</label>`}).join('')}</div>
+ <div class="mlcl" style="max-height:52vh;overflow:auto;border:1px solid var(--line);border-radius:10px">${L.map(c=>{const w=mlLooksTest(c);return `<label style="display:flex;gap:10px;align-items:center;padding:8px 10px;border-bottom:1px solid var(--line);cursor:pointer"><input type="checkbox" class="mlck" data-a="mlCTog" data-id="${h(c.id)}" ${S.mlSel.has(c.id)?'checked':''}><span style="flex:1;min-width:0"><b>${h(c.n||'—')}</b> <span class="xs mut">${h(c.ph||'')}</span><br><span class="xs mut">${h(c.src||'')} · ${h(String(c.created||c.at||'').slice(0,10))}${c.campName?' · '+h(c.campName):''}</span></span>${w?`<span class="xs" style="color:#C0392B;font-weight:600">${h(w)}</span>`:''}</label>`}).join('')}</div>
  <button class="btn" style="width:100%;margin-top:12px;background:#C0392B" data-a="mlCGo">Remove ${S.mlSel.size} ticked lead${S.mlSel.size===1?'':'s'}</button></div>`)}
 A.mlCTog=e=>{const id=e.dataset.id;if(S.mlSel.has(id))S.mlSel.delete(id);else S.mlSel.add(id);const b=document.querySelector('.sheet div[style*="overflow:auto"]'),t=b?b.scrollTop:0;mlCleanDraw();const s2=document.querySelector('.sheet div[style*="overflow:auto"]');if(s2)s2.scrollTop=t};
 A.mlCAll=()=>{(D.wa||[]).filter(c=>mlIsLead(c)||mlLooksTest(c)).forEach(c=>S.mlSel.add(c.id));mlCleanDraw()};
@@ -16482,6 +16482,7 @@ A.mlCGo=async()=>{const sel=(D.wa||[]).filter(c=>S.mlSel.has(c.id));if(!sel.leng
  const ids=sel.map(c=>c.metaId).filter(Boolean);if(ids.length){if(!cmLive())return toast('Log in to the server first');try{for(let i=0;i<ids.length;i+=200)await lapi('POST','/api/crm/leads/remove',{ids:ids.slice(i,i+200)})}catch(x){return toast('Could not remove: '+x.message)}}
  const kill=new Set(sel.map(c=>c.id));D.wa=D.wa.filter(c=>!kill.has(c.id));save();closeM();render();toast(sel.length+' test lead'+(sel.length===1?'':'s')+' removed')};
 {const _r=render;render=function(){const out=_r.apply(this,arguments);try{if((typeof isTop==='function'?isTop():isAdm())&&(S.v==='crm'||S.v==='chat')){const bar=document.querySelector('.cmbar');if(bar&&!bar.querySelector('.mlclean'))bar.insertAdjacentHTML('beforeend','<button class="btn sm sec mlclean" data-a="mlClean" style="margin-left:8px">🧹 Clean test leads</button>')}}catch(x){}return out}}
+document.head.insertAdjacentHTML('beforeend','<style>.mlcl label{display:flex!important;flex-direction:row!important;align-items:center!important;gap:10px}.mlcl input.mlck{width:20px!important;height:20px!important;min-width:20px!important;max-width:20px!important;flex:0 0 20px!important;margin:0!important;padding:0!important;appearance:auto!important;-webkit-appearance:checkbox!important}.mlcl label>span{flex:1 1 auto!important;min-width:0;text-align:left;word-break:normal;white-space:normal}</style>'); /* 16 Dec: checkbox was stretched by the sheet's input style */
 /* ===================== Retainers (14 Dec 2026, Darshan) =====================
    Retainers are outside people JDAC works with on a retainer — not payroll, not attendance.
    • IT Team: Nayan + Krisam (XENMAG), Abhishek (Shipians POC). Accounts: Rachit, Meet.
