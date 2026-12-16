@@ -83,7 +83,12 @@ document.addEventListener('change',async e=>{const x=e.target;if(!x||!x.dataset|
 A.w4Open=async e=>{const t=w4T(e),a=t&&(t.att||[])[+e.dataset.i];if(!a)return;if(a.u){window.open(a.u,'_blank','noopener');return}
  let b=null;try{if(a.fid&&w4Live()){toast('Opening…');const r=await fetch(API+'/api/task-files/'+a.fid,{headers:{Authorization:'Bearer '+LV.tok}});if(!r.ok)throw new Error('Could not open ('+r.status+')');b=await r.blob()}else b=await FDB.get('tk_'+a.id)}catch(x){return toast(x.message)}
  if(!b)return toast('This file was added before files were saved online — ask '+nmF(a.by)+' to attach it again');
- const u=URL.createObjectURL(b),w=window.open(u,'_blank');if(!w){const l=document.createElement('a');l.href=u;l.download=a.n;l.click()}setTimeout(()=>URL.revokeObjectURL(u),60000)};
+ const u=URL.createObjectURL(b);
+ /* 16 Dec (Darshan): pictures open right inside the task (full size, tap anywhere to close) instead of a new tab */
+ if(/^image\//.test(b.type||a.ty||'')||/\.(jpe?g|png|gif|webp)$/i.test(a.n||'')){const o=document.createElement('div');o.className='w4lb';o.innerHTML=`<div class="w4lbb"><img src="${u}" alt=""><div class="w4lbt"><b>${h(a.n||'')}</b><a href="${u}" download="${h(a.n||'image')}" class="btn sm sec">Download</a><button class="btn sm" data-x="1">Close</button></div></div>`;o.addEventListener('click',ev=>{if(ev.target===o||ev.target.dataset.x){o.remove();setTimeout(()=>URL.revokeObjectURL(u),1000)}});document.body.appendChild(o);return}
+ const w=window.open(u,'_blank');if(!w){const l=document.createElement('a');l.href=u;l.download=a.n;l.click()}setTimeout(()=>URL.revokeObjectURL(u),60000)};
+document.head.insertAdjacentHTML('beforeend',`<style>.w4lb{position:fixed;inset:0;z-index:100000;background:rgba(10,16,40,.82);display:grid;place-items:center;padding:16px}.w4lbb{max-width:min(96vw,1100px);max-height:94vh;display:flex;flex-direction:column;gap:8px}.w4lbb img{max-width:100%;max-height:82vh;object-fit:contain;border-radius:12px;background:#fff}.w4lbt{display:flex;gap:8px;align-items:center;color:#fff}.w4lbt b{flex:1;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.w4f .w4fc img{object-fit:cover}</style>`);
 /* Enter sends (Shift+Enter = new line) on phone too when typing in the wide window */
 document.head.insertAdjacentHTML('beforeend',`<style>
 /* gallery */

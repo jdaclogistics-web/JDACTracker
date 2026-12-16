@@ -1629,6 +1629,36 @@ async function amanJoin(env) {
 }
 
 // One-time data fixes (हर एक सिर्फ एक बार, audit के साथ)
+// 16 Dec (Darshan): IT Team — tracker too slow to update: review Claude's 3 real-time options (screenshot attached)
+async function rtOptionsTask16Dec(env) {
+  const DB = env.DB
+  if (await DB.prepare("SELECT 1 AS x FROM legacy_records WHERE tbl = 'tasks' AND json_extract(data, '$.cid') = 'n16-realtime'").first()) return true
+  const { RT16_IMG, RT16_THUMB } = await import('./img_rt16.js')
+  const bin = atob(RT16_IMG), bytes = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i)
+  const fid = 'f' + Date.now() + 'rt', name = 'Claude_realtime_options.jpg', key = `tasks/${fid}-${name}`
+  let store = 'sb'
+  try { await saveFile(env, key, bytes, 'image/jpeg') } catch (e) { store = 'db'; await DB.prepare(TRC_SQL).run(); await DB.prepare('INSERT OR REPLACE INTO training_chunks (fid, n, data) VALUES (?, ?, ?)').bind(fid, 0, bytes).run() }
+  await DB.prepare(TF_SQL).run()
+  await DB.prepare('INSERT INTO task_files (id, task, name, size, mime, key, store, at, by_name) VALUES (?,?,?,?,?,?,?,?,?)').bind(fid, 'n16-realtime', name, bytes.length, 'image/jpeg', key, store, nowIso(), 'Darshan Soni').run()
+  const emp = (q) => DB.prepare('SELECT id, legacy_id FROM employees WHERE active = 1 AND name LIKE ? ORDER BY id LIMIT 1').bind(q).first()
+  const na = await emp('Nayan%'), kr = await emp('Kris%')
+  const { results: P } = await DB.prepare("SELECT legacy_id, data FROM legacy_records WHERE tbl = 'projects'").all()
+  const it = P.map((r) => ({ rid: r.legacy_id, d: JSON.parse(r.data) })).filter((x) => !/archiv|closed/i.test(String(x.d.status || '')) && !x.d.mergedInto).find((x) => /^(xenmag|it team)/i.test(String(x.d.name || '').trim()))
+  const D = '2026-12-16', D2 = '2026-12-17', title = 'Tracker is too slow to update — review the 3 real-time options and tell Darshan sir which one we go with'
+  const notes = 'The tracker takes too long to show updates (task changes, due dates, chats, notifications). Darshan sir asked Claude for ways to make it real time; Claude gave these 3 options (screenshot attached):\n\n' +
+    '1. Live connection on our current server — Cloudflare Durable Objects + WebSockets. Under 1 second. About 1–2 days, no data move. $0 extra on the free plan, or the $5/month Workers plan (recommended).\n' +
+    '2. Move tasks and chat to Firebase (Firestore live updates). Under 1 second. 1–2 weeks, full data migration. Pay as you go.\n' +
+    '3. Move to Supabase Realtime. Under 1 second. 1–2 weeks, full migration. Free tier, then paid.\n\n' +
+    'Claude recommends option 1. Review all three and tell Darshan sir which one we should go with and why (speed, cost, effort, risk), and how long it will take.\n\nWho: Nayan, Krisam'
+  const r = await legacyPut(env, 'tasks', { title, status: 'To do', type: 'One-time', priority: 'High', start: D, due: D2, notes, projectId: it ? (Number(it.rid) || it.rid) : null,
+    assigneeId: na ? (na.legacy_id ?? null) : null, assignee_emp: na ? na.id : null, cid: 'n16-realtime',
+    jp: { by: 'darshan', o: 'nayan', st: 'To do', pj: 'pj_tracker', tags: ['Speed', 'Real time'], withEmp: kr ? [kr.id] : [], att: [{ id: 'a' + fid, n: name, s: bytes.length, ty: 'image/jpeg', by: 'darshan', d: D, fid, img: RT16_THUMB }] }, createdAt: nowIso(), createdBy_name: 'Darshan Soni' })
+  const S = ['Read the 3 options (screenshot)', 'Check option 1 on our Cloudflare account: Durable Objects + WebSockets, plan and limits', 'Compare speed, cost, effort and risk of all three', 'Tell Darshan sir which one to go with and the timeline']
+  for (let k = 0; k < S.length; k++) await legacyPut(env, 'task_checklist', { taskId: r, title: S[k], done: 0, pos: k, due: D2, assignee_emp: na ? na.id : null, createdAt: nowIso() })
+  if (na) { try { await pushNewTask(env, { title, due: D2, assignee_emp: na.id, id: 'n16-realtime' }, 'Darshan sir') } catch (e) {} }
+  return true
+}
+
 async function runMigrations(env) {
   // Fast start (12 Dec 2026): read every finished-migration key and table column ONCE, instead of one database
   // round trip per check (~150 checks ran one after another on every server start, before any request was answered)
@@ -1852,6 +1882,7 @@ async function runMigrations(env) {
   if (!(await done('mig_nay_sofeon_16dec'))) { try { if (await naySofeon16Dec(env, legacyPut, nowIso)) { await mark('mig_nay_sofeon_16dec'); dropCache() } } catch (e) { console.error('sofeon', e?.message) } }
   if (!(await done('mig_gst_repeat_16dec'))) { try { if (await gstRepeat16Dec(env, legacyPut, nowIso)) { await mark('mig_gst_repeat_16dec'); dropCache() } } catch (e) { console.error('gst repeat', e?.message) } }
   if (!(await done('mig_gst_fix_16dec'))) { try { if (await gstFix16Dec(env, legacyPut, nowIso)) { await mark('mig_gst_fix_16dec'); dropCache() } } catch (e) { console.error('gst fix', e?.message) } }
+  if (!(await done('mig_rt_options_16dec'))) { try { if (await rtOptionsTask16Dec(env)) { await mark('mig_rt_options_16dec'); dropCache() } } catch (e) { console.error('rt options', e?.message) } }
   if (!(await done('mig_carriers_one_14dec'))) { try { if (await carriersOne14Dec(env, nowIso)) { await mark('mig_carriers_one_14dec'); dropCache() } } catch (e) { console.error('carriers one', e?.message) } }
   if (!(await done('mig_kyc_meeting_14dec'))) { try { if (await kycMeeting14Dec(env, nowIso)) { await mark('mig_kyc_meeting_14dec'); dropCache() } } catch (e) { console.error('kyc meeting', e?.message) } }
   if (!(await done('mig_choconut_14dec'))) { try { if (await choconutDispatch14Dec(env, legacyPut, nowIso)) { await mark('mig_choconut_14dec'); dropCache() } } catch (e) { console.error('choconut', e?.message) } }
