@@ -907,7 +907,7 @@ html.in-frame #vbar{display:none!important}
 <body>
 <div id="app"></div>
 <script>
-const PANEL_BUILD='20261216125641';
+const PANEL_BUILD='20261216132040';
 
 'use strict';
 /* =================== helpers =================== */
@@ -6362,7 +6362,7 @@ const _cmCoLS=A.cmCo;A.cmCo=e=>{if(e.dataset&&e.dataset.seg)S.cmseg=e.dataset.se
 const _chHeadLS=chatHead;chatHead=function(){const o=_chHeadLS.apply(this,arguments);if(S.v!=='crm')return o;segFix();
  const t=document.createElement('template');t.innerHTML=o;
  Object.keys(SEG_NM).forEach(co=>{const opt=t.content.querySelector(`.ccmenu [data-a="cmCo"][data-k="${co}"]`);if(!opt)return;
-  segMine(co).slice().reverse().forEach(sg=>{const b=opt.cloneNode(true),on=S.cmco===co&&S.cmseg===sg;b.dataset.seg=sg;b.classList.toggle('on',on);b.setAttribute('aria-selected',on);const nb=b.querySelector('.cctx b');if(nb)nb.textContent=SEG_NM[co][sg][0];const av=b.querySelector('.ccav');if(av)av.textContent=SEG_NM[co][sg][1];opt.after(b)});opt.remove()});
+  segMine(co).slice().reverse().forEach(sg=>{const b=opt.cloneNode(true),on=S.cmco===co&&S.cmseg===sg;b.dataset.seg=sg;b.classList.toggle('on',on);b.setAttribute('aria-selected',on);const nb=b.querySelector('.cctx b');if(nb)nb.textContent=SEG_NM[co][sg][0];const av=b.querySelector('.ccav');if(av)av.textContent=SEG_NM[co][sg][1];const cn=b.querySelector('.ccn');if(cn){try{cn.textContent=(D.wa||[]).filter(c=>cmTeams(co).includes(c.team)&&cmSegOf(c)===sg).length}catch(x){}} /* 16 Dec: each CRM shows its own lead count */opt.after(b)});opt.remove()});
  const cur=SEG_NM[S.cmco]&&SEG_NM[S.cmco][S.cmseg];if(cur){const hb=t.content.querySelector('.ccbtn .cctx b');if(hb)hb.textContent=cur[0];const av=t.content.querySelector('.ccbtn .ccav');if(av)av.textContent=cur[1]}
  return t.innerHTML};
 const _cmToolsLS=cmTools;cmTools=function(){let o=_cmToolsLS.apply(this,arguments);const co=cmCo();if(!SEG_NM[co])return o;
@@ -16481,7 +16481,7 @@ A.mlCNone=()=>{S.mlSel=new Set();mlCleanDraw()};
 A.mlCGo=async()=>{const sel=(D.wa||[]).filter(c=>S.mlSel.has(c.id));if(!sel.length)return toast('Nothing ticked');
  const ids=sel.map(c=>c.metaId).filter(Boolean);if(ids.length){if(!cmLive())return toast('Log in to the server first');try{for(let i=0;i<ids.length;i+=200)await lapi('POST','/api/crm/leads/remove',{ids:ids.slice(i,i+200)})}catch(x){return toast('Could not remove: '+x.message)}}
  const kill=new Set(sel.map(c=>c.id));D.wa=D.wa.filter(c=>!kill.has(c.id));save();closeM();render();toast(sel.length+' test lead'+(sel.length===1?'':'s')+' removed')};
-{const _r=render;render=function(){const out=_r.apply(this,arguments);try{if((typeof isTop==='function'?isTop():isAdm())&&(S.v==='crm'||S.v==='chat')){const bar=document.querySelector('.cmbar');if(bar&&!bar.querySelector('.mlclean'))bar.insertAdjacentHTML('beforeend','<button class="btn sm sec mlclean" data-a="mlClean" style="margin-left:8px">🧹 Clean test leads</button>')}}catch(x){}return out}}
+{const _r=render;render=function(){const out=_r.apply(this,arguments);try{if((typeof isTop==='function'?isTop():isAdm())&&(S.v==='crm'||S.v==='chat')){const bar=document.querySelector('.cmbar');if(false&&bar&&!bar.querySelector('.mlclean'))bar.insertAdjacentHTML('beforeend','<button class="btn sm sec mlclean" data-a="mlClean" style="margin-left:8px">🧹 Clean test leads</button>')}}catch(x){}return out}}
 document.head.insertAdjacentHTML('beforeend','<style>.mlcl label{display:flex!important;flex-direction:row!important;align-items:center!important;gap:10px}.mlcl input.mlck{width:20px!important;height:20px!important;min-width:20px!important;max-width:20px!important;flex:0 0 20px!important;margin:0!important;padding:0!important;appearance:auto!important;-webkit-appearance:checkbox!important}.mlcl label>span{flex:1 1 auto!important;min-width:0;text-align:left;word-break:normal;white-space:normal}</style>'); /* 16 Dec: checkbox was stretched by the sheet's input style */
 /* 16 Dec (Darshan): wipe every lead card outside the Franchisee CRM in this browser — they were all tests. Once per browser. */
 {const wipe=()=>{try{if(D.crmWipe16||!Array.isArray(D.wa)||typeof crmFkOf!=='function')return;const n0=D.wa.length;D.wa=D.wa.filter(c=>crmFkOf(c)==='log:fr'||c.seg==='fr');D.crmWipe16=1;save();if(D.wa.length!==n0){try{render()}catch(x){}}}catch(x){}};setTimeout(wipe,1500)}

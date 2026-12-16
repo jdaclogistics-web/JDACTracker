@@ -15,7 +15,7 @@ const _cmCoLS=A.cmCo;A.cmCo=e=>{if(e.dataset&&e.dataset.seg)S.cmseg=e.dataset.se
 const _chHeadLS=chatHead;chatHead=function(){const o=_chHeadLS.apply(this,arguments);if(S.v!=='crm')return o;segFix();
  const t=document.createElement('template');t.innerHTML=o;
  Object.keys(SEG_NM).forEach(co=>{const opt=t.content.querySelector(`.ccmenu [data-a="cmCo"][data-k="${co}"]`);if(!opt)return;
-  segMine(co).slice().reverse().forEach(sg=>{const b=opt.cloneNode(true),on=S.cmco===co&&S.cmseg===sg;b.dataset.seg=sg;b.classList.toggle('on',on);b.setAttribute('aria-selected',on);const nb=b.querySelector('.cctx b');if(nb)nb.textContent=SEG_NM[co][sg][0];const av=b.querySelector('.ccav');if(av)av.textContent=SEG_NM[co][sg][1];opt.after(b)});opt.remove()});
+  segMine(co).slice().reverse().forEach(sg=>{const b=opt.cloneNode(true),on=S.cmco===co&&S.cmseg===sg;b.dataset.seg=sg;b.classList.toggle('on',on);b.setAttribute('aria-selected',on);const nb=b.querySelector('.cctx b');if(nb)nb.textContent=SEG_NM[co][sg][0];const av=b.querySelector('.ccav');if(av)av.textContent=SEG_NM[co][sg][1];const cn=b.querySelector('.ccn');if(cn){try{cn.textContent=(D.wa||[]).filter(c=>cmTeams(co).includes(c.team)&&cmSegOf(c)===sg).length}catch(x){}} /* 16 Dec: each CRM shows its own lead count */opt.after(b)});opt.remove()});
  const cur=SEG_NM[S.cmco]&&SEG_NM[S.cmco][S.cmseg];if(cur){const hb=t.content.querySelector('.ccbtn .cctx b');if(hb)hb.textContent=cur[0];const av=t.content.querySelector('.ccbtn .ccav');if(av)av.textContent=cur[1]}
  return t.innerHTML};
 const _cmToolsLS=cmTools;cmTools=function(){let o=_cmToolsLS.apply(this,arguments);const co=cmCo();if(!SEG_NM[co])return o;
