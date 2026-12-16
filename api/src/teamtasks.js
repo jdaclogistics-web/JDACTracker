@@ -2748,3 +2748,18 @@ export async function priyaExecution16Dec(env, legacyPut, nowIso) {
   for (const e of [na, ne, im]) if (e) await pushNewTask(env, { title: nd.title, due: D, assignee_emp: e.id, id: 'priya-all' }, 'Darshan sir')
   return true
 }
+
+// 16 Dec (Darshan + Nameera): record what is already done on Priya — Saturday upload + tests; Sunday and evening-pickup answers fixed; 6 documents live
+export async function priyaDone16Dec(env, legacyPut, nowIso) {
+  const DB = env.DB
+  const r = await DB.prepare("SELECT legacy_id, data FROM legacy_records WHERE tbl = 'tasks' AND json_extract(data, '$.cid') = 'priya-all' LIMIT 1").first()
+  if (!r) return true
+  const d = JSON.parse(r.data), tk = String(r.legacy_id)
+  if (String(d.notes || '').includes('Done so far')) return true
+  const add = '\n\nDone so far:\n• Saturday 12 Dec: training documents uploaded to Superfone and tested.\n• Fixed after that: the Sunday question and the evening pickup question — Priya now answers both right.\n• 6 documents are live in Priya now.\n• Next: put these same 6 documents in the Google Drive folder and the Claude project (steps 2–3).'
+  await DB.prepare("UPDATE legacy_records SET data = ? WHERE tbl = 'tasks' AND legacy_id = ?").bind(JSON.stringify({ ...d, notes: String(d.notes || '') + add, updatedAt: nowIso() }), tk).run()
+  const { results } = await DB.prepare("SELECT legacy_id, data FROM legacy_records WHERE tbl = 'task_checklist' AND CAST(json_extract(data, '$.taskId') AS TEXT) = ?").bind(tk).all()
+  for (const x of results) { const c = JSON.parse(x.data); c.pos = (c.pos ?? 0) + 1; await DB.prepare("UPDATE legacy_records SET data = ? WHERE tbl = 'task_checklist' AND legacy_id = ?").bind(JSON.stringify(c), String(x.legacy_id)).run() }
+  await legacyPut(env, 'task_checklist', { taskId: Number(tk) || tk, title: 'Done: 6 documents uploaded and tested (Sat 12 Dec); Sunday and evening pickup answers fixed', done: 1, pos: 0, due: '2026-12-12', assignee_emp: d.assignee_emp || null, createdAt: nowIso() })
+  return true
+}
