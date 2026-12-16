@@ -242,7 +242,7 @@ export function registerLeads(on, X) {
   })
 
   // 16 Dec (Darshan): remove test leads made while building the panel. Only Darshan / Nameera.
-  // The lead is hidden everywhere (every panel drops it on its next check) and kept (hidden) on the server, so a real one ticked by mistake can be brought back.
+  // The lead is hidden everywhere (every panel drops it on its next check) and erased for good (16 Dec, Darshan).
   on('POST', '/api/crm/leads/remove', async (env, req) => {
     const me = await authUser(env, req)
     if (!(me.role === 'boss' || /^(darshan|nameera|namira)\b/i.test(String(me.name || '').trim()))) throw new HttpError(403, 'Only Darshan and Nameera remove leads')
@@ -251,8 +251,8 @@ export function registerLeads(on, X) {
     for (const id of ids) {
       const r = await env.DB.prepare('SELECT data FROM legacy_records WHERE tbl = ? AND legacy_id = ?').bind(TBL, id).first(); if (!r) continue
       const d = JSON.parse(r.data); if (d.hidden) continue
-      Object.assign(d, { hidden: 1, hiddenAt: nowIso(), hiddenBy: me.name, srv: nowIso() })
-      await env.DB.prepare('UPDATE legacy_records SET data = ? WHERE tbl = ? AND legacy_id = ?').bind(JSON.stringify(d), TBL, id).run(); n++
+      // gone for good: no name, number or answers kept — only a blank marker so every panel drops it
+      await env.DB.prepare('UPDATE legacy_records SET data = ? WHERE tbl = ? AND legacy_id = ?').bind(JSON.stringify({ id, hidden: 1, srv: nowIso() }), TBL, id).run(); n++
     }
     return json({ ok: true, removed: n })
   })
