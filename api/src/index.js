@@ -145,6 +145,14 @@ on('GET', '/api/admin/att-diag', async (env, req) => {
 })
 
 // Health (keep-alive + developer panel)
+// 16 Dec (Darshan): phone app download from our own server (Cloudflare) — GitHub's file server stalls on some Indian networks
+on('GET', '/app.apk', async () => {
+  const r = await fetch('https://github.com/jdaclogistics-web/JDACTracker/releases/download/apk-latest/JDAC-Tracker.apk', { redirect: 'follow', cf: { cacheTtl: 300, cacheEverything: true } })
+  if (!r.ok || !r.body) throw new HttpError(502, 'App file not reachable right now — try again in a minute')
+  const h = new Headers({ 'Content-Type': 'application/vnd.android.package-archive', 'Content-Disposition': 'attachment; filename="JDAC-Tracker.apk"', 'Cache-Control': 'public, max-age=300' })
+  const len = r.headers.get('content-length'); if (len) h.set('Content-Length', len)
+  return new Response(r.body, { status: 200, headers: h })
+})
 on('GET', '/api/health', async (env) => {
   const r = await env.DB.prepare('SELECT (SELECT count(*) FROM employees WHERE active=1) employees, (SELECT count(*) FROM location_pings) pings').first()
   return json({ ok: true, at: nowIso(), ...r, mig: migErr || 'ok' })
