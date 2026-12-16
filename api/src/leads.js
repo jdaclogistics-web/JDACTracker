@@ -124,7 +124,13 @@ export async function pollMetaLeads(env) {
           const d = await gget(url, token)
           for (const L of d.data || []) { L.form_name = L.form_name || f.name; if (await store(env, await shape(co, L, token))) added++ }
           const nx = d.paging && d.paging.next
-          url = nx ? nx.replace(G, '').replace(/([?&])access_token=[^&]*&?/, '$1') : null
+         if (nx) {
+  const nextUrl = new URL(nx, G + '/')
+  nextUrl.searchParams.delete('access_token')
+  url = `/${f.id}/leads${nextUrl.search}`
+} else {
+  url = null
+}
         }
       }
     } catch (e) { err = String(e.message || e).slice(0, 300) }
