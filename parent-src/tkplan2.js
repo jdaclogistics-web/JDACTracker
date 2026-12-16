@@ -135,3 +135,6 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 .ggbtn{border:0;background:#fff;color:#0B3A4A;font:inherit;font-weight:800;font-size:13px;border-radius:10px;padding:8px 12px;cursor:pointer}
 @media(max-width:560px){.ggd .ggk{grid-template-columns:1fr 1fr}}
 </style>`);
+/* 16 Dec (Darshan): GovaaBazaar 50 orders/day card removed from the Dashboard — it already lives in Milestones */
+{const _g2=goalCards;goalCards=function(){const o=_g2.apply(this,arguments);if(!/ggd/.test(o))return o;const t=document.createElement('template');t.innerHTML=o;
+ t.content.querySelectorAll('.goal.ggd').forEach(el=>{const p=el.previousElementSibling;el.remove();if(p&&!p.classList.contains('goal')&&/^\s*Goal\s*$/i.test(p.textContent||''))p.remove()});return t.innerHTML}}
