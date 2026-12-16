@@ -153,6 +153,10 @@ export function registerTeamTasks(on, X) {
   on('POST', '/api/team/tasks', async (env, req) => {
     const w = await who(env, req); const b = await body(req)
     const list = Array.isArray(b.tasks) ? b.tasks.slice(0, 150) : []
+    // 16 Dec (data-loss fix): 100 tasks were wiped by one screen in one go. A screen may delete at most 5 tasks per save;
+    // a bigger batch of deletes is refused (the tasks stay) — real deletes are one or a few at a time.
+    const nDel = list.filter((x) => x && x.deleted).length
+    if (nDel > 5) { for (const x of list) if (x && x.deleted) x.__skipDel = true }
     const projects = await rows(env, 'projects'); const xen = new Set(projects.filter(isXen).map((p) => String(p.id)))
     const all = await rows(env, 'tasks')
     const out = {}, alerts = [], stale = []
@@ -173,6 +177,7 @@ export function registerTeamTasks(on, X) {
         if (!seeFn) { seeFn = seeRule(w.me, all, projects, (await env.DB.prepare('SELECT id, name, active FROM employees').all()).results) }
         if (!seeFn(cur) && !seeFn(cur, (chkAll = chkAll || await rows(env, 'task_checklist')).filter((c) => String(c.taskId) === String(cur.id)))) { stale.push(cid || String(cur.cid || '')); continue }
       }
+      if (it.deleted && it.__skipDel) { stale.push(cid); continue }
       if (it.deleted) {
         // delete every copy with the same task id (old duplicates used to come back one by one — 14 Dec)
         const key = (cur && cur.cid) || cid

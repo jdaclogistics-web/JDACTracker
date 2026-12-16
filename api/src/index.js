@@ -1958,6 +1958,18 @@ async function runMigrations(env) {
   if (!(await done('mig_ai_fiesta_16dec'))) { try { if (await aiFiesta16Dec(env, legacyPut, nowIso)) { await mark('mig_ai_fiesta_16dec'); dropCache() } } catch (e) { console.error('ai fiesta', e?.message) } }
   if (!(await done('mig_bh_offer_16dec'))) { try { if (await bhOffer16Dec(env)) { await mark('mig_bh_offer_16dec'); dropCache() } } catch (e) { console.error('bh offer', e?.message) } }
   // 16 Dec (Darshan): two copies of "WHATSAPP API INTEGRATION" (26 Nov) — keep one (the one with most subtasks / oldest), delete the other
+  // 16 Dec (data-loss fix): bring back the 100 tasks wrongly wiped from Darshan's screen between 18:30 and 19:30 IST (not deleted by a person)
+  if (!(await done('mig_restore_wipe_16dec'))) { try {
+    const { results } = await env.DB.prepare("SELECT legacy_id, data FROM legacy_records WHERE tbl = 'tasks' AND json_extract(data, '$.deleted') IN (1, 'true') AND substr(COALESCE(json_extract(data, '$.closedAt'), ''), 1, 13) = '2026-12-16T13'").all()
+    const at = new Date().toISOString(); let n = 0
+    for (const r of results) {
+      const d = JSON.parse(r.data); if (d.deletedBy) continue
+      const st = d.jp && d.jp.st && !/^(closed)$/i.test(d.jp.st) ? d.jp.st : 'To do'
+      d.deleted = false; d.status = /done|complete/i.test(st) ? 'Completed' : st; delete d.closedAt; d.updatedAt = at; d.restoredAt = at
+      await env.DB.prepare("UPDATE legacy_records SET data = ? WHERE tbl = 'tasks' AND legacy_id = ?").bind(JSON.stringify(d), r.legacy_id).run(); n++
+    }
+    console.log('restored tasks', n); await mark('mig_restore_wipe_16dec'); dropCache()
+  } catch (e) { console.error('restore wipe', e?.message) } }
   if (!(await done('mig_wa_dup_16dec'))) { try {
     const { results } = await env.DB.prepare("SELECT legacy_id, data FROM legacy_records WHERE tbl = 'tasks' AND upper(trim(json_extract(data, '$.title'))) = 'WHATSAPP API INTEGRATION' AND COALESCE(json_extract(data, '$.deleted'), 0) = 0").all()
     if (results.length > 1) {
