@@ -13,7 +13,7 @@ function ldrHTML(msg){return `<div class="ldr"><div class="ldr-stage">
  <div class="ldr-bar"><b></b></div></div>`}
 let ldrT=null;
 function ldrCycle(){clearInterval(ldrT);let i=0;ldrT=setInterval(()=>{const el=document.getElementById('ldrMsg');if(!el){clearInterval(ldrT);return}i=(i+1)%LDR_MSGS.length;el.textContent=LDR_MSGS[i]},1600)}
-{const _r=render;render=function(){const o=_r.apply(this,arguments);try{const w=document.querySelector('#app .lvwrap');if(w&&!w.querySelector('.lverr')&&!w.querySelector('.ldr')){w.className='lvwrap ldr-wrap';w.innerHTML=ldrHTML();const g=document.querySelector('.gabar');if(g)g.remove();ldrCycle()}}catch(x){}return o}}
+{const _r=render;render=function(){const o=_r.apply(this,arguments);try{const w=document.querySelector('#app .lvwrap');if(w&&!w.querySelector('.lverr')&&!w.querySelector('.ldr')&&!w.querySelector('#lvu,#lvp,input')&&(typeof LV==='undefined'||(LV.tok&&LV.me)||LV.busy)){/* 16 Dec: never cover the LOGIN screen with the loader (logged-out people were stuck on it) */w.className='lvwrap ldr-wrap';w.innerHTML=ldrHTML();const g=document.querySelector('.gabar');if(g)g.remove();ldrCycle()}}catch(x){}return o}}
 /* app updates: show the arrow too */
 window.ldrShow=msg=>{let o=document.getElementById('ldrOv');if(!o){o=document.createElement('div');o.id='ldrOv';o.className='ldr-wrap ldr-ov';document.body.appendChild(o)}o.innerHTML=ldrHTML(msg);clearTimeout(window.__ldrT);window.__ldrT=setTimeout(()=>{try{o.remove()}catch(x){}},60000)};
 document.head.insertAdjacentHTML('beforeend',`<style>

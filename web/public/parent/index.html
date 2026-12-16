@@ -907,7 +907,7 @@ html.in-frame #vbar{display:none!important}
 <body>
 <div id="app"></div>
 <script>
-const PANEL_BUILD='20261216071023';
+const PANEL_BUILD='20261216072923';
 
 'use strict';
 /* =================== helpers =================== */
@@ -4030,7 +4030,10 @@ if(LIVE){
    if(!P[k])P[k]={n:LV.me.name,r:(zp?ZEN.name:'Retainer')+' · '+(LV.me.title||''),team:zp?'Zenmeg':'Retainer',kind:'partner',work:[LV.me.team||'it']};
    S.me=k;S.v='tasks';S.ttab=S.ttab&&S.ttab!=='meet'&&S.ttab!=='forms'?S.ttab:'proj';S.kp=zp?ZEN.proj:'all';S.kw='all';D.emp=[];D.att=[];D.leave=[];
    if(!TS.ready){D.tasks=D.tasks.filter(t=>(zp&&t.proj===ZEN.proj||t.o===k||(t.with||[]).includes(k))&&!tsSeed(t.id))}
-   await tsPull();TS.ready=true;LV.ok=true;LV.at=new Date();LV.busy=false;_saveRaw();render();return}
+   /* 16 Dec (Darshan: Nayan's login too slow): open at once with the tasks this device already has, then refresh in the background */
+   if(TS.ready||(D.tasks||[]).some(t=>zp&&t.proj===ZEN.proj||t.o===k||(t.with||[]).includes(k))){TS.ready=true;LV.ok=true;LV.at=new Date();LV.busy=false;render();tsPull().then(()=>{_saveRaw();render()}).catch(()=>{});return}
+   try{await tsPull()}catch(x){LV.busy=false;LV.err=(x&&x.message)||'Could not load — tap Try again';render();return}
+   TS.ready=true;LV.ok=true;LV.at=new Date();LV.busy=false;_saveRaw();render();return}
   await _lvLoad();if(!LV.tok)return;D.tasks=D.tasks.filter(t=>!tsSeed(t.id));await tsPull();TS.ready=true;await tsMoveV1();await zenImport();tsPush()};
  const _out=lvOut;lvOut=function(q){TS.ready=false;TS.snap={};return _out(q)};
  setInterval(()=>{if(TS.ready&&document.visibilityState==='visible')tsPull()},15000); /* 15 Dec: changes by others show within ~15 s — a check with no change now costs 1 database read */
@@ -14271,7 +14274,7 @@ function ldrHTML(msg){return `<div class="ldr"><div class="ldr-stage">
  <div class="ldr-bar"><b></b></div></div>`}
 let ldrT=null;
 function ldrCycle(){clearInterval(ldrT);let i=0;ldrT=setInterval(()=>{const el=document.getElementById('ldrMsg');if(!el){clearInterval(ldrT);return}i=(i+1)%LDR_MSGS.length;el.textContent=LDR_MSGS[i]},1600)}
-{const _r=render;render=function(){const o=_r.apply(this,arguments);try{const w=document.querySelector('#app .lvwrap');if(w&&!w.querySelector('.lverr')&&!w.querySelector('.ldr')){w.className='lvwrap ldr-wrap';w.innerHTML=ldrHTML();const g=document.querySelector('.gabar');if(g)g.remove();ldrCycle()}}catch(x){}return o}}
+{const _r=render;render=function(){const o=_r.apply(this,arguments);try{const w=document.querySelector('#app .lvwrap');if(w&&!w.querySelector('.lverr')&&!w.querySelector('.ldr')&&!w.querySelector('#lvu,#lvp,input')&&(typeof LV==='undefined'||(LV.tok&&LV.me)||LV.busy)){/* 16 Dec: never cover the LOGIN screen with the loader (logged-out people were stuck on it) */w.className='lvwrap ldr-wrap';w.innerHTML=ldrHTML();const g=document.querySelector('.gabar');if(g)g.remove();ldrCycle()}}catch(x){}return o}}
 /* app updates: show the arrow too */
 window.ldrShow=msg=>{let o=document.getElementById('ldrOv');if(!o){o=document.createElement('div');o.id='ldrOv';o.className='ldr-wrap ldr-ov';document.body.appendChild(o)}o.innerHTML=ldrHTML(msg);clearTimeout(window.__ldrT);window.__ldrT=setTimeout(()=>{try{o.remove()}catch(x){}},60000)};
 document.head.insertAdjacentHTML('beforeend',`<style>

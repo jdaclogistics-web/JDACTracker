@@ -93,7 +93,10 @@ if(LIVE){
    if(!P[k])P[k]={n:LV.me.name,r:(zp?ZEN.name:'Retainer')+' · '+(LV.me.title||''),team:zp?'Zenmeg':'Retainer',kind:'partner',work:[LV.me.team||'it']};
    S.me=k;S.v='tasks';S.ttab=S.ttab&&S.ttab!=='meet'&&S.ttab!=='forms'?S.ttab:'proj';S.kp=zp?ZEN.proj:'all';S.kw='all';D.emp=[];D.att=[];D.leave=[];
    if(!TS.ready){D.tasks=D.tasks.filter(t=>(zp&&t.proj===ZEN.proj||t.o===k||(t.with||[]).includes(k))&&!tsSeed(t.id))}
-   await tsPull();TS.ready=true;LV.ok=true;LV.at=new Date();LV.busy=false;_saveRaw();render();return}
+   /* 16 Dec (Darshan: Nayan's login too slow): open at once with the tasks this device already has, then refresh in the background */
+   if(TS.ready||(D.tasks||[]).some(t=>zp&&t.proj===ZEN.proj||t.o===k||(t.with||[]).includes(k))){TS.ready=true;LV.ok=true;LV.at=new Date();LV.busy=false;render();tsPull().then(()=>{_saveRaw();render()}).catch(()=>{});return}
+   try{await tsPull()}catch(x){LV.busy=false;LV.err=(x&&x.message)||'Could not load — tap Try again';render();return}
+   TS.ready=true;LV.ok=true;LV.at=new Date();LV.busy=false;_saveRaw();render();return}
   await _lvLoad();if(!LV.tok)return;D.tasks=D.tasks.filter(t=>!tsSeed(t.id));await tsPull();TS.ready=true;await tsMoveV1();await zenImport();tsPush()};
  const _out=lvOut;lvOut=function(q){TS.ready=false;TS.snap={};return _out(q)};
  setInterval(()=>{if(TS.ready&&document.visibilityState==='visible')tsPull()},15000); /* 15 Dec: changes by others show within ~15 s — a check with no change now costs 1 database read */
