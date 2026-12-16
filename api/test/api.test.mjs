@@ -177,7 +177,7 @@ console.log('24h auto-logout')
   const NL = await call('POST', '/api/partner/login', { username: 'zen-nayan', password: 'Zen@2026' })
   const NT = NL.data.token
   ok(NL.status === 200 && NL.data.me.role === 'partner', 'Nayan logs in with his partner login')
-  ok((await call('GET', '/api/admin/today', null, NT)).status === 401 && (await call('GET', '/api/me', null, NT)).status === 401, 'partner login cannot open employee or admin data')
+  ok((await call('GET', '/api/admin/today', null, NT)).status === 403 && (await call('GET', '/api/me', null, NT)).status === 403, 'partner login cannot open employee or admin data')
   const team = (await call('GET', '/api/it/tasks', null, HR)).data.team
   const a = await call('POST', '/api/it/tasks', { title: 'WhatsApp API integration', doer: 'partner', kind: 'Integration', site: 'jdac.in', due: istDate() }, HR)
   const b = await call('POST', '/api/it/tasks', { title: 'Fix rate calculator on mobile', doer: 'team', owner_emp: team[0].id, kind: 'Bug / fix' }, HR)
