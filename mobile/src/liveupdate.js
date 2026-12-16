@@ -3,7 +3,8 @@
 import { Capacitor, registerPlugin } from '@capacitor/core'
 
 const Updater = registerPlugin('CapacitorUpdater')
-const FEED = 'https://raw.githubusercontent.com/jdaclogistics-web/JDACTracker/live/version.json'
+// 16 Dec: updates come through our own server (Cloudflare) — GitHub's file server fails on some Indian networks
+const FEED = 'https://jdac-tracker-api.jdaclogistics.workers.dev/app/version.json'
 export const BUILD = import.meta.env?.VITE_BUILD || 'dev'
 
 export async function liveUpdate({ onStatus, quiet } = {}) {

@@ -153,8 +153,26 @@ on('GET', '/app.apk', async () => {
   const len = r.headers.get('content-length'); if (len) h.set('Content-Length', len)
   return new Response(r.body, { status: 200, headers: h })
 })
+// 16 Dec: phone app live updates through our own server — GitHub's file server (raw.githubusercontent.com) fails on some Indian networks
+const GH_LIVE = 'https://raw.githubusercontent.com/jdaclogistics-web/JDACTracker/live/'
+on('GET', '/app/version.json', async (env, req, url) => {
+  const r = await fetch(GH_LIVE + 'version.json?t=' + Date.now(), { cf: { cacheTtl: 0 } })
+  if (!r.ok) throw new HttpError(502, 'Update info not reachable')
+  const v = await r.json()
+  const name = String(v.url || '').split('/').pop()
+  return new Response(JSON.stringify({ version: v.version, url: url.origin + '/app/' + name }), { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', 'Access-Control-Allow-Origin': '*' } })
+})
+on('GET', '/app/:file', async (env, req, url, prm) => {
+  const f = String((prm && prm.file) || url.pathname.split('/').pop())
+  if (!/^bundle-[\w-]+\.zip$/.test(f)) throw new HttpError(404, 'Not found')
+  const r = await fetch(GH_LIVE + f, { cf: { cacheTtl: 86400, cacheEverything: true } })
+  if (!r.ok || !r.body) throw new HttpError(502, 'Update file not reachable — try again')
+  const h = new Headers({ 'Content-Type': 'application/zip', 'Cache-Control': 'public, max-age=86400', 'Access-Control-Allow-Origin': '*' })
+  const len = r.headers.get('content-length'); if (len) h.set('Content-Length', len)
+  return new Response(r.body, { headers: h })
+})
 on('GET', '/api/health', async (env) => {
-  const r = await env.DB.prepare('SELECT (SELECT count(*) FROM employees WHERE active=1) employees, (SELECT count(*) FROM location_pings) pings').first()
+  const r = await env.DB.prepare("SELECT (SELECT count(*) FROM employees WHERE active=1) employees, (SELECT count(*) FROM location_pings) pings, (SELECT count(*) FROM legacy_records WHERE tbl = 'tasks' AND COALESCE(json_extract(data, '$.deleted'), 0) IN (0, 'false')) tasks, (SELECT count(*) FROM legacy_records WHERE tbl = 'tasks' AND COALESCE(json_extract(data, '$.deleted'), 0) IN (0, 'false') AND COALESCE(json_extract(data, '$.status'), '') NOT IN ('Done', 'Completed', 'Closed')) open_tasks").first() // 16 Dec: task counts only (no names) to check sync
   return json({ ok: true, at: nowIso(), ...r, mig: migErr || 'ok' })
 })
 
