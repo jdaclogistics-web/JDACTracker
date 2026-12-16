@@ -175,6 +175,9 @@ on('GET', '/api/health', async (env) => {
   const r = await env.DB.prepare("SELECT (SELECT count(*) FROM employees WHERE active=1) employees, (SELECT count(*) FROM location_pings) pings, (SELECT count(*) FROM legacy_records WHERE tbl = 'tasks' AND COALESCE(json_extract(data, '$.deleted'), 0) IN (0, 'false')) tasks, (SELECT count(*) FROM legacy_records WHERE tbl = 'tasks' AND COALESCE(json_extract(data, '$.deleted'), 0) IN (0, 'false') AND COALESCE(json_extract(data, '$.status'), '') NOT IN ('Done', 'Completed', 'Closed')) open_tasks").first() // 16 Dec: task counts only (no names) to check sync
   let tk = null
   try { const q = await env.DB.prepare("SELECT COALESCE(json_extract(data, '$.status'), '?') st, CASE WHEN COALESCE(json_extract(data, '$.deleted'), 0) IN (0, 'false') THEN 0 ELSE 1 END del, substr(COALESCE(json_extract(data, '$.updatedAt'), ''), 1, 10) upd, count(*) n FROM legacy_records WHERE tbl = 'tasks' GROUP BY st, del, upd ORDER BY upd DESC LIMIT 60").all(); tk = q.results } catch (e) { tk = e.message }
+  let dl = null
+  try { const q = await env.DB.prepare("SELECT COALESCE(json_extract(data, '$.updatedBy_name'), '?') who, substr(COALESCE(json_extract(data, '$.closedAt'), ''), 1, 13) hr, count(*) n FROM legacy_records WHERE tbl = 'tasks' AND json_extract(data, '$.deleted') IN (1, 'true') AND substr(COALESCE(json_extract(data, '$.closedAt'), ''), 1, 10) >= '2026-12-15' GROUP BY who, hr ORDER BY hr").all(); dl = q.results.map((x) => ({ who: String(x.who).split(' ')[0], hr: x.hr, n: x.n })) } catch (e) { dl = e.message }
+  tk = { states: tk, deletedBy: dl }
   return json({ ok: true, at: nowIso(), ...r, taskStates: tk, mig: migErr || 'ok' })
 })
 
