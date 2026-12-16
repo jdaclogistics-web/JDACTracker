@@ -2708,3 +2708,43 @@ export async function attendAmanMerge16Dec(env, legacyPut, nowIso) {
   }
   return true
 }
+
+// 16 Dec (Darshan, voice): Priya task becomes "Execution" — Nameera owns it; simple description; subtasks = steps
+// (learn → plan the document library → settings → test calls → daily training → real-call cases → franchise → Neetu/Imran → AI receptionist)
+export async function priyaExecution16Dec(env, legacyPut, nowIso) {
+  const DB = env.DB, D = '2026-12-16'
+  const r = await DB.prepare("SELECT legacy_id, data FROM legacy_records WHERE tbl = 'tasks' AND json_extract(data, '$.cid') = 'priya-all' LIMIT 1").first()
+  if (!r) return true
+  const emp = (q) => DB.prepare('SELECT id, legacy_id, name FROM employees WHERE active = 1 AND name LIKE ? ORDER BY id LIMIT 1').bind(q).first()
+  const na = (await emp('Nameera%')) || (await emp('Namira%')), ne = await emp('Neetu%'), im = await emp('Imran%')
+  if (!na) return false
+  const d = JSON.parse(r.data), jp = d.jp || {}, tk = String(r.legacy_id)
+  const log = Array.isArray(jp.log) ? jp.log : []
+  log.push({ id: 'l-priya16', ts: nowIso(), d: D, by: 'darshan', k: 'ev', e: 'edit', t: 'Renamed to "AI sales agent (Priya) — Execution"; Nameera owns it; steps rewritten' })
+  const notes = 'Priya (our AI calling agent on Superfone) and an AI receptionist are among our biggest jobs now. Yesterday Priya made 419 calls — before, we did not reach even 70–80. Every business we start (Retailer Bazaar, Distributor Bazaar, franchise…) will first get an AI sales agent and an AI receptionist.\n\n' +
+    'Training them must be the team\'s everyday work, not Darshan sir\'s. Nameera leads it, and trains Neetu and Imran slowly, step by step.\n\n' +
+    'How Priya learns: the Superfone agent is like a project. About company, Services and products, Pricing, Timings, Location are like chats inside it. Whatever you add anywhere (documents, photos, links), Priya reads it all together. You can switch each item on or off.\n\n' +
+    'How we train: after a real call where the answer was wrong, download the recording → give it to ChatGPT with "this is how we should answer" → it writes a short question → right answer document → upload it → test again.\n\n' +
+    'Done when: Priya answers our common questions right on test calls, every document is in one named list, and the team trains her every day.\n\nWho: Nameera (lead), Neetu, Imran'
+  const nd = { ...d, title: 'AI sales agent (Priya) — Execution', notes, due: D, start: d.start || D, priority: 'High', status: d.status === 'Closed' ? 'To do' : d.status,
+    assigneeId: na.legacy_id ?? null, assignee_emp: na.id,
+    jp: { ...jp, withEmp: [...new Set([...(jp.withEmp || []), ...[ne, im].filter(Boolean).map((e) => e.id)])].filter((x) => x !== na.id), log: log.slice(-200) }, updatedAt: nowIso() }
+  await DB.prepare("UPDATE legacy_records SET data = ? WHERE tbl = 'tasks' AND legacy_id = ?").bind(JSON.stringify(nd), tk).run()
+  for (const k of [...new Set([tk, String(d.id ?? tk)])]) await DB.prepare("DELETE FROM legacy_records WHERE tbl = 'task_checklist' AND CAST(json_extract(data, '$.taskId') AS TEXT) = ?").bind(k).run()
+  const S = [
+    ['Learn how Priya works: the sections, how she reads all documents together, how to switch items on/off, how to check her answers', D, na],
+    ['Plan first: one Google Drive folder for all Priya documents — upload every document there first, with a clear topic name (Company overview, Differentiation, Pricing, Franchise…), then add it to Superfone. No duplicates.', D, na],
+    ['Keep the same documents in one Claude project too — when Priya answers wrong, ask Claude which document caused it and what to fix', D, na],
+    ['Settings: which leads she calls (new WhatsApp leads + our Facebook lead forms), trigger, retries if no answer (2, 3 or 4) and gap (15 min or 1 hour) — confirm with Darshan sir', D, na],
+    ['Test call to your own number ("Hi Priya, I have a logistics need…") — right answer → send Darshan sir a 👍; wrong answer → fix the document', D, na],
+    ['Every day: take the real call recordings → ChatGPT → question / right-answer document → upload (Drive + Superfone + Claude) → test again', '2026-12-17', na],
+    ['Teach real-call cases: rate objection → offer a discount and close the booking; not booking → ask why; after booking → labels come, stick them (invoice label for delivery, box label for the rest)', '2026-12-17', na],
+    ['Add a Franchise section — franchise enquiries come on the same calls', '2026-12-17', na],
+    ...(ne ? [['Neetu — own one section, add documents and check Priya\'s answers daily (Nameera shows you how)', '2026-12-17', ne]] : []),
+    ...(im ? [['Imran — own one section, add documents and check Priya\'s answers daily (Nameera shows you how)', '2026-12-17', im]] : []),
+    ['AI receptionist for incoming calls (24 hours): train on business + policies; route queries (franchise → Mohin); team busy → note it and raise a ticket; close repeat callers politely', '2026-12-19', na],
+  ]
+  for (let k = 0; k < S.length; k++) await legacyPut(env, 'task_checklist', { taskId: Number(tk) || tk, title: S[k][0], done: 0, pos: k, due: S[k][1], assignee_emp: S[k][2].id, createdAt: nowIso() })
+  for (const e of [na, ne, im]) if (e) await pushNewTask(env, { title: nd.title, due: D, assignee_emp: e.id, id: 'priya-all' }, 'Darshan sir')
+  return true
+}
