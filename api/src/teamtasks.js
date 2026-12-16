@@ -139,9 +139,11 @@ export function registerTeamTasks(on, X) {
       const ids = new Set(T.map((t) => String(t.projectId))); P = P.filter((p) => ids.has(String(p.id)))
     }
     const byTask = {}; for (const c of checks) (byTask[String(c.taskId)] = byTask[String(c.taskId)] || []).push(c)
+    const total = T.length
     if (!w.partner) { const sees = seeRule(w.me, tasks, projects, emps); T = T.filter((t) => sees(t, byTask[String(t.id)])) }
     return json({
       v: vOut, now: nowIso(), emps,
+      diag: { login: w.partner ? 'retainer ' + (w.pkey || '') : (w.me ? w.me.name : '?'), role: w.partner ? 'retainer' : (w.me ? w.me.role : ''), all: !w.partner && isTopEmp(w.me), total, sent: T.length },
       projects: P.map((p) => ({ id: String(p.id), name: p.name, manager_emp: p.manager_emp ?? null, members: w.partner ? [] : members.filter((m) => String(m.projectId) === String(p.id)).map((m) => ({ emp_id: m.emp_id ?? null, person_id: m.personId ?? null })) })),
       tasks: T.map((t) => ({ ...t, checklist: (byTask[String(t.id)] || []).sort((a, b) => (a.pos ?? 999) - (b.pos ?? 999) || String(a._rid).localeCompare(String(b._rid))).map((c) => ({ title: c.title, done: String(c.done) === '1' || c.done === true, due: c.due || null, emp: c.assignee_emp ?? null })) })),
     })

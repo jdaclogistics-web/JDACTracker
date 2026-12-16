@@ -907,7 +907,7 @@ html.in-frame #vbar{display:none!important}
 <body>
 <div id="app"></div>
 <script>
-const PANEL_BUILD='20261216162815';
+const PANEL_BUILD='20261216165425';
 
 'use strict';
 /* =================== helpers =================== */
@@ -3990,7 +3990,7 @@ const coreJ=t=>JSON.stringify(toL(t)),chkJ=t=>JSON.stringify((t.check||[]).map(c
 async function tsPull(){if(!tsOn()||TS.busy)return;TS.busy=true;let ch=false;
  try{TS.nf=(TS.nf||0)+1;const r=await lapi('GET','/api/team/tasks'+(TS.v&&TS.nf%20?'?v='+encodeURIComponent(TS.v):''));
   if(r&&r.same){TS.busy=false;return} /* 15 Dec: nothing changed on the server — skip (saves database reads) */
-  TS.v=r.v||null;
+  TS.v=r.v||null;TS.diag=Object.assign({at:new Date()},r.diag||{});
   TS.emp={};TS.key={};TS.keyL={};(r.emps||[]).forEach(e=>{const k=lvKey(e);if(e.active||!TS.emp[k])TS.emp[k]=e;TS.key[e.id]=k;if(e.legacy_id!=null)TS.keyL[e.legacy_id]=k});
   TS.pid={};TS.pkey={};const PR=r.projects.map(p=>{const nk=lvNorm(p.name),k=PKEY[nk]||'P'+p.id;TS.pid[k]=p.id;TS.pkey[p.id]=k;const old=D.projects.find(x=>x.id===k)||{};
    const m=[...new Set(p.members.map(x=>x.emp_id!=null?TS.key[x.emp_id]:x.person_id!=null?TS.keyL[x.person_id]:null).filter(Boolean))];return {...old,id:k,n:p.name,lid:p.id,m:m.length?m:(old.m||[]),lead:p.manager_emp!=null?(TS.key[p.manager_emp]||null):('manager_emp' in p?null:(old.lead||null))}});
@@ -4047,6 +4047,10 @@ if(LIVE){
 /* preview: the person switcher shows the Zenmeg logins too */
 if(!LIVE&&typeof A.whoSheet==='function'){const _ws=A.whoSheet;A.whoSheet=()=>{_ws();const s=document.querySelector('.sheet');if(s&&!s.querySelector('[data-k="krishna"]'))s.insertAdjacentHTML('beforeend',`<div class="xs mut" style="font-weight:700;margin-top:12px">${ZEN.name.toUpperCase()} · IT PARTNER</div>${['nayan','krishna'].map(k=>`<button class="li tap" style="width:100%;text-align:left" data-a="whoSet" data-k="${k}">${av(P[k].n)}<div class="tx"><b>${h(P[k].n)}</b><div class="m">${h(P[k].r)}</div></div></button>`).join('')}`)}}
 render();
+
+/* 16 Dec: "Last synced" line on Tasks — shows which login the server sees and how many tasks it sent (so a short list is never a mystery) */
+{const _r=render;render=function(){const o=_r.apply(this,arguments);try{if(S.v==='tasks'&&TS.diag&&TS.diag.total!=null){const m=document.getElementById('main');if(m&&!m.querySelector('.syncln')){const d=TS.diag,t=d.at.toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'});
+ m.insertAdjacentHTML('afterbegin',`<div class="syncln" style="font-size:11.5px;color:#667085;padding:4px 2px 6px">Last synced ${t} · ${d.sent} of ${d.total} tasks · login: ${h(d.login||'')} (${h(d.role||'')})${d.all?' · sees all':''}</div>`)}}}catch(x){}return o}}
 /* ===================== Tasks page header: three clearly different rows =====================
    Row 1  SECTIONS  · Projects / Forms / Calendar / Timeline / Meetings  → page tabs with icons + orange underline
    Row 2  TEAMS     · All projects / Bahiram / OPS / … (project = team)  → coloured soft pills with a "Teams" label
