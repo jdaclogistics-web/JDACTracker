@@ -2947,3 +2947,24 @@ export async function franchList16Dec(env, legacyPut, nowIso) {
   if (ba) await pushNewTask(env, { title, due: D, assignee_emp: ba.id, id: 'm16-fr-list' }, 'Darshan sir')
   return true
 }
+
+// 16 Dec (Darshan): AI Fiesta Pro plan is paid till 29 Dec — Marketing (Himanshu with Om and Swapnil) uses it for AI videos before it expires
+export async function aiFiesta16Dec(env, legacyPut, nowIso) {
+  const DB = env.DB
+  if (await DB.prepare("SELECT 1 AS x FROM legacy_records WHERE tbl = 'tasks' AND json_extract(data, '$.cid') = 'm16-ai-fiesta'").first()) return true
+  const emp = (q) => DB.prepare('SELECT id, legacy_id FROM employees WHERE active = 1 AND name LIKE ? ORDER BY id LIMIT 1').bind(q).first()
+  const hi = await emp('Himanshu%'), om = await emp('Om Parvate%') || await emp('Om P%'), sw = await emp('Swapnil%')
+  if (!hi) return false
+  const { results: P } = await DB.prepare("SELECT legacy_id, data FROM legacy_records WHERE tbl = 'projects'").all()
+  const mk = P.map((r) => ({ rid: r.legacy_id, d: JSON.parse(r.data) })).filter((x) => !/archiv|closed/i.test(String(x.d.status || '')) && !x.d.mergedInto).find((x) => /^(marketing|smm)/i.test(String(x.d.name || '').trim()))
+  const S0 = '2026-12-16', D = '2026-12-29', title = 'Use AI Fiesta before it expires on 29 Dec — make AI videos for our brands'
+  const W = [['omparvate', om], ['swapnil', sw]].filter((x) => x[1])
+  const tid = await legacyPut(env, 'tasks', { title, status: 'To do', type: 'One-time', priority: 'High', start: S0, due: D,
+    notes: 'Our AI Fiesta Pro plan (₹6,999 for 3 months) is already paid and expires on 29 December 2026. Use it fully before then.\n\nMake AI videos and creatives for our brands (JDAC Logistics, Franchise, GovaaBazaar, HR Consultancy, Jupiter, JDAC Studios) — reels, ads, explainers, whatever works best.\nSave every finished video in the shared Drive and post the link in this task chat.\nSplit the work between Himanshu, Om and Swapnil so the plan is used every day till 29 Dec.',
+    projectId: mk ? (Number(mk.rid) || mk.rid) : null, assigneeId: hi.legacy_id ?? null, assignee_emp: hi.id, cid: 'm16-ai-fiesta',
+    jp: { co: 'studios', by: 'darshan', o: 'himanshu', st: 'To do', tags: ['AI video', 'Marketing'], with: W.map((x) => x[0]), withEmp: W.map((x) => x[1].id) }, createdAt: nowIso(), createdBy_name: 'Darshan Soni' })
+  const C = [['Plan the list of AI videos to make till 29 Dec (brand, idea, format)', hi], ['JDAC Logistics + Franchise AI videos', om || hi], ['GovaaBazaar + HR Consultancy AI videos', sw || hi], ['Jupiter + JDAC Studios AI videos', hi], ['Put all finished videos in Drive and share links here by 29 Dec', hi]]
+  for (let k = 0; k < C.length; k++) await legacyPut(env, 'task_checklist', { taskId: tid, title: C[k][0], done: 0, pos: k, due: k === 0 ? '2026-12-17' : D, assignee_emp: C[k][1].id, createdAt: nowIso() })
+  for (const e of [hi, ...W.map((x) => x[1])]) await pushNewTask(env, { title, due: D, assignee_emp: e.id, id: 'm16-ai-fiesta' }, 'Darshan sir')
+  return true
+}
