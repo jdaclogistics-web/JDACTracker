@@ -907,7 +907,7 @@ html.in-frame #vbar{display:none!important}
 <body>
 <div id="app"></div>
 <script>
-const PANEL_BUILD='20261216093608';
+const PANEL_BUILD='20261216103453';
 
 'use strict';
 /* =================== helpers =================== */
@@ -16390,7 +16390,7 @@ function repPrev(){const el=document.getElementById('repPrev');if(!el)return;con
 A.repF=e=>{document.getElementById('repFv').value=e.dataset.f;document.querySelectorAll('.repseg button').forEach(b=>b.classList.toggle('on',b===e));['w','m','d'].forEach(k=>{const x=document.querySelector('.rep-'+k);x&&(x.hidden=!(e.dataset.f[0]===k))});repPrev()};
 document.addEventListener('change',e=>{if(e.target&&/^rep(W|Gap|S|D)$/.test(e.target.id))repPrev()});
 A.repSave=e=>{const t=(D.tasks||[]).find(x=>String(x.id)===String(e.dataset.id));if(!t)return;const r=repRead(),was=repOn(t);
- const sid=was?t.rep.sid:('rep-'+String(t.id).replace(/[^a-z0-9]/gi,'').slice(-12)+Date.now().toString(36).slice(-4));t.rep={on:true,sid,...r};
+ const sid=was?t.rep.sid:('rep-'+String(t.id).replace(/[^a-z0-9]/gi,'').slice(-12)+Date.now().toString(36).slice(-4));t.rep={...(was?t.rep:{}),on:true,sid,...r};
  if(!was&&t.st!=='Done'){const c=repFirst(r);t.start=c.start;t.due=c.due}if(t.type!=='Recurring')t.type='Recurring';
  try{tkLog(t,{k:'ev',e:'rep',t:'Repeats: '+repLbl(r)})}catch(x){}save();closeM&&closeM();toast('🔁 '+repLbl(r)+' — next copy comes on its start date');render()};
 A.repStop=e=>{const t=(D.tasks||[]).find(x=>String(x.id)===String(e.dataset.id));if(!t||!repOn(t))return;if(!confirm('Stop repeating "'+t.t+'"? This copy stays; no more copies will be created.'))return;

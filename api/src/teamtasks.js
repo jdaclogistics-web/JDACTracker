@@ -337,16 +337,28 @@ export async function monthlyPayrollTasks(env, legacyPut, nowIso, today) {
   // Which month: on the last day → this month. Check this month and last month for the Snehal hand-off.
   const keys = [[y, m], m === 1 ? [y - 1, 12] : [y, m - 1]]
   // 1) create Nameera's tasks on the last day of the month
+  // 16 Dec (Darshan): these two are now listed under Menu → Repeating tasks (can be stopped there) and Nameera gets a
+  // reminder the day before. A stopped series is not created again.
+  const repStopped = async (sid) => { const r = await env.DB.prepare("SELECT data FROM legacy_records WHERE tbl = 'tasks' AND json_extract(data, '$.jp.rep.sid') = ? ORDER BY json_extract(data, '$.due') DESC LIMIT 1").bind(sid).first(); return !!(r && JSON.parse(r.data).jp.rep.on === false) }
+  if (d === last - 1) {
+    const key = `rem-salmis-${y}-${m}`
+    if (!(await env.DB.prepare('SELECT 1 AS x FROM app_settings WHERE key = ?').bind(key).first())) {
+      const nm = await emp("name LIKE 'Nameera%' OR name LIKE 'Namira%'")
+      if (nm && !(await repStopped('rep-salmis'))) { try { await pushToEmployees(env, [nm.id], { title: '⏰ Tomorrow: month-end salary MIS', body: `Tomorrow is the last day of ${MON[m - 1]} — lock attendance in HR Desk today, then prepare the salary MIS and billing MIS tomorrow for Darshan sir's review.`, data: {} }) } catch (e) {} }
+      await env.DB.prepare('INSERT OR IGNORE INTO app_settings (key, value) VALUES (?, ?)').bind(key, nowIso()).run()
+    }
+  }
   if (d === last) {
     const ym = `${y}-${String(m).padStart(2, '0')}`, mon = `${MON[m - 1]} ${y}`
     const nm = await emp("name LIKE 'Nameera%' OR name LIKE 'Namira%'")
     const pid = await hrProject()
     if (nm && pid) {
       const base = { due: today, start: today, projectId: pid, assigneeId: nm.legacy_id ?? null, assignee_emp: nm.id, jp: { co: 'hr', by: 'darshan', tags: ['Payroll', 'Monthly'], st: 'To do' }, tags: [{ n: 'Payroll', c: '#1F6FB2' }] }
-      if (!(await has(`pay-sal-${ym}`))) await put({ ...base, cid: `pay-sal-${ym}`, title: `Close ${mon} salaries — calculate salary for all employees`,
+      const repJ = (sid) => ({ ...base.jp, rep: { on: true, sid, f: 'monthly', s: 'last', d: 'last', managed: 'payroll' } })
+      if (!(await has(`pay-sal-${ym}`)) && !(await repStopped('rep-salmis'))) await put({ ...base, jp: repJ('rep-salmis'), cid: `pay-sal-${ym}`, title: `Close ${mon} salaries — calculate salary for all employees`,
         notes: `Monthly task (auto, last day of every month).\nCalculate ${mon} salary for every employee from tracker attendance: per-day salary on 30 days, late marks (3 lates = half day), missed clock-outs, unapproved leaves, TA/DA, approved incentives, advances.\nThen take Darshan sir's approval. After approval the payment task goes to Snehal Z automatically.` },
         ['Lock attendance for the month (fix missing punches / leaves)', 'Calculate salary per employee (30-day basis)', 'Add TA/DA and approved incentives, deduct advances', 'Send salary sheet to Darshan sir for approval', 'Darshan sir approved'])
-      if (!(await has(`pay-mis-${ym}`))) await put({ ...base, cid: `pay-mis-${ym}`, title: `Submit ${mon} billing MIS to Snehal Z (accounts)`,
+      if (!(await has(`pay-mis-${ym}`)) && !(await repStopped('rep-billmis'))) await put({ ...base, jp: repJ('rep-billmis'), cid: `pay-mis-${ym}`, title: `Submit ${mon} billing MIS to Snehal Z (accounts)`,
         notes: `Monthly task (auto, last day of every month).\nPrepare the ${mon} billing MIS, get Darshan sir's approval, then submit it to Snehal Z (accountant) so she can make the payments.` },
         ['Prepare billing MIS for the month', 'Send to Darshan sir for approval', 'Darshan sir approved', 'Submit approved MIS to Snehal Z'])
     }

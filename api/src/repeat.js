@@ -70,6 +70,7 @@ export async function repeatSweep(env, legacyPut, nowIso, today, pushNewTask, fo
     L.sort((a, b) => String(a.d.due || '').localeCompare(String(b.d.due || '')))
     const cur = L[L.length - 1], rule = cur.d.jp.rep
     if (!rule || rule.on === false) continue // stopped
+    if (rule.managed) continue // created by its own monthly job (salary / billing MIS)
     const nx = nextCycle(rule, cur.d.due || today)
     let c = nx; for (let i = 0; i < 60 && c.due < today; i++) c = nextCycle(rule, c.due) // missed cycles: jump to the current one
     if (c.start > today) continue // appears on its start date
