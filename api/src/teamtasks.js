@@ -2763,3 +2763,34 @@ export async function priyaDone16Dec(env, legacyPut, nowIso) {
   await legacyPut(env, 'task_checklist', { taskId: Number(tk) || tk, title: 'Done: 6 documents uploaded and tested (Sat 12 Dec); Sunday and evening pickup answers fixed', done: 1, pos: 0, due: '2026-12-12', assignee_emp: d.assignee_emp || null, createdAt: nowIso() })
   return true
 }
+
+// 16 Dec (Darshan, voice): four Accounts Team tasks for Snehal Z — GovaaBazaar inventory, Soni Foods ledger, Jupiter Pune matching, Jupiter serial numbers
+export async function snehalZ16Dec(env, legacyPut, nowIso) {
+  const DB = env.DB
+  if (await DB.prepare("SELECT 1 AS x FROM legacy_records WHERE tbl = 'tasks' AND json_extract(data, '$.cid') = 'sz16-gbinv'").first()) return true
+  const sn = (await DB.prepare("SELECT id, legacy_id FROM employees WHERE active = 1 AND name LIKE 'Snehal%' AND (department LIKE '%ccount%' OR designation LIKE '%ccount%') ORDER BY id LIMIT 1").first())
+    || (await DB.prepare("SELECT id, legacy_id FROM employees WHERE active = 1 AND (name LIKE 'Snehal Z%' OR name LIKE 'Snehal Za%') ORDER BY id LIMIT 1").first())
+  if (!sn) return false
+  const { results: P } = await DB.prepare("SELECT legacy_id, data FROM legacy_records WHERE tbl = 'projects'").all()
+  const acc = P.map((r) => ({ rid: r.legacy_id, d: JSON.parse(r.data) })).filter((x) => !/archiv|closed/i.test(String(x.d.status || '')) && !x.d.mergedInto).find((x) => /^accounts?\b/i.test(String(x.d.name || '').trim()))
+  const pid = acc ? (Number(acc.rid) || acc.rid) : null, D0 = '2026-12-16'
+  const mk = async (cid, title, co, due, notes, S) => {
+    const tid = await legacyPut(env, 'tasks', { title, status: 'To do', type: 'One-time', priority: 'High', start: D0, due, notes: notes + '\n\nWho: Snehal Z', projectId: pid,
+      assigneeId: sn.legacy_id ?? null, assignee_emp: sn.id, cid, jp: { co, by: 'darshan', cc: ['darshan'], st: 'To do', tags: [] }, createdAt: nowIso(), createdBy_name: 'Darshan Soni' })
+    for (let k = 0; k < S.length; k++) await legacyPut(env, 'task_checklist', { taskId: tid, title: S[k], done: 0, pos: k, due, assignee_emp: sn.id, createdAt: nowIso() })
+    await pushNewTask(env, { title, due, assignee_emp: sn.id, id: cid }, 'Darshan sir')
+  }
+  await mk('sz16-gbinv', 'GovaaBazaar inventory: tally and adjust', 'gb', '2026-12-21',
+    'Make the GovaaBazaar (Goa) inventory live and correct. You have made the bills since that day; only the last 1–2 days are left.\n\nFinish those bills, tally the stock sheet, send it to Atmaram to check, and fix any mismatch the same day. We did not take an opening stock, so expect some difference — find it and adjust it.\n\nDone when: the stock in the tracker matches the stock in the Goa warehouse.',
+    ['Finish the last 1–2 days of bills', 'Tally the inventory sheet against all bills', 'Send the sheet to Atmaram to check', 'Find and adjust every mismatch', 'Tell Darshan sir the stock is live'])
+  await mk('sz16-soni', 'Soni Foods ledger tally', 'gb', '2026-12-19',
+    'Soni Foods sent goods without bills in between, and we sold them on our bills. Now they will give one bill of about ₹14–15 lakh for all of it.\n\nUse the Soni Foods ledger link (Vyapar) that Amul sent — every purchase, bill and payment opens from it, so no need to keep asking for bills. Match it with what we have sold, then get the one final bill. Meet will help.\n\nDone when: the Soni Foods ledger matches our sales and the final bill is entered.',
+    ['Open the Vyapar ledger link and list all purchases, bills and payments', 'Match with our sales bills', 'Agree the final bill amount (≈ ₹14–15 lakh) with Soni Foods — Meet helps', 'Enter the final bill as a purchase', 'Report to Darshan sir'])
+  await mk('sz16-juppune', 'Jupiter Pune: expenses, payments, orders and bills matched to the inventory', 'jup', '2026-12-17',
+    'For the Pune warehouse (Jupiter), set up the full structure: every expense, payment, order and bill we have made, matched against the inventory.\n\nSit with Abrar (or whoever is there) in the morning and check each payment posted in the groups — what it was for and which order it belongs to.\n\nDone when: every Pune expense, payment, order and bill is mapped and matches the inventory.',
+    ['List all expenses and payments from the groups', 'Map each payment to its order (sit with Abrar in the morning)', 'Match the bills with the inventory', 'Show the structure to Darshan sir'])
+  await mk('sz16-jupserial', 'Jupiter Pune: inventory tally with serial numbers', 'jup', '2026-12-26',
+    'Tally the Jupiter Pune warehouse inventory by serial number. Use the stock we actually hold and update Jupiter\'s records with it — do not search old history.\n\nDone when: every unit in the warehouse has its serial number in the inventory and Jupiter agrees.',
+    ['Check each unit in the warehouse and note its serial number', 'Update the inventory with the serial numbers', 'Send to Jupiter to agree', 'Report to Darshan sir'])
+  return true
+}
