@@ -907,7 +907,7 @@ html.in-frame #vbar{display:none!important}
 <body>
 <div id="app"></div>
 <script>
-const PANEL_BUILD='20261216175522';
+const PANEL_BUILD='20261216181023';
 
 'use strict';
 /* =================== helpers =================== */
@@ -13822,7 +13822,7 @@ A.appSync=async()=>{if(window.__syncing)return;window.__syncing=1;const b=docume
   /* 16 Dec (Darshan): FULL sync — first send my unsent changes, then throw away every saved server copy and load the whole list fresh,
      so this screen shows exactly what the server has (no stale, missing or doubled tasks) */
   try{if(typeof tsPush==='function')await tsPush()}catch(x){}
-  try{TS.busy=false;TS.v=null;TS.nf=0;const bkT=D.tasks,bkS=TS.snap,keep=(D.tasks||[]).filter(t=>!t.rid&&!TS.snap[t.id]);TS.snap={};D.tasks=keep;TS.err='';await tsPull();if(TS.err||!TS.v){D.tasks=bkT;TS.snap=bkS;toast('⚠ Could not reach the server — '+(TS.err||'try again'))}}catch(x){}try{TKS.busy=false;await tksPull()}catch(x){}try{if(typeof pcPull==='function')await pcPull()}catch(x){}
+  try{TS.busy=false;TS.v=null;TS.nf=0;const bkS=TS.snap;TS.snap={};TS.err='';await tsPull();if(TS.err||!TS.v){TS.snap=bkS;toast('⚠ Could not reach the server — '+(TS.err||'try again'))} /* 16 Dec: the list stays on screen during sync; the server copy replaces each task, tasks gone from the server drop out — no empty screen */}catch(x){}try{TKS.busy=false;await tksPull()}catch(x){}try{if(typeof pcPull==='function')await pcPull()}catch(x){}
   render();
   /* 16 Dec: in the phone app, Sync NEVER restarts the app — a new version downloads quietly and is used the next time the app opens */
   if(window.Capacitor&&typeof window.apkUpdateNow==='function'){try{window.apkUpdateNow(false)}catch(x){}toast(TS.diag&&TS.diag.total!=null?'Synced ✓ · '+TS.diag.sent+' tasks':'Synced ✓')}
