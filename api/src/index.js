@@ -1934,6 +1934,18 @@ async function runMigrations(env) {
   if (!(await done('mig_fr_list_16dec'))) { try { if (await franchList16Dec(env, legacyPut, nowIso)) { await mark('mig_fr_list_16dec'); dropCache() } } catch (e) { console.error('fr list', e?.message) } }
   if (!(await done('mig_ai_fiesta_16dec'))) { try { if (await aiFiesta16Dec(env, legacyPut, nowIso)) { await mark('mig_ai_fiesta_16dec'); dropCache() } } catch (e) { console.error('ai fiesta', e?.message) } }
   if (!(await done('mig_bh_offer_16dec'))) { try { if (await bhOffer16Dec(env)) { await mark('mig_bh_offer_16dec'); dropCache() } } catch (e) { console.error('bh offer', e?.message) } }
+  // 16 Dec (Darshan): two copies of "WHATSAPP API INTEGRATION" (26 Nov) — keep one (the one with most subtasks / oldest), delete the other
+  if (!(await done('mig_wa_dup_16dec'))) { try {
+    const { results } = await env.DB.prepare("SELECT legacy_id, data FROM legacy_records WHERE tbl = 'tasks' AND upper(trim(json_extract(data, '$.title'))) = 'WHATSAPP API INTEGRATION' AND COALESCE(json_extract(data, '$.deleted'), 0) = 0").all()
+    if (results.length > 1) {
+      const cnt = async (id) => (await env.DB.prepare("SELECT count(*) AS n FROM legacy_records WHERE tbl = 'task_checklist' AND CAST(json_extract(data, '$.taskId') AS TEXT) = ?").bind(String(id)).first()).n
+      const L = []; for (const r of results) { const d = JSON.parse(r.data); L.push({ r, d, n: await cnt(d.id ?? r.legacy_id), c: String(d.createdAt || '') }) }
+      L.sort((a, b) => b.n - a.n || a.c.localeCompare(b.c))
+      const at = new Date().toISOString()
+      for (const x of L.slice(1)) { x.d.deleted = true; x.d.updatedAt = at; x.d.deletedBy = 'Darshan (duplicate)'; await env.DB.prepare("UPDATE legacy_records SET data = ? WHERE tbl = 'tasks' AND legacy_id = ?").bind(JSON.stringify(x.d), x.r.legacy_id).run() }
+    }
+    await mark('mig_wa_dup_16dec'); dropCache()
+  } catch (e) { console.error('wa dup', e?.message) } }
   if (!(await done('mig_rt_options_16dec'))) { try { if (await rtOptionsTask16Dec(env)) { await mark('mig_rt_options_16dec'); dropCache() } } catch (e) { console.error('rt options', e?.message) } }
   // 16 Dec (Darshan): every lead outside the Franchisee CRM was a test — remove them from every CRM and panel (hidden, panels drop them)
   if (!(await done('mig_leads_wipe_16dec'))) { try { const at = new Date().toISOString(); const r = await env.DB.prepare("UPDATE legacy_records SET data = json_set(data, '$.hidden', 1, '$.hiddenAt', ?, '$.hiddenBy', 'Darshan (wipe non-franchise)', '$.srv', ?) WHERE tbl = 'meta_leads' AND COALESCE(json_extract(data, '$.seg'), '') <> 'fr' AND json_extract(data, '$.hidden') IS NULL").bind(at, at).run(); await mark('mig_leads_wipe_16dec'); console.log('leads wiped', r.meta && r.meta.changes) } catch (e) { console.error('leads wipe', e?.message) } }
