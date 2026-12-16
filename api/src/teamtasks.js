@@ -2794,3 +2794,21 @@ export async function snehalZ16Dec(env, legacyPut, nowIso) {
     ['Check each unit in the warehouse and note its serial number', 'Update the inventory with the serial numbers', 'Send to Jupiter to agree', 'Report to Darshan sir'])
   return true
 }
+
+// 16 Dec (Darshan): Nayan (IT Team) — remove Sofeon from the JDAC Logistics panel
+export async function naySofeon16Dec(env, legacyPut, nowIso) {
+  const DB = env.DB
+  if (await DB.prepare("SELECT 1 AS x FROM legacy_records WHERE tbl = 'tasks' AND json_extract(data, '$.cid') = 'n16-sofeon'").first()) return true
+  const na = await DB.prepare("SELECT id, legacy_id FROM employees WHERE active = 1 AND name LIKE 'Nayan%' ORDER BY id LIMIT 1").first()
+  const { results: P } = await DB.prepare("SELECT legacy_id, data FROM legacy_records WHERE tbl = 'projects'").all()
+  const it = P.map((r) => ({ rid: r.legacy_id, d: JSON.parse(r.data) })).filter((x) => !/archiv|closed/i.test(String(x.d.status || '')) && !x.d.mergedInto).find((x) => /^(xenmag|it team)/i.test(String(x.d.name || '').trim()))
+  const D = '2026-12-16', title = 'Remove Sofeon from our panel'
+  const tid = await legacyPut(env, 'tasks', { title, status: 'To do', type: 'One-time', priority: 'High', start: D, due: D,
+    notes: 'Remove Sofeon from the JDAC Logistics panel — every place it shows up (carrier / partner list, rates, booking options, logos or links), so customers, sellers and franchisees no longer see or book it.\n\nWho: Nayan',
+    projectId: it ? (Number(it.rid) || it.rid) : null, assigneeId: na ? (na.legacy_id ?? null) : null, assignee_emp: na ? na.id : null, cid: 'n16-sofeon',
+    jp: { co: 'log', by: 'darshan', o: 'nayan', st: 'To do', tags: [] }, createdAt: nowIso(), createdBy_name: 'Darshan Soni' })
+  const S = ['Find every place Sofeon appears in the panel', 'Remove / switch it off everywhere', 'Check booking and rates pages no longer show it', 'Tell Darshan sir it is done']
+  for (let k = 0; k < S.length; k++) await legacyPut(env, 'task_checklist', { taskId: tid, title: S[k], done: 0, pos: k, due: D, assignee_emp: na ? na.id : null, createdAt: nowIso() })
+  if (na) await pushNewTask(env, { title, due: D, assignee_emp: na.id, id: 'n16-sofeon' }, 'Darshan sir')
+  return true
+}
