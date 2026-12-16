@@ -907,7 +907,7 @@ html.in-frame #vbar{display:none!important}
 <body>
 <div id="app"></div>
 <script>
-const PANEL_BUILD='20261216170028';
+const PANEL_BUILD='20261216171033';
 
 'use strict';
 /* =================== helpers =================== */
@@ -13814,7 +13814,11 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 /* ---- ⟳ Sync: one tap pulls everything from the server (tasks, teams, projects, chat) and, in the phone app,
    installs a newer app version if there is one. On the website it also loads the newest files. ---- */
 A.appSync=async()=>{if(window.__syncing)return;window.__syncing=1;const b=document.querySelector('[data-a=appSync]');if(b)b.classList.add('spin');
- try{toast('Syncing…');try{TS.busy=false;await tsPull()}catch(x){}try{TKS.busy=false;await tksPull()}catch(x){}try{if(typeof pcPull==='function')await pcPull()}catch(x){}
+ try{toast('Syncing…');
+  /* 16 Dec (Darshan): FULL sync — first send my unsent changes, then throw away every saved server copy and load the whole list fresh,
+     so this screen shows exactly what the server has (no stale, missing or doubled tasks) */
+  try{if(typeof tsPush==='function')await tsPush()}catch(x){}
+  try{TS.busy=false;TS.v=null;TS.nf=0;const bkT=D.tasks,bkS=TS.snap,keep=(D.tasks||[]).filter(t=>!t.rid&&!TS.snap[t.id]);TS.snap={};D.tasks=keep;TS.err='';await tsPull();if(TS.err||!TS.v){D.tasks=bkT;TS.snap=bkS;toast('⚠ Could not reach the server — '+(TS.err||'try again'))}}catch(x){}try{TKS.busy=false;await tksPull()}catch(x){}try{if(typeof pcPull==='function')await pcPull()}catch(x){}
   render();
   if(window.Capacitor&&typeof window.apkUpdateNow==='function'){const up=await window.apkUpdateNow(true);if(!up)toast('Synced ✓ · version '+(typeof PANEL_BUILD!=='undefined'?PANEL_BUILD.slice(4,8)+'-'+PANEL_BUILD.slice(8,12):''))}
   else if(/^https:/.test(location.protocol)&&typeof PANEL_BUILD!=='undefined'){const t=await (await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'})).text();const m=t.match(/PANEL_BUILD='(\w+)'/);if(m&&m[1]!==PANEL_BUILD){toast('New version — reloading');setTimeout(()=>location.replace(wvFresh()),600)}else toast('Synced ✓')}
