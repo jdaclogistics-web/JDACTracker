@@ -127,8 +127,9 @@ export function registerTeamTasks(on, X) {
     if (w.partner) {
       // a retainer sees the tasks given to them (main person or helper); XENMAG people also see the whole XENMAG team
       const xen = new Set(P.filter(isXen).map((p) => String(p.id)))
-      T = T.filter((t) => retMine(t, w.pkey) || (w.partner === 'zenmeg' && xen.has(String(t.projectId))))
-      const ids = new Set(T.map((t) => String(t.projectId))); P = P.filter((p) => ids.has(String(p.id)) || (w.partner === 'zenmeg' && xen.has(String(p.id))))
+      // 16 Dec (Darshan): Nayan and Krisam too see only the tasks given to them — not the whole IT Team
+      T = T.filter((t) => retMine(t, w.pkey))
+      const ids = new Set(T.map((t) => String(t.projectId))); P = P.filter((p) => ids.has(String(p.id)))
     }
     const byTask = {}; for (const c of checks) (byTask[String(c.taskId)] = byTask[String(c.taskId)] || []).push(c)
     if (!w.partner) { const sees = seeRule(w.me, tasks, projects, emps); T = T.filter((t) => sees(t, byTask[String(t.id)])) }
@@ -154,7 +155,7 @@ export function registerTeamTasks(on, X) {
       let cur = it.rid ? all.find((t) => String(t._rid) === String(it.rid)) : cid ? all.find((t) => t.cid === cid) : null
       if (!cur && !it.deleted && d.title) { const tw = all.find((t) => t.deleted && String(t.title || '') === String(d.title).slice(0, 200)); if (tw) cur = tw }
       if (w.partner) {
-        const okT = (t) => retMine(t, w.pkey) || (w.partner === 'zenmeg' && xen.has(String(t.projectId)))
+        const okT = (t) => retMine(t, w.pkey) || (!t.jp && w.partner === 'zenmeg' && xen.has(String(t.projectId)))
         if (it.deleted) throw new HttpError(403, 'Only JDAC can delete tasks')
         if (cur && !okT(cur)) throw new HttpError(403, 'You can only change the tasks given to you')
         if (!cur && !okT(d)) throw new HttpError(403, 'You can only add tasks for yourself')
