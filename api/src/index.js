@@ -1659,6 +1659,18 @@ async function rtOptionsTask16Dec(env) {
   return true
 }
 
+// 16 Dec: Darshan reviews the real-time options task tomorrow with Nayan + Krisam — add him to it
+async function rtAddDarshan16Dec(env) {
+  const DB = env.DB
+  const r = await DB.prepare("SELECT legacy_id, data FROM legacy_records WHERE tbl = 'tasks' AND json_extract(data, '$.cid') = 'n16-realtime' LIMIT 1").first()
+  const ds = await DB.prepare("SELECT id FROM employees WHERE active = 1 AND name LIKE 'Darshan%' ORDER BY id LIMIT 1").first()
+  if (!r || !ds) return false
+  const d = JSON.parse(r.data), jp = { ...(d.jp || {}) }
+  jp.withEmp = [...new Set([...(jp.withEmp || []), ds.id])]; delete jp.with
+  await DB.prepare("UPDATE legacy_records SET data = ? WHERE tbl = 'tasks' AND legacy_id = ?").bind(JSON.stringify({ ...d, due: '2026-12-17', jp, notes: String(d.notes || '').replace(/Who: Nayan, Krisam\s*$/, 'Review meeting tomorrow (17 Dec): Darshan sir with Nayan and Krisam.\n\nWho: Nayan, Krisam, Darshan sir'), updatedAt: nowIso() }), String(r.legacy_id)).run()
+  return true
+}
+
 async function runMigrations(env) {
   // Fast start (12 Dec 2026): read every finished-migration key and table column ONCE, instead of one database
   // round trip per check (~150 checks ran one after another on every server start, before any request was answered)
@@ -1883,6 +1895,7 @@ async function runMigrations(env) {
   if (!(await done('mig_gst_repeat_16dec'))) { try { if (await gstRepeat16Dec(env, legacyPut, nowIso)) { await mark('mig_gst_repeat_16dec'); dropCache() } } catch (e) { console.error('gst repeat', e?.message) } }
   if (!(await done('mig_gst_fix_16dec'))) { try { if (await gstFix16Dec(env, legacyPut, nowIso)) { await mark('mig_gst_fix_16dec'); dropCache() } } catch (e) { console.error('gst fix', e?.message) } }
   if (!(await done('mig_rt_options_16dec'))) { try { if (await rtOptionsTask16Dec(env)) { await mark('mig_rt_options_16dec'); dropCache() } } catch (e) { console.error('rt options', e?.message) } }
+  if (!(await done('mig_rt_darshan_16dec'))) { try { if (await rtAddDarshan16Dec(env)) { await mark('mig_rt_darshan_16dec'); dropCache() } } catch (e) { console.error('rt darshan', e?.message) } }
   if (!(await done('mig_carriers_one_14dec'))) { try { if (await carriersOne14Dec(env, nowIso)) { await mark('mig_carriers_one_14dec'); dropCache() } } catch (e) { console.error('carriers one', e?.message) } }
   if (!(await done('mig_kyc_meeting_14dec'))) { try { if (await kycMeeting14Dec(env, nowIso)) { await mark('mig_kyc_meeting_14dec'); dropCache() } } catch (e) { console.error('kyc meeting', e?.message) } }
   if (!(await done('mig_choconut_14dec'))) { try { if (await choconutDispatch14Dec(env, legacyPut, nowIso)) { await mark('mig_choconut_14dec'); dropCache() } } catch (e) { console.error('choconut', e?.message) } }
