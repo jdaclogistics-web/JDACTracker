@@ -60,13 +60,15 @@ export function registerTeamTasks(on, X) {
   function keyMap(tasks, emps) {
     const cnt = {}, bump = (k, e) => { if (!k || e == null) return; const c = cnt[k] = cnt[k] || {}; c[e] = (c[e] || 0) + 1 }
     for (const t of tasks) { const jp = t.jp || {}; bump(jp.o, t.assignee_emp); const W = Array.isArray(jp.with) ? jp.with : [], E = Array.isArray(jp.withEmp) ? jp.withEmp : []; if (W.length && W.length === E.length) W.forEach((k, i) => bump(k, E[i])) }
-    const m = {}; for (const k in cnt) { const best = Object.entries(cnt[k]).sort((a, b) => b[1] - a[1])[0]; m[k] = Number(best[0]) }
+    const m = {}, all = {}; for (const k in cnt) { const best = Object.entries(cnt[k]).sort((a, b) => b[1] - a[1])[0]; m[k] = Number(best[0]); all[k] = new Set(Object.keys(cnt[k]).map(Number)) }
     // keys never seen next to an id: match by name, only when exactly one active employee fits
     const byName = {}; for (const e of emps || []) if (e.active) for (const k of nameKeys(e.name)) (byName[k] = byName[k] || []).push(e.id)
-    return { m, byName }
+    return { m, all, byName }
   }
   function myKeys(me, km) {
     const K = new Set(); for (const k in km.m) if (km.m[k] === me.id) K.add(k)
+    // a person with two logins (e.g. Darshan's own + Director) — any login that owns tasks under that name counts
+    for (const k of ['darshan', 'nameera', 'namira']) if (km.all[k] && km.all[k].has(Number(me.id))) K.add(k)
     for (const k of nameKeys(me.name)) { if (k in km.m) continue; const L = km.byName[k] || []; if (L.length === 1 && L[0] === me.id) K.add(k) }
     return K
   }
@@ -74,6 +76,8 @@ export function registerTeamTasks(on, X) {
     if (!me) return () => false
     if (isTopEmp(me)) return () => true
     const km = keyMap(tasks, emps), K = myKeys(me, km), id = me.id, has = (a) => Array.isArray(a) && a.some((x) => K.has(x))
+    // 16 Dec: whoever the panel knows as Darshan or Nameera (the login that owns their tasks) sees everything — never decided by the name on the login
+    if (K.has('darshan') || K.has('nameera') || K.has('namira')) return () => true
     const lead = new Set((projects || []).filter((p) => p.manager_emp != null && Number(p.manager_emp) === Number(id)).map((p) => String(p.id)))
     return (t, chk) => {
       const jp = t.jp || {}
@@ -117,7 +121,7 @@ export function registerTeamTasks(on, X) {
     // 15 Dec (D1 read limit): a version number changes on every task / subtask / team write (database triggers).
     // If the app already has this version, answer "same" — 1 row read instead of every task and subtask.
     const tv = await tasksVer(env), have = url && url.searchParams ? url.searchParams.get('v') : null
-    const vOut = tv ? tv + '.s2' : null  // '.s1': per-person task lists (16 Dec) — older copies refetch once
+    const vOut = tv ? tv + '.s3' : null  // '.s1': per-person task lists (16 Dec) — older copies refetch once
     if (vOut && have && have === vOut) return json({ same: true, v: vOut })
     const [tasks, checks, projects, members] = await Promise.all([rows(env, 'tasks'), rows(env, 'task_checklist'), rows(env, 'projects'), rows(env, 'project_members')])
     const emps = w.partner ? [] : (await env.DB.prepare('SELECT id, legacy_id, name, role, active, department, designation FROM employees').all()).results

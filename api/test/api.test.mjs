@@ -252,6 +252,13 @@ console.log('24h auto-logout')
     r = await seeR(); ok(r.has('vWh') && !r.has('vOther'), 'team owner sees every task of his team only')
     const all2 = new Set((await call('GET', '/api/team/tasks', null, DEV)).data.tasks.map((t) => t.cid)); ok(['vOwn', 'vGave', 'vOther', 'vWh'].every((c) => all2.has(c)), 'Darshan sees every task')
     ok((await call('GET', '/api/legacy/rows?tbl=tasks', null, KT)).status === 403, 'staff cannot read raw task rows')
+    // the login that owns Darshan's tasks sees everything, whatever name is on it
+    const cd = await call('POST', '/api/admin/employees', { name: 'JDAC Director', phone: '9811100088', password: 'abcdef' }, HR)
+    const DT = (await call('POST', '/api/login', { username: cd.data.username, password: 'abcdef', device_id: 'd-dd' })).data.token
+    const did = (await call('GET', '/api/me', null, DT)).data.me.id
+    await call('POST', '/api/team/tasks', { tasks: [mk('vDar', { assignee_emp: did, jp: { o: 'darshan' } })] }, HR)
+    const dsee = new Set((await call('GET', '/api/team/tasks', null, DT)).data.tasks.map((t) => t.cid))
+    ok(['vOwn', 'vGave', 'vOther', 'vWh', 'vDar'].every((c) => dsee.has(c)), 'Darshan\'s login sees every task even when its name is not "Darshan"')
   }
 }
 console.log('Studios')
