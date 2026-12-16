@@ -13,7 +13,7 @@ import { registerEncRead, logErr } from './encread.js'
 import { cseNotes16Dec } from './csenotes.js'
 import { vapidKeys, inboxList, inboxSeen } from './webpush.js'
 import { registerPChat } from './pchat.js'
-import { registerLeads, pollMetaLeads } from './leads.js'
+import { registerLeads, pollMetaLeads, leadSummary } from './leads.js'
 import { snehalZ16Dec, priyaDone16Dec, priyaExecution16Dec, attendAmanMerge16Dec, priyaMerge14Dec, naDailyDedupe11Dec, naDailyRepeat11Dec, hotelBahiram10Dec, nameeraAmanHotel10Dec, amanMumbaiSat10Dec, snehalZOutOfHr9Dec, himanshuHrWhatsapp9Dec, registerTeamTasks, seedGoaRecon, setCseMembers, seedOmExitMail, monthlyPayrollTasks, addSnehalToHr, seedChatTasks, CHAT_TASKS_1DEC, CHAT_TASKS_1DEC_B, updateChatTasks1Dec, adminTeamMove, CHAT_TASKS_1DEC_D, CHAT_TASKS_1DEC_E, mohinVendorAdd, goaReconRedate, shubhamOps, goaReconMerge, goaReconTomb, eveningTasks1Dec, adSetsMerge, titleCleanup2Dec, fiberFitHire, smmMeeting2Dec, smmMeetingAgenda, smmMeetingAgenda2, smmMeetingAgenda3, amanHandover, franchiseKitSplit, franchisePlan7Dec, franchiseTitleClean, franchiseOwner, projectTicksOff, restructure7Dec, restoreProjectLinks, regionalUnlink, restoreVendorPj, himanshuTeams, mergeItIntoXenmag, itTasks8Dec, dayPlan10Dec, salesAgentTrain10Dec, superfoneQs10Dec, nameera12Dec, himanshuFbCrm12Dec, snehalCoi13Dec, apiZones14Dec, metaLeads14Dec, kyc14Dec, snehalBilling14Dec, dedupeSubtasks14Dec, weekPlan14Dec, dedupeCid14Dec, choconutDispatch14Dec, kycMeeting14Dec, carriersOne14Dec, affiliate14Dec, itMeeting15Dec, itMeeting15DecB, fix15Dec, hiCreativeLib15Dec, hiCreativeLib15DecB, rateCards15Dec, batch15DecC, amanStayDue15Dec, shubhamJupiter15Dec, shubhamToOps15Dec, shubhamWhCo15Dec, shubhamSheet15Dec, shubhamRenewalSubs15Dec, shubhamRentSubs15Dec, shubhamReturnSubs15Dec, shubhamPendingBills15Dec, shubhamShort15Dec, shubhamSuspense15Dec, trackerProject8Dec, govaaAds8Dec, swapnilVideos8Dec, himanshuFirebase8Dec, himanshuHrLink8Dec, himanshuDiwali8Dec, videoTitles8Dec, communityToLog8Dec, himanshuItFix8Dec, amanVisits8Dec, kitLinks8Dec, acplMail8Dec, amanVisitsFix8Dec, salesAgent8Dec, salesAgentPeople8Dec, vendorMeet8Dec, nameeraCheck8Dec, hrPolicy8Dec, costCalcs8Dec, naySofeon16Dec, gstRepeat16Dec, gstFix16Dec, franchList16Dec } from './teamtasks.js'
 import { savePhoto, readPhoto, flushPendingPhotos, bytesToB64, saveFile, readFile, deleteFile } from './photos.js'
 
@@ -1464,6 +1464,7 @@ export async function runCron(env) {
   try { await syncReturnsSheet(env, legacyPut, nowIso, today) } catch (e) { console.error('returns sheet', e?.message) }
   try { await repeatSweep(env, legacyPut, nowIso, today, pushNewTask) } catch (e) { console.error('repeat sweep', e?.message) }
   try { await pollMetaLeads(env) } catch (e) { console.error('meta leads', e?.message) }
+  try { await leadSummary(env, istDate()) } catch (e) { console.error('lead summary', e?.message) }
   try { await monthlyPayrollTasks(env, legacyPut, nowIso, today) } catch (e) { console.error('payroll tasks', e?.message) }
   const now = Date.now()
   const { results } = await env.DB.prepare(`SELECT s.emp_id, l.recorded_at FROM day_sessions s

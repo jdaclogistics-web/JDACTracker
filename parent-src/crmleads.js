@@ -20,7 +20,7 @@ function mlAdd(x){if(!Array.isArray(D.wa))D.wa=[];if(D.wa.some(c=>c.metaId===x.i
  const d=String(x.created||'').slice(0,10)||TODAY,tm=new Date(x.created||Date.now()).toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit',hour12:false,timeZone:'Asia/Kolkata'}),desc=mlQA(x);
  if(dup){dup.metaId=x.id;dup.ms=[...(dup.ms||[]),{f:'note',by:'darshan',t:'Filled the lead form again\n\n'+desc,at:tm,d}];dup.unread=(dup.unread||0)+1;waLog(dup,'New lead form entry');return true}
  const team=x.co==='log'?'cse':((CM_CO.find(k=>k[0]===x.co)||[,,[x.co]])[2][0]||x.co);
- D.wa.unshift({id:nid('w'),metaId:x.id,co:x.co||'',n:x.n,ph:ph?ph.replace(/(\d{5})(\d{5})/,'$1 $2'):'',email:x.email||'',city:x.city||'',team,seg:x.seg||'',to:null,stg:'New lead',tags:[x.platform==='web'?'Website lead':'Meta lead'],lab:[],unread:1,
+ D.wa.unshift({id:nid('w'),metaId:x.id,co:x.co||'',n:x.n,ph:ph?ph.replace(/(\d{5})(\d{5})/,'$1 $2'):'',email:x.email||'',city:x.city||'',team,seg:x.seg||'',to:x.to&&P[x.to]?x.to:null,stg:'New lead',tags:[x.platform==='web'?'Website lead':'Meta lead'],lab:[],unread:1,
   at:d,created:d,src:x.platform==='web'?'Website · '+(x.formName||'form'):x.platform==='ig'?'Instagram lead ad':'Facebook lead ad',campName:x.camp||'',adset:x.adset||'',form:x.formName||'',qa:x.qa||[],desc,
   log:[{at:d,t:(x.platform==='web'?'Lead from website form':'Lead from Meta form')+(x.camp?' · '+x.camp:'')}],ms:[{f:'note',by:'darshan',t:desc,at:tm,d}]});return true}
 async function mlPull(){if(ML.busy||!(typeof cmLive==='function'&&cmLive()))return;ML.busy=true;try{
@@ -41,3 +41,9 @@ setTimeout(mlPull,3000);setInterval(()=>{if(document.visibilityState==='visible'
  setTimeout(()=>{try{A.cmOpen({dataset:{id:c.id,tab:'chat'}})}catch(x){}},120);return true}}
 /* pull as soon as the panel comes back to the screen (after tapping an alert) */
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')mlPull()});
+
+/* 16 Dec (Darshan): the server gives each new lead to ONE person of the CRM team (taking turns) and only that person is alerted.
+   The CRM teams set here (admins) are copied to the server so it knows who is in each CRM. */
+{let crmSent='';const crmSlim=()=>{const o={};Object.entries(D.crmCfg||{}).forEach(([fk,c])=>{if(c&&Array.isArray(c.team))o[fk]={team:c.team,assign:c.assign||'rr',fixed:c.fixed||''}});return JSON.stringify(o)};
+ const crmCfgSync=async()=>{try{if(!isAdm()||!(typeof cmLive==='function'&&cmLive()))return;const j=crmSlim();if(j===crmSent||j==='{}')return;await lapi('POST','/api/team/settings',{settings:{crmCfg:JSON.parse(j)}});crmSent=j}catch(x){}};
+ setTimeout(crmCfgSync,6000);setInterval(crmCfgSync,15000)}

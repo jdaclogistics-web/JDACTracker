@@ -64,6 +64,7 @@ async function store(env, row) {
   const old = await env.DB.prepare('SELECT data FROM legacy_records WHERE tbl = ? AND legacy_id = ?').bind(TBL, row.id).first()
   if (old) return false
   row.srv = nowIso()
+  try { const a = await assignLead(env, row); if (a) { row.to = a.k; row.toEmp = a.e.id } } catch (e) { console.error('lead assign', e?.message) }
   await env.DB.prepare('INSERT INTO legacy_records (tbl, legacy_id, data) VALUES (?, ?, ?)').bind(TBL, row.id, JSON.stringify(row)).run()
   await notifyLead(env, row)
   return true
@@ -78,22 +79,59 @@ export function leadSource(row) {
   if (row.platform === 'web') return 'Website · ' + (row.formName || 'form')
   return (row.platform === 'ig' ? 'Instagram' : 'Facebook') + ' lead ad' + (row.camp ? ' · ' + row.camp : '')
 }
+// 16 Dec (Darshan): a new lead goes to ONE person of that CRM's team (taking turns), and only that person gets the alert.
+// Darshan and Nameera get no alert per lead — one summary at 8 pm instead (leadSummary, from the cron).
+// CRM teams: saved from the panel (CRMs → Team) into team_settings.crmCfg; until then these defaults.
+const CRM_TEAM0 = { 'log:cu': ['neetu', 'balaji', 'imran'], 'log:tr': ['mohin', 'omadsul', 'shubham'], 'log:fr': ['balaji', 'mohin'], log: ['neetu', 'balaji', 'imran'], gb: ['atmaram'], jup: ['zubair', 'shubham'], 'hr:cl': ['nameera', 'snehalb'], 'hr:js': ['nameera', 'snehalb'], hr: ['nameera', 'snehalb'], studios: ['omparvate', 'swapnil', 'himanshu'] }
+const nmKeys = (n) => { const p = String(n || '').toLowerCase().replace(/[^a-z ]/g, ' ').split(/\s+/).filter(Boolean); if (!p.length) return []; const f = p[0], l = p[p.length - 1]; return [...new Set([f, p.join(''), p.length > 1 ? f + l[0] : f, p.length > 1 ? f + l : f])] }
+async function crmCfg(env) { try { const r = await env.DB.prepare("SELECT data FROM legacy_records WHERE tbl = 'team_settings' AND legacy_id = 'main'").first(); return (r && JSON.parse(r.data).crmCfg) || {} } catch { return {} } }
+export async function assignLead(env, row) {
+  const fk = row.co + (row.seg ? ':' + row.seg : ''), cfg = await crmCfg(env)
+  const c = (cfg[fk] && cfg[fk].team && cfg[fk].team.length ? cfg[fk] : null) || (CRM_TEAM0[fk] ? (cfg[fk] || {}) : (cfg[row.co] || {}))
+  if (c.assign === 'manual') return null
+  let team = (Array.isArray(c.team) && c.team.length ? c.team : (CRM_TEAM0[fk] || CRM_TEAM0[row.co] || [])).filter((k) => !/^(darshan|nameera)$/.test(k))
+  if (c.assign === 'fixed' && c.fixed) team = [c.fixed]
+  if (!team.length) return null
+  const { results } = await env.DB.prepare('SELECT id, name FROM employees WHERE active = 1').all()
+  const byKey = {}; for (const e of results || []) for (const k of nmKeys(e.name)) (byKey[k] = byKey[k] || []).push(e)
+  const ppl = team.map((k) => { const L = byKey[k] || []; return L.length === 1 ? { k, e: L[0] } : null }).filter(Boolean)
+  if (!ppl.length) return null
+  const sk = 'crm_turn_' + fk, st = await env.DB.prepare('SELECT value FROM app_settings WHERE key = ?').bind(sk).first()
+  const i = ((st ? Number(st.value) : -1) + 1) % ppl.length
+  await env.DB.prepare('INSERT INTO app_settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value').bind(sk, String(i)).run()
+  return ppl[i]
+}
 async function notifyLead(env, row) {
   try {
-    const { results } = await env.DB.prepare("SELECT id FROM employees WHERE active = 1 AND role IN ('boss','developer','hr')").all()
-    const ids = (results || []).map((r) => r.id)
-    if (!ids.length) return
+    if (!row.toEmp) return
     const crm = CRM_NM[row.co + ':' + row.seg] || 'CRM', co = CO_NM[row.co] || row.co
     const ph = row.ph ? ' · ' + row.ph.replace(/(\d{5})(\d{5})/, '$1 $2') : ''
     const skip = new Set([row.n, row.ph].map((x) => String(x || '').toLowerCase()))
     const bits = (row.qa || []).map((x) => String(x[1] || '').trim()).filter((v) => v && v.length <= 40 && !skip.has(v.toLowerCase()) && v.replace(/\D/g, '').length < 10).slice(0, 3)
-    await pushToEmployees(env, ids, {
-      title: `New lead · ${co} · ${crm}`,
+    await pushToEmployees(env, [row.toEmp], {
+      title: `New lead for you · ${co} · ${crm}`,
       body: `${row.n}${ph}${bits.length ? '\n' + bits.join(' · ') : ''}\nFrom: ${leadSource(row)}`,
       data: { tab: 'tasks', taskId: 'lead:' + row.id, kind: 'lead', co: row.co, seg: row.seg || '' },
       tag: 'lead-' + row.id,
     })
   } catch (e) { console.error('lead alert', e?.message) }
+}
+// 8 pm IST: one summary to Darshan and Nameera — how many leads came today, per company and CRM
+export async function leadSummary(env, today) {
+  const now = new Date(Date.now() + 5.5 * 3600e3)
+  if (now.getUTCHours() < 20) return
+  const k = 'lead_sum_' + today
+  if (await env.DB.prepare('SELECT 1 FROM app_settings WHERE key = ?').bind(k).first()) return
+  await env.DB.prepare('INSERT INTO app_settings (key, value) VALUES (?, ?)').bind(k, '1').run()
+  const from = new Date(Date.parse(today + 'T00:00:00+05:30')).toISOString()
+  const { results } = await env.DB.prepare("SELECT data FROM legacy_records WHERE tbl = ? AND json_extract(data, '$.srv') >= ?").bind(TBL, from).all()
+  const L = (results || []).map((r) => JSON.parse(r.data)), by = {}
+  for (const x of L) { const n = (CO_NM[x.co] || x.co) + ' · ' + (CRM_NM[x.co + ':' + x.seg] || 'CRM'); by[n] = (by[n] || 0) + 1 }
+  const lines = Object.entries(by).sort((a, b) => b[1] - a[1]).map(([n, c]) => `${n}: ${c}`)
+  const { results: tops } = await env.DB.prepare('SELECT id, name FROM employees WHERE active = 1').all()
+  const ids = (tops || []).filter((e) => /^(darshan|nameera|namira)\b/i.test(String(e.name || '').trim())).map((e) => e.id)
+  if (!ids.length) return
+  await pushToEmployees(env, ids, { title: `📊 Today's leads: ${L.length}`, body: L.length ? lines.join('\n') : 'No new leads today.', data: { tab: 'crm' }, tag: 'lead-sum-' + today })
 }
 const LEAD_FIELDS = 'id,created_time,field_data,form_id,ad_id,ad_name,adset_name,campaign_id,campaign_name,platform,is_organic'
 

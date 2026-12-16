@@ -907,7 +907,7 @@ html.in-frame #vbar{display:none!important}
 <body>
 <div id="app"></div>
 <script>
-const PANEL_BUILD='20261216121548';
+const PANEL_BUILD='20261216123959';
 
 'use strict';
 /* =================== helpers =================== */
@@ -10306,8 +10306,9 @@ html.wclmode #main{padding-bottom:16px}
 const CRM_ADM=['darshan','nameera'];
 if(!D.crmCfg)D.crmCfg={'log:cu':{assign:'pickup',pool:['neetu','balaji','imran'].filter(k=>P[k]),route:'last',cols:{pick:{to:P.mohin?'mohin':'',task:1}}}};
 /* who can own leads in each CRM (the owner list shows only these people) */
-const CRM_TEAM0={'log:cu':['neetu','balaji','imran'],'log:tr':['mohin','omadsul','shubham'],log:['neetu','balaji','imran'],gb:['atmaram'],jup:['zubair','shubham'],'hr:cl':['nameera','snehalb'],'hr:js':['nameera','snehalb'],hr:['nameera','snehalb'],studios:['omparvate','swapnil','himanshu']};
+const CRM_TEAM0={'log:fr':['balaji','mohin'],'log:cu':['neetu','balaji','imran'],'log:tr':['mohin','omadsul','shubham'],log:['neetu','balaji','imran'],gb:['atmaram'],jup:['zubair','shubham'],'hr:cl':['nameera','snehalb'],'hr:js':['nameera','snehalb'],hr:['nameera','snehalb'],studios:['omparvate','swapnil','himanshu']};
 if(!D.crmTeamV1){D.crmTeamV1=1;Object.keys(CRM_TEAM0).forEach(fk=>{const c=D.crmCfg[fk]||(D.crmCfg[fk]={assign:'pickup',pool:[],route:'last',cols:{}});if(!c.team)c.team=CRM_TEAM0[fk].filter(k=>P[k])});save()}
+if(!D.crmTeamFr){D.crmTeamFr=1;const c=D.crmCfg['log:fr']||(D.crmCfg['log:fr']={assign:'rr',pool:[],route:'last',cols:{}});if(!c.team||!c.team.length)c.team=['balaji','mohin'].filter(k=>P[k]);save()} /* 16 Dec: Franchisee CRM = Balaji + Mohin */
 const crmTeamOf=fk=>{const c=D.crmCfg[fk]||D.crmCfg[String(fk).split(':')[0]];return ((c&&c.team&&c.team.length)?c.team:(CRM_TEAM0[fk]||CRM_TEAM0[String(fk).split(':')[0]]||[])).filter(k=>P[k])};
 const crmFkOf=c=>{const co=(CM_CO.find(x=>x[2].includes(c.team))||[])[0]||'log',seg=typeof cmSegOf==='function'?cmSegOf(c):'';return seg?co+':'+seg:co};
 const crmColsOf=fk=>((CM_FUN[fk]||CM_FUN[String(fk).split(':')[0]]||{cols:CM_GEN}).cols);
@@ -16431,7 +16432,7 @@ function mlAdd(x){if(!Array.isArray(D.wa))D.wa=[];if(D.wa.some(c=>c.metaId===x.i
  const d=String(x.created||'').slice(0,10)||TODAY,tm=new Date(x.created||Date.now()).toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit',hour12:false,timeZone:'Asia/Kolkata'}),desc=mlQA(x);
  if(dup){dup.metaId=x.id;dup.ms=[...(dup.ms||[]),{f:'note',by:'darshan',t:'Filled the lead form again\n\n'+desc,at:tm,d}];dup.unread=(dup.unread||0)+1;waLog(dup,'New lead form entry');return true}
  const team=x.co==='log'?'cse':((CM_CO.find(k=>k[0]===x.co)||[,,[x.co]])[2][0]||x.co);
- D.wa.unshift({id:nid('w'),metaId:x.id,co:x.co||'',n:x.n,ph:ph?ph.replace(/(\d{5})(\d{5})/,'$1 $2'):'',email:x.email||'',city:x.city||'',team,seg:x.seg||'',to:null,stg:'New lead',tags:[x.platform==='web'?'Website lead':'Meta lead'],lab:[],unread:1,
+ D.wa.unshift({id:nid('w'),metaId:x.id,co:x.co||'',n:x.n,ph:ph?ph.replace(/(\d{5})(\d{5})/,'$1 $2'):'',email:x.email||'',city:x.city||'',team,seg:x.seg||'',to:x.to&&P[x.to]?x.to:null,stg:'New lead',tags:[x.platform==='web'?'Website lead':'Meta lead'],lab:[],unread:1,
   at:d,created:d,src:x.platform==='web'?'Website · '+(x.formName||'form'):x.platform==='ig'?'Instagram lead ad':'Facebook lead ad',campName:x.camp||'',adset:x.adset||'',form:x.formName||'',qa:x.qa||[],desc,
   log:[{at:d,t:(x.platform==='web'?'Lead from website form':'Lead from Meta form')+(x.camp?' · '+x.camp:'')}],ms:[{f:'note',by:'darshan',t:desc,at:tm,d}]});return true}
 async function mlPull(){if(ML.busy||!(typeof cmLive==='function'&&cmLive()))return;ML.busy=true;try{
@@ -16452,6 +16453,12 @@ setTimeout(mlPull,3000);setInterval(()=>{if(document.visibilityState==='visible'
  setTimeout(()=>{try{A.cmOpen({dataset:{id:c.id,tab:'chat'}})}catch(x){}},120);return true}}
 /* pull as soon as the panel comes back to the screen (after tapping an alert) */
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')mlPull()});
+
+/* 16 Dec (Darshan): the server gives each new lead to ONE person of the CRM team (taking turns) and only that person is alerted.
+   The CRM teams set here (admins) are copied to the server so it knows who is in each CRM. */
+{let crmSent='';const crmSlim=()=>{const o={};Object.entries(D.crmCfg||{}).forEach(([fk,c])=>{if(c&&Array.isArray(c.team))o[fk]={team:c.team,assign:c.assign||'rr',fixed:c.fixed||''}});return JSON.stringify(o)};
+ const crmCfgSync=async()=>{try{if(!isAdm()||!(typeof cmLive==='function'&&cmLive()))return;const j=crmSlim();if(j===crmSent||j==='{}')return;await lapi('POST','/api/team/settings',{settings:{crmCfg:JSON.parse(j)}});crmSent=j}catch(x){}};
+ setTimeout(crmCfgSync,6000);setInterval(crmCfgSync,15000)}
 /* ===================== Retainers (14 Dec 2026, Darshan) =====================
    Retainers are outside people JDAC works with on a retainer — not payroll, not attendance.
    • IT Team: Nayan + Krisam (XENMAG), Abhishek (Shipians POC). Accounts: Rachit, Meet.

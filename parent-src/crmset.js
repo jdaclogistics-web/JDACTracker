@@ -7,8 +7,9 @@
 const CRM_ADM=['darshan','nameera'];
 if(!D.crmCfg)D.crmCfg={'log:cu':{assign:'pickup',pool:['neetu','balaji','imran'].filter(k=>P[k]),route:'last',cols:{pick:{to:P.mohin?'mohin':'',task:1}}}};
 /* who can own leads in each CRM (the owner list shows only these people) */
-const CRM_TEAM0={'log:cu':['neetu','balaji','imran'],'log:tr':['mohin','omadsul','shubham'],log:['neetu','balaji','imran'],gb:['atmaram'],jup:['zubair','shubham'],'hr:cl':['nameera','snehalb'],'hr:js':['nameera','snehalb'],hr:['nameera','snehalb'],studios:['omparvate','swapnil','himanshu']};
+const CRM_TEAM0={'log:fr':['balaji','mohin'],'log:cu':['neetu','balaji','imran'],'log:tr':['mohin','omadsul','shubham'],log:['neetu','balaji','imran'],gb:['atmaram'],jup:['zubair','shubham'],'hr:cl':['nameera','snehalb'],'hr:js':['nameera','snehalb'],hr:['nameera','snehalb'],studios:['omparvate','swapnil','himanshu']};
 if(!D.crmTeamV1){D.crmTeamV1=1;Object.keys(CRM_TEAM0).forEach(fk=>{const c=D.crmCfg[fk]||(D.crmCfg[fk]={assign:'pickup',pool:[],route:'last',cols:{}});if(!c.team)c.team=CRM_TEAM0[fk].filter(k=>P[k])});save()}
+if(!D.crmTeamFr){D.crmTeamFr=1;const c=D.crmCfg['log:fr']||(D.crmCfg['log:fr']={assign:'rr',pool:[],route:'last',cols:{}});if(!c.team||!c.team.length)c.team=['balaji','mohin'].filter(k=>P[k]);save()} /* 16 Dec: Franchisee CRM = Balaji + Mohin */
 const crmTeamOf=fk=>{const c=D.crmCfg[fk]||D.crmCfg[String(fk).split(':')[0]];return ((c&&c.team&&c.team.length)?c.team:(CRM_TEAM0[fk]||CRM_TEAM0[String(fk).split(':')[0]]||[])).filter(k=>P[k])};
 const crmFkOf=c=>{const co=(CM_CO.find(x=>x[2].includes(c.team))||[])[0]||'log',seg=typeof cmSegOf==='function'?cmSegOf(c):'';return seg?co+':'+seg:co};
 const crmColsOf=fk=>((CM_FUN[fk]||CM_FUN[String(fk).split(':')[0]]||{cols:CM_GEN}).cols);
