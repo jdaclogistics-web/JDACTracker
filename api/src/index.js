@@ -173,7 +173,9 @@ on('GET', '/app/:file', async (env, req, url, prm) => {
 })
 on('GET', '/api/health', async (env) => {
   const r = await env.DB.prepare("SELECT (SELECT count(*) FROM employees WHERE active=1) employees, (SELECT count(*) FROM location_pings) pings, (SELECT count(*) FROM legacy_records WHERE tbl = 'tasks' AND COALESCE(json_extract(data, '$.deleted'), 0) IN (0, 'false')) tasks, (SELECT count(*) FROM legacy_records WHERE tbl = 'tasks' AND COALESCE(json_extract(data, '$.deleted'), 0) IN (0, 'false') AND COALESCE(json_extract(data, '$.status'), '') NOT IN ('Done', 'Completed', 'Closed')) open_tasks").first() // 16 Dec: task counts only (no names) to check sync
-  return json({ ok: true, at: nowIso(), ...r, mig: migErr || 'ok' })
+  let chk = null
+  try { chk = await env.DB.prepare("WITH t AS (SELECT legacy_id, json_extract(data, '$.cid') cid, COALESCE(json_extract(data, '$.status'), '') st, substr(COALESCE(json_extract(data, '$.closedAt'), json_extract(data, '$.updatedAt'), json_extract(data, '$.createdAt'), ''), 1, 10) d FROM legacy_records WHERE tbl = 'tasks' AND COALESCE(json_extract(data, '$.deleted'), 0) IN (0, 'false')) SELECT (SELECT count(*) FROM t WHERE st IN ('Done','Completed','Closed') AND d < date('now', '-45 days')) old_done, (SELECT count(*) - count(DISTINCT cid) FROM t WHERE cid IS NOT NULL AND cid <> '') dup_copies, (SELECT count(*) FROM t WHERE cid IS NULL OR cid = '') no_cid").first() } catch (e) { chk = e.message }
+  return json({ ok: true, at: nowIso(), ...r, check: chk, mig: migErr || 'ok' })
 })
 
 // Usage summary (सिर्फ गिनती, कोई personal data नहीं) — GitHub usage-watch इसे हर घंटे पढ़ता है
