@@ -52,7 +52,9 @@ export function registerTeamTasks(on, X) {
   //  • Everyone else sees a task only if they own it, work on it with someone, have a subtask in it, gave it, or were tagged in it.
   const TOP_RE = /^\W*(darshan|nameera|namira)/i
   // the boss login (Darshan) always sees everything, whatever name is on the login; Nameera by name
-  const isTopEmp = (me) => !!me && (me.role === 'boss' || TOP_RE.test(String(me.name || '').trim()) || TOP_RE.test(String(me.username || '').trim()) || /director|\bmd\b|owner|founder/i.test(String(me.designation || '')))
+  // 16 Dec (fix): any admin login (boss / hr / developer — Darshan's and Nameera's logins are admin logins) gets EVERY task from the server.
+  // The panel itself still shows other admins only their own tasks. Only staff logins are filtered on the server.
+  const isTopEmp = (me) => !!me && (['boss', 'hr', 'developer'].includes(me.role) || TOP_RE.test(String(me.name || '').trim()) || TOP_RE.test(String(me.username || '').trim()) || /director|\bmd\b|owner|founder/i.test(String(me.designation || '')))
   const nmParts = (n) => String(n || '').toLowerCase().replace(/[^a-z ]/g, ' ').split(/\s+/).filter(Boolean)
   const nameKeys = (n) => { const p = nmParts(n); if (!p.length) return []; const f = p[0], l = p[p.length - 1]; return [...new Set([f, p.join(''), p.length > 1 ? f + l[0] : f, p.length > 1 ? f + l : f])] }
   // the panel stores people by a short key (jp.o, jp.by, jp.cc…); every saved task also carries the owner's employee id,
@@ -121,7 +123,7 @@ export function registerTeamTasks(on, X) {
     // 15 Dec (D1 read limit): a version number changes on every task / subtask / team write (database triggers).
     // If the app already has this version, answer "same" — 1 row read instead of every task and subtask.
     const tv = await tasksVer(env), have = url && url.searchParams ? url.searchParams.get('v') : null
-    const vOut = tv ? tv + '.s3' : null  // '.s1': per-person task lists (16 Dec) — older copies refetch once
+    const vOut = tv ? tv + '.s4' : null  // '.s1': per-person task lists (16 Dec) — older copies refetch once
     if (vOut && have && have === vOut) return json({ same: true, v: vOut })
     const [tasks, checks, projects, members] = await Promise.all([rows(env, 'tasks'), rows(env, 'task_checklist'), rows(env, 'projects'), rows(env, 'project_members')])
     const emps = w.partner ? [] : (await env.DB.prepare('SELECT id, legacy_id, name, role, active, department, designation FROM employees').all()).results
