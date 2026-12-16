@@ -95,3 +95,8 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 .d7ms .mspanel{margin:0!important;box-shadow:none!important;border:0!important;padding:0!important;background:none!important}
 @media(max-width:820px){.d7two{grid-template-columns:1fr}.d7h h1{font-size:22px}.d7t b{font-size:24px}.d7strip{grid-template-columns:repeat(2,1fr)}}
 </style>`);
+
+/* 16 Dec: sync status line on Tasks (last wrapper, so nothing redraws over it) — login the server sees, tasks sent / total, or the sync error */
+{const _r=render;render=function(){const o=_r.apply(this,arguments);try{if(S.v==='tasks'){const m=document.getElementById('main');if(m&&!m.querySelector('.syncln')){const d=TS.diag||{},t=d.at?d.at.toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'}):'';
+ const txt=TS.err?`⚠ Sync error: ${h(TS.err)} · showing ${(D.tasks||[]).length} saved tasks`:d.total!=null?`Last synced ${t} · ${d.sent} of ${d.total} tasks · login: ${h(d.login||'')} (${h(d.role||'')})${d.all?' · sees all':''}`:`Not synced yet · ${(D.tasks||[]).length} saved tasks · live ${typeof tsOn==='function'&&tsOn()?'on':'off'}`;
+ m.insertAdjacentHTML('afterbegin',`<div class="syncln" style="font-size:12px;color:${TS.err?'#C0392B':'#667085'};padding:4px 4px 8px;font-weight:600">${txt}</div>`)}}}catch(x){}return o}}

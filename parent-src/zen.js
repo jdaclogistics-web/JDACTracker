@@ -109,6 +109,3 @@ if(LIVE){
 if(!LIVE&&typeof A.whoSheet==='function'){const _ws=A.whoSheet;A.whoSheet=()=>{_ws();const s=document.querySelector('.sheet');if(s&&!s.querySelector('[data-k="krishna"]'))s.insertAdjacentHTML('beforeend',`<div class="xs mut" style="font-weight:700;margin-top:12px">${ZEN.name.toUpperCase()} · IT PARTNER</div>${['nayan','krishna'].map(k=>`<button class="li tap" style="width:100%;text-align:left" data-a="whoSet" data-k="${k}">${av(P[k].n)}<div class="tx"><b>${h(P[k].n)}</b><div class="m">${h(P[k].r)}</div></div></button>`).join('')}`)}}
 render();
 
-/* 16 Dec: "Last synced" line on Tasks — shows which login the server sees and how many tasks it sent (so a short list is never a mystery) */
-{const _r=render;render=function(){const o=_r.apply(this,arguments);try{if(S.v==='tasks'&&TS.diag&&TS.diag.total!=null){const m=document.getElementById('main');if(m&&!m.querySelector('.syncln')){const d=TS.diag,t=d.at.toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'});
- m.insertAdjacentHTML('afterbegin',`<div class="syncln" style="font-size:11.5px;color:#667085;padding:4px 2px 6px">Last synced ${t} · ${d.sent} of ${d.total} tasks · login: ${h(d.login||'')} (${h(d.role||'')})${d.all?' · sees all':''}</div>`)}}}catch(x){}return o}}
