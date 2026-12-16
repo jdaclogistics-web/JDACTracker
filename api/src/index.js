@@ -1631,6 +1631,33 @@ async function amanJoin(env) {
 }
 
 // One-time data fixes (हर एक सिर्फ एक बार, audit के साथ)
+// 16 Dec (Darshan): Bahiram Thali — 15% off 12 pm to 6 pm: Swapnil makes and runs the paid campaign (creative attached)
+async function bhOffer16Dec(env) {
+  const DB = env.DB, cid = 'bh16-offer15'
+  if (await DB.prepare("SELECT 1 AS x FROM legacy_records WHERE tbl = 'tasks' AND json_extract(data, '$.cid') = ?").bind(cid).first()) return true
+  const emp = (q) => DB.prepare('SELECT id, legacy_id FROM employees WHERE active = 1 AND name LIKE ? ORDER BY id LIMIT 1').bind(q).first()
+  const sw = await emp('Swapnil%'); if (!sw) return false
+  const { BH16_IMG, BH16_THUMB } = await import('./img_bh16.js')
+  const bin = atob(BH16_IMG), bytes = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i)
+  const fid = 'f' + Date.now() + 'bh', name = 'Bahiram_15pct_off_creative.jpg', key = `tasks/${fid}-${name}`
+  let store = 'sb'
+  try { await saveFile(env, key, bytes, 'image/jpeg') } catch (e) { store = 'db'; await DB.prepare(TRC_SQL).run(); await DB.prepare('INSERT OR REPLACE INTO training_chunks (fid, n, data) VALUES (?, ?, ?)').bind(fid, 0, bytes).run() }
+  await DB.prepare(TF_SQL).run()
+  await DB.prepare('INSERT INTO task_files (id, task, name, size, mime, key, store, at, by_name) VALUES (?,?,?,?,?,?,?,?,?)').bind(fid, cid, name, bytes.length, 'image/jpeg', key, store, nowIso(), 'Darshan Soni').run()
+  const { results: P } = await DB.prepare("SELECT legacy_id, data FROM legacy_records WHERE tbl = 'projects'").all()
+  const mk = P.map((r) => ({ rid: r.legacy_id, d: JSON.parse(r.data) })).filter((x) => !/archiv|closed/i.test(String(x.d.status || '')) && !x.d.mergedInto).find((x) => /^(marketing|smm)/i.test(String(x.d.name || '').trim()))
+  const D = '2026-12-16', D2 = '2026-12-18', title = 'Bahiram Thali: paid campaign for 15% off, 12 pm to 6 pm (Wakad, Pune)'
+  const notes = 'Bahiram Thali (A Varhadi Experience, Wakad, Pune) wants to promote a standing offer: 15% off on food every day from 12 pm to 6 pm.\n\n' +
+    'Make offer-based creatives for paid campaigns and run the campaign online. Darshan sir shared the first creative (attached): "Mutton handi ka maza, doston ke saath! — 15% off, 12 pm to 6 pm".\n\n' +
+    'Make a few more versions (chicken, veg thali, group / friends plan), set up the Meta campaign for people near Wakad and send it to Darshan sir before it goes live.'
+  const tid = await legacyPut(env, 'tasks', { title, status: 'To do', type: 'One-time', priority: 'High', start: D, due: D2, notes,
+    projectId: mk ? (Number(mk.rid) || mk.rid) : null, assigneeId: sw.legacy_id ?? null, assignee_emp: sw.id, cid, tags: [{ n: 'Bahiram', c: '#B54708' }],
+    jp: { co: 'studios', by: 'darshan', o: 'swapnil', cc: ['darshan'], st: 'To do', tags: ['Bahiram', 'Paid campaign'], att: [{ id: 'a' + fid, n: name, s: bytes.length, ty: 'image/jpeg', by: 'darshan', d: D, fid, img: BH16_THUMB }] }, createdAt: nowIso(), createdBy_name: 'Darshan Soni' })
+  const S = ['Make 3–4 more offer creatives (mutton handi, chicken, veg thali, friends / group)', 'Write the ad copy + offer line: 15% off, 12 pm to 6 pm, Wakad', 'Set up the Meta campaign for people near Wakad, Pune (budget, audience)', 'Send to Darshan sir for OK, then make it live', 'Share results after 3 days (reach, calls, walk-ins)']
+  for (let k = 0; k < S.length; k++) await legacyPut(env, 'task_checklist', { taskId: tid, title: S[k], done: 0, pos: k, due: k < 4 ? D2 : '2026-12-21', assignee_emp: sw.id, createdAt: nowIso() })
+  await pushNewTask(env, { title, due: D2, assignee_emp: sw.id, id: cid }, 'Darshan sir')
+  return true
+}
 // 16 Dec (Darshan): IT Team — tracker too slow to update: review Claude's 3 real-time options (screenshot attached)
 async function rtOptionsTask16Dec(env) {
   const DB = env.DB
@@ -1898,6 +1925,7 @@ async function runMigrations(env) {
   if (!(await done('mig_gst_fix_16dec'))) { try { if (await gstFix16Dec(env, legacyPut, nowIso)) { await mark('mig_gst_fix_16dec'); dropCache() } } catch (e) { console.error('gst fix', e?.message) } }
   if (!(await done('mig_fr_list_16dec'))) { try { if (await franchList16Dec(env, legacyPut, nowIso)) { await mark('mig_fr_list_16dec'); dropCache() } } catch (e) { console.error('fr list', e?.message) } }
   if (!(await done('mig_ai_fiesta_16dec'))) { try { if (await aiFiesta16Dec(env, legacyPut, nowIso)) { await mark('mig_ai_fiesta_16dec'); dropCache() } } catch (e) { console.error('ai fiesta', e?.message) } }
+  if (!(await done('mig_bh_offer_16dec'))) { try { if (await bhOffer16Dec(env)) { await mark('mig_bh_offer_16dec'); dropCache() } } catch (e) { console.error('bh offer', e?.message) } }
   if (!(await done('mig_rt_options_16dec'))) { try { if (await rtOptionsTask16Dec(env)) { await mark('mig_rt_options_16dec'); dropCache() } } catch (e) { console.error('rt options', e?.message) } }
   // 16 Dec (Darshan): every lead outside the Franchisee CRM was a test — remove them from every CRM and panel (hidden, panels drop them)
   if (!(await done('mig_leads_wipe_16dec'))) { try { const at = new Date().toISOString(); const r = await env.DB.prepare("UPDATE legacy_records SET data = json_set(data, '$.hidden', 1, '$.hiddenAt', ?, '$.hiddenBy', 'Darshan (wipe non-franchise)', '$.srv', ?) WHERE tbl = 'meta_leads' AND COALESCE(json_extract(data, '$.seg'), '') <> 'fr' AND json_extract(data, '$.hidden') IS NULL").bind(at, at).run(); await mark('mig_leads_wipe_16dec'); console.log('leads wiped', r.meta && r.meta.changes) } catch (e) { console.error('leads wipe', e?.message) } }
