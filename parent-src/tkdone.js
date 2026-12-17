@@ -5,7 +5,13 @@
    3. Dashboard "Team activity": live feed of what moved, what got done, new tasks, updates.
    4. Person filter → "Work history" card: totals, on-time %, per project, and every task they finished (newest first). */
 if(!D.tkDoneV1){D.tkDoneV1=1;(D.tasks||[]).forEach(t=>{if(t.st==='Done')t.doneMsg=1});try{save()}catch(x){}}
-function tkDoneSweep(){let ch=false;(D.tasks||[]).forEach(t=>{if(t.st==='Done'&&!t.doneMsg){t.doneMsg=1;t.doneAt=t.doneAt||TODAY;ch=true;
+/* 17 Dec (Darshan got 4 alerts for one task): every open screen used to announce the same completion.
+   Now only the screen of the person who marked it Done announces it; every other screen just notes it quietly. */
+const TK_DONE_HERE=new Set(); /* tasks marked Done on THIS screen in this session — only this screen announces them (not your other phone/PC, not anyone else's) */
+{const _ss=setSt;setSt=function(t,n){if(n==='Done'&&t&&t.st!=='Done')TK_DONE_HERE.add(t.id);return _ss.apply(this,arguments)}}
+const tkDoneByMe=t=>TK_DONE_HERE.has(t.id);
+function tkDoneSweep(){let ch=false;(D.tasks||[]).forEach(t=>{if(t.st==='Done'&&!t.doneMsg&&(!tkDoneByMe(t)||(D.msgs||[]).some(m=>m.tkdone===t.id))){t.doneMsg=1;t.doneAt=t.doneAt||TODAY;ch=true;return}
+  if(t.st==='Done'&&!t.doneMsg){t.doneMsg=1;t.doneAt=t.doneAt||TODAY;ch=true;
   const who=[t.o,...(t.with||[])].filter(Boolean).map(nmF).join(' + ')||nmF(S.me),pj=t.pj&&tkPj(t.pj),gid=(typeof PJ2G!=='undefined'&&PJ2G[t.proj])||'pj_'+t.proj;
   D.msgs=D.msgs||[];if((D.groups||[]).some(g=>g.id===gid))D.msgs.push({id:nid('m'),g:gid,f:S.me,t:`✅ Task completed: "${t.t}" — by ${who}${pj&&!pj.gen?' · 📁 '+pj.n:''}`,at:nowT(),d:TODAY,tkdone:t.id});
   try{tkLog(t,{k:'msg',t:'✅ Task completed by '+who,to:t.by&&t.by!==S.me?[t.by]:[]})}catch(x){}}
