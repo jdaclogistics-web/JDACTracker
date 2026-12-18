@@ -214,3 +214,15 @@ document.head.insertAdjacentHTML('beforeend',`<link rel="stylesheet" href="https
 {const RX=/(Good (?:morning|afternoon|evening))/;const paint=()=>{const root=document.getElementById('main')||document.body;const W=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{acceptNode:n=>RX.test(n.nodeValue)&&!(n.parentElement&&n.parentElement.closest('.hello,script,style,textarea,input,select,.tkb,.w4m,.tkmsg'))?1:2});
  const L=[];while(W.nextNode())L.push(W.currentNode);L.forEach(n=>{const m=n.nodeValue.match(RX);const a=n.splitText(m.index);a.splitText(m[1].length);const s=document.createElement('span');s.className='hello';a.parentNode.replaceChild(s,a);s.appendChild(a)})};
  const _r=render;render=function(){const o=_r.apply(this,arguments);try{paint()}catch(x){}return o}}
+/* 18 Dec (Darshan): phone Home is shorter — Milestones and Company progress fold up; tap the heading (▾) to open them. Companies view stays as it is. */
+{const isM=()=>typeof isMob==='function'?isMob():innerWidth<=820;S.d7f=S.d7f||{};
+ const fold=(head,parts,key,sum)=>{if(!head||head.dataset.fold)return;head.dataset.fold=key;const on=!!S.d7f[key];head.classList.add('d7fh');head.setAttribute('role','button');head.setAttribute('aria-expanded',on);
+  head.insertAdjacentHTML('beforeend',`<span class="d7fs">${sum}</span><i class="d7fc">${on?'▴':'▾'}</i>`);parts.forEach(p=>p&&(p.style.display=on?'':'none'))};
+ const paint=()=>{if(S.v!=='home'||!isM())return;const ms=document.querySelector('.d7ms .mspanel');if(!ms)return;
+  const l=ms.querySelector('.msl');if(l){const hd=l.querySelector('.row.nw'),sc=l.querySelector('.msscore'),b=sc&&sc.querySelector('b');
+   fold(hd,[sc,l.querySelector('.mslist')],'ms',b?`${h(b.textContent.replace(/\s+/g,''))} hit`:'')}
+  const r=ms.querySelector('.msr2');if(r){const hd=r.querySelector('.msh');fold(hd,[...r.children].filter(x=>x!==hd),'cp',`${r.querySelectorAll('.mco').length} companies`)}};
+ const _r=render;render=function(){const o=_r.apply(this,arguments);try{paint()}catch(x){}return o};
+ document.addEventListener('click',e=>{const hd=e.target.closest&&e.target.closest('[data-fold]');if(!hd||e.target.closest('button:not([data-fold]),a,input'))return;const k=hd.dataset.fold;S.d7f[k]=!S.d7f[k];render()});
+ document.head.insertAdjacentHTML('beforeend',`<style>.d7fh{cursor:pointer;display:flex!important;align-items:center;gap:8px;user-select:none}.d7fs{margin-left:auto;font-size:12px;font-weight:700;color:#24408E;background:#EEF4FF;border-radius:999px;padding:3px 10px;white-space:nowrap}.d7fc{font-style:normal;font-size:14px;color:#24408E;width:26px;height:26px;display:grid;place-items:center;border-radius:8px;background:#F2F4F7}
+ .msr2 .msh.d7fh{width:100%;padding:6px 0;font-size:16px}.d7ms .row.nw.d7fh .pill{display:none}</style>`)}
