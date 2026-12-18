@@ -907,7 +907,7 @@ html.in-frame #vbar{display:none!important}
 <body>
 <div id="app"></div>
 <script>
-const PANEL_BUILD='20261218101641';
+const PANEL_BUILD='20261218101718';
 
 'use strict';
 /* =================== helpers =================== */
@@ -17367,6 +17367,14 @@ document.head.insertAdjacentHTML('beforeend',`<style>.cmorig{font-size:11.5px;fo
  const _pick=tkMenPick;tkMenPick=function(x,k){if(k!=='__all')return _pick.apply(this,arguments);const pos=x.selectionStart,v=x.value,pre=v.slice(0,pos).replace(/@([A-Za-zऀ-ॿ]*)$/,'@All ');x.value=pre+v.slice(pos);x.focus();x.setSelectionRange(pre.length,pre.length);const p=document.getElementById('tkmen');if(p)p.remove()};
  const _find=tkMenFind;tkMenFind=function(txt){const K=_find.apply(this,arguments);if(!/(^|\s)@all(?![A-Za-z])/i.test(txt||''))return K;const t=(D.tasks||[]).find(x=>x.id===S.tkId);return [...new Set([...K,...tkEvery(t)])]};
  document.head.insertAdjacentHTML('beforeend',`<style>.tkmen-all{border-bottom:1px solid #EEF2F6!important}.tkall-i{flex:none;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:#24408E;color:#fff;font-weight:800;font-size:13px}</style>`)}
+/* 18 Dec (Darshan): "Given by" on a task can be changed — only Darshan or Nameera can change it, and only to Darshan or Nameera. */
+{const GB=['darshan','nameera'],_w3=w3Fix;w3Fix=function(w){const r=_w3.apply(this,arguments);try{if(!GB.includes(S.me))return r;const id=(w.querySelector('[data-id]')||{}).dataset;const t=id&&(D.tasks||[]).find(x=>x.id===id.id);if(!t)return r;
+  const row=[...w.querySelectorAll('.w3r')].find(x=>/Given by/i.test((x.querySelector('.w3l')||{}).textContent||''));if(!row||row.querySelector('select[data-gby]'))return r;
+  const cur=t.by||'darshan',L=[...new Set([...GB,...(GB.includes(cur)?[]:[cur])])].filter(k=>P[k]);
+  const s=document.createElement('select');s.dataset.gby=t.id;s.setAttribute('aria-label','Change who gave this task');s.innerHTML=L.map(k=>`<option value="${k}" ${k===cur?'selected':''}>${h(nmF(k))}</option>`).join('');
+  row.classList.add('w3ed');row.querySelector('.w3v').appendChild(s)}catch(x){}return r}}
+document.addEventListener('change',e=>{const x=e.target;if(!x||!x.dataset||!x.dataset.gby)return;if(!['darshan','nameera'].includes(S.me))return;const t=(D.tasks||[]).find(y=>y.id===x.dataset.gby);if(!t)return;const v=x.value,old=t.by||'darshan';if(v===old)return;
+ t.by=v;try{tkLog(t,{k:'ev',e:'by',t:'Given by → '+nmF(v)+' (was '+nmF(old)+')'})}catch(_){}save();toast('Given by changed to '+nmF(v));setTimeout(()=>{try{tkRe(t)}catch(_){}},30)});
 /* ===== Dashboard v7 (16 Dec 2026, Darshan) — one compact home for admins and for every employee =====
    Admin (Darshan / Nameera / HR): Today strip · Needs you · Companies · Team at a glance · Leads by CRM · Milestones.
    Employee: Today strip · My tasks (late + today) · My leads to call · My week + my targets.
