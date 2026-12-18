@@ -76,11 +76,11 @@ function atBoard(d,R){const grp=s=>s==='P'?'P':s==='HD'?'HD':['L','WO','H'].incl
  const FIX=[['P','P','Present'],['HD','HD','Half day'],['A','A','Absent'],['L','L','Leave']];
  const seg=COL.map(([k,,c])=>`<i style="width:${cnt(k)/tot*100}%;background:${c}"></i>`).join('');
  const card=(e,s)=>{const a=d===TODAY?attRow(e)||{}:{},late=lateMark(e,d),ed=((D.attn||{})[e.id]||{})[d],tel=telOf(e.ph||'');
-  return `<div class="atb-k"><div class="atb-top"><button class="atb-who" data-a="empApp" data-id="${e.id}"><span class="atd-av">${h(ini(e.n))}</span><span><b>${h(e.n)}</b><small>${h(e.desig||'')}${e.city?' · '+h(e.city):''}</small></span></button>${grp(s)==='NS'&&tel.length>=10?`<a class="atb-call" href="tel:${tel}" aria-label="Call ${h(e.n)}">${ic('phone')}</a>`:''}</div>
+  return `<div class="atb-k" data-id="${e.id}" data-d="${d}" data-g="${grp(s)}" title="Drag to another column to change"><div class="atb-top"><button class="atb-who" data-a="empApp" data-id="${e.id}"><span class="atd-av">${h(ini(e.n))}</span><span><b>${h(e.n)}</b><small>${h(e.desig||'')}${e.city?' · '+h(e.city):''}</small></span></button>${grp(s)==='NS'&&tel.length>=10?`<a class="atb-call" href="tel:${tel}" aria-label="Call ${h(e.n)}">${ic('phone')}</a>`:''}</div>
   <div class="atb-tm">${a.in?`<span>In <b>${a.in}</b></span>`:''}${a.out?`<span>Out <b>${a.out}</b></span>`:''}${!a.in&&!a.out?`<span>Shift <b>${h(e.time||'—')}</b></span>`:''}${s==='WO'?'<em class="ed">Weekly off</em>':s==='H'?'<em class="ed">Holiday</em>':''}${late?'<em class="lt">Late</em>':''}${ed?`<em class="ed" title="${h(ed.why||'')}">Edited</em>`:''}</div>
   <div class="atb-fx">${FIX.map(([v,t,l])=>`<button class="${s===v||(v==='L'&&s==='LV')?'on':''}" data-a="atdSet" data-id="${e.id}" data-d="${d}" data-s="${v}" title="Mark ${l}">${t}</button>`).join('')}<button data-a="attMark" data-id="${e.id}" data-d="${d}" title="More: half-day reason, weekly off, holiday">⋯</button></div></div>`};
  const cols=(f==='all'?COL:COL.filter(x=>x[0]===f)).map(([k,t,c])=>{const P=S0.filter(x=>grp(x[1])===k);
-  return `<section class="atb-col ${k==='NS'&&P.length?'need':''}" style="--c:${c}"><header><i></i><b>${t}</b><span>${P.length}</span>${k==='NS'&&P.length?'<small>Needs action — call or mark</small>':''}</header><div class="atb-cards">${P.map(([e,s])=>card(e,s)).join('')||'<div class="atb-none">No one</div>'}</div></section>`}).join('');
+  return `<section class="atb-col ${k==='NS'&&P.length?'need':''}" data-k="${k}" style="--c:${c}"><header><i></i><b>${t}</b><span>${P.length}</span>${k==='NS'&&P.length?'<small>Needs action — call or mark</small>':''}</header><div class="atb-cards">${P.map(([e,s])=>card(e,s)).join('')||'<div class="atb-none">No one</div>'}</div></section>`}).join('');
  return `<div class="atd"><div class="atb-sum"><div><b>${pres}</b> of ${S0.length} in ${d===TODAY?'today':'on '+fmtL(d)} <span>· ${Math.round(pres/tot*100)}%</span></div><div class="atb-seg">${seg}</div>
  <div class="atb-ch">${[['all','All','#24408E'],...COL].map(([k,t,c])=>`<button class="${f===k?'on':''}" style="--c:${c}" data-a="adF" data-f="${k}" aria-pressed="${f===k}"><i></i>${t} <b>${cnt(k)}</b></button>`).join('')}</div></div>
  <div class="atb ${f==='all'?'':'one'}">${cols}</div></div>`}
@@ -145,3 +145,22 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 {const OLD=['catherine','jayashree','jayshree'],_le=lvEmp;lvEmp=function(e){const x=_le.apply(this,arguments);if(x&&OLD.includes(String(x.n||'').trim().split(/\s+/)[0].toLowerCase())){x.st='Exited';x.login='Closed'}return x}}
 /* 18 Dec (Darshan): no double entries — if a real record for an exited person exists, the old "EX…" placeholder with the same name is dropped. */
 {const f1=e=>String(e.n||'').trim().split(/\s+/)[0].toLowerCase(),_r=render;render=function(){try{if(D.emp&&D.emp.some(e=>/^EX\d/.test(e.id))){const real=new Set(D.emp.filter(e=>!/^EX\d/.test(e.id)).map(f1));const n=D.emp.length;D.emp=D.emp.filter(e=>!(/^EX\d/.test(e.id)&&real.has(f1(e))));if(D.emp.length!==n&&typeof save==='function')save()}}catch(x){}return _r.apply(this,arguments)}}
+
+/* 18 Dec (Darshan): drag and drop on the attendance board — drag a card into Present / Half day / Leave / Absent to change it (mouse and touch). Buttons on the card still work. */
+{const MAP={P:'P',HD:'HD',L:'L',A:'A'};let dr=null;
+ const colAt=(x,y)=>{const el=document.elementFromPoint(x,y);return el&&el.closest&&el.closest('.atb-col')};
+ document.addEventListener('pointerdown',e=>{const k=e.target.closest&&e.target.closest('.atb-k');if(!k||e.button>0||e.target.closest('button,a'))return;dr={k,x:e.clientX,y:e.clientY,on:false,g:null,id:e.pointerId}});
+ document.addEventListener('pointermove',e=>{if(!dr||e.pointerId!==dr.id)return;if(!dr.on){if(Math.hypot(e.clientX-dr.x,e.clientY-dr.y)<8)return;dr.on=true;const r=dr.k.getBoundingClientRect();dr.dx=dr.x-r.left;dr.dy=dr.y-r.top;
+   dr.g=dr.k.cloneNode(true);dr.g.className='atb-k atb-ghost';dr.g.style.width=r.width+'px';document.body.appendChild(dr.g);dr.k.classList.add('atb-src');document.body.classList.add('atb-dragging')}
+  e.preventDefault();dr.g.style.transform=`translate(${e.clientX-dr.dx}px,${e.clientY-dr.dy}px) rotate(2deg)`;
+  const c=colAt(e.clientX,e.clientY);document.querySelectorAll('.atb-col.drop').forEach(x=>x!==c&&x.classList.remove('drop'));if(c&&MAP[c.dataset.k]&&c.dataset.k!==dr.k.dataset.g)c.classList.add('drop')},{passive:false});
+ const end=e=>{if(!dr||e.pointerId!==dr.id)return;const d0=dr;dr=null;if(!d0.on)return;d0.g.remove();d0.k.classList.remove('atb-src');document.body.classList.remove('atb-dragging');document.querySelectorAll('.atb-col.drop').forEach(x=>x.classList.remove('drop'));
+  const c=e.type==='pointerup'&&colAt(e.clientX,e.clientY);if(!c||c.dataset.k===d0.k.dataset.g)return;
+  if(!MAP[c.dataset.k])return toast('To clear a mark, use ⋯ on the card');
+  const blk=ev=>{ev.stopPropagation();ev.preventDefault()};document.addEventListener('click',blk,{capture:true,once:true});setTimeout(()=>document.removeEventListener('click',blk,{capture:true}),300);
+  A.atdSet({dataset:{id:d0.k.dataset.id,d:d0.k.dataset.d,s:MAP[c.dataset.k]}})};
+ document.addEventListener('pointerup',end);document.addEventListener('pointercancel',end);
+ document.head.insertAdjacentHTML('beforeend',`<style>.atb-k{cursor:grab;touch-action:pan-y}.atb-k button,.atb-k a{cursor:pointer}
+ .atb-ghost{position:fixed;left:0;top:0;z-index:9999;pointer-events:none;box-shadow:0 22px 40px -14px rgba(16,24,40,.45);opacity:.96}
+ .atb-src{opacity:.35}body.atb-dragging,body.atb-dragging *{cursor:grabbing!important;user-select:none}
+ .atb-col.drop{background:color-mix(in srgb,var(--c) 10%,#fff);outline:2px dashed var(--c);outline-offset:-4px}</style>`)}
