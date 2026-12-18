@@ -1451,8 +1451,8 @@ on('POST', '/api/tasks/mention', async (env, req) => {
   let withApp = new Set()
   try { const { results: T } = await env.DB.prepare(`SELECT DISTINCT emp_id FROM push_tokens WHERE emp_id IN (${ids.map(() => '?').join(',')})`).bind(...ids).all(); withApp = new Set(T.map((x) => x.emp_id)) } catch {}
   const title = String(b.title || 'Task').slice(0, 80), text = String(b.text || '').slice(0, 200)
-  const isMsg = b.kind === 'msg'
-  try { await pushToEmployees(env, ids, { title: isMsg ? `💬 ${me.name} · ${title}` : `${me.name} tagged you · ${title}`, body: text, data: { tab: 'tasks', taskId: String(b.taskId || '').slice(0, 60) }, tag: 'mention-' + String(b.taskId || '') }) } catch (e) { console.error('mention push', e?.message) }
+  const isMsg = b.kind === 'msg', isRev = b.kind === 'review'
+  try { await pushToEmployees(env, ids, { title: isRev ? `🔎 ${me.name} sent you a task to review · ${title}` : isMsg ? `💬 ${me.name} · ${title}` : `${me.name} tagged you · ${title}`, body: text, data: { tab: 'tasks', taskId: String(b.taskId || '').slice(0, 60) }, tag: 'mention-' + String(b.taskId || '') }) } catch (e) { console.error('mention push', e?.message) }
   return json({ ok: true, people: ids.length, sent: withApp.size, alerts: !!env.FCM_SERVICE_ACCOUNT, noapp: hit.filter((e) => !withApp.has(e.id)).map((e) => e.name) })
 })
 // 11 Dec (Darshan): salary hikes / appraisals kept on the server, so every device sees who got a hike
