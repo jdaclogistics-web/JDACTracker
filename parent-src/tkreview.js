@@ -20,8 +20,7 @@ A.tkrPick=e=>{const t=TKR.t,k=e.dataset.k;if(!t||!k)return;const old=t.rev;t.rev
  try{if(typeof LIVE!=='undefined'&&LIVE&&typeof lapi==='function')lapi('POST','/api/tasks/mention',{kind:'review',taskId:t.id,title:t.t,text:'Please review: '+(t.t||''),keys:[k],names:[nmF(k)],ids:[typeof TS!=='undefined'&&TS.emp&&TS.emp[k]?TS.emp[k].id:null].filter(Boolean)}).catch(()=>{})}catch(x){}
  const id=t.id,back=TKR.back;TKR.t=null;render();if(back&&A.tOpen)try{A.tOpen({dataset:{id}})}catch(x){}};
 A.tkrSkip=()=>{const id=TKR.t&&TKR.t.id,back=TKR.back;TKR.t=null;closeM();render();if(back&&id&&A.tOpen)try{A.tOpen({dataset:{id}})}catch(x){}};
-{const _ss=setSt;setSt=function(t,n){const was=t&&t.st,o=_ss.apply(this,arguments);
- try{if(t&&n==='Review'&&was!=='Review'&&S.me){TKR.t=t;TKR.q='';TKR.back=!!document.querySelector('.sheet');setTimeout(tkrDraw,60)}}catch(x){}return o}}
+function tkrOpen(t){if(!t||!S.me)return;TKR.t=t;TKR.q='';TKR.back=!!document.querySelector('.sheet');setTimeout(tkrDraw,60)} /* opened by the automation "When a task moves to Review → ask who reviews" (tkauto.js) */
 document.head.insertAdjacentHTML('beforeend',`<style>
 .tkrv .tkrq{width:100%;padding:12px 14px;border:1.5px solid var(--line,#D0D5DD);border-radius:12px;font:inherit;font-size:15px;margin:6px 0 10px}
 .tkrl{max-height:46vh;overflow:auto;display:flex;flex-direction:column;gap:2px}

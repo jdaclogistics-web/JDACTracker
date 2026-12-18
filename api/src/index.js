@@ -1451,8 +1451,8 @@ on('POST', '/api/tasks/mention', async (env, req) => {
   let withApp = new Set()
   try { const { results: T } = await env.DB.prepare(`SELECT DISTINCT emp_id FROM push_tokens WHERE emp_id IN (${ids.map(() => '?').join(',')})`).bind(...ids).all(); withApp = new Set(T.map((x) => x.emp_id)) } catch {}
   const title = String(b.title || 'Task').slice(0, 80), text = String(b.text || '').slice(0, 200)
-  const isMsg = b.kind === 'msg', isRev = b.kind === 'review'
-  try { await pushToEmployees(env, ids, { title: isRev ? `🔎 ${me.name} sent you a task to review · ${title}` : isMsg ? `💬 ${me.name} · ${title}` : `${me.name} tagged you · ${title}`, body: text, data: { tab: 'tasks', taskId: String(b.taskId || '').slice(0, 60) }, tag: 'mention-' + String(b.taskId || '') }) } catch (e) { console.error('mention push', e?.message) }
+  const isMsg = b.kind === 'msg', isRev = b.kind === 'review', isAuto = b.kind === 'auto'
+  try { await pushToEmployees(env, ids, { title: isRev ? `🔎 ${me.name} sent you a task to review · ${title}` : isAuto ? `⚡ ${title}` : isMsg ? `💬 ${me.name} · ${title}` : `${me.name} tagged you · ${title}`, body: text, data: { tab: 'tasks', taskId: String(b.taskId || '').slice(0, 60) }, tag: 'mention-' + String(b.taskId || '') }) } catch (e) { console.error('mention push', e?.message) }
   return json({ ok: true, people: ids.length, sent: withApp.size, alerts: !!env.FCM_SERVICE_ACCOUNT, noapp: hit.filter((e) => !withApp.has(e.id)).map((e) => e.name) })
 })
 // 11 Dec (Darshan): salary hikes / appraisals kept on the server, so every device sees who got a hike
@@ -2007,6 +2007,19 @@ async function runMigrations(env) {
     }
     await mark('mig_aman_exit_18dec'); dropCache()
   } catch (e) { console.error('aman exit', e?.message) } }
+  // 18 Dec (Darshan): Aman's projects get new owners — Vendor Development → Balaji; Regional Carriers, Business Development, Franchise Development → Darshan
+  if (!(await done('mig_aman_proj_18dec'))) { try {
+    const r = await env.DB.prepare("SELECT data FROM legacy_records WHERE tbl = 'team_settings' AND legacy_id = 'main'").first()
+    if (r) { const st = JSON.parse(r.data); const L = Array.isArray(st.tkProj) ? st.tkProj : []
+      const emp = (q) => env.DB.prepare('SELECT id FROM employees WHERE active = 1 AND name LIKE ? ORDER BY id LIMIT 1').bind(q).first()
+      const ba = await emp('Balaji%'), da = await env.DB.prepare("SELECT id FROM employees WHERE active = 1 AND (role = 'boss' OR name LIKE 'Darshan%') ORDER BY CASE WHEN role = 'boss' THEN 0 ELSE 1 END LIMIT 1").first()
+      let n = 0
+      for (const p of L) { if (!/^aman/i.test(String(p.own || ''))) continue
+        if (/vendor/i.test(String(p.n || ''))) { p.own = 'balaji'; if (ba) p.ownEmp = ba.id } else { p.own = 'darshan'; if (da) p.ownEmp = da.id }
+        n++ }
+      if (n) { st.tkProj = L; st.updatedAt = new Date().toISOString(); await env.DB.prepare("UPDATE legacy_records SET data = ? WHERE tbl = 'team_settings' AND legacy_id = 'main'").bind(JSON.stringify(st)).run() } }
+    await mark('mig_aman_proj_18dec')
+  } catch (e) { console.error('aman proj', e?.message) } }
   if (!(await done('mig_wa_dup_16dec'))) { try {
     const { results } = await env.DB.prepare("SELECT legacy_id, data FROM legacy_records WHERE tbl = 'tasks' AND upper(trim(json_extract(data, '$.title'))) = 'WHATSAPP API INTEGRATION' AND COALESCE(json_extract(data, '$.deleted'), 0) = 0").all()
     if (results.length > 1) {
