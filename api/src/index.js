@@ -1967,6 +1967,46 @@ async function runMigrations(env) {
     }
     console.log('restored tasks', n); await mark('mig_restore_wipe_16dec'); dropCache()
   } catch (e) { console.error('restore wipe', e?.message) } }
+  // 18 Dec (Darshan): Aman has left — his tasks handed over / closed, Alliances team folded into Admin, his login switched off
+  if (!(await done('mig_aman_exit_18dec'))) { try {
+    const DB = env.DB, at = new Date().toISOString()
+    const emp = (q) => DB.prepare('SELECT id, legacy_id FROM employees WHERE active = 1 AND name LIKE ? ORDER BY id LIMIT 1').bind(q).first()
+    const ba = await emp('Balaji%'), da = await DB.prepare("SELECT id, legacy_id FROM employees WHERE active = 1 AND (role = 'boss' OR name LIKE 'Darshan%') ORDER BY CASE WHEN role = 'boss' THEN 0 ELSE 1 END, id LIMIT 1").first()
+    const am = await DB.prepare("SELECT id FROM employees WHERE active = 1 AND (lower(name) = 'aman' OR lower(name) LIKE 'aman %') ORDER BY id LIMIT 1").first()
+    const { results: PR } = await DB.prepare("SELECT legacy_id, data FROM legacy_records WHERE tbl = 'projects'").all()
+    const P = PR.map((r) => ({ rid: r.legacy_id, d: JSON.parse(r.data) })).filter((x) => !/archiv|closed/i.test(String(x.d.status || '')) && !x.d.mergedInto)
+    const admin = P.find((x) => /^admin/i.test(String(x.d.name || '').trim())), alli = P.find((x) => /^alliances?/i.test(String(x.d.name || '').trim()))
+    const { results: TR } = await DB.prepare("SELECT legacy_id, data FROM legacy_records WHERE tbl = 'tasks'").all()
+    const T = TR.map((r) => ({ rid: r.legacy_id, d: JSON.parse(r.data) })).filter((x) => !x.d.deleted)
+    const put = (x) => DB.prepare("UPDATE legacy_records SET data = ? WHERE tbl = 'tasks' AND legacy_id = ?").bind(JSON.stringify(x.d), x.rid).run()
+    const ev = (x, t) => { x.d.jp = x.d.jp || {}; x.d.jp.log = [...(x.d.jp.log || []), { id: 'l' + Date.now() + Math.random().toString(36).slice(2, 5), k: 'ev', e: 'own', t, by: 'darshan', d: at.slice(0, 10), at: at.slice(11, 16) }] }
+    const noAman = (a) => (Array.isArray(a) ? a.filter((k) => !/^aman/i.test(String(k))) : a)
+    // 1. vendor development → Balaji owns it: local transporters from the campaign
+    const vd = T.find((x) => x.d.cid === 'vd-kickoff')
+    if (vd && ba) { Object.assign(vd.d, { title: 'Vendor development — local transporters from our campaign: talk to them and onboard them', status: 'To do', start: '2026-12-19', due: '2026-12-31', assignee_emp: ba.id, assigneeId: ba.legacy_id ?? null, updatedAt: at,
+      notes: 'Aman has left. Darshan sir discussed this with Balaji on 18 Dec — Balaji owns vendor development now.\n\n• 5 vendor videos are already shot; the campaign runs from 19 Dec.\n• Local transporters who respond to the campaign come to Balaji.\n• Balaji talks to each of them, explains JDAC, and onboards them as vendors.\n• Note every transporter called and onboarded in this task.',
+      projectId: admin ? (Number(admin.rid) || admin.rid) : vd.d.projectId })
+      vd.d.jp = { ...(vd.d.jp || {}), o: 'balaji', with: ['darshan'], withEmp: da ? [da.id] : [], st: 'To do' }; ev(vd, 'Aman has left → given to Balaji (vendor development · local transporters)'); await put(vd) }
+    // 2. regional carriers (7) → Darshan negotiates
+    const rc = T.find((x) => x.d.cid === 'aman-dec-T5')
+    if (rc && da) { Object.assign(rc.d, { assignee_emp: da.id, assigneeId: da.legacy_id ?? null, updatedAt: at, notes: 'Aman has left (18 Dec). Darshan sir owns this now and negotiates with the 7 regional carriers himself (VRL, ACPL, Om Logistics, Safexpress, Shree Maruti, Trackon, Prasanna): get quotations → negotiate → onboard.\n\n' + String(rc.d.notes || ''),
+      projectId: admin ? (Number(admin.rid) || admin.rid) : rc.d.projectId })
+      rc.d.jp = { ...(rc.d.jp || {}), o: 'darshan', with: noAman((rc.d.jp || {}).with) || [] }; ev(rc, 'Aman has left → Darshan sir negotiates with the 7 carriers'); await put(rc) }
+    // 3. tasks no longer needed
+    for (const x of T.filter((x) => ['aman-dec-T13', 'aman-dec-T20', 'aman-dec-T18', 'aman-dec-T9'].includes(x.d.cid))) { x.d.deleted = true; x.d.deletedBy = 'Darshan (Aman left)'; x.d.updatedAt = at; await put(x) }
+    // 4. Alliances team → its tasks move to Admin, the team is closed
+    if (alli && admin) {
+      for (const x of T.filter((x) => String(x.d.projectId) === String(alli.rid) && !['aman-dec-T13', 'aman-dec-T20', 'aman-dec-T18', 'aman-dec-T9'].includes(x.d.cid))) { x.d.projectId = Number(admin.rid) || admin.rid; x.d.updatedAt = at; await put(x) }
+      alli.d.status = 'Archived'; alli.d.archivedAt = at; alli.d.mergedInto = 'Admin'
+      await DB.prepare("UPDATE legacy_records SET data = ? WHERE tbl = 'projects' AND legacy_id = ?").bind(JSON.stringify(alli.d), alli.rid).run()
+    }
+    // 5. Aman: login off (cannot sign in on web or phone), out of every team
+    if (am) {
+      await DB.prepare('UPDATE employees SET active = 0 WHERE id = ?').bind(am.id).run()
+      await DB.prepare("DELETE FROM legacy_records WHERE tbl = 'project_members' AND CAST(json_extract(data, '$.emp_id') AS TEXT) = ?").bind(String(am.id)).run()
+    }
+    await mark('mig_aman_exit_18dec'); dropCache()
+  } catch (e) { console.error('aman exit', e?.message) } }
   if (!(await done('mig_wa_dup_16dec'))) { try {
     const { results } = await env.DB.prepare("SELECT legacy_id, data FROM legacy_records WHERE tbl = 'tasks' AND upper(trim(json_extract(data, '$.title'))) = 'WHATSAPP API INTEGRATION' AND COALESCE(json_extract(data, '$.deleted'), 0) = 0").all()
     if (results.length > 1) {
