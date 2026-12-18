@@ -206,3 +206,11 @@ document.head.insertAdjacentHTML('beforeend',`<style>.cmorig{font-size:11.5px;fo
   row.classList.add('w3ed');row.querySelector('.w3v').appendChild(s)}catch(x){}return r}}
 document.addEventListener('change',e=>{const x=e.target;if(!x||!x.dataset||!x.dataset.gby)return;if(!['darshan','nameera'].includes(S.me))return;const t=(D.tasks||[]).find(y=>y.id===x.dataset.gby);if(!t)return;const v=x.value,old=t.by||'darshan';if(v===old)return;
  t.by=v;try{tkLog(t,{k:'ev',e:'by',t:'Given by → '+nmF(v)+' (was '+nmF(old)+')'})}catch(_){}save();toast('Given by changed to '+nmF(v));setTimeout(()=>{try{tkRe(t)}catch(_){}},30)});
+/* 18 Dec (Darshan): the greeting ("Good afternoon", "Good evening" …) on every home page is written in an elegant italic script, not small capitals. */
+document.head.insertAdjacentHTML('beforeend',`<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@1,500;1,600&display=swap"><style>
+.hello{font-family:'Playfair Display',Georgia,'Times New Roman',serif!important;font-style:italic!important;font-weight:500!important;text-transform:none!important;letter-spacing:0!important;background:linear-gradient(90deg,#24408E,#C2410C);-webkit-background-clip:text;background-clip:text;color:transparent!important}
+.d7g{text-transform:none!important;letter-spacing:0!important;font-size:19px!important;line-height:1.2;font-weight:500!important}.d7g .hello{font-size:inherit}
+@media(max-width:820px){.d7g{font-size:18px!important}}</style>`);
+{const RX=/(Good (?:morning|afternoon|evening))/;const paint=()=>{const root=document.getElementById('main')||document.body;const W=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{acceptNode:n=>RX.test(n.nodeValue)&&!(n.parentElement&&n.parentElement.closest('.hello,script,style,textarea,input,select,.tkb,.w4m,.tkmsg'))?1:2});
+ const L=[];while(W.nextNode())L.push(W.currentNode);L.forEach(n=>{const m=n.nodeValue.match(RX);const a=n.splitText(m.index);a.splitText(m[1].length);const s=document.createElement('span');s.className='hello';a.parentNode.replaceChild(s,a);s.appendChild(a)})};
+ const _r=render;render=function(){const o=_r.apply(this,arguments);try{paint()}catch(x){}return o}}

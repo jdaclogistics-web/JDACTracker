@@ -907,7 +907,7 @@ html.in-frame #vbar{display:none!important}
 <body>
 <div id="app"></div>
 <script>
-const PANEL_BUILD='20261218101729';
+const PANEL_BUILD='20261218110206';
 
 'use strict';
 /* =================== helpers =================== */
@@ -17375,6 +17375,14 @@ document.head.insertAdjacentHTML('beforeend',`<style>.cmorig{font-size:11.5px;fo
   row.classList.add('w3ed');row.querySelector('.w3v').appendChild(s)}catch(x){}return r}}
 document.addEventListener('change',e=>{const x=e.target;if(!x||!x.dataset||!x.dataset.gby)return;if(!['darshan','nameera'].includes(S.me))return;const t=(D.tasks||[]).find(y=>y.id===x.dataset.gby);if(!t)return;const v=x.value,old=t.by||'darshan';if(v===old)return;
  t.by=v;try{tkLog(t,{k:'ev',e:'by',t:'Given by → '+nmF(v)+' (was '+nmF(old)+')'})}catch(_){}save();toast('Given by changed to '+nmF(v));setTimeout(()=>{try{tkRe(t)}catch(_){}},30)});
+/* 18 Dec (Darshan): the greeting ("Good afternoon", "Good evening" …) on every home page is written in an elegant italic script, not small capitals. */
+document.head.insertAdjacentHTML('beforeend',`<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@1,500;1,600&display=swap"><style>
+.hello{font-family:'Playfair Display',Georgia,'Times New Roman',serif!important;font-style:italic!important;font-weight:500!important;text-transform:none!important;letter-spacing:0!important;background:linear-gradient(90deg,#24408E,#C2410C);-webkit-background-clip:text;background-clip:text;color:transparent!important}
+.d7g{text-transform:none!important;letter-spacing:0!important;font-size:19px!important;line-height:1.2;font-weight:500!important}.d7g .hello{font-size:inherit}
+@media(max-width:820px){.d7g{font-size:18px!important}}</style>`);
+{const RX=/(Good (?:morning|afternoon|evening))/;const paint=()=>{const root=document.getElementById('main')||document.body;const W=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{acceptNode:n=>RX.test(n.nodeValue)&&!(n.parentElement&&n.parentElement.closest('.hello,script,style,textarea,input,select,.tkb,.w4m,.tkmsg'))?1:2});
+ const L=[];while(W.nextNode())L.push(W.currentNode);L.forEach(n=>{const m=n.nodeValue.match(RX);const a=n.splitText(m.index);a.splitText(m[1].length);const s=document.createElement('span');s.className='hello';a.parentNode.replaceChild(s,a);s.appendChild(a)})};
+ const _r=render;render=function(){const o=_r.apply(this,arguments);try{paint()}catch(x){}return o}}
 /* ===== Dashboard v7 (16 Dec 2026, Darshan) — one compact home for admins and for every employee =====
    Admin (Darshan / Nameera / HR): Today strip · Needs you · Companies · Team at a glance · Leads by CRM · Milestones.
    Employee: Today strip · My tasks (late + today) · My leads to call · My week + my targets.
@@ -17412,7 +17420,7 @@ function d7Admin(){
  const ppl=[...new Set([...STAFF,...open.map(t=>t.o)])].filter(k=>k&&P[k]&&!['darshan','nameera'].includes(k)&&P[k].kind!=='partner'&&P[k].kind!=='ext'&&!(typeof isGone==='function'&&isGone(k)));
  const R=ppl.map(k=>{const mine=T.filter(t=>t.o===k),o=mine.filter(d7Open),a=A_.find(x=>x.k===k);return {k,o:o.length,l:o.filter(d7Late).length,d:mine.filter(t=>d7DoneOn(t,TODAY)).length,st:a?a.st:''}}).filter(r=>r.o||r.d||r.st).sort((a,b)=>b.l-a.l||b.o-a.o);
  const RL=D7.all?R:R.slice(0,8);
- const team=`<div class="d7sec"><h2>Team at a glance <span class="mut">open · late · done today</span></h2><div class="d7team">${RL.map(r=>`<button class="d7p" data-a="person" data-k="${r.k}">${av(nm(r.k))}<span class="d7pn"><b>${h(nmF(r.k))}</b><small>${h((P[r.k]||{}).team||'')}${r.st?` · <i class="d7st ${/In|Late/.test(r.st)?'in':''}">${h(r.st)}</i>`:''}</small></span><span class="d7pc">${r.o}</span><span class="d7pc ${r.l?'bad':''}">${r.l}</span><span class="d7pc good">${r.d}</span></button>`).join('')||'<div class="d7ok">No open work</div>'}</div>${R.length>8?`<button class="lnk d7more" data-a="d7All">${D7.all?'Show less':'Show all '+R.length}</button>`:''}</div>`;
+ const team=`<div class="d7sec"><h2>Team at a glance</h2><p class="d7tx">Each person's tasks: <b>Open</b> = not finished yet · <b>Late</b> = past the due date · <b>Done</b> = finished today. Tap a name to see their tasks.</p><div class="d7team"><div class="d7p d7ph" aria-hidden="true"><span></span><span>Person</span><span>Open</span><span>Late</span><span>Done</span></div>${RL.map(r=>`<button class="d7p" data-a="person" data-k="${r.k}">${av(nm(r.k))}<span class="d7pn"><b>${h(nmF(r.k))}</b><small>${h((P[r.k]||{}).team||'')}${r.st?` · <i class="d7st ${/In|Late/.test(r.st)?'in':''}">${h(r.st)}</i>`:''}</small></span><span class="d7pc" title="${r.o} open tasks (not finished)">${r.o}</span><span class="d7pc ${r.l?'bad':''}" title="${r.l} late (past due date)">${r.l}</span><span class="d7pc good" title="${r.d} done today">${r.d}</span></button>`).join('')||'<div class="d7ok">No open work</div>'}</div>${R.length>8?`<button class="lnk d7more" data-a="d7All">${D7.all?'Show less':'Show all '+R.length}</button>`:''}</div>`;
  const by={};L.forEach(c=>{const fk=d7Fk(c);(by[fk]=by[fk]||[]).push(c)});
  const crm=Object.keys(by).length?`<div class="d7sec"><h2>Leads by CRM</h2>${Object.entries(by).sort((a,b)=>b[1].length-a[1].length).map(([fk,X])=>{const c={n:0,p:0,w:0,l:0};X.forEach(x=>c[d7Bucket(x.stg)]++);const tot=X.length,seg=(k,cl,l)=>c[k]?`<i class="${cl}" style="flex:${c[k]}" title="${l}: ${c[k]}"></i>`:'';
   return `<button class="d7crm" data-a="d7Go" data-v="crm" data-fk="${h(fk)}"><div class="d7crmt"><b>${h(d7CrmName(fk))}</b><span>${tot} leads</span></div><div class="d7fun">${seg('n','fn','New')}${seg('p','fp','Working')}${seg('w','fw','Won')}${seg('l','fl','Lost')}</div><div class="d7leg"><span><i class="fn"></i>New ${c.n}</span><span><i class="fp"></i>Working ${c.p}</span><span><i class="fw"></i>Won ${c.w}</span><span><i class="fl"></i>Lost ${c.l}</span></div></button>`}).join('')}</div>`:'';
@@ -17455,7 +17463,7 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 .d7cot{display:flex;justify-content:space-between;align-items:center;gap:6px}.d7cot b{font-size:14px}.d7red{font-size:11px;font-weight:700;color:#fff;background:#C0392B;border-radius:20px;padding:2px 8px}
 .d7com{display:flex;gap:12px;font-size:12px;color:#475467}.d7com b{color:#101828}.d7co small{font-size:11.5px;color:#667085}
 .d7bar{height:7px;background:#EEF0F4;border-radius:6px;overflow:hidden}.d7bar i{display:block;height:100%;background:linear-gradient(90deg,#2F6BE0,#1F9D55);border-radius:6px}
-.d7team{display:flex;flex-direction:column}.d7p{display:grid;grid-template-columns:auto 1fr 34px 34px 34px;align-items:center;gap:8px;border:0;border-bottom:1px solid #F0F2F5;background:none;padding:7px 2px;text-align:left;cursor:pointer;font:inherit}.d7p:last-child{border-bottom:0}
+.d7team{display:flex;flex-direction:column}.d7p{display:grid;grid-template-columns:auto 1fr 34px 34px 34px;align-items:center;gap:8px;border:0;border-bottom:1px solid #F0F2F5;background:none;padding:7px 2px;text-align:left;cursor:pointer;font:inherit}.d7p:last-child{border-bottom:0}.d7ph{cursor:default;padding:0 2px 4px;font-size:10.5px;font-weight:700;color:#98A2B3;text-transform:uppercase;letter-spacing:.04em}.d7ph span:nth-child(n+3){text-align:center}.d7ph span:nth-child(2){grid-column:1/3}.d7ph span:first-child{display:none}.d7tx{margin:-4px 0 8px;font-size:12px;color:#667085;line-height:1.45}
 .d7p .av{width:32px!important;height:32px!important;font-size:12px!important}.d7pn{display:flex;flex-direction:column;min-width:0}.d7pn b{font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.d7pn small{font-size:11.5px;color:#667085}
 .d7st{font-style:normal;color:#98A2B3}.d7st.in{color:#1F9D55;font-weight:600}
 .d7pc{text-align:center;font-weight:700;font-size:14px;border-radius:8px;padding:3px 0;background:#F2F4F7}.d7pc.bad{background:#FDECEA;color:#C0392B}.d7pc.good{background:#E7F6EC;color:#1F9D55}
