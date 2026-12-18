@@ -907,7 +907,7 @@ html.in-frame #vbar{display:none!important}
 <body>
 <div id="app"></div>
 <script>
-const PANEL_BUILD='20261218110558';
+const PANEL_BUILD='20261218110631';
 
 'use strict';
 /* =================== helpers =================== */
@@ -16446,7 +16446,7 @@ const mlQA=x=>{const L=(x.qa||[]).filter(([q])=>!/^(full name|first name|last na
   [x.camp&&'Campaign: '+x.camp,x.adset&&'Ad set: '+x.adset,x.ad&&'Ad: '+x.ad,x.platform&&'Came from: '+({ig:'Instagram',fb:'Facebook'}[x.platform]||x.platform)].filter(Boolean).join('\n')+
   `\n\nName: ${x.n}\nPhone: ${x.ph?'+91 '+x.ph:'—'}${x.email?'\nEmail: '+x.email:''}`+
   (L.length?'\n\nQuestions asked on the form:\n'+L.map(([q,a],i)=>`${i+1}. ${q}\n   → ${a||'—'}`).join('\n'):'')};
-function mlAdd(x){if(!Array.isArray(D.wa))D.wa=[];if(x.hidden){const n0=D.wa.length;D.wa=D.wa.filter(c=>c.metaId!==x.id);if(D.wa.length!==n0)save();return false} /* 16 Dec: removed test lead */{const ex=D.wa.find(c=>c.metaId===x.id);if(ex){/* 18 Dec: fill in ad details on older leads */let ch=0;[['campName',x.camp],['adset',x.adset],['ad',x.ad],['plat',x.platform],['ctm',x.created&&new Date(x.created).toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit',hour12:false,timeZone:'Asia/Kolkata'})]].forEach(([k,v])=>{if(v&&!ex[k]){ex[k]=v;ch=1}});if(ch)save();return false}}
+function mlAdd(x){if(!Array.isArray(D.wa))D.wa=[];if(x.hidden){const n0=D.wa.length;D.wa=D.wa.filter(c=>c.metaId!==x.id);if(D.wa.length!==n0)save();return false} /* 16 Dec: removed test lead *//* 18 Dec: a lead deleted to Recovery must not come back on the next sync */if((D.waTrash||[]).some(r=>r&&r.c&&r.c.metaId===x.id))return false;{const ex=D.wa.find(c=>c.metaId===x.id);if(ex){/* 18 Dec: fill in ad details on older leads */let ch=0;[['campName',x.camp],['adset',x.adset],['ad',x.ad],['plat',x.platform],['ctm',x.created&&new Date(x.created).toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit',hour12:false,timeZone:'Asia/Kolkata'})]].forEach(([k,v])=>{if(v&&!ex[k]){ex[k]=v;ch=1}});if(ch)save();return false}}
  const ph=String(x.ph||''),dup=ph&&D.wa.find(c=>telOf(c.ph||'').slice(-10)===ph&&(c.seg||'')===x.seg);
  const d=String(x.created||'').slice(0,10)||TODAY,tm=new Date(x.created||Date.now()).toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit',hour12:false,timeZone:'Asia/Kolkata'}),desc=mlQA(x);
  if(dup){dup.metaId=x.id;dup.ms=[...(dup.ms||[]),{f:'note',by:'darshan',t:'Filled the lead form again\n\n'+desc,at:tm,d}];dup.unread=(dup.unread||0)+1;waLog(dup,'New lead form entry');return true}
@@ -16499,7 +16499,7 @@ A.mlCAll=()=>{(D.wa||[]).filter(c=>mlIsLead(c)||mlLooksTest(c)).forEach(c=>S.mlS
 A.mlCNone=()=>{S.mlSel=new Set();mlCleanDraw()};
 A.mlCGo=async()=>{const sel=(D.wa||[]).filter(c=>S.mlSel.has(c.id));if(!sel.length)return toast('Nothing ticked');
  const ids=sel.map(c=>c.metaId).filter(Boolean);if(ids.length){if(!cmLive())return toast('Log in to the server first');try{for(let i=0;i<ids.length;i+=200)await lapi('POST','/api/crm/leads/remove',{ids:ids.slice(i,i+200)})}catch(x){return toast('Could not remove: '+x.message)}}
- const kill=new Set(sel.map(c=>c.id));D.wa=D.wa.filter(c=>!kill.has(c.id));save();closeM();render();toast(sel.length+' test lead'+(sel.length===1?'':'s')+' removed')};
+ const kill=new Set(sel.map(c=>c.id));D.waTrash=D.waTrash||[];sel.forEach(c=>D.waTrash.push({c,at:new Date().toISOString(),by:S.me}));D.wa=D.wa.filter(c=>!kill.has(c.id));save();closeM();render();toast(sel.length+' test lead'+(sel.length===1?'':'s')+' removed')};
 {const _r=render;render=function(){const out=_r.apply(this,arguments);try{if((typeof isTop==='function'?isTop():isAdm())&&(S.v==='crm'||S.v==='chat')){const bar=document.querySelector('.cmbar');if(false&&bar&&!bar.querySelector('.mlclean'))bar.insertAdjacentHTML('beforeend','<button class="btn sm sec mlclean" data-a="mlClean" style="margin-left:8px">🧹 Clean test leads</button>')}}catch(x){}return out}}
 document.head.insertAdjacentHTML('beforeend','<style>.mlcl label{display:flex!important;flex-direction:row!important;align-items:center!important;gap:10px}.mlcl input.mlck{width:20px!important;height:20px!important;min-width:20px!important;max-width:20px!important;flex:0 0 20px!important;margin:0!important;padding:0!important;appearance:auto!important;-webkit-appearance:checkbox!important}.mlcl label>span{flex:1 1 auto!important;min-width:0;text-align:left;word-break:normal;white-space:normal}</style>'); /* 16 Dec: checkbox was stretched by the sheet's input style */
 /* 16 Dec (Darshan): wipe every lead card outside the Franchisee CRM in this browser — they were all tests. Once per browser. */
@@ -17426,6 +17426,19 @@ document.head.insertAdjacentHTML('beforeend',`<link rel="stylesheet" href="https
  .d7cal b{font-family:'Playfair Display',Georgia,serif;font-size:28px;font-weight:700;color:#1B2A6B;margin:1px 0}
  .d7cal em{font-style:normal;font:700 11px Inter,system-ui,sans-serif;color:#667085;white-space:nowrap}
  @media(max-width:820px){.d7h h1{font-size:28px!important}}</style>`)}
+/* 18 Dec (Darshan): CRM → ♻ Recovery — every deleted lead is kept here; Darshan / Nameera can restore it or delete it forever. (Deleted tasks: Tasks → Recovery, as before.) */
+{const can=()=>['darshan','nameera'].includes(S.me)||(typeof isAdm==='function'&&isAdm());const T=()=>(D.waTrash||[]).filter(r=>r&&r.c&&!r.c.gone);
+ A.cmRec=()=>{const L=T().slice().reverse();sheet(`<div class="tbh"><h2>♻ Recovery — deleted leads</h2><span class="xs mut">${L.length} lead${L.length===1?'':'s'}</span></div>
+  ${L.length?`<div class="crec">${L.map(r=>{const c=r.c,g=typeof cmOrigin==='function'&&cmOrigin(c);return `<div class="crec-r"><span class="sfav">${sfIni(c.n)}</span><div class="crec-t"><b>${h(c.n||'—')}</b><small>+91 ${h(c.ph||'')} · ${h(c.stg||'')}${g?' · '+h(g[1]):''}</small><small>Deleted ${h(fmt(String(r.at).slice(0,10)))}${r.by&&P[r.by]?' by '+h(nmF(r.by)):''}</small></div>${can()?`<button class="btn sm" data-a="cmRecRes" data-id="${h(c.id)}">Restore</button><button class="btn sm sec" data-a="cmRecDel" data-id="${h(c.id)}" title="Delete forever">✕</button>`:''}</div>`}).join('')}</div>`:'<p class="mut" style="padding:20px 0;text-align:center">No deleted leads.</p>'}
+  ${can()?'':'<p class="xs mut">Only Darshan sir or Nameera can restore leads.</p>'}`)};
+ const take=id=>{const i=(D.waTrash||[]).findIndex(r=>r&&r.c&&String(r.c.id)===String(id));return i<0?null:D.waTrash.splice(i,1)[0]};
+ A.cmRecRes=e=>{if(!can())return;const r=take(e.dataset.id);if(r){D.wa=D.wa||[];if(!D.wa.some(c=>c.id===r.c.id))D.wa.unshift(r.c);try{waLog(r.c,'Restored from Recovery')}catch(x){}save();toast((r.c.n||'Lead')+' restored')}render();A.cmRec()};
+ A.cmRecDel=e=>{if(!can())return;const r=(D.waTrash||[]).find(x=>x&&x.c&&String(x.c.id)===String(e.dataset.id));if(!r)return;  /* keep a tiny marker so a Meta lead does not come back on sync */const m=r.c.metaId;take(e.dataset.id);if(m){D.waTrash.push({c:{id:'gone-'+m,metaId:m,gone:1},at:r.at,by:S.me})}save();toast('Deleted forever');render();A.cmRec()};
+ const paint=()=>{if(S.v!=='crm'||document.getElementById('cmrecb'))return;const sel=document.querySelector('#main [data-a="cmSelT"]');if(!sel)return;const n=T().filter(r=>!r.c.gone).length;
+  sel.insertAdjacentHTML('beforebegin',`<button id="cmrecb" class="btn sm sec cmrecb" data-a="cmRec" title="Deleted leads — restore them">♻ Recovery${n?` <em>${n}</em>`:''}</button>`)};
+ const _r=render;render=function(){const o=_r.apply(this,arguments);try{paint()}catch(x){}return o};
+ const _m=A.cmMenu;A.cmMenu=function(){const o=_m.apply(this,arguments);try{const box=document.querySelector('#ov .tkmi')&&document.querySelector('#ov .tkmi').parentElement;if(box&&!box.querySelector('[data-a="cmRec"]'))box.insertAdjacentHTML('beforeend',`<button class="tkmi" data-a="cmRec"><span class="tkmic">♻</span><span><b>Recovery</b><small>Deleted leads — restore them</small></span></button>`)}catch(x){}return o};
+ document.head.insertAdjacentHTML('beforeend',`<style>.cmrecb em{font-style:normal;background:#24408E;color:#fff;border-radius:999px;padding:0 7px;font-size:11px;margin-left:4px}.crec{display:flex;flex-direction:column;gap:8px;margin-top:10px;max-height:60vh;overflow:auto}.crec-r{display:flex;align-items:center;gap:10px;border:1px solid #E6EAF0;border-radius:12px;padding:10px}.crec-t{flex:1;min-width:0}.crec-t b{display:block}.crec-t small{display:block;color:#667085;font-size:12px}</style>`)}
 /* ===== Dashboard v7 (16 Dec 2026, Darshan) — one compact home for admins and for every employee =====
    Admin (Darshan / Nameera / HR): Today strip · Needs you · Companies · Team at a glance · Leads by CRM · Milestones.
    Employee: Today strip · My tasks (late + today) · My leads to call · My week + my targets.
