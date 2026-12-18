@@ -33,7 +33,7 @@ function cmListView(L0){const GL=cmgGet(),L=L0.filter(c=>cmcfPass(c)),srt=cmgSor
   who:c=>canOwn?`<td><select class="tkg-ed tkg-who" data-ch="waTo" data-id="${c.id}" aria-label="Owner"><option value="">Not assigned</option>${[...new Set([...(c.to?[c.to]:[]),...OWN])].map(k=>`<option value="${k}" ${c.to===k?'selected':''}>${h(nmF(k))}</option>`).join('')}</select></td>`:`<td>${c.to?h(nmF(c.to)):'<span class="mut">Not assigned</span>'}</td>`,
   src:c=>`<td>${c.src?`<span class="cml-src">${h(c.src)}</span>`:'<span class="mut">—</span>'}</td>`,
   tag:c=>`<td>${(c.tags||[]).length?c.tags.slice(0,3).map(x=>`<em class="tkg-tag">${h(x)}</em>`).join('')+(c.tags.length>3?`<small class="mut">+${c.tags.length-3}</small>`:''):'<span class="mut">—</span>'}</td>`,
-  added:c=>`<td>${dt(c.created)}</td>`,
+  added:c=>`<td>${dt(c.created)}${typeof cmCameTm==='function'&&cmCameTm(c)?` <small class="mut">${cmCameTm(c)}</small>`:''}</td>`,
   last:c=>`<td>${dt(c.at)}</td>`};
  const row=(c,lv,cs)=>`<tr class="tkg-r cml-r ${S.cmd===c.id?'on':''}" data-cid="${c.id}" draggable="true" style="--sc:${cmgStage(c).c};--lv:${lv};--gc:${(cs&&cs[0])||'#2F6BE0'}">${cols.map(([k])=>cell[k](c)).join('')}</tr>`;
  const keyOf=(g,c)=>{if(g==='stage'){const s=cmgStage(c);return [[s.k,s.n,s.c,s.i]]}

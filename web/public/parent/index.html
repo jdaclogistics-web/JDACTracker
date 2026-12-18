@@ -907,7 +907,7 @@ html.in-frame #vbar{display:none!important}
 <body>
 <div id="app"></div>
 <script>
-const PANEL_BUILD='20261218100242';
+const PANEL_BUILD='20261218100505';
 
 'use strict';
 /* =================== helpers =================== */
@@ -15942,7 +15942,7 @@ function cmListView(L0){const GL=cmgGet(),L=L0.filter(c=>cmcfPass(c)),srt=cmgSor
   who:c=>canOwn?`<td><select class="tkg-ed tkg-who" data-ch="waTo" data-id="${c.id}" aria-label="Owner"><option value="">Not assigned</option>${[...new Set([...(c.to?[c.to]:[]),...OWN])].map(k=>`<option value="${k}" ${c.to===k?'selected':''}>${h(nmF(k))}</option>`).join('')}</select></td>`:`<td>${c.to?h(nmF(c.to)):'<span class="mut">Not assigned</span>'}</td>`,
   src:c=>`<td>${c.src?`<span class="cml-src">${h(c.src)}</span>`:'<span class="mut">—</span>'}</td>`,
   tag:c=>`<td>${(c.tags||[]).length?c.tags.slice(0,3).map(x=>`<em class="tkg-tag">${h(x)}</em>`).join('')+(c.tags.length>3?`<small class="mut">+${c.tags.length-3}</small>`:''):'<span class="mut">—</span>'}</td>`,
-  added:c=>`<td>${dt(c.created)}</td>`,
+  added:c=>`<td>${dt(c.created)}${typeof cmCameTm==='function'&&cmCameTm(c)?` <small class="mut">${cmCameTm(c)}</small>`:''}</td>`,
   last:c=>`<td>${dt(c.at)}</td>`};
  const row=(c,lv,cs)=>`<tr class="tkg-r cml-r ${S.cmd===c.id?'on':''}" data-cid="${c.id}" draggable="true" style="--sc:${cmgStage(c).c};--lv:${lv};--gc:${(cs&&cs[0])||'#2F6BE0'}">${cols.map(([k])=>cell[k](c)).join('')}</tr>`;
  const keyOf=(g,c)=>{if(g==='stage'){const s=cmgStage(c);return [[s.k,s.n,s.c,s.i]]}
@@ -16452,7 +16452,7 @@ function mlAdd(x){if(!Array.isArray(D.wa))D.wa=[];if(x.hidden){const n0=D.wa.len
  if(dup){dup.metaId=x.id;dup.ms=[...(dup.ms||[]),{f:'note',by:'darshan',t:'Filled the lead form again\n\n'+desc,at:tm,d}];dup.unread=(dup.unread||0)+1;waLog(dup,'New lead form entry');return true}
  const team=x.co==='log'?'cse':((CM_CO.find(k=>k[0]===x.co)||[,,[x.co]])[2][0]||x.co);
  D.wa.unshift({id:nid('w'),metaId:x.id,co:x.co||'',n:x.n,ph:ph?ph.replace(/(\d{5})(\d{5})/,'$1 $2'):'',email:x.email||'',city:x.city||'',team,seg:x.seg||'',to:x.to&&P[x.to]?x.to:null,stg:'New lead',tags:[x.platform==='web'?'Website lead':'Meta lead'],lab:[],unread:1,
-  at:d,created:d,src:x.platform==='web'?'Website · '+(x.formName||'form'):x.platform==='ig'?'Instagram lead ad':'Facebook lead ad',campName:x.camp||'',adset:x.adset||'',form:x.formName||'',qa:x.qa||[],desc,
+  at:d,created:d,ctm:tm,src:x.platform==='web'?'Website · '+(x.formName||'form'):x.platform==='ig'?'Instagram lead ad':'Facebook lead ad',campName:x.camp||'',adset:x.adset||'',form:x.formName||'',qa:x.qa||[],desc,
   log:[{at:d,t:(x.platform==='web'?'Lead from website form':'Lead from Meta form')+(x.camp?' · '+x.camp:'')}],ms:[{f:'note',by:'darshan',t:desc,at:tm,d}]});return true}
 async function mlPull(){if(ML.busy||!(typeof cmLive==='function'&&cmLive()))return;ML.busy=true;try{
  const r=await lapi('GET','/api/crm/leads?since='+encodeURIComponent(D.mlSince||''));let n=0,fr=0;
@@ -17333,6 +17333,16 @@ document.head.insertAdjacentHTML('beforeend',`<style>
  .atb-ghost{position:fixed;left:0;top:0;z-index:9999;pointer-events:none;box-shadow:0 22px 40px -14px rgba(16,24,40,.45);opacity:.96}
  .atb-src{opacity:.35}body.atb-dragging,body.atb-dragging *{cursor:grabbing!important;user-select:none}
  .atb-col.drop{background:color-mix(in srgb,var(--c) 10%,#fff);outline:2px dashed var(--c);outline-offset:-4px}</style>`)}
+
+/* 18 Dec (Darshan): CRM — every lead card shows when the lead came in (date + time), so you can tell which lead arrived when. Works for every company (HR Consultancy, Logistics …). Use 📅 to see only Today / Yesterday / a date range. */
+function cmCameTm(c){if(c.ctm)return c.ctm;const d=String(c.created||'').slice(0,10),m=(c.ms||[]).find(x=>x&&x.f==='note'&&x.d===d&&/^\d{1,2}:\d{2}/.test(x.at||''));return m?m.at:''}
+function cmCameTxt(c){const d=String(c.created||c.at||'').slice(0,10);if(!d)return '';const t=cmCameTm(c),dd=d===TODAY?'Today':d===addD(TODAY,-1)?'Yesterday':new Date(d+'T12:00:00').toLocaleDateString('en-IN',{day:'numeric',month:'short'});
+ let ago='';if(d!==TODAY){const n=Math.round((new Date(TODAY+'T12:00:00')-new Date(d+'T12:00:00'))/864e5);if(n>1)ago=` · ${n}d ago`}return `${dd}${t?' '+t:''}${ago}`}
+{const _r=render;render=function(){const o=_r.apply(this,arguments);try{if(S.v==='crm'){const M=new Map((D.wa||[]).map(c=>[String(c.id),c]));
+ document.querySelectorAll('.cmc[data-cid]').forEach(k=>{if(k.querySelector('.cmcame'))return;const c=M.get(k.dataset.cid),t=c&&cmCameTxt(c);if(!t)return;
+  const el=document.createElement('div');el.className='cmcame'+(String(c.created||'').slice(0,10)===TODAY?' new':'');el.title='When this lead came in';el.textContent='🕒 '+t;el.title='Lead came in: '+t;
+  const f=k.querySelector('.cmf');f?k.insertBefore(el,f):k.appendChild(el)})}}catch(x){}return o}}
+document.head.insertAdjacentHTML('beforeend',`<style>.cmcame{font-size:11.5px;color:#475467;background:#F2F4F7;border-radius:8px;padding:4px 8px;margin:6px 0 2px;display:inline-block}.cmcame.new{background:#E7F6EE;color:#0F7A3D;font-weight:700}</style>`);
 /* ===== Dashboard v7 (16 Dec 2026, Darshan) — one compact home for admins and for every employee =====
    Admin (Darshan / Nameera / HR): Today strip · Needs you · Companies · Team at a glance · Leads by CRM · Milestones.
    Employee: Today strip · My tasks (late + today) · My leads to call · My week + my targets.

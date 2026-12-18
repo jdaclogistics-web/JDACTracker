@@ -164,3 +164,13 @@ document.head.insertAdjacentHTML('beforeend',`<style>
  .atb-ghost{position:fixed;left:0;top:0;z-index:9999;pointer-events:none;box-shadow:0 22px 40px -14px rgba(16,24,40,.45);opacity:.96}
  .atb-src{opacity:.35}body.atb-dragging,body.atb-dragging *{cursor:grabbing!important;user-select:none}
  .atb-col.drop{background:color-mix(in srgb,var(--c) 10%,#fff);outline:2px dashed var(--c);outline-offset:-4px}</style>`)}
+
+/* 18 Dec (Darshan): CRM — every lead card shows when the lead came in (date + time), so you can tell which lead arrived when. Works for every company (HR Consultancy, Logistics …). Use 📅 to see only Today / Yesterday / a date range. */
+function cmCameTm(c){if(c.ctm)return c.ctm;const d=String(c.created||'').slice(0,10),m=(c.ms||[]).find(x=>x&&x.f==='note'&&x.d===d&&/^\d{1,2}:\d{2}/.test(x.at||''));return m?m.at:''}
+function cmCameTxt(c){const d=String(c.created||c.at||'').slice(0,10);if(!d)return '';const t=cmCameTm(c),dd=d===TODAY?'Today':d===addD(TODAY,-1)?'Yesterday':new Date(d+'T12:00:00').toLocaleDateString('en-IN',{day:'numeric',month:'short'});
+ let ago='';if(d!==TODAY){const n=Math.round((new Date(TODAY+'T12:00:00')-new Date(d+'T12:00:00'))/864e5);if(n>1)ago=` · ${n}d ago`}return `${dd}${t?' '+t:''}${ago}`}
+{const _r=render;render=function(){const o=_r.apply(this,arguments);try{if(S.v==='crm'){const M=new Map((D.wa||[]).map(c=>[String(c.id),c]));
+ document.querySelectorAll('.cmc[data-cid]').forEach(k=>{if(k.querySelector('.cmcame'))return;const c=M.get(k.dataset.cid),t=c&&cmCameTxt(c);if(!t)return;
+  const el=document.createElement('div');el.className='cmcame'+(String(c.created||'').slice(0,10)===TODAY?' new':'');el.title='When this lead came in';el.textContent='🕒 '+t;el.title='Lead came in: '+t;
+  const f=k.querySelector('.cmf');f?k.insertBefore(el,f):k.appendChild(el)})}}catch(x){}return o}}
+document.head.insertAdjacentHTML('beforeend',`<style>.cmcame{font-size:11.5px;color:#475467;background:#F2F4F7;border-radius:8px;padding:4px 8px;margin:6px 0 2px;display:inline-block}.cmcame.new{background:#E7F6EE;color:#0F7A3D;font-weight:700}</style>`);
