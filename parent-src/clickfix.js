@@ -391,3 +391,14 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 .aw-pill.early{border-color:#6EE7B7}.aw-pill.early i{background:#059669}.aw-pill.grace{border-color:#FCD34D}.aw-pill.grace i{background:#D97706}.aw-pill.late{border-color:#FDA4AF;background:#FFF5F7}.aw-pill.late i{background:#E11D48}.aw-pill.late span{color:#BE123C;font-weight:700}
 .aw-pill:hover{transform:translateX(-6px) scale(1.1);box-shadow:0 14px 26px -12px rgba(27,42,107,.55),0 0 0 1px #E9D8A6;z-index:5}
 </style>`);
+/* 18 Dec (Darshan): Today — the three numbers (on time · came late · average arrival) are rich colour cards, not plain white. */
+document.head.insertAdjacentHTML('beforeend',`<style>
+.aw-kpi div{border:0!important;color:#fff;min-width:120px;padding:10px 16px!important;border-radius:14px!important;position:relative;overflow:hidden}
+.aw-kpi div:before{content:'';position:absolute;right:-18px;top:-18px;width:70px;height:70px;border-radius:50%;background:rgba(255,255,255,.14)}
+.aw-kpi div b{color:#fff!important;font-size:22px!important;letter-spacing:-.01em}.aw-kpi div span{color:rgba(255,255,255,.85)!important;font-weight:600}
+.aw-kpi div:nth-child(1){background:linear-gradient(135deg,#047857,#10B981);box-shadow:0 12px 24px -14px #047857}
+.aw-kpi div:nth-child(2){background:linear-gradient(135deg,#BE123C,#F97316);box-shadow:0 12px 24px -14px #BE123C}
+.aw-kpi div:nth-child(3){background:linear-gradient(135deg,#1B2A6B,#3B4FB8);box-shadow:0 12px 24px -14px #1B2A6B}
+.aw-kpi div:nth-child(3) b{color:#F7E7B4!important}
+.aw-kpi div:hover{transform:scale(1.06)!important}
+</style>`);
