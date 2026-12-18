@@ -65,8 +65,9 @@ async function tsPull(){if(TS.busy&&TS.t0&&Date.now()-TS.t0>40000)TS.busy=false;
   /* a server task (has rid) that the server no longer lists was deleted elsewhere: drop my stale copy so it is never re-sent as new */
   if(!isZen()){const n0=D.tasks.length;D.tasks=D.tasks.filter(t=>!t.rid||seen.has(t.id)||tsSeed(t.id));if(D.tasks.length!==n0)ch=true}
   Object.keys(TS.snap).forEach(id=>{if(!seen.has(id)){const i=D.tasks.findIndex(x=>x.id===id);const lc=i>=0?coreJ(D.tasks[i]):null;if(i>=0&&lc===TS.snap[id].c){D.tasks.splice(i,1);ch=true}delete TS.snap[id]}});
-  TS.err='';
- }catch(x){TS.err=x.message}TS.busy=false;if(ch){_saveRaw();if(!document.querySelector('.gx-b.drag,.kc.drag'))render()}}
+  TS.err='';TS.fails=0;
+ }catch(x){ /* 18 Dec: one failed request is retried quietly (4 s, then 10 s); the red error shows only if 3 tries in a row fail */
+  TS.fails=(TS.fails||0)+1;if(TS.fails<3){setTimeout(()=>{try{tsPull()}catch(e){}},TS.fails===1?4000:10000)}else TS.err=x.message}TS.busy=false;if(ch){_saveRaw();if(!document.querySelector('.gx-b.drag,.kc.drag'))render()}}
 async function tsPush(){if(!tsOn()||!TS.ready)return;
  /* new teams made here → real projects */
  if(isAdm()&&!isZen())for(const p of D.projects.filter(p=>!p.lid&&!TS.pid[p.id])){try{const r=await lapi('POST','/api/team/projects',{name:p.n,emp_ids:(p.m||[]).map(k=>TS.emp[k]&&TS.emp[k].id).filter(Boolean)});p.lid=r.id;TS.pid[p.id]=r.id;TS.pkey[r.id]=p.id}catch(x){}}

@@ -26,6 +26,7 @@ async function tasksVer(env) {
     return r ? String(r.v) : null
   } catch { return null }
 }
+const TT_CACHE = {}
 export function registerTeamTasks(on, X) {
   const { json, body, bad, HttpError, ADMIN_ROLES, verifyToken, nowIso, legacyPut, dropCache, audit } = X
   async function who(env, req) {
@@ -125,8 +126,12 @@ export function registerTeamTasks(on, X) {
     const tv = await tasksVer(env), have = url && url.searchParams ? url.searchParams.get('v') : null
     const vOut = tv ? tv + '.s4' : null  // '.s1': per-person task lists (16 Dec) — older copies refetch once
     if (vOut && have && have === vOut) return json({ same: true, v: vOut })
-    const [tasks, checks, projects, members] = await Promise.all([rows(env, 'tasks'), rows(env, 'task_checklist'), rows(env, 'projects'), rows(env, 'project_members')])
-    const emps = w.partner ? [] : (await env.DB.prepare('SELECT id, legacy_id, name, role, active, department, designation FROM employees').all()).results
+    // 18 Dec: the full lists are read once per version and kept in memory — the next phones/PCs asking for the same version
+    // get them without reading and decoding every task again (fewer "Server error"s when many screens sync together)
+    let C = TT_CACHE.v === tv && tv ? TT_CACHE : null
+    if (!C) { const [tasks, checks, projects, members] = await Promise.all([rows(env, 'tasks'), rows(env, 'task_checklist'), rows(env, 'projects'), rows(env, 'project_members')]); const allE = (await env.DB.prepare('SELECT id, legacy_id, name, role, active, department, designation FROM employees').all()).results; C = { v: tv, tasks, checks, projects, members, allE }; if (tv) Object.assign(TT_CACHE, C) }
+    const { tasks, checks, projects, members } = C
+    const emps = w.partner ? [] : C.allE
     const old = new Date(Date.now() - 45 * 864e5).toISOString().slice(0, 10)
     let P = projects.filter((p) => !/archiv|closed/i.test(String(p.status || '')))
     let T = tasks.filter((t) => !t.deleted && !(DONE.test(String(t.status || '')) && (d10(t.closedAt || t.updatedAt || t.createdAt) || '0') < old))
