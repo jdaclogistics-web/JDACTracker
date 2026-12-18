@@ -228,9 +228,10 @@ document.head.insertAdjacentHTML('beforeend',`<link rel="stylesheet" href="https
  .msr2 .msh.d7fh{width:100%;padding:6px 0;font-size:16px}.d7ms .row.nw.d7fh .pill{display:none}</style>`)}
 /* 18 Dec (Darshan): phone Home — a small "Mark attendance" bar right below search, for everyone. Once marked it turns into a slim "✓ Marked · In …" line; the full details stay in More. */
 {const isM=()=>typeof isMob==='function'?isMob():innerWidth<=820;
- const draw=box=>{const s=AM.me&&AM.me.s;box.className='amh '+(s?'on':'off');
-  box.innerHTML=s?`<span class="amh-i">✓</span><div class="amh-t"><b>Attendance marked</b><small>In ${amTm(s.start_at)}${s.end_at?' · Out '+amTm(s.end_at):''}</small></div><button class="amh-b" data-a="go" data-v="more">View in More</button>`
-  :`<span class="amh-i">📸</span><div class="amh-t"><b>Mark attendance</b><small>Not marked yet today</small></div><button class="amh-b pri" data-a="amGo">Mark now</button>`};
+ const draw=box=>{const s=AM.me&&AM.me.s;box.className='amh '+(s?(s.end_at?'done':'on'):'off');
+  box.innerHTML=!s?`<span class="amh-i">⏰</span><div class="amh-t"><b>Clock in</b><small>Start your day · selfie + location</small></div><button class="amh-b go" data-a="amGo">Clock in</button>`
+  :!s.end_at?`<span class="amh-i">✓</span><div class="amh-t"><b>Clocked in · ${amTm(s.start_at)}</b><small>${amDur(s.start_at)} so far today</small></div><button class="amh-b out" data-a="amGo">Clock out</button>`
+  :`<span class="amh-i">✓</span><div class="amh-t"><b>Day complete</b><small>In ${amTm(s.start_at)} · Out ${amTm(s.end_at)} · ${amDur(s.start_at,s.end_at)}</small></div><button class="amh-b" data-a="go" data-v="more">View</button>`};
  window.amhDraw=draw;
  const paint=()=>{if(S.v!=='home'||!isM()||typeof LIVE==='undefined'||!LIVE||!LV||!LV.me)return;if(document.getElementById('amhome'))return;
   const q=document.querySelector('#main .d7s,#main .dsearch,#main .search');const host=q||document.querySelector('#main .d7h');if(!host)return;
@@ -243,6 +244,10 @@ document.head.insertAdjacentHTML('beforeend',`<link rel="stylesheet" href="https
  .amh.off{background:linear-gradient(135deg,#FFF7ED,#fff);border-color:#FCD9B6}.amh.on{background:linear-gradient(135deg,#ECFDF3,#fff);border-color:#B7E4C7}.amh.done{background:#F8FAFC}
  .amh-i{flex:none;width:32px;height:32px;border-radius:12px;display:grid;place-items:center;font-size:18px;background:#fff;border:1px solid #EEF2F6}.amh.on .amh-i{color:#12A150;font-weight:800}
  .amh-t{flex:1;min-width:0}.amh-t b{display:block;font-size:14px;color:#101828}.amh-t small{display:block;font-size:12px;color:#667085;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ .amh-b.go{border:0;color:#fff;font-size:14px;padding:10px 16px;background:linear-gradient(135deg,#FF7A18,#E11D48);box-shadow:0 8px 20px -8px #E11D48;animation:amhPulse 1.8s ease-in-out infinite}
+ .amh-b.out{border:0;color:#fff;background:linear-gradient(135deg,#24408E,#4F46E5);box-shadow:0 8px 18px -10px #24408E}
+ @keyframes amhPulse{0%,100%{transform:scale(1);box-shadow:0 8px 20px -8px #E11D48}50%{transform:scale(1.06);box-shadow:0 10px 26px -6px #FF7A18}}
+ .amh.off{background:linear-gradient(135deg,#FFF1E6,#FFE4E6)!important;border-color:#FDBA8C!important}
  .amh-b{flex:none;border:1px solid #D0D5DD;background:#fff;color:#24408E;font:inherit;font-weight:700;font-size:13px;border-radius:10px;padding:8px 12px;cursor:pointer}.amh-b.pri{background:#C2410C;border-color:#C2410C;color:#fff;box-shadow:0 6px 14px -8px #C2410C}</style>`)}
 /* 18 Dec (Darshan): Home header — the person's name in an elegant serif, and the date as a neat little calendar card (weekday · big date · month). */
 {const paint=()=>{const d=document.querySelector('#main .d7h .d7d');if(!d||d.dataset.cal)return;d.dataset.cal=1;const t=new Date(TODAY+'T12:00:00');
@@ -274,3 +279,8 @@ document.head.insertAdjacentHTML('beforeend',`<link rel="stylesheet" href="https
 {const wm=()=>{let u='';if(S.v==='co'&&S.co&&S.co!=='hr'){if(S.co==='log'&&typeof LOGLOGO!=='undefined')u=LOGLOGO;try{if(!u)u=(typeof coLogo==='function'&&coLogo(S.co))||''}catch(x){}if(!u&&typeof CO_LOGO!=='undefined'&&CO_LOGO[S.co])u=CO_LOGO[S.co][0];if(!u&&S.co==='log'&&typeof LOGLOGO!=='undefined')u=LOGLOGO}document.body.classList.toggle('cowm',!!u);if(u)document.documentElement.style.setProperty('--cowm',`url("${u}")`)};
  const _r=render;render=function(){const o=_r.apply(this,arguments);try{wm()}catch(x){}return o};
  document.head.insertAdjacentHTML('beforeend',`<style>body.cowm #main{position:relative}body.cowm #main:before{content:'';position:fixed;left:calc(50% + 120px);top:55%;width:440px;height:240px;transform:translate(-50%,-50%);background:var(--cowm) center/contain no-repeat;opacity:.09;pointer-events:none;z-index:60}@media(max-width:900px){body.cowm #main:before{left:50%;width:300px}}</style>`)}
+
+/* 18 Dec (Darshan): Clock in / Clock out lives only on the phone Home page now — the attendance button is removed from More (and from the Me card); More still shows today's attendance. */
+document.head.insertAdjacentHTML('beforeend',`<style>@media(max-width:900px){.sheet .ambtn{display:none!important}#amme .mpbtn{display:none!important}}</style>`);
+/* after Clock in / Clock out, the Home bar re-reads today's attendance at once */
+{const _g=A.amGo;A.amGo=function(){const r=_g.apply(this,arguments);Promise.resolve(r).finally(()=>{try{AM.meAt=0;const b=document.getElementById('amhome');if(b)b.remove();if(S.v==='home')render()}catch(x){}});return r}}
