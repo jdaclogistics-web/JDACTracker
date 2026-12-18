@@ -907,7 +907,7 @@ html.in-frame #vbar{display:none!important}
 <body>
 <div id="app"></div>
 <script>
-const PANEL_BUILD='20261218110643';
+const PANEL_BUILD='20261218110725';
 
 'use strict';
 /* =================== helpers =================== */
@@ -17439,6 +17439,10 @@ document.head.insertAdjacentHTML('beforeend',`<link rel="stylesheet" href="https
  const _r=render;render=function(){const o=_r.apply(this,arguments);try{paint()}catch(x){}return o};
  const _m=A.cmMenu;A.cmMenu=function(){const o=_m.apply(this,arguments);try{const box=document.querySelector('#ov .tkmi')&&document.querySelector('#ov .tkmi').parentElement;if(box&&!box.querySelector('[data-a="cmRec"]'))box.insertAdjacentHTML('beforeend',`<button class="tkmi" data-a="cmRec"><span class="tkmic">♻</span><span><b>Recovery</b><small>Deleted leads — restore them</small></span></button>`)}catch(x){}return o};
  document.head.insertAdjacentHTML('beforeend',`<style>.cmrecb em{font-style:normal;background:#24408E;color:#fff;border-radius:999px;padding:0 7px;font-size:11px;margin-left:4px}.crec{display:flex;flex-direction:column;gap:8px;margin-top:10px;max-height:60vh;overflow:auto}.crec-r{display:flex;align-items:center;gap:10px;border:1px solid #E6EAF0;border-radius:12px;padding:10px}.crec-t{flex:1;min-width:0}.crec-t b{display:block}.crec-t small{display:block;color:#667085;font-size:12px}</style>`)}
+/* 18 Dec (Darshan): every company page carries its own logo as a soft watermark behind the page (JDAC Logistics, GovaaBazaar, Jupiter, Studios …) — same style as HR Consultancy. */
+{const wm=()=>{let u='';if(S.v==='co'&&S.co&&S.co!=='hr'){if(S.co==='log'&&typeof LOGLOGO!=='undefined')u=LOGLOGO;try{if(!u)u=(typeof coLogo==='function'&&coLogo(S.co))||''}catch(x){}if(!u&&typeof CO_LOGO!=='undefined'&&CO_LOGO[S.co])u=CO_LOGO[S.co][0];if(!u&&S.co==='log'&&typeof LOGLOGO!=='undefined')u=LOGLOGO}document.body.classList.toggle('cowm',!!u);if(u)document.documentElement.style.setProperty('--cowm',`url("${u}")`)};
+ const _r=render;render=function(){const o=_r.apply(this,arguments);try{wm()}catch(x){}return o};
+ document.head.insertAdjacentHTML('beforeend',`<style>body.cowm #main{position:relative}body.cowm #main:before{content:'';position:fixed;left:calc(50% + 120px);top:55%;width:440px;height:240px;transform:translate(-50%,-50%);background:var(--cowm) center/contain no-repeat;opacity:.09;pointer-events:none;z-index:60}@media(max-width:900px){body.cowm #main:before{left:50%;width:300px}}</style>`)}
 /* ===== Dashboard v7 (16 Dec 2026, Darshan) — one compact home for admins and for every employee =====
    Admin (Darshan / Nameera / HR): Today strip · Needs you · Companies · Team at a glance · Leads by CRM · Milestones.
    Employee: Today strip · My tasks (late + today) · My leads to call · My week + my targets.
