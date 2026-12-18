@@ -907,7 +907,7 @@ html.in-frame #vbar{display:none!important}
 <body>
 <div id="app"></div>
 <script>
-const PANEL_BUILD='20261218110402';
+const PANEL_BUILD='20261218110534';
 
 'use strict';
 /* =================== helpers =================== */
@@ -17395,6 +17395,37 @@ document.head.insertAdjacentHTML('beforeend',`<link rel="stylesheet" href="https
  document.addEventListener('click',e=>{const hd=e.target.closest&&e.target.closest('[data-fold]');if(!hd||e.target.closest('button:not([data-fold]),a,input'))return;const k=hd.dataset.fold;S.d7f[k]=!S.d7f[k];render()});
  document.head.insertAdjacentHTML('beforeend',`<style>.d7fh{cursor:pointer;display:flex!important;align-items:center;gap:8px;user-select:none}.d7fs{margin-left:auto;font-size:12px;font-weight:700;color:#24408E;background:#EEF4FF;border-radius:999px;padding:3px 10px;white-space:nowrap}.d7fc{font-style:normal;font-size:14px;color:#24408E;width:26px;height:26px;display:grid;place-items:center;border-radius:8px;background:#F2F4F7}
  .msr2 .msh.d7fh{width:100%;padding:6px 0;font-size:16px}.d7ms .row.nw.d7fh .pill{display:none}</style>`)}
+/* 18 Dec (Darshan): phone Home — a small "Mark attendance" bar right below search, for everyone. Once marked it turns into a slim "✓ Marked · In …" line; the full details stay in More. */
+{const isM=()=>typeof isMob==='function'?isMob():innerWidth<=820;
+ const draw=box=>{const s=AM.me&&AM.me.s;box.className='amh '+(s?'on':'off');
+  box.innerHTML=s?`<span class="amh-i">✓</span><div class="amh-t"><b>Attendance marked</b><small>In ${amTm(s.start_at)}${s.end_at?' · Out '+amTm(s.end_at):''}</small></div><button class="amh-b" data-a="go" data-v="more">View in More</button>`
+  :`<span class="amh-i">📸</span><div class="amh-t"><b>Mark attendance</b><small>Not marked yet today</small></div><button class="amh-b pri" data-a="amGo">Mark now</button>`};
+ window.amhDraw=draw;
+ const paint=()=>{if(S.v!=='home'||!isM()||typeof LIVE==='undefined'||!LIVE||!LV||!LV.me)return;if(document.getElementById('amhome'))return;
+  const q=document.querySelector('#main .d7s,#main .dsearch,#main .search');const host=q||document.querySelector('#main .d7h');if(!host)return;
+  const box=document.createElement('div');box.id='amhome';box.className='amh off';box.innerHTML='<span class="amh-i">📸</span><div class="amh-t"><b>Attendance</b><small>Checking…</small></div>';
+  q?q.after(box):host.after(box);
+  if(AM.me&&Date.now()-AM.meAt<60000)return draw(box);
+  (async()=>{try{const s=await amToday();if(s!==undefined){AM.me={s,u:(AM.me&&AM.me.u)||''};AM.meAt=Date.now()}}catch(x){}const b=document.getElementById('amhome');if(b&&AM.me)draw(b);else if(b)draw(b)})()};
+ const _r=render;render=function(){const o=_r.apply(this,arguments);try{paint()}catch(x){}return o};
+ document.head.insertAdjacentHTML('beforeend',`<style>.amh{display:flex;align-items:center;gap:10px;border-radius:14px;padding:8px 10px;margin:0 0 12px;border:1px solid #E6EAF0;background:#fff;box-shadow:0 4px 14px -10px rgba(16,24,40,.25)}
+ .amh.off{background:linear-gradient(135deg,#FFF7ED,#fff);border-color:#FCD9B6}.amh.on{background:linear-gradient(135deg,#ECFDF3,#fff);border-color:#B7E4C7}.amh.done{background:#F8FAFC}
+ .amh-i{flex:none;width:32px;height:32px;border-radius:12px;display:grid;place-items:center;font-size:18px;background:#fff;border:1px solid #EEF2F6}.amh.on .amh-i{color:#12A150;font-weight:800}
+ .amh-t{flex:1;min-width:0}.amh-t b{display:block;font-size:14px;color:#101828}.amh-t small{display:block;font-size:12px;color:#667085;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ .amh-b{flex:none;border:1px solid #D0D5DD;background:#fff;color:#24408E;font:inherit;font-weight:700;font-size:13px;border-radius:10px;padding:8px 12px;cursor:pointer}.amh-b.pri{background:#C2410C;border-color:#C2410C;color:#fff;box-shadow:0 6px 14px -8px #C2410C}</style>`)}
+/* 18 Dec (Darshan): Home header — the person's name in an elegant serif, and the date as a neat little calendar card (weekday · big date · month). */
+{const paint=()=>{const d=document.querySelector('#main .d7h .d7d');if(!d||d.dataset.cal)return;d.dataset.cal=1;const t=new Date(TODAY+'T12:00:00');
+  d.innerHTML=`<span class="d7cal"><small>${t.toLocaleDateString('en-IN',{weekday:'long'})}</small><b>${t.getDate()}</b><em>${t.toLocaleDateString('en-IN',{month:'long',year:'numeric'})}</em></span>`};
+ const _r=render;render=function(){const o=_r.apply(this,arguments);try{paint()}catch(x){}return o};
+ document.head.insertAdjacentHTML('beforeend',`<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&display=swap"><style>
+ .d7h{align-items:center!important}
+ .d7h h1{font-family:'Playfair Display',Georgia,'Times New Roman',serif!important;font-weight:700!important;font-size:30px!important;letter-spacing:.2px;color:#101828!important;margin-top:4px!important}
+ .d7d{white-space:normal!important}.d7cal{display:flex;flex-direction:column;align-items:center;min-width:86px;padding:6px 12px 7px;border-radius:14px;background:#fff;border:1px solid #E6EAF0;box-shadow:0 8px 18px -12px rgba(36,64,142,.45);line-height:1.1;position:relative;overflow:hidden}
+ .d7cal:before{content:'';position:absolute;left:0;right:0;top:0;height:4px;background:linear-gradient(90deg,#24408E,#C2410C)}
+ .d7cal small{font:800 10px Inter,system-ui,sans-serif;letter-spacing:1.4px;text-transform:uppercase;color:#C2410C;margin-top:3px}
+ .d7cal b{font-family:'Playfair Display',Georgia,serif;font-size:28px;font-weight:700;color:#1B2A6B;margin:1px 0}
+ .d7cal em{font-style:normal;font:700 11px Inter,system-ui,sans-serif;color:#667085;white-space:nowrap}
+ @media(max-width:820px){.d7h h1{font-size:28px!important}}</style>`)}
 /* ===== Dashboard v7 (16 Dec 2026, Darshan) — one compact home for admins and for every employee =====
    Admin (Darshan / Nameera / HR): Today strip · Needs you · Companies · Team at a glance · Leads by CRM · Milestones.
    Employee: Today strip · My tasks (late + today) · My leads to call · My week + my targets.
