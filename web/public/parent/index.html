@@ -907,7 +907,7 @@ html.in-frame #vbar{display:none!important}
 <body>
 <div id="app"></div>
 <script>
-const PANEL_BUILD='20261218120430';
+const PANEL_BUILD='20261218120452';
 
 'use strict';
 /* =================== helpers =================== */
@@ -17570,6 +17570,13 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 .aw-kpi div:nth-child(3){background:linear-gradient(135deg,#1B2A6B,#3B4FB8);box-shadow:0 12px 24px -14px #1B2A6B}
 .aw-kpi div:nth-child(3) b{color:#F7E7B4!important}
 .aw-kpi div:hover{transform:scale(1.06)!important}
+</style>`);
+/* 18 Dec (Darshan): face hover is circular — only the round face zooms and glows (gold halo), no rectangle behind it. */
+document.head.insertAdjacentHTML('beforeend',`<style>
+.aw-f:hover,.aw-f:focus-visible{transform:none!important;background:none!important;box-shadow:none!important}
+.aw-av{transition:transform .25s cubic-bezier(.2,.8,.2,1),box-shadow .25s}
+.aw-f:hover .aw-av,.aw-f:focus-visible .aw-av,.aw-f:active .aw-av{transform:scale(1.14);box-shadow:0 0 0 3px #fff,0 0 0 6px var(--c),0 0 0 9px #E9D8A6,0 0 26px 6px color-mix(in srgb,var(--c) 45%,transparent),0 16px 28px -10px rgba(27,42,107,.55)!important}
+.aw-f:hover b{color:#1B2A6B}
 </style>`);
 /* ===== Dashboard v7 (16 Dec 2026, Darshan) — one compact home for admins and for every employee =====
    Admin (Darshan / Nameera / HR): Today strip · Needs you · Companies · Team at a glance · Leads by CRM · Milestones.

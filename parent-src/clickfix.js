@@ -402,3 +402,10 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 .aw-kpi div:nth-child(3) b{color:#F7E7B4!important}
 .aw-kpi div:hover{transform:scale(1.06)!important}
 </style>`);
+/* 18 Dec (Darshan): face hover is circular — only the round face zooms and glows (gold halo), no rectangle behind it. */
+document.head.insertAdjacentHTML('beforeend',`<style>
+.aw-f:hover,.aw-f:focus-visible{transform:none!important;background:none!important;box-shadow:none!important}
+.aw-av{transition:transform .25s cubic-bezier(.2,.8,.2,1),box-shadow .25s}
+.aw-f:hover .aw-av,.aw-f:focus-visible .aw-av,.aw-f:active .aw-av{transform:scale(1.14);box-shadow:0 0 0 3px #fff,0 0 0 6px var(--c),0 0 0 9px #E9D8A6,0 0 26px 6px color-mix(in srgb,var(--c) 45%,transparent),0 16px 28px -10px rgba(27,42,107,.55)!important}
+.aw-f:hover b{color:#1B2A6B}
+</style>`);
