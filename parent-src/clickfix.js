@@ -305,11 +305,16 @@ function atWall(d,R){const grp=s=>s==='P'?'P':s==='HD'?'HD':['L','WO','H','LV'].
  if(view==='faces'){const by={};V.forEach(x=>{const k=x.e.city||'Office';(by[k]=by[k]||[]).push(x)});const ord=['NS','A','HD','L','P'];
   body=Object.entries(by).sort((a,b)=>b[1].length-a[1].length).map(([loc,L])=>{const n=L.filter(x=>x.g==='P'||x.g==='HD').length;L.sort((a,b)=>ord.indexOf(a.g)-ord.indexOf(b.g)||String(a.e.n).localeCompare(b.e.n));
    return `<section class="aw-room"><header><b>📍 ${h(loc)}</b><span>${n} of ${L.length} in</span><i class="aw-mini"><em style="width:${L.length?n/L.length*100:0}%"></em></i></header><div class="aw-faces">${L.map(face).join('')}</div></section>`}).join('')||'<div class="atd-none">No one here 🎉</div>'}
- else{const IN=V.filter(x=>mins(x.a.in)!=null),OUT=V.filter(x=>mins(x.a.in)==null),lo=Math.floor((Math.min(570,...IN.map(x=>mins(x.a.in)))-15)/15)*15,hi=Math.ceil((Math.max(630,...IN.map(x=>mins(x.a.in)))+15)/15)*15,pos=m=>(m-lo)/(hi-lo)*100,ss=600;
-  const ticks=[];for(let m=Math.ceil(lo/15)*15;m<=hi;m+=15)ticks.push(m);const rows=[];IN.sort((a,b)=>mins(a.a.in)-mins(b.a.in)).forEach(x=>{const p=pos(mins(x.a.in));let i=rows.findIndex(r=>p-r>9.5);if(i<0){rows.push(p);i=rows.length-1}else rows[i]=p;x._row=i;x._p=p});
-  body=`<div class="aw-tl"><div class="aw-track" style="height:${Math.max(3,rows.length)*92+40}px"><i class="aw-late" style="left:${pos(ss+15)}%"></i><i class="aw-ss" style="left:${pos(ss)}%"><span>Shift start 10:00</span></i>
+ else{const IN=V.filter(x=>mins(x.a.in)!=null),OUT=V.filter(x=>mins(x.a.in)==null),lo=Math.floor((Math.min(570,...IN.map(x=>mins(x.a.in)))-15)/15)*15,hi=Math.ceil((Math.max(630,...IN.map(x=>mins(x.a.in)))+20)/15)*15,pos=m=>(m-lo)/(hi-lo)*100,ss=600;
+  const ticks=[];for(let m=Math.ceil(lo/15)*15;m<=hi;m+=15)ticks.push(m);const rows=[];
+  IN.sort((a,b)=>mins(a.a.in)-mins(b.a.in)).forEach(x=>{const p=pos(mins(x.a.in));let i=rows.findIndex(r=>p-r>15);if(i<0){rows.push(p);i=rows.length-1}else rows[i]=p;x._row=i;x._p=p});
+  const zone=x=>x.late||mins(x.a.in)>ss+15?'late':mins(x.a.in)>ss?'grace':'early';
+  body=`<div class="aw-tl"><div class="aw-tlleg"><span class="e"><i></i>Before shift</span><span class="g"><i></i>Grace (10:00–10:15)</span><span class="l"><i></i>Late</span><small>Tap a name for details</small></div>
+   <div class="aw-scroll"><div class="aw-track" style="height:${Math.max(3,rows.length)*46+44}px">
+   <i class="aw-zone e" style="left:0;width:${pos(ss)}%"></i><i class="aw-zone g" style="left:${pos(ss)}%;width:${pos(ss+15)-pos(ss)}%"></i><i class="aw-zone l" style="left:${pos(ss+15)}%;right:0"></i>
+   <i class="aw-ss" style="left:${pos(ss)}%"><span>Shift starts · 10:00</span><em></em></i>
    ${ticks.map(m=>`<span class="aw-tick" style="left:${pos(m)}%">${hm(m).replace(':00','')}</span>`).join('')}
-   ${IN.map(x=>`<div class="aw-pin" style="left:${x._p}%;top:${x._row*92+30}px">${face(x)}</div>`).join('')}</div>
+   ${IN.map(x=>`<button class="aw-pill ${zone(x)}" style="left:${x._p}%;top:${x._row*46+30}px" data-a="awOpen" data-id="${x.e.id}" data-d="${d}"><i></i><b>${h(String(x.e.n).split(' ')[0])}</b><span>${x.a.in}${x.a.out?` → ${x.a.out}`:''}</span></button>`).join('')}</div></div>
    ${OUT.length?`<div class="aw-wait"><b>Not clocked in · on leave / off</b><div class="aw-faces">${OUT.map(face).join('')}</div></div>`:''}</div>`}
  return `<div class="aw">${hero}<div class="aw-sw"><button class="${view==='faces'?'on':''}" data-a="awV" data-v="faces">👥 Faces</button><button class="${view==='tl'?'on':''}" data-a="awV" data-v="tl">⏱ Arrival timeline</button><span>Tap a face to see details or change it</span></div>${body}</div>`}
 A.awV=e=>{S.awV=e.dataset.v;render()};
@@ -346,4 +351,43 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 .aw-ph{display:flex;gap:14px;align-items:center;margin-bottom:12px}.aw-pr{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:12px}.aw-pr div{background:#F8FAFC;border-radius:10px;padding:8px 10px}.aw-pr span{display:block;font-size:11px;color:#98A2B3;text-transform:uppercase;letter-spacing:.04em}.aw-pr b{font-size:13.5px}
 .aw-fix{display:flex;flex-wrap:wrap;gap:6px}.aw-fix button{flex:1;min-width:90px;border:1px solid #D0D5DD;background:#fff;border-radius:10px;padding:9px;font:inherit;font-weight:700;font-size:13px;cursor:pointer}.aw-fix button.on{background:#24408E;border-color:#24408E;color:#fff}
 @media(max-width:820px){.aw-hero{flex-direction:column;align-items:stretch;padding:14px}.aw-ring{align-self:center;width:150px;height:150px}.aw-f{width:76px}.aw-av{width:50px;height:50px;font-size:15px}.aw-pr{grid-template-columns:1fr 1fr}.aw-sw span{display:none}}
+</style>`);
+/* 18 Dec (Darshan): HR Desk birthday note is a slim strip, not a big banner — tomorrow's birthday first, then the rest of this month's birthdays. */
+{const _pv=V.people;V.people=function(){let out=_pv.apply(this,arguments);try{if(!['darshan','nameera'].includes(S.me)||D.bdayOff)return out;
+ out=out.replace(/<div class="bdnote" role="status">[\s\S]*?<\/small><\/div><\/div>/,'');
+ const mon=TODAY.slice(5,7),A=(D.emp||[]).filter(e=>e.st==='Active'&&e.dob&&e.dob.length>=10),L=A.map(e=>({e,n:empBdayIn(e.dob)})).filter(x=>x.n>=0&&(x.n<=1||addD(TODAY,x.n).slice(5,7)===mon)).sort((a,b)=>a.n-b.n);
+ if(!L.length)return out;const when=n=>n===0?'today':n===1?'tomorrow':new Date(addD(TODAY,n)+'T12:00:00').toLocaleDateString('en-IN',{day:'numeric',month:'short'});
+ const strip=`<div class="bdstrip" role="status"><span class="bds-i">🎂</span><span class="bds-l">Birthdays</span>${L.map(x=>`<span class="bds-c ${x.n<=1?'soon':''}"><b>${h(String(x.e.n).split(' ')[0])}${x.e.n.split(' ')[1]?' '+h(x.e.n.split(' ')[1][0]):''}</b> ${when(x.n)}${x.n<=1?` · turns ${empAge(x.e.dob)+(x.n===0?0:1)}`:''}</span>`).join('')}</div>`;
+ const i=out.indexOf('<div class="hrxh-t">');const j=i>=0?out.indexOf('</div></div>',out.indexOf('<button class="btn hrxh-add"',i)):-1;
+ const k=out.indexOf('<button class="btn hrxh-add"');const end=k>=0?out.indexOf('</button></div>',k):-1;
+ return end>0?out.slice(0,end+15)+strip+out.slice(end+15):strip+out}catch(x){return out}};
+ document.head.insertAdjacentHTML('beforeend',`<style>.bdstrip{display:flex;align-items:center;flex-wrap:wrap;gap:6px 8px;margin:0 0 10px;padding:6px 10px;border-radius:12px;background:linear-gradient(90deg,#FFF7ED,#FDF2F8);border:1px solid #FBCFE8;font-size:12.5px;color:#475467}
+ .bds-i{font-size:15px}.bds-l{font-weight:800;color:#9D174D;font-size:11.5px;text-transform:uppercase;letter-spacing:.06em;margin-right:2px}.bds-c{background:#fff;border:1px solid #F5D0E5;border-radius:999px;padding:2px 10px}.bds-c b{color:#101828}.bds-c.soon{border-color:#F472B6;background:#FFF0F7;color:#9D174D;font-weight:600}</style>`)}
+
+/* 18 Dec (Darshan): attendance Today — luxury hover (zoom + soft shadow, navy & gold), live status chips, and a cleaner arrival timeline (name + time pills, coloured zones, glowing shift line). */
+document.head.insertAdjacentHTML('beforeend',`<style>
+.aw-f{transition:transform .22s cubic-bezier(.2,.8,.2,1),box-shadow .22s,background .22s}
+.aw-f:hover{transform:scale(1.08);background:linear-gradient(160deg,#FFFDF7,#F7F1E3);box-shadow:0 18px 34px -18px rgba(27,42,107,.55),0 0 0 1px #E9D8A6}
+.aw-f:hover .aw-av{box-shadow:0 0 0 3px #fff,0 0 0 6px var(--c),0 0 0 8px #E9D8A6,0 14px 26px -10px var(--c)}
+.aw-f:hover b{color:#1B2A6B}
+.aw-leg button{transition:transform .2s cubic-bezier(.2,.8,.2,1),box-shadow .2s,background .2s}
+.aw-leg button:hover{transform:scale(1.07);box-shadow:0 10px 22px -12px var(--c),0 0 0 1px color-mix(in srgb,var(--c) 40%,#fff)}
+.aw-leg button.on{box-shadow:0 0 0 3px color-mix(in srgb,var(--c) 18%,#fff);animation:awLive 2.4s ease-in-out infinite}
+.aw-leg button.on i{animation:awDot 1.6s ease-in-out infinite}
+@keyframes awLive{0%,100%{box-shadow:0 0 0 3px color-mix(in srgb,var(--c) 14%,#fff)}50%{box-shadow:0 0 0 6px color-mix(in srgb,var(--c) 22%,#fff)}}
+@keyframes awDot{0%,100%{transform:scale(1)}50%{transform:scale(1.6)}}
+.aw-kpi div{transition:transform .2s,box-shadow .2s}.aw-kpi div:hover{transform:scale(1.05);box-shadow:0 12px 24px -16px rgba(27,42,107,.5)}
+.aw-room{transition:box-shadow .2s}.aw-room:hover{box-shadow:0 18px 40px -30px rgba(27,42,107,.6)}
+.aw-tlleg{display:flex;align-items:center;gap:14px;font-size:12px;color:#475467;margin-bottom:8px}.aw-tlleg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}.aw-tlleg .e i{background:#A7F3D0}.aw-tlleg .g i{background:#FDE68A}.aw-tlleg .l i{background:#FECDD3}.aw-tlleg small{margin-left:auto;color:#98A2B3}
+.aw-scroll{overflow-x:auto;padding-bottom:6px}.aw-scroll .aw-track{min-width:860px;margin:0 50px}
+.aw-zone{position:absolute;top:0;bottom:0}.aw-zone.e{background:linear-gradient(180deg,#ECFDF5,#F7FEFB)}.aw-zone.g{background:linear-gradient(180deg,#FFFBEB,#FFFDF5)}.aw-zone.l{background:repeating-linear-gradient(135deg,#FFF1F2 0 10px,#FFE4E6 10px 20px)}
+.aw-late{display:none}
+.aw-ss{border-left:0!important;width:3px;margin-left:-1px;background:linear-gradient(180deg,#C9A24B,#24408E 40%,#E11D48);box-shadow:0 0 12px 2px rgba(201,162,75,.55);animation:awGlow 2.2s ease-in-out infinite}
+.aw-ss span{top:-2px!important;left:8px!important;background:linear-gradient(90deg,#1B2A6B,#24408E);color:#F7E7B4!important;padding:3px 9px;border-radius:999px;box-shadow:0 6px 14px -8px #1B2A6B;font-size:11px}
+.aw-ss em{position:absolute;bottom:-6px;left:-5px;width:12px;height:12px;border-radius:50%;background:#C9A24B;box-shadow:0 0 0 4px rgba(201,162,75,.25)}
+@keyframes awGlow{0%,100%{box-shadow:0 0 8px 1px rgba(201,162,75,.45)}50%{box-shadow:0 0 18px 4px rgba(201,162,75,.75)}}
+.aw-pill{position:absolute;transform:translateX(-6px);display:inline-flex;align-items:center;gap:6px;white-space:nowrap;border-radius:999px;padding:5px 11px 5px 8px;font:inherit;font-size:12.5px;cursor:pointer;background:#fff;border:1px solid #E4E7EC;box-shadow:0 4px 12px -8px rgba(16,24,40,.4);transition:transform .2s cubic-bezier(.2,.8,.2,1),box-shadow .2s;z-index:1}
+.aw-pill i{width:8px;height:8px;border-radius:50%}.aw-pill b{color:#101828}.aw-pill span{color:#475467;font-variant-numeric:tabular-nums}
+.aw-pill.early{border-color:#6EE7B7}.aw-pill.early i{background:#059669}.aw-pill.grace{border-color:#FCD34D}.aw-pill.grace i{background:#D97706}.aw-pill.late{border-color:#FDA4AF;background:#FFF5F7}.aw-pill.late i{background:#E11D48}.aw-pill.late span{color:#BE123C;font-weight:700}
+.aw-pill:hover{transform:translateX(-6px) scale(1.1);box-shadow:0 14px 26px -12px rgba(27,42,107,.55),0 0 0 1px #E9D8A6;z-index:5}
 </style>`);
