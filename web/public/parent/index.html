@@ -907,7 +907,7 @@ html.in-frame #vbar{display:none!important}
 <body>
 <div id="app"></div>
 <script>
-const PANEL_BUILD='20261217173648';
+const PANEL_BUILD='20261218092830';
 
 'use strict';
 /* =================== helpers =================== */
@@ -17237,24 +17237,29 @@ document.head.insertAdjacentHTML('beforeend',`<style>.tkg-t select[data-tkge=pro
 document.head.insertAdjacentHTML('beforeend',`<style>#main table tbody tr:hover{transform:none!important}
 .hkcard:hover,.hrg>button:hover,.hrcard:hover,.hrback:hover,.ocard:hover,.bdline:hover,.bdp:hover,.atk.r:hover,.mtool .chips>button:hover,.mtool .chip:hover,.hrsub>button:hover,#main td .tgl:hover{transform:none!important}</style>`);
 /* 15 Dec (Darshan): Attendance → Today, redesigned. The count cards are filters — tap Present / Half day / Paid leave / Absent / Not marked / Staff to see only those people. */
-{const _pa=pAtt;pAtt=function(){if(S.av!=='day')return _pa();const out=_pa(),cut=out.indexOf('<div class="dstats">');if(cut<0)return out;const top=out.slice(0,cut);
- const d=S.ad||TODAY,q=(S.aq||'').toLowerCase(),L=(D.emp||[]).filter(e=>e.st!=='Exited'&&e.doj<=d),R=L.filter(e=>!q||(e.n+e.id+e.city+e.desig).toLowerCase().includes(q));
- const grp=s=>s==='P'?'P':s==='HD'?'HD':['L','WO','H'].includes(s)?'L':s==='A'?'A':'NS';
- const S0=R.map(e=>[e,attOf(e,d)]),cnt=k=>k==='all'?S0.length:S0.filter(x=>grp(x[1])===k).length,f=S.adF||'all',V=f==='all'?S0:S0.filter(x=>grp(x[1])===f);
- const CARD=[['P','Present','#12A150','✓'],['HD','Half day','#E58A00','◐'],['L','Paid leave','#2563EB','☂'],['A','Absent','#DC2626','✕'],['NS','Not marked yet','#64748B','…'],['all','All staff','#24408E','👥']];
- const lab={P:'Present',HD:'Half day',L:'Paid leave',WO:'Weekly off',H:'Holiday',A:'Absent',NS:'Not marked'},ini=n=>String(n||'?').split(/\s+/).slice(0,2).map(x=>x[0]).join('').toUpperCase();
- const tot=S0.length||1,pres=cnt('P')+cnt('HD');
- return top+`<div class="atd">
- <div class="atd-cards">${CARD.map(([k,t,c,i])=>`<button class="atd-c ${f===k?'on':''}" style="--c:${c}" data-a="adF" data-f="${k}" aria-pressed="${f===k}"><span class="atd-i">${i}</span><b>${cnt(k)}</b><small>${t}</small>${k!=='all'?`<i class="atd-bar"><em style="width:${Math.round(cnt(k)/tot*100)}%"></em></i>`:`<i class="atd-sub">${Math.round(pres/tot*100)}% in today</i>`}</button>`).join('')}</div>
- <div class="atd-h"><b>${f==='all'?'Everyone':CARD.find(x=>x[0]===f)[1]}</b><span>${V.length} ${V.length===1?'person':'people'} · ${d===TODAY?'today':fmtL(d)}</span>${f!=='all'?`<button class="atd-clr" data-a="adF" data-f="all">Show everyone ✕</button>`:''}</div>
- <div class="atd-list">${V.map(([e,s])=>{const a=d===TODAY?attRow(e)||{}:{},g=grp(s),late=lateMark(e,d),early=a.in&&earlyTxt(e,a),ed=((D.attn||{})[e.id]||{})[d];
-  return `<div class="atd-r g-${g}"><button class="atd-who" data-a="empApp" data-id="${e.id}"><span class="atd-av">${h(ini(e.n))}</span><span><b>${h(e.n)}</b><small>${h(e.desig||'')} · ${e.id}</small></span></button>
-  <span class="atd-st g-${g}"><i></i>${lab[s]||lab[g]}</span>
-  <span class="atd-t"><small>In</small><b>${a.in||'—'}</b>${late?'<em class="lt">late</em>':early?'<em class="er">early</em>':''}</span>
-  <span class="atd-t"><small>Out</small><b>${a.out||'—'}</b></span>
-  <span class="atd-t sh"><small>Shift</small><b>${h(e.time||'—')}</b></span>
-  <span class="atd-loc">📍 ${h(a.gps||e.city||'—')}${ed?`<small>Edited · ${h(ed.why||'')}</small>`:''}</span>
-  <button class="atd-ch" data-a="attMark" data-id="${e.id}" data-d="${d}">Change</button></div>`}).join('')||`<div class="atd-none">No one here 🎉</div>`}</div></div>`};
+/* 18 Dec (Darshan): HR Desk → Attendance → Today (and the sheet's "Today" view) is a status board, not a list — one column per status, tap a count to see only those people, and every card has one-tap fix buttons (P · HD · A · L, ⋯ for half-day reason / weekly off / holiday). */
+function atBoard(d,R){const grp=s=>s==='P'?'P':s==='HD'?'HD':['L','WO','H'].includes(s)?'L':s==='A'?'A':'NS';
+ const S0=R.map(e=>[e,attOf(e,d)]),cnt=k=>k==='all'?S0.length:S0.filter(x=>grp(x[1])===k).length,f=S.adF||'all';
+ const ini=n=>String(n||'?').split(/\s+/).slice(0,2).map(x=>x[0]).join('').toUpperCase(),tot=S0.length||1,pres=cnt('P')+cnt('HD');
+ const COL=[['NS','Not marked yet','#64748B'],['P','Present','#12A150'],['HD','Half day','#E58A00'],['L','Leave / off','#2563EB'],['A','Absent','#DC2626']];
+ const FIX=[['P','P','Present'],['HD','HD','Half day'],['A','A','Absent'],['L','L','Leave']];
+ const seg=COL.map(([k,,c])=>`<i style="width:${cnt(k)/tot*100}%;background:${c}"></i>`).join('');
+ const card=(e,s)=>{const a=d===TODAY?attRow(e)||{}:{},late=lateMark(e,d),ed=((D.attn||{})[e.id]||{})[d],tel=telOf(e.ph||'');
+  return `<div class="atb-k"><div class="atb-top"><button class="atb-who" data-a="empApp" data-id="${e.id}"><span class="atd-av">${h(ini(e.n))}</span><span><b>${h(e.n)}</b><small>${h(e.desig||'')}${e.city?' · '+h(e.city):''}</small></span></button>${grp(s)==='NS'&&tel.length>=10?`<a class="atb-call" href="tel:${tel}" aria-label="Call ${h(e.n)}">${ic('phone')}</a>`:''}</div>
+  <div class="atb-tm">${a.in?`<span>In <b>${a.in}</b></span>`:''}${a.out?`<span>Out <b>${a.out}</b></span>`:''}${!a.in&&!a.out?`<span>Shift <b>${h(e.time||'—')}</b></span>`:''}${s==='WO'?'<em class="ed">Weekly off</em>':s==='H'?'<em class="ed">Holiday</em>':''}${late?'<em class="lt">Late</em>':''}${ed?`<em class="ed" title="${h(ed.why||'')}">Edited</em>`:''}</div>
+  <div class="atb-fx">${FIX.map(([v,t,l])=>`<button class="${s===v||(v==='L'&&s==='LV')?'on':''}" data-a="atdSet" data-id="${e.id}" data-d="${d}" data-s="${v}" title="Mark ${l}">${t}</button>`).join('')}<button data-a="attMark" data-id="${e.id}" data-d="${d}" title="More: half-day reason, weekly off, holiday">⋯</button></div></div>`};
+ const cols=(f==='all'?COL:COL.filter(x=>x[0]===f)).map(([k,t,c])=>{const P=S0.filter(x=>grp(x[1])===k);
+  return `<section class="atb-col ${k==='NS'&&P.length?'need':''}" style="--c:${c}"><header><i></i><b>${t}</b><span>${P.length}</span>${k==='NS'&&P.length?'<small>Needs action — call or mark</small>':''}</header><div class="atb-cards">${P.map(([e,s])=>card(e,s)).join('')||'<div class="atb-none">No one</div>'}</div></section>`}).join('');
+ return `<div class="atd"><div class="atb-sum"><div><b>${pres}</b> of ${S0.length} in ${d===TODAY?'today':'on '+fmtL(d)} <span>· ${Math.round(pres/tot*100)}%</span></div><div class="atb-seg">${seg}</div>
+ <div class="atb-ch">${[['all','All','#24408E'],...COL].map(([k,t,c])=>`<button class="${f===k?'on':''}" style="--c:${c}" data-a="adF" data-f="${k}" aria-pressed="${f===k}"><i></i>${t} <b>${cnt(k)}</b></button>`).join('')}</div></div>
+ <div class="atb ${f==='all'?'':'one'}">${cols}</div></div>`}
+{const _pa=pAtt;pAtt=function(){if(S.av!=='day')return _pa();const out=_pa(),cut=out.indexOf('<div class="dstats">');if(cut<0)return out;
+ const d=S.ad||TODAY,q=(S.aq||'').toLowerCase(),R=(D.emp||[]).filter(e=>e.st!=='Exited'&&e.doj<=d&&(!q||(e.n+e.id+e.city+e.desig).toLowerCase().includes(q)));
+ return out.slice(0,cut)+atBoard(d,R)};
+ const _pt=pToday;pToday=function(){const out=_pt(),cut=out.indexOf('<div class="stats">'),top=cut>0?out.slice(0,cut):'';const q=(S.hrq||'').toLowerCase();
+  const R=(D.emp||[]).filter(e=>e.st==='Active'&&(!q||(e.n+e.id+(e.city||'')+(e.desig||'')).toLowerCase().includes(q)));
+  return top+'<div class="stats" style="display:none"></div>'+atBoard(TODAY,R)+`<div class="note" style="margin-top:12px">In time is the selfie time; hours count from the shift start. <b>Late</b> = more than 15 min after shift start (3 lates in a month = 1 half day). Tap <b>P</b> / <b>HD</b> / <b>A</b> / <b>L</b> on a card to correct it; <b>⋯</b> adds a reason, weekly off or holiday.</div>`};
+ A.atdSet=e=>{const x=(D.emp||[]).find(y=>y.id===e.dataset.id);A.attSet({dataset:{id:e.dataset.id,d:e.dataset.d,s:e.dataset.s}});if(x)toast(`${x.n.split(' ')[0]} → ${{P:'Present',HD:'Half day',A:'Absent',L:'Leave',WO:'Weekly off'}[e.dataset.s]}`)};
  A.adF=e=>{S.adF=e.dataset.f;render()}}
 document.head.insertAdjacentHTML('beforeend',`<style>
 .atd-cards{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px;margin:4px 0 16px}@media(max-width:1100px){.atd-cards{grid-template-columns:repeat(3,1fr)}}@media(max-width:600px){.atd-cards{grid-template-columns:repeat(2,1fr)}}
@@ -17277,6 +17282,19 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 .atd-loc{font-size:13px;color:#475467;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.atd-loc small{display:block;color:#98A2B3;font-size:11.5px}
 .atd-ch{border:1px solid #D0D5DD;background:#fff;color:#24408E;font:inherit;font-weight:700;font-size:13px;border-radius:10px;padding:7px 14px;cursor:pointer;transition:box-shadow .15s,background .15s}.atd-ch:hover{background:#EEF4FF;box-shadow:0 8px 18px -10px rgba(36,64,142,.5)}
 .atd-none{padding:28px;text-align:center;color:#667085}
+.atb-sum{background:#fff;border:1px solid #E6EAF0;border-radius:18px;padding:14px 16px;margin:4px 0 14px}.atb-sum>div:first-child{font-size:14px;color:#475467}.atb-sum>div:first-child b{font-size:26px;color:#101828;font-weight:800;margin-right:4px}.atb-sum span{color:#12A150;font-weight:700}
+.atb-seg{display:flex;height:8px;border-radius:9px;overflow:hidden;background:#EEF2F6;margin:10px 0 12px}.atb-seg i{display:block;height:100%}
+.atb-ch{display:flex;flex-wrap:wrap;gap:8px}.atb-ch button{display:inline-flex;align-items:center;gap:7px;border:1px solid #E4E7EC;background:#fff;border-radius:999px;padding:6px 12px;font:inherit;font-size:13px;font-weight:600;color:#344054;cursor:pointer}.atb-ch button i{width:8px;height:8px;border-radius:50%;background:var(--c)}.atb-ch button b{color:var(--c)}.atb-ch button.on{border-color:var(--c);background:color-mix(in srgb,var(--c) 10%,#fff);box-shadow:0 6px 16px -10px var(--c)}
+.atb{display:grid;grid-template-columns:repeat(5,minmax(230px,1fr));gap:12px;overflow-x:auto;padding-bottom:6px;scroll-snap-type:x mandatory}.atb.one{grid-template-columns:1fr}.atb.one .atb-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px}
+.atb-col{background:#F8FAFC;border:1px solid #E6EAF0;border-top:4px solid var(--c);border-radius:16px;padding:10px;scroll-snap-align:start;min-width:0}.atb-col.need{background:#FFFBF2;border-color:#F5D9A8;border-top-color:var(--c)}
+.atb-col header{display:flex;align-items:center;gap:8px;padding:2px 4px 10px;flex-wrap:wrap}.atb-col header i{width:9px;height:9px;border-radius:50%;background:var(--c)}.atb-col header b{font-size:14px;color:#101828}.atb-col header span{margin-left:auto;background:color-mix(in srgb,var(--c) 14%,#fff);color:var(--c);font-weight:800;font-size:12.5px;border-radius:999px;padding:2px 9px}.atb-col header small{width:100%;color:#B45309;font-size:11.5px;font-weight:700;padding-left:17px}
+.atb-cards{display:flex;flex-direction:column;gap:8px}.atb-none{color:#98A2B3;font-size:13px;text-align:center;padding:14px 0}
+.atb-k{background:#fff;border:1px solid #E9EDF2;border-radius:12px;padding:10px;box-shadow:0 1px 2px rgba(16,24,40,.04)}
+.atb-top{display:flex;align-items:center;gap:8px}.atb-call{flex:none;width:30px;height:30px;border-radius:9px;display:grid;place-items:center;background:#E7F6EE;color:#0F7A3D}.atb-call svg{width:15px;height:15px}
+.atb-who{display:flex;align-items:center;gap:10px;border:0;background:none;padding:0;text-align:left;cursor:pointer;font:inherit;width:100%;min-width:0}.atb-who>span:last-child{min-width:0}.atb-who b{display:block;font-size:13.5px;color:#101828;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.atb-who small{display:block;font-size:11.5px;color:#667085;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.atb-k .atd-av{width:32px;height:32px;border-radius:10px;font-size:12px}
+.atb-tm{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;font-size:12px;color:#667085;margin:8px 0}.atb-tm b{color:#101828}.atb-tm em{font-style:normal;font-size:11px;font-weight:700;padding:1px 7px;border-radius:999px}.atb-tm em.lt{background:#FFF1E6;color:#C2410C}.atb-tm em.ed{background:#F1F5F9;color:#475569}
+.atb-fx{display:grid;grid-template-columns:repeat(4,1fr) 30px;gap:4px}.atb-fx button{border:1px solid #E4E7EC;background:#fff;border-radius:8px;padding:5px 0;font:inherit;font-size:12px;font-weight:700;color:#475467;cursor:pointer}.atb-fx button:hover{border-color:#24408E;color:#24408E;box-shadow:0 4px 10px -6px #24408E}.atb-fx button.on{background:#24408E;border-color:#24408E;color:#fff}
+@media(max-width:700px){.atb{grid-template-columns:repeat(5,85%)}}
 @media(max-width:900px){.atd-r{grid-template-columns:1fr auto;row-gap:8px}.atd-t,.atd-loc{display:none}.atd-st{grid-column:1}.atd-ch{grid-row:1/3;grid-column:2}}
 </style>`);
 /* 15 Dec (Darshan): refreshing the page keeps you where you were (Tasks, HR Desk tab, company tab …) instead of jumping to the Dashboard.
@@ -17291,6 +17309,11 @@ document.head.insertAdjacentHTML('beforeend',`<style>
   const o=_r.apply(this,arguments);
   if(restored&&ready()){try{sessionStorage.setItem(K,JSON.stringify(take()))}catch(x){}}
   return o}}
+
+/* 18 Dec (Darshan): Catherine and Jayashree left long ago — they no longer appear in attendance; they stay in Employee Master under All / Exited. */
+{const OLD=['catherine','jayashree','jayshree'],_le=lvEmp;lvEmp=function(e){const x=_le.apply(this,arguments);if(x&&OLD.includes(String(x.n||'').trim().split(/\s+/)[0].toLowerCase())){x.st='Exited';x.login='Closed'}return x}}
+/* 18 Dec (Darshan): no double entries — if a real record for an exited person exists, the old "EX…" placeholder with the same name is dropped. */
+{const f1=e=>String(e.n||'').trim().split(/\s+/)[0].toLowerCase(),_r=render;render=function(){try{if(D.emp&&D.emp.some(e=>/^EX\d/.test(e.id))){const real=new Set(D.emp.filter(e=>!/^EX\d/.test(e.id)).map(f1));const n=D.emp.length;D.emp=D.emp.filter(e=>!(/^EX\d/.test(e.id)&&real.has(f1(e))));if(D.emp.length!==n&&typeof save==='function')save()}}catch(x){}return _r.apply(this,arguments)}}
 /* ===== Dashboard v7 (16 Dec 2026, Darshan) — one compact home for admins and for every employee =====
    Admin (Darshan / Nameera / HR): Today strip · Needs you · Companies · Team at a glance · Leads by CRM · Milestones.
    Employee: Today strip · My tasks (late + today) · My leads to call · My week + my targets.
