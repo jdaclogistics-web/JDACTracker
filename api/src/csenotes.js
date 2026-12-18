@@ -22,3 +22,36 @@ export async function cseNotes16Dec(env) {
   }
   return true
 }
+
+// 18 Dec (Darshan, by voice): task for Imran, Neetu, Balaji and Mohin — write the KYC + prohibited-items document
+// that the AI sales agent (Priya) will use, and start taking KYC from every client before booking.
+export async function seedKycDocTask18Dec(env, legacyPut, nowIso) {
+  const cid = 'kyc-doc-ai-agent-18dec'
+  if (await env.DB.prepare("SELECT 1 AS x FROM legacy_records WHERE tbl = 'tasks' AND json_extract(data, '$.cid') = ?").bind(cid).first()) return true
+  const emps = (await env.DB.prepare('SELECT id, legacy_id, name FROM employees WHERE active = 1').all()).results
+  const find = (n) => emps.find((e) => new RegExp('^' + n + '\\b', 'i').test(String(e.name || '')))
+  const P = ['Imran', 'Neetu', 'Balaji', 'Mohin'].map(find)
+  if (!P[0]) return false
+  const W = P.slice(1).filter(Boolean)
+  const { results: pr } = await env.DB.prepare("SELECT legacy_id, data FROM legacy_records WHERE tbl = 'projects'").all()
+  const cse = pr.map((r) => { try { return { lid: r.legacy_id, ...JSON.parse(r.data) } } catch { return {} } }).find((p) => /\bcse\b/i.test(String(p.name || '')))
+  const notes = 'What to do:\nMake one simple KYC document for the AI sales agent (Priya), and take KYC from every client before we ship for them.\n\n' +
+    'Steps:\n1. Write the list of KYC documents we need from a client (for example: GST certificate or PAN, Aadhaar of the owner, business address proof, contact person and mobile number).\n' +
+    '2. Write what the client must tell us about the product: what it is, its value, and whether it is fragile.\n' +
+    '3. Write the list of products we do NOT ship:\n   • Fragile products — not allowed\n   • Prohibited / banned products — not allowed\n   • Arms, ammunition, weapons and explosives — not allowed\n   • Add any other items our carriers do not accept\n' +
+    '4. Keep the language short and clear, so the AI sales agent can read it out to clients.\n5. Share the document with Darshan sir for approval, then with the AI sales agent team.\n6. From now on, take KYC from every client before booking, and check the product against the "not allowed" list.\n\n' +
+    'Done when:\nThe KYC document is approved, shared with the AI sales agent, and every new client booking has KYC taken.\n\nWho: Imran, Neetu, Balaji, Mohin'
+  const tid = await legacyPut(env, 'tasks', {
+    title: 'KYC document for the AI sales agent + take KYC from every client (no fragile / prohibited / arms items)',
+    status: 'To do', type: 'One-time', priority: 'High', start: '2026-12-18', due: '2026-12-21', notes,
+    projectId: cse ? (cse.id ?? cse.lid) : null, assigneeId: P[0].legacy_id ?? null, assignee_emp: P[0].id,
+    tags: [{ n: 'KYC', c: '#B42318' }], cid,
+    jp: { co: 'log', by: 'darshan', tags: ['KYC', 'AI sales agent'], st: 'To do', withEmp: W.map((e) => e.id) },
+    createdAt: nowIso(), createdBy_name: 'Darshan Soni',
+  })
+  const CK = ['List the KYC documents we need from a client', 'List the product details the client must share (item, value, fragile or not)',
+    'Write the "not allowed" list: fragile, prohibited, arms / ammunition / weapons / explosives', 'Get Darshan sir\'s approval on the document',
+    'Share the document with the AI sales agent team', 'Start taking KYC from every new client before booking']
+  for (let k = 0; k < CK.length; k++) await legacyPut(env, 'task_checklist', { taskId: tid, title: CK[k], done: 0, pos: k, createdAt: nowIso() })
+  return true
+}
