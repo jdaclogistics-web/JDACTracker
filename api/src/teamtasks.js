@@ -160,8 +160,10 @@ export function registerTeamTasks(on, X) {
     const list = Array.isArray(b.tasks) ? b.tasks.slice(0, 150) : []
     // 16 Dec (data-loss fix): 100 tasks were wiped by one screen in one go. A screen may delete at most 5 tasks per save;
     // a bigger batch of deletes is refused (the tasks stay) — real deletes are one or a few at a time.
-    const nDel = list.filter((x) => x && x.deleted).length
-    if (nDel > 5) { for (const x of list) if (x && x.deleted) x.__skipDel = true }
+    // 18 Dec: deletes chosen one by one in an admin's Exit plan (data.exitDel) do not count toward that limit
+    const isAdmW = !!w?.admin
+    const nDel = list.filter((x) => x && x.deleted && !(isAdmW && x.data && x.data.exitDel)).length
+    if (nDel > 5) { for (const x of list) if (x && x.deleted && !(isAdmW && x.data && x.data.exitDel)) x.__skipDel = true }
     const projects = await rows(env, 'projects'); const xen = new Set(projects.filter(isXen).map((p) => String(p.id)))
     const all = await rows(env, 'tasks')
     const out = {}, alerts = [], stale = []
@@ -2984,5 +2986,24 @@ export async function aiFiesta16Dec(env, legacyPut, nowIso) {
   const C = [['Plan the list of AI videos to make till 29 Dec (brand, idea, format)', hi], ['JDAC Logistics + Franchise AI videos', om || hi], ['GovaaBazaar + HR Consultancy AI videos', sw || hi], ['Jupiter + JDAC Studios AI videos', hi], ['Put all finished videos in Drive and share links here by 29 Dec', hi]]
   for (let k = 0; k < C.length; k++) await legacyPut(env, 'task_checklist', { taskId: tid, title: C[k][0], done: 0, pos: k, due: k === 0 ? '2026-12-17' : D, assignee_emp: C[k][1].id, createdAt: nowIso() })
   for (const e of [hi, ...W.map((x) => x[1])]) await pushNewTask(env, { title, due: D, assignee_emp: e.id, id: 'm16-ai-fiesta' }, 'Darshan sir')
+  return true
+}
+
+// 18 Dec (Darshan): Nameera sends Aman a strict mail to return the advance paid to him, and follows it up till it is returned — HR team
+export async function amanAdvance18Dec(env, legacyPut, nowIso) {
+  const DB = env.DB
+  if (await DB.prepare("SELECT 1 AS x FROM legacy_records WHERE tbl = 'tasks' AND json_extract(data, '$.cid') = 'm18-aman-advance'").first()) return true
+  const na = await DB.prepare("SELECT id, legacy_id FROM employees WHERE active = 1 AND (name LIKE 'Nameera%' OR name LIKE 'Namira%') ORDER BY id LIMIT 1").first()
+  if (!na) return false
+  const { results: P } = await DB.prepare("SELECT legacy_id, data FROM legacy_records WHERE tbl = 'projects'").all()
+  const hr = P.map((r) => ({ rid: r.legacy_id, d: JSON.parse(r.data) })).filter((x) => !/archiv|closed/i.test(String(x.d.status || '')) && !x.d.mergedInto).find((x) => /^hr\b|human/i.test(String(x.d.name || '').trim()))
+  const S0 = '2026-12-18', D = '2026-12-22', title = 'Mail Aman to return the advance paid to him — strict mail and follow up till returned'
+  const tid = await legacyPut(env, 'tasks', { title, status: 'To do', type: 'One-time', priority: 'High', start: S0, due: D,
+    notes: 'Aman has left JDAC. Send him a firm, formal mail asking him to return the advance amount paid to him: state the amount, the date it was paid, a clear deadline to return it and the account to pay into, and that further action will follow if it is not returned. Keep Darshan sir in CC.\n\nFollow up on the mail (mail + call) until the full amount is back, and record each follow-up here.',
+    projectId: hr ? (Number(hr.rid) || hr.rid) : null, assigneeId: na.legacy_id ?? null, assignee_emp: na.id, cid: 'm18-aman-advance',
+    jp: { co: 'log', by: 'darshan', o: 'nameera', st: 'To do', cc: ['darshan'], tags: ['HR', 'Exit'], with: [], withEmp: [] }, createdAt: nowIso(), createdBy_name: 'Darshan Soni' })
+  const C = [['Confirm the advance amount and date paid (with Accounts)', S0], ['Send the strict mail to Aman (Darshan sir in CC)', S0], ['Follow-up 1 — mail + call if no reply', '2026-12-20'], ['Follow-up 2 — final reminder with deadline', D], ['Advance received — confirm with Accounts', '2026-12-31']]
+  for (let k = 0; k < C.length; k++) await legacyPut(env, 'task_checklist', { taskId: tid, title: C[k][0], done: 0, pos: k, due: C[k][1], assignee_emp: na.id, createdAt: nowIso() })
+  await pushNewTask(env, { title, due: D, assignee_emp: na.id, id: 'm18-aman-advance' }, 'Darshan sir')
   return true
 }
