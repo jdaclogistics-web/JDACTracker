@@ -41,6 +41,18 @@ export function registerEncRead(on) {
         tasks.push({ rid: r.legacy_id, cid: d.cid || null, title: d.title, notes: d.notes || '', status: d.status, due: d.due || null, ae: d.assignee_emp ?? null, w: W, upd: d.updatedAt || null })
       }
       out = { emps, tasks }
+    } else if (what === 'emp') {
+      // one employee's login / app / attendance state (by first name), for fixing "can't log in / can't mark attendance"
+      const nm = String(url.searchParams.get('n') || '').slice(0, 30)
+      const { results: E } = await env.DB.prepare("SELECT id, name, username, active, role, team, designation, (phone IS NOT NULL AND phone <> '') has_phone, length(phone) phone_len, device_id IS NOT NULL dev_locked, app_login_at, joined_on FROM employees WHERE name LIKE ?").bind(nm + '%').all().catch((e) => ({ results: [{ err: e.message }] }))
+      const ids = E.map((e) => e.id).filter(Boolean)
+      const q = async (sql) => { try { return (await env.DB.prepare(sql).bind(...ids).all()).results } catch (e) { return [{ err: e.message }] } }
+      const ph = ids.map(() => '?').join(',') || 'NULL'
+      out = { emps: E,
+        devices: await q(`SELECT emp_id, model, maker, os, os_ver, apk, build, push, first_seen, last_seen, substr(device_id,1,8) dev FROM app_devices WHERE emp_id IN (${ph})`),
+        sessions: await q(`SELECT id, date, start_at, end_at FROM day_sessions WHERE emp_id IN (${ph}) ORDER BY rowid DESC LIMIT 5`),
+        marks: await q(`SELECT date, status, reason FROM attendance_marks WHERE emp_id IN (${ph}) ORDER BY rowid DESC LIMIT 5`),
+        audit: await q(`SELECT at, action, tbl FROM audit_log WHERE actor IN (${ph}) ORDER BY rowid DESC LIMIT 15`) }
     } else if (what === 'tasks2') {
       const { results } = await env.DB.prepare("SELECT legacy_id, data FROM legacy_records WHERE tbl = 'tasks' AND (json_extract(data, '$.title') LIKE 'Call Meg%' OR json_extract(data, '$.title') LIKE 'Find a budget stay for Aman%')").all()
       out = { rows: results.map((r) => ({ rid: r.legacy_id, size: r.data.length, data: r.data.slice(0, 6000) })) }
