@@ -907,7 +907,7 @@ html.in-frame #vbar{display:none!important}
 <body>
 <div id="app"></div>
 <script>
-const PANEL_BUILD='20261218100506';
+const PANEL_BUILD='20261218100645';
 
 'use strict';
 /* =================== helpers =================== */
@@ -16446,13 +16446,13 @@ const mlQA=x=>{const L=(x.qa||[]).filter(([q])=>!/^(full name|first name|last na
   [x.camp&&'Campaign: '+x.camp,x.adset&&'Ad set: '+x.adset,x.ad&&'Ad: '+x.ad,x.platform&&'Came from: '+({ig:'Instagram',fb:'Facebook'}[x.platform]||x.platform)].filter(Boolean).join('\n')+
   `\n\nName: ${x.n}\nPhone: ${x.ph?'+91 '+x.ph:'—'}${x.email?'\nEmail: '+x.email:''}`+
   (L.length?'\n\nQuestions asked on the form:\n'+L.map(([q,a],i)=>`${i+1}. ${q}\n   → ${a||'—'}`).join('\n'):'')};
-function mlAdd(x){if(!Array.isArray(D.wa))D.wa=[];if(x.hidden){const n0=D.wa.length;D.wa=D.wa.filter(c=>c.metaId!==x.id);if(D.wa.length!==n0)save();return false} /* 16 Dec: removed test lead */if(D.wa.some(c=>c.metaId===x.id))return false;
+function mlAdd(x){if(!Array.isArray(D.wa))D.wa=[];if(x.hidden){const n0=D.wa.length;D.wa=D.wa.filter(c=>c.metaId!==x.id);if(D.wa.length!==n0)save();return false} /* 16 Dec: removed test lead */{const ex=D.wa.find(c=>c.metaId===x.id);if(ex){/* 18 Dec: fill in ad details on older leads */let ch=0;[['campName',x.camp],['adset',x.adset],['ad',x.ad],['plat',x.platform],['ctm',x.created&&new Date(x.created).toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit',hour12:false,timeZone:'Asia/Kolkata'})]].forEach(([k,v])=>{if(v&&!ex[k]){ex[k]=v;ch=1}});if(ch)save();return false}}
  const ph=String(x.ph||''),dup=ph&&D.wa.find(c=>telOf(c.ph||'').slice(-10)===ph&&(c.seg||'')===x.seg);
  const d=String(x.created||'').slice(0,10)||TODAY,tm=new Date(x.created||Date.now()).toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit',hour12:false,timeZone:'Asia/Kolkata'}),desc=mlQA(x);
  if(dup){dup.metaId=x.id;dup.ms=[...(dup.ms||[]),{f:'note',by:'darshan',t:'Filled the lead form again\n\n'+desc,at:tm,d}];dup.unread=(dup.unread||0)+1;waLog(dup,'New lead form entry');return true}
  const team=x.co==='log'?'cse':((CM_CO.find(k=>k[0]===x.co)||[,,[x.co]])[2][0]||x.co);
  D.wa.unshift({id:nid('w'),metaId:x.id,co:x.co||'',n:x.n,ph:ph?ph.replace(/(\d{5})(\d{5})/,'$1 $2'):'',email:x.email||'',city:x.city||'',team,seg:x.seg||'',to:x.to&&P[x.to]?x.to:null,stg:'New lead',tags:[x.platform==='web'?'Website lead':'Meta lead'],lab:[],unread:1,
-  at:d,created:d,ctm:tm,src:x.platform==='web'?'Website · '+(x.formName||'form'):x.platform==='ig'?'Instagram lead ad':'Facebook lead ad',campName:x.camp||'',adset:x.adset||'',form:x.formName||'',qa:x.qa||[],desc,
+  at:d,created:d,ctm:tm,src:x.platform==='web'?'Website · '+(x.formName||'form'):x.platform==='ig'?'Instagram lead ad':'Facebook lead ad',campName:x.camp||'',adset:x.adset||'',ad:x.ad||'',plat:x.platform||'',organic:!!x.organic,page:x.page||'',form:x.formName||'',qa:x.qa||[],desc,
   log:[{at:d,t:(x.platform==='web'?'Lead from website form':'Lead from Meta form')+(x.camp?' · '+x.camp:'')}],ms:[{f:'note',by:'darshan',t:desc,at:tm,d}]});return true}
 async function mlPull(){if(ML.busy||!(typeof cmLive==='function'&&cmLive()))return;ML.busy=true;try{
  const r=await lapi('GET','/api/crm/leads?since='+encodeURIComponent(D.mlSince||''));let n=0,fr=0;
@@ -17343,6 +17343,20 @@ function cmCameTxt(c){const d=String(c.created||c.at||'').slice(0,10);if(!d)retu
   const el=document.createElement('div');el.className='cmcame'+(String(c.created||'').slice(0,10)===TODAY?' new':'');el.title='When this lead came in';el.textContent='🕒 '+t;el.title='Lead came in: '+t;
   const f=k.querySelector('.cmf');f?k.insertBefore(el,f):k.appendChild(el)})}}catch(x){}return o}}
 document.head.insertAdjacentHTML('beforeend',`<style>.cmcame{font-size:11.5px;color:#475467;background:#F2F4F7;border-radius:8px;padding:4px 8px;margin:6px 0 2px;display:inline-block}.cmcame.new{background:#E7F6EE;color:#0F7A3D;font-weight:700}</style>`);
+
+/* 18 Dec (Darshan): CRM — see where a lead came from. Meta leads carry a clear badge (Instagram ad / Facebook ad / Website form) on the card, and the lead's Overview shows "Where this lead came from": platform, campaign, ad set, ad, form, and when it arrived. */
+function cmOrigin(c){const s=String(c.src||''),p=c.plat||(/instagram/i.test(s)?'ig':/facebook/i.test(s)?'fb':/website/i.test(s)?'web':'');
+ if(p==='ig')return ['ig','📸 Instagram ad · Meta','#C13584'];if(p==='fb')return ['fb','📘 Facebook ad · Meta','#1877F2'];if(p==='web')return ['web','🌐 Website form','#0F766E'];if(c.metaId)return ['fb','Meta lead ad','#1877F2'];return null}
+{const _r=render;render=function(){const o=_r.apply(this,arguments);try{if(S.v==='crm'){const M=new Map((D.wa||[]).map(c=>[String(c.id),c]));
+ document.querySelectorAll('.cmc[data-cid]').forEach(k=>{if(k.querySelector('.cmorig'))return;const c=M.get(k.dataset.cid),g=c&&cmOrigin(c);if(!g)return;
+  const el=document.createElement('div');el.className='cmorig';el.style.setProperty('--oc',g[2]);el.textContent=g[1]+(c.campName?' · '+c.campName:'');el.title=[g[1],c.campName&&'Campaign: '+c.campName,c.adset&&'Ad set: '+c.adset,c.ad&&'Ad: '+c.ad,c.form&&'Form: '+c.form].filter(Boolean).join('\n');
+  const t=k.querySelector('.cmcame')||k.querySelector('.cmf');t?k.insertBefore(el,t):k.appendChild(el)})}}catch(x){}return o}}
+function cmOriginBox(c){const g=cmOrigin(c);if(!g&&!c.campName)return '';
+ const R=[['Came from',g?g[1]:(c.src||'—')],['Campaign',c.campName],['Ad set',c.adset],['Ad',c.ad],['Lead form',c.form],['Web page',c.page],['Came in',cmCameTxt(c)]].filter(x=>x[1]);
+ return `<div class="lpad" style="--oc:${g?g[2]:'#475467'}"><div class="lpad-h">📣 Where this lead came from</div>${R.map(([k,v])=>`<div class="lpad-r"><span>${k}</span><b>${h(String(v))}</b></div>`).join('')}${c.organic?'<div class="lpad-n">Organic — filled the form without clicking a paid ad.</div>':''}${g&&g[0]!=='web'&&!c.campName?'<div class="lpad-n">Campaign name not received from Meta for this lead.</div>':''}</div>`}
+{const _r=render;render=function(){const o=_r.apply(this,arguments);try{if(S.v==='crm'||S.v==='chat')document.querySelectorAll('.cmdg').forEach(g=>{if(g.nextElementSibling&&g.nextElementSibling.classList.contains('lpad'))return;const s=g.querySelector('select[data-id]');const c=s&&(D.wa||[]).find(x=>x.id===s.dataset.id);if(!c)return;const b=cmOriginBox(c);if(b){g.insertAdjacentHTML('afterend',b);const o0=g.querySelector('select[data-ch="wcCamp"] option[value=""]'),og=cmOrigin(c);if(o0&&og&&og[0]!=='web')o0.textContent='Meta ad — details below'}})}catch(x){}return o}}
+document.head.insertAdjacentHTML('beforeend',`<style>.cmorig{font-size:11.5px;font-weight:700;color:var(--oc);background:color-mix(in srgb,var(--oc) 10%,#fff);border:1px solid color-mix(in srgb,var(--oc) 25%,#fff);border-radius:8px;padding:3px 8px;margin:6px 6px 0 0;display:inline-block;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lpad{grid-column:1/-1;border:1px solid color-mix(in srgb,var(--oc) 25%,#fff);border-left:4px solid var(--oc);background:color-mix(in srgb,var(--oc) 5%,#fff);border-radius:12px;padding:10px 12px;margin:0 0 12px}.lpad-h{font-weight:800;font-size:13px;color:#101828;margin-bottom:6px}.lpad-r{display:flex;gap:10px;font-size:12.5px;padding:3px 0}.lpad-r span{width:90px;flex:none;color:#667085}.lpad-r b{color:#101828;font-weight:600;word-break:break-word}.lpad-n{font-size:12px;color:#667085;margin-top:4px}</style>`);
 /* ===== Dashboard v7 (16 Dec 2026, Darshan) — one compact home for admins and for every employee =====
    Admin (Darshan / Nameera / HR): Today strip · Needs you · Companies · Team at a glance · Leads by CRM · Milestones.
    Employee: Today strip · My tasks (late + today) · My leads to call · My week + my targets.
