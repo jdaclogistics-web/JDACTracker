@@ -356,7 +356,7 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 {const _pv=V.people;V.people=function(){let out=_pv.apply(this,arguments);try{if(!['darshan','nameera'].includes(S.me)||D.bdayOff)return out;
  out=out.replace(/<div class="bdnote" role="status">[\s\S]*?<\/small><\/div><\/div>/,'');
  const mon=TODAY.slice(5,7),A=(D.emp||[]).filter(e=>e.st==='Active'&&e.dob&&e.dob.length>=10),L=A.map(e=>({e,n:empBdayIn(e.dob)})).filter(x=>x.n>=0&&(x.n<=1||addD(TODAY,x.n).slice(5,7)===mon)).sort((a,b)=>a.n-b.n);
- if(!L.length)return out;const when=n=>n===0?'today':n===1?'tomorrow':new Date(addD(TODAY,n)+'T12:00:00').toLocaleDateString('en-IN',{day:'numeric',month:'short'});
+ /* 18 Dec (later): the header pills (same as Employee Master) show birthdays on every HR tab — no separate strip */return out;const when=n=>n===0?'today':n===1?'tomorrow':new Date(addD(TODAY,n)+'T12:00:00').toLocaleDateString('en-IN',{day:'numeric',month:'short'});
  const strip=`<div class="bdstrip" role="status"><span class="bds-i">🎂</span><span class="bds-l">Birthdays</span>${L.map(x=>`<span class="bds-c ${x.n<=1?'soon':''}"><b>${h(String(x.e.n).split(' ')[0])}${x.e.n.split(' ')[1]?' '+h(x.e.n.split(' ')[1][0]):''}</b> ${when(x.n)}${x.n<=1?` · turns ${empAge(x.e.dob)+(x.n===0?0:1)}`:''}</span>`).join('')}</div>`;
  const i=out.indexOf('<div class="hrxh-t">');const j=i>=0?out.indexOf('</div></div>',out.indexOf('<button class="btn hrxh-add"',i)):-1;
  const k=out.indexOf('<button class="btn hrxh-add"');const end=k>=0?out.indexOf('</button></div>',k):-1;

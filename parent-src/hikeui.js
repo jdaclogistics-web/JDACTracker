@@ -61,7 +61,7 @@ function nsFix(){document.querySelectorAll('button.ac.NS,span.ac.NS').forEach(b=
 {const _r=render;render=function(){const o=_r.apply(this,arguments);try{nsFix()}catch(x){}return o}}
 document.head.insertAdjacentHTML('beforeend',`<style>.ac.NS{display:inline-flex;align-items:center;justify-content:center;line-height:1;font-size:9.5px!important;font-weight:800;letter-spacing:-.1px;white-space:nowrap;padding:0 3px!important;min-width:40px;background:#FFF1E6!important;color:#C2410C!important;border:1px dashed #F59E0B!important}.ac.NS small{font-size:8.5px;font-weight:800;letter-spacing:.2px;margin-top:1px;text-transform:uppercase}</style>`);
 /* 11 Dec (Darshan): upcoming birthdays move up into the HR Desk header (next to the search bar), with a clean date badge */
-{const _pv=V.people;V.people=function(){let o=_pv.apply(this,arguments);if(S.ptab!=='master'||!['nameera','darshan'].includes(S.me))return o;
+{const _pv=V.people;V.people=function(){let o=_pv.apply(this,arguments);/* 18 Dec: on every HR Desk tab */if(!['nameera','darshan'].includes(S.me))return o;
  const L=D.emp.filter(e=>e.st==='Active'&&e.dob&&empBdayIn(e.dob)<=30).sort((a,b)=>empBdayIn(a.dob)-empBdayIn(b.dob)).slice(0,4);
  o=o.replace(/<div class="bdline">[\s\S]*?<\/div>/,'');if(!L.length)return o;
  const pill=e=>{const n=empBdayIn(e.dob),d=new Date(addD(TODAY,n)+'T12:00:00'),w=n===0?'Today 🎉':n===1?'Tomorrow':d.toLocaleDateString('en-IN',{weekday:'long'});

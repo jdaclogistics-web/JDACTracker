@@ -907,7 +907,7 @@ html.in-frame #vbar{display:none!important}
 <body>
 <div id="app"></div>
 <script>
-const PANEL_BUILD='20261218112910';
+const PANEL_BUILD='20261218120359';
 
 'use strict';
 /* =================== helpers =================== */
@@ -16250,7 +16250,7 @@ function nsFix(){document.querySelectorAll('button.ac.NS,span.ac.NS').forEach(b=
 {const _r=render;render=function(){const o=_r.apply(this,arguments);try{nsFix()}catch(x){}return o}}
 document.head.insertAdjacentHTML('beforeend',`<style>.ac.NS{display:inline-flex;align-items:center;justify-content:center;line-height:1;font-size:9.5px!important;font-weight:800;letter-spacing:-.1px;white-space:nowrap;padding:0 3px!important;min-width:40px;background:#FFF1E6!important;color:#C2410C!important;border:1px dashed #F59E0B!important}.ac.NS small{font-size:8.5px;font-weight:800;letter-spacing:.2px;margin-top:1px;text-transform:uppercase}</style>`);
 /* 11 Dec (Darshan): upcoming birthdays move up into the HR Desk header (next to the search bar), with a clean date badge */
-{const _pv=V.people;V.people=function(){let o=_pv.apply(this,arguments);if(S.ptab!=='master'||!['nameera','darshan'].includes(S.me))return o;
+{const _pv=V.people;V.people=function(){let o=_pv.apply(this,arguments);/* 18 Dec: on every HR Desk tab */if(!['nameera','darshan'].includes(S.me))return o;
  const L=D.emp.filter(e=>e.st==='Active'&&e.dob&&empBdayIn(e.dob)<=30).sort((a,b)=>empBdayIn(a.dob)-empBdayIn(b.dob)).slice(0,4);
  o=o.replace(/<div class="bdline">[\s\S]*?<\/div>/,'');if(!L.length)return o;
  const pill=e=>{const n=empBdayIn(e.dob),d=new Date(addD(TODAY,n)+'T12:00:00'),w=n===0?'Today 🎉':n===1?'Tomorrow':d.toLocaleDateString('en-IN',{weekday:'long'});
@@ -17525,7 +17525,7 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 {const _pv=V.people;V.people=function(){let out=_pv.apply(this,arguments);try{if(!['darshan','nameera'].includes(S.me)||D.bdayOff)return out;
  out=out.replace(/<div class="bdnote" role="status">[\s\S]*?<\/small><\/div><\/div>/,'');
  const mon=TODAY.slice(5,7),A=(D.emp||[]).filter(e=>e.st==='Active'&&e.dob&&e.dob.length>=10),L=A.map(e=>({e,n:empBdayIn(e.dob)})).filter(x=>x.n>=0&&(x.n<=1||addD(TODAY,x.n).slice(5,7)===mon)).sort((a,b)=>a.n-b.n);
- if(!L.length)return out;const when=n=>n===0?'today':n===1?'tomorrow':new Date(addD(TODAY,n)+'T12:00:00').toLocaleDateString('en-IN',{day:'numeric',month:'short'});
+ /* 18 Dec (later): the header pills (same as Employee Master) show birthdays on every HR tab — no separate strip */return out;const when=n=>n===0?'today':n===1?'tomorrow':new Date(addD(TODAY,n)+'T12:00:00').toLocaleDateString('en-IN',{day:'numeric',month:'short'});
  const strip=`<div class="bdstrip" role="status"><span class="bds-i">🎂</span><span class="bds-l">Birthdays</span>${L.map(x=>`<span class="bds-c ${x.n<=1?'soon':''}"><b>${h(String(x.e.n).split(' ')[0])}${x.e.n.split(' ')[1]?' '+h(x.e.n.split(' ')[1][0]):''}</b> ${when(x.n)}${x.n<=1?` · turns ${empAge(x.e.dob)+(x.n===0?0:1)}`:''}</span>`).join('')}</div>`;
  const i=out.indexOf('<div class="hrxh-t">');const j=i>=0?out.indexOf('</div></div>',out.indexOf('<button class="btn hrxh-add"',i)):-1;
  const k=out.indexOf('<button class="btn hrxh-add"');const end=k>=0?out.indexOf('</button></div>',k):-1;
