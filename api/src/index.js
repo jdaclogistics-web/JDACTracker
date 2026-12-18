@@ -2020,6 +2020,37 @@ async function runMigrations(env) {
       if (n) { st.tkProj = L; st.updatedAt = new Date().toISOString(); await env.DB.prepare("UPDATE legacy_records SET data = ? WHERE tbl = 'team_settings' AND legacy_id = 'main'").bind(JSON.stringify(st)).run() } }
     await mark('mig_aman_proj_18dec')
   } catch (e) { console.error('aman proj', e?.message) } }
+  // 18 Dec (Darshan): projects clean-up after Aman left — only Regional Carriers stays (Darshan, due 31 Dec);
+  // Franchise: store layout → Swapnil + Himanshu by 31 Jan, the 3 store-opening tasks deleted; BD Sales Kit deleted;
+  // Franchise Development, Business Development and Vendor Development projects deleted
+  if (!(await done('mig_proj_clean_18dec'))) { try {
+    const DB = env.DB, at = new Date().toISOString(), GONE = ['pj_franchise', 'pj_bizdev', 'pj_vendor']
+    const emp = (q) => DB.prepare('SELECT id, legacy_id FROM employees WHERE active = 1 AND name LIKE ? ORDER BY id LIMIT 1').bind(q).first()
+    const sw = await emp('Swapnil%'), hi = await emp('Himanshu%')
+    const { results: TR } = await DB.prepare("SELECT legacy_id, data FROM legacy_records WHERE tbl = 'tasks'").all()
+    const T = TR.map((r) => ({ rid: r.legacy_id, d: JSON.parse(r.data) })).filter((x) => !x.d.deleted)
+    const put = (x) => { x.d.updatedAt = at; return DB.prepare("UPDATE legacy_records SET data = ? WHERE tbl = 'tasks' AND legacy_id = ?").bind(JSON.stringify(x.d), x.rid).run() }
+    const pjOf = (x) => String(((x.d.jp || {}).pj) || '')
+    const ttl = (x) => String(x.d.title || '')
+    for (const x of T) {
+      const t = ttl(x), inFr = pjOf(x) === 'pj_franchise' || /franchis/i.test(t)
+      if (x.d.cid === 'aman-dec-T11' || (/^\s*BD sales kit/i.test(t))) { x.d.deleted = true; x.d.deletedBy = 'Darshan (projects clean-up)'; await put(x); continue }
+      if (inFr && (/first franchis\w*\s+store\s+live/i.test(t) || /layout done.*material/i.test(t) || /^first franchis\w*\s+store\b(?!.*layout)/i.test(t))) { x.d.deleted = true; x.d.deletedBy = 'Darshan (projects clean-up)'; await put(x); continue }
+      if (inFr && /store layout/i.test(t) && sw) {
+        x.d.assignee_emp = sw.id; x.d.assigneeId = sw.legacy_id ?? null; x.d.due = '2027-01-31'
+        x.d.jp = { ...(x.d.jp || {}), o: 'swapnil', with: hi ? ['himanshu'] : [], withEmp: hi ? [hi.id] : [] }
+        if (/done|complete/i.test(String(x.d.status || ''))) { x.d.status = 'To do'; x.d.jp.st = 'To do' }
+      }
+      if (x.d.cid === 'aman-dec-T5') x.d.due = '2026-12-31'
+      if (GONE.includes(pjOf(x))) { x.d.jp = { ...(x.d.jp || {}) }; delete x.d.jp.pj }
+      if (GONE.includes(pjOf(x)) || x.d.cid === 'aman-dec-T5' || (inFr && /store layout/i.test(t))) await put(x)
+    }
+    const r = await DB.prepare("SELECT data FROM legacy_records WHERE tbl = 'team_settings' AND legacy_id = 'main'").first()
+    if (r) { const st = JSON.parse(r.data); st.tkProj = (Array.isArray(st.tkProj) ? st.tkProj : []).filter((p) => !GONE.includes(p.id))
+      const rc = st.tkProj.find((p) => p.id === 'pj_regional'); if (rc) { rc.own = 'darshan'; rc.due = '2026-12-31' }
+      st.updatedAt = at; await DB.prepare("UPDATE legacy_records SET data = ? WHERE tbl = 'team_settings' AND legacy_id = 'main'").bind(JSON.stringify(st)).run() }
+    await mark('mig_proj_clean_18dec'); dropCache()
+  } catch (e) { console.error('proj clean', e?.message) } }
   if (!(await done('mig_wa_dup_16dec'))) { try {
     const { results } = await env.DB.prepare("SELECT legacy_id, data FROM legacy_records WHERE tbl = 'tasks' AND upper(trim(json_extract(data, '$.title'))) = 'WHATSAPP API INTEGRATION' AND COALESCE(json_extract(data, '$.deleted'), 0) = 0").all()
     if (results.length > 1) {
