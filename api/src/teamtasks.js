@@ -3007,3 +3007,27 @@ export async function amanAdvance18Dec(env, legacyPut, nowIso) {
   await pushNewTask(env, { title, due: D, assignee_emp: na.id, id: 'm18-aman-advance' }, 'Darshan sir')
   return true
 }
+
+// 19 Dec (Darshan): Himanshu checks the new AWS Amplify free (Basic) plan properly — what it is, what it gives, whether we can use it
+export async function amplify19Dec(env, legacyPut, nowIso) {
+  const DB = env.DB
+  if (await DB.prepare("SELECT 1 AS x FROM legacy_records WHERE tbl = 'tasks' AND json_extract(data, '$.cid') = 'm19-aws-amplify'").first()) return true
+  const hi = await DB.prepare("SELECT id, legacy_id FROM employees WHERE active = 1 AND name LIKE 'Himanshu%' ORDER BY id LIMIT 1").first()
+  if (!hi) return false
+  const { results: P } = await DB.prepare("SELECT legacy_id, data FROM legacy_records WHERE tbl = 'projects'").all()
+  const L = P.map((r) => ({ rid: r.legacy_id, d: JSON.parse(r.data) })).filter((x) => !/archiv|closed/i.test(String(x.d.status || '')) && !x.d.mergedInto)
+  const it = L.find((x) => /^(it\b|it team|xenmag)/i.test(String(x.d.name || '').trim())) || L.find((x) => /^admin/i.test(String(x.d.name || '').trim()))
+  const S0 = '2026-12-19', D = '2026-12-23', title = 'Check AWS Amplify free plan — what it gives and whether we can host on it'
+  const notes = 'AWS relaunched Amplify on 30 Nov 2026 with a free "Basic" plan (no time limit): website hosting + PostgreSQL database + user login + data API in one AWS account. Paid: Pro $20/month, Pro Plus $45/month.\n\n' +
+    'Basic (free) per month: 5 vCPU-hours compute incl. builds, 400 GB-hours memory, 1 million CDN requests, 100 GB data transfer, 100 BCU-hours backend per backend, 2 GB database storage; up to 25 apps, 2 backends. No overage on Basic — when a limit runs out, the site or backend PAUSES till next month (site stops serving after 1M requests / 100 GB). Backends pause after 7 days of no use.\n\n' +
+    'Separate offer: new AWS accounts also get up to $200 Free Tier credits ($100 at sign-up + $100 by trying services) for 6 months.\n\n' +
+    'Not covered: custom domain DNS (Route 53), CloudWatch logs beyond 5 GB, other AWS services.\n\n' +
+    'Check properly and report to Darshan sir: is it available in the Mumbai (India) region, does it fit our sites (Next.js / static / WordPress?), would 5 vCPU-hours and 1M requests be enough for jdac.in or our landing pages, and what it would cost us vs today (Hostinger / Cloudflare). Sources: docs.aws.amazon.com/amplify (Pricing and spend limits), aws.amazon.com/amplify/pricing'
+  const tid = await legacyPut(env, 'tasks', { title, status: 'To do', type: 'One-time', priority: 'Medium', start: S0, due: D, notes,
+    projectId: it ? (Number(it.rid) || it.rid) : null, assigneeId: hi.legacy_id ?? null, assignee_emp: hi.id, cid: 'm19-aws-amplify',
+    jp: { co: 'log', by: 'darshan', o: 'himanshu', st: 'To do', cc: ['darshan'], tags: ['Server', 'Research'], with: [], withEmp: [] }, createdAt: nowIso(), createdBy_name: 'Darshan Soni' })
+  const C = [['Read the Amplify Basic plan: allowances, limits, what pauses when a limit runs out', S0], ['Check Mumbai (India) region and which of our sites/tech it can host', '2026-12-20'], ['Try a free test deploy of one landing page (no card, Basic plan only)', '2026-12-22'], ['One-page summary to Darshan sir: fit or not, limits, cost vs Hostinger/Cloudflare', D]]
+  for (let k = 0; k < C.length; k++) await legacyPut(env, 'task_checklist', { taskId: tid, title: C[k][0], done: 0, pos: k, due: C[k][1], assignee_emp: hi.id, createdAt: nowIso() })
+  await pushNewTask(env, { title, due: D, assignee_emp: hi.id, id: 'm19-aws-amplify' }, 'Darshan sir')
+  return true
+}
