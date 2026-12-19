@@ -3031,3 +3031,32 @@ export async function amplify19Dec(env, legacyPut, nowIso) {
   await pushNewTask(env, { title, due: D, assignee_emp: hi.id, id: 'm19-aws-amplify' }, 'Darshan sir')
   return true
 }
+
+// 19 Dec (Darshan): Swapnil makes 2 home-care videos (podcast / news-influencer style), edited, by 12:30 pm today
+export async function homeCare19Dec(env, legacyPut, nowIso) {
+  const DB = env.DB
+  if (await DB.prepare("SELECT 1 AS x FROM legacy_records WHERE tbl = 'tasks' AND json_extract(data, '$.cid') = 'm19-homecare-videos'").first()) return true
+  const sw = await DB.prepare("SELECT id, legacy_id FROM employees WHERE active = 1 AND name LIKE 'Swapnil%' ORDER BY id LIMIT 1").first()
+  if (!sw) return false
+  const { results: P } = await DB.prepare("SELECT legacy_id, data FROM legacy_records WHERE tbl = 'projects'").all()
+  const mk = P.map((r) => ({ rid: r.legacy_id, d: JSON.parse(r.data) })).filter((x) => !/archiv|closed/i.test(String(x.d.status || '')) && !x.d.mergedInto).find((x) => /^(marketing|smm)/i.test(String(x.d.name || '').trim()))
+  const T = '2026-12-19', title = 'Home care — 2 videos, podcast / news-influencer style, edited — give Darshan sir by 12:30 pm today'
+  const notes = 'Make 2 short videos (Reels, 9:16, 30–60 sec, Hinglish) in a podcast or news-influencer style — one person talking to camera, natural, not like an ad. People should feel like SAVING the video.\n\n' +
+    'Message: treatment has become very expensive, but most people do not know that home care can give hospital-like care at home — oxygen, hospital bed, monitor, nursing — at a very affordable cost, rentals from only ₹599 a month. So a patient can recover relaxed at home for 2–3 months.\n\n' +
+    'RULE: never speak against hospitals or name any hospital. Hospitals are for emergencies and surgery; home care is for the long recovery after. Respect hospitals, show the USP of home care.\n\n' +
+    '6 script angles — Darshan sir picks 2 (start with ★ if no reply):\n' +
+    '1. ★ "Did you know?" news-style — "Hospital ka bill ₹5,000 a day… par recovery ghar pe bhi ho sakti hai." Fact → shock → ₹599/month → save this.\n' +
+    '2. ★ Podcast clip — two people talking (host + guest), guest explains: after discharge, the same setup at home — bed, oxygen, monitor, nurse visits.\n' +
+    '3. "3 things nobody tells you after discharge" — list format, very saveable.\n' +
+    '4. Family story — son/daughter taking care of a parent at home, calm and relaxed instead of running to the hospital daily.\n' +
+    '5. Cost comparison on screen — a month of recovery: hospital stay vs home care setup (no hospital names), ends with "from ₹599/month".\n' +
+    '6. Myth vs fact — "Ghar pe hospital-level care possible nahi" → MYTH, with what equipment and nursing can do at home.\n\n' +
+    'End both with a soft CTA: "Save this for your family" + our number / link. Proper editing: captions, cuts, B-roll of equipment, music low under voice.'
+  const tid = await legacyPut(env, 'tasks', { title, status: 'To do', type: 'One-time', priority: 'Urgent', start: T, due: T, notes,
+    projectId: mk ? (Number(mk.rid) || mk.rid) : null, assigneeId: sw.legacy_id ?? null, assignee_emp: sw.id, cid: 'm19-homecare-videos',
+    jp: { co: 'jupiter', by: 'darshan', o: 'swapnil', st: 'To do', cc: ['darshan'], tags: ['Home care', 'Video', 'Reels'], with: [], withEmp: [] }, createdAt: nowIso(), createdBy_name: 'Darshan Soni' })
+  const C = [['Pick 2 of the 6 angles (★ ones if no reply) and write the 2 scripts', T], ['Shoot both videos — natural, podcast / news style', T], ['Edit properly — captions, B-roll, music, CTA', T], ['Send both edited videos to Darshan sir by 12:30 pm', T]]
+  for (let k = 0; k < C.length; k++) await legacyPut(env, 'task_checklist', { taskId: tid, title: C[k][0], done: 0, pos: k, due: C[k][1], assignee_emp: sw.id, createdAt: nowIso() })
+  await pushNewTask(env, { title, due: T, assignee_emp: sw.id, id: 'm19-homecare-videos' }, 'Darshan sir')
+  return true
+}
