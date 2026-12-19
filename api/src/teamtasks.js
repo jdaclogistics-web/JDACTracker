@@ -3060,3 +3060,30 @@ export async function homeCare19Dec(env, legacyPut, nowIso) {
   await pushNewTask(env, { title, due: T, assignee_emp: sw.id, id: 'm19-homecare-videos' }, 'Darshan sir')
   return true
 }
+
+// 19 Dec (Darshan): Marketing team redesigns all ~6 Jupiter Equipment Google Ads landing pages to get more leads
+export async function jupiterLP19Dec(env, legacyPut, nowIso) {
+  const DB = env.DB
+  if (await DB.prepare("SELECT 1 AS x FROM legacy_records WHERE tbl = 'tasks' AND json_extract(data, '$.cid') = 'm19-jupiter-lp'").first()) return true
+  const emp = (q) => DB.prepare('SELECT id, legacy_id, name FROM employees WHERE active = 1 AND name LIKE ? ORDER BY id LIMIT 1').bind(q).first()
+  const { results: P } = await DB.prepare("SELECT legacy_id, data FROM legacy_records WHERE tbl = 'projects'").all()
+  const mk = P.map((r) => ({ rid: r.legacy_id, d: JSON.parse(r.data) })).filter((x) => !/archiv|closed/i.test(String(x.d.status || '')) && !x.d.mergedInto).find((x) => /^marketing/i.test(String(x.d.name || '').trim()))
+  let lead = null
+  if (mk && mk.d.manager_emp != null) lead = await DB.prepare('SELECT id, legacy_id, name FROM employees WHERE id = ? AND active = 1').bind(Number(mk.d.manager_emp)).first()
+  const sw = await emp('Swapnil%'), hi = await emp('Himanshu%'), om = await emp('Om Parvate%') || await emp('Om P%')
+  const owner = lead || sw
+  if (!owner) return false
+  const key = (e) => String(e.name || '').trim().split(/\s+/)[0].toLowerCase() + (/^om\s+p/i.test(e.name || '') ? 'parvate' : '')
+  const W = [sw, hi, om].filter((e) => e && e.id !== owner.id)
+  const S0 = '2026-12-19', D = '2026-12-31', title = 'Redesign all Jupiter Equipment Google Ads landing pages (~6) to get more leads'
+  const notes = 'All the landing pages we use for Jupiter Equipment Google Ads (about 6) must be properly redesigned — professional, standard, and planned to bring more and better leads.\n\n' +
+    'For every page:\n• One clear offer above the fold (product + "rent from ₹…/month" + city), matching the Google ad keyword it gets traffic from\n• Big Call and WhatsApp buttons, sticky on mobile; short lead form (name, phone, equipment, area)\n• Trust: real photos of our equipment, delivery and setup, reviews, years in business, "delivered in hours"\n• Clear rental price list, what is included (delivery, installation, service), FAQs\n• Fast on mobile (under 3 sec), works on slow networks\n• Conversion tracking checked: form submit, call click, WhatsApp click → Google Ads\n\n' +
+    'Plan first, then build. Show Darshan sir the plan and the first redesigned page before doing the rest.'
+  const tid = await legacyPut(env, 'tasks', { title, status: 'To do', type: 'One-time', priority: 'High', start: S0, due: D, notes,
+    projectId: mk ? (Number(mk.rid) || mk.rid) : null, assigneeId: owner.legacy_id ?? null, assignee_emp: owner.id, cid: 'm19-jupiter-lp',
+    jp: { co: 'jupiter', by: 'darshan', o: key(owner), st: 'To do', cc: ['darshan'], tags: ['Jupiter', 'Landing page', 'Google Ads'], with: W.map(key), withEmp: W.map((e) => e.id) }, createdAt: nowIso(), createdBy_name: 'Darshan Soni' })
+  const C = [['List all Jupiter Google Ads landing pages with their ad keywords, leads and cost per lead today', '2026-12-21'], ['Redesign plan: structure, offer, copy and design for each page — show Darshan sir', '2026-12-23'], ['Redesign the first page and get it approved', '2026-12-26'], ['Redesign the remaining pages', '2026-12-30'], ['Check tracking (form, call, WhatsApp) and go live; compare leads after 1 week', D]]
+  for (let k = 0; k < C.length; k++) await legacyPut(env, 'task_checklist', { taskId: tid, title: C[k][0], done: 0, pos: k, due: C[k][1], assignee_emp: owner.id, createdAt: nowIso() })
+  for (const e of [owner, ...W]) await pushNewTask(env, { title, due: D, assignee_emp: e.id, id: 'm19-jupiter-lp' }, 'Darshan sir')
+  return true
+}
