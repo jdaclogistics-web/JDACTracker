@@ -3535,3 +3535,34 @@ export async function claudeChat21Dec(env, legacyPut, nowIso) {
   for (let k = 0; k < C.length; k++) await legacyPut(env, 'task_checklist', { taskId: tid, title: C[k], done: 0, pos: k, due: D, assignee_emp: da.id, createdAt: nowIso() })
   return true
 }
+
+// 21 Dec (Darshan): daily CSE performance check — Om (performance marketing) owns the report, Nameera makes the team act on it, Darshan in for the first days
+export async function cseDaily21Dec(env, legacyPut, nowIso) {
+  const DB = env.DB
+  if (await DB.prepare("SELECT 1 AS x FROM legacy_records WHERE tbl = 'tasks' AND json_extract(data, '$.cid') = 'm21-cse-daily'").first()) return true
+  const emp = (q) => DB.prepare('SELECT id, legacy_id FROM employees WHERE active = 1 AND name LIKE ? ORDER BY id LIMIT 1').bind(q).first()
+  const om = await emp('Om Parvate%') || await emp('Om P%')
+  const na = await DB.prepare("SELECT id, legacy_id FROM employees WHERE active = 1 AND (name LIKE 'Nameera%' OR name LIKE 'Namira%') ORDER BY id LIMIT 1").first()
+  const da = await DB.prepare("SELECT id FROM employees WHERE active = 1 AND (role = 'boss' OR name LIKE 'Darshan%') ORDER BY CASE WHEN role = 'boss' THEN 0 ELSE 1 END LIMIT 1").first()
+  if (!om) return false
+  const { results: P } = await DB.prepare("SELECT legacy_id, data FROM legacy_records WHERE tbl = 'projects'").all()
+  const mk = P.map((r) => ({ rid: r.legacy_id, d: JSON.parse(r.data) })).filter((x) => !/archiv|closed/i.test(String(x.d.status || '')) && !x.d.mergedInto).find((x) => /^marketing/i.test(String(x.d.name || '').trim()))
+  const T = '2026-12-21', title = 'Daily CSE performance check — calls, talk time, lead stages, tags, revenue (per person, per campaign)'
+  const notes = 'Why: on 21 Dec we found the team was not being checked after the monitoring moved away — Mohin made 2 calls on Saturday, Balaji 13, Neetu 25, Imran 32 against 250–300 leads a day; out of 1,554 leads (13–21 Dec) about 46% sit in Contacted / Chase / no stage, and not a single booking has revenue entered. This must never happen again.\n\n' +
+    'Who: Om (performance marketing) owns this report every day. If the report or the data is not right, Om tells Nameera, and Nameera makes sure the people do the work. Darshan sir sits in for the first days, then it runs between Om and Nameera — it never stops as long as these positions exist.\n\n' +
+    'Every day, per person (Neetu, Imran, Mohin, Balaji, and the AI agent Priya) from Superfone + CRM:\n' +
+    '• Calls: outgoing, incoming, missed — and TALK TIME (the main target now: talk time per head goes up only when they really talk to customers, again and again).\n' +
+    '• Lead stages: how many leads came, how many are stuck in Contacted / Chase 1 / Chase 2 / Open / no stage — nothing should stay without a stage.\n' +
+    '• Tags and customer segment filled on every lead.\n' +
+    '• Revenue entered against every booking (by number) — revenue per campaign and per person.\n' +
+    '• Campaign-wise: leads, conversions and revenue per campaign (WhatsApp CTA and the others).\n' +
+    '• Priya (AI agent): how many leads she called and how fast — potential leads must be called instantly by the team.\n\n' +
+    'Targets per person (talk time, calls, conversions): set with Darshan sir and written here.'
+  const tid = await legacyPut(env, 'tasks', { title, status: 'To do', type: 'Recurring', priority: 'Urgent', start: T, due: T, notes,
+    projectId: mk ? (Number(mk.rid) || mk.rid) : null, assigneeId: om.legacy_id ?? null, assignee_emp: om.id, cid: 'm21-cse-daily',
+    jp: { co: 'log', by: 'darshan', o: 'om', st: 'To do', tags: ['CSE', 'Daily report', 'Targets'], with: ['nameera', 'darshan'].filter((k) => (k === 'nameera' ? na : da)), withEmp: [na && na.id, da && da.id].filter(Boolean), rep: { on: true, f: 'daily', sid: 'cse-daily-check' } }, createdAt: nowIso(), createdBy_name: 'Darshan Soni' })
+  const C = ['Pull yesterday\'s calls, talk time and missed calls per person (Superfone)', 'Lead stages: count stuck in Contacted / Chase / Open / no stage, per person', 'Check tags and revenue entered on every booking; revenue per campaign', 'Share the report with Nameera and Darshan sir — compare with each person\'s target', 'Nameera talks to anyone below target the same day']
+  for (let k = 0; k < C.length; k++) await legacyPut(env, 'task_checklist', { taskId: tid, title: C[k], done: 0, pos: k, assignee_emp: k === 4 && na ? na.id : om.id, createdAt: nowIso() })
+  for (const e of [om, na].filter(Boolean)) await pushNewTask(env, { title, due: T, assignee_emp: e.id, id: 'm21-cse-daily' }, 'Darshan sir')
+  return true
+}
