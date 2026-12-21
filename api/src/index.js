@@ -2059,6 +2059,29 @@ async function runMigrations(env) {
       await DB.prepare("UPDATE legacy_records SET data = ? WHERE tbl = 'tasks' AND legacy_id = ?").bind(JSON.stringify(d), r.legacy_id).run()
       await mark('mig_claude_kr_21dec'); dropCache() }
   } catch (e) { console.error('claude kr', e?.message) } }
+  // 21 Dec (Darshan): describe the Claude-in-task-chat idea properly
+  if (!(await done('mig_claude_desc_21dec'))) { try {
+    const DB = env.DB, at = new Date().toISOString()
+    const r = await DB.prepare("SELECT legacy_id, data FROM legacy_records WHERE tbl = 'tasks' AND json_extract(data, '$.cid') = 'm21-claude-chat'").first()
+    if (r) { const d = JSON.parse(r.data)
+      d.title = 'Claude inside every task chat — find the possibilities with Krisam'
+      d.priority = 'High'
+      d.notes = 'What we are trying to do:\nPut Claude (Claude API) inside the chat/comments window of every task in the tracker. Any employee, from that same window, can chat with Claude and get the task done right there:\n' +
+        '• Ask Claude to help with the work itself — write, plan, calculate, draft mails/letters, check things.\n' +
+        '• Attach files (photos, PDFs, sheets) and let Claude read and use them.\n' +
+        '• Create whatever they need — a document, a letter, a plan, a creative brief — and get it back as a PDF or a link, ready to share.\n' +
+        '• Update the task status with a proper description — Claude writes a clear update from what they say, so Darshan sir and Nameera see exactly where it stands.\n' +
+        'If this works, most tasks can be completed inside the tracker itself.\n\n' +
+        'To find out with Krisam:\n• Is it possible, and how: task chat → our server → Claude → answer back in the chat (API key only on our server, never in the app).\n' +
+        '• Cost per month for our team, and a monthly spend limit.\n• Who gets it (all staff or some) and what Claude may do: answer/create only, or also change task status.\n' +
+        '• Attachments in, PDF/link out — how files are stored and shared.\n• Time to build it with XENMAG, then try with one team first.'
+      d.jp = { ...(d.jp || {}), with: [...new Set([...((d.jp || {}).with || []), 'krishna'])] }; d.updatedAt = at
+      await DB.prepare("UPDATE legacy_records SET data = ? WHERE tbl = 'tasks' AND legacy_id = ?").bind(JSON.stringify(d), r.legacy_id).run()
+      await DB.prepare("DELETE FROM legacy_records WHERE tbl = 'task_checklist' AND CAST(json_extract(data, '$.taskId') AS TEXT) = ?").bind(String(r.legacy_id)).run()
+      const C = [['Meet Krisam: is Claude-in-task-chat possible, and how', '2026-12-22'], ['Cost per month + spend limit + who gets it', '2026-12-23'], ['Attachments in, PDF/link out, status updates — confirm all are possible', '2026-12-23'], ['Build plan and timeline with XENMAG; try with one team first', '2026-12-24']]
+      for (let k = 0; k < C.length; k++) await legacyPut(env, 'task_checklist', { taskId: r.legacy_id, title: C[k][0], done: 0, pos: k, due: C[k][1], assignee_emp: d.assignee_emp, createdAt: at })
+      await mark('mig_claude_desc_21dec'); dropCache() }
+  } catch (e) { console.error('claude desc', e?.message) } }
   if (!(await done('mig_shubham_21dec'))) { try { if (await shubhamExit21Dec(env, legacyPut, nowIso)) { await mark('mig_shubham_21dec'); dropCache() } } catch (e) { console.error('shubham', e?.message) } }
   if (!(await done('mig_transkit_21dec'))) { try { if (await transKit21Dec(env, legacyPut, nowIso)) { await mark('mig_transkit_21dec'); dropCache() } } catch (e) { console.error('transkit', e?.message) } }
   // 21 Dec (Darshan): the transporters creative task moves to the Marketing team — Darshan with Himanshu (Balaji kept in CC to use the kit)
