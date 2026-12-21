@@ -3291,3 +3291,21 @@ export async function shubhamExit21Dec(env, legacyPut, nowIso) {
   await pushNewTask(env, { title: t2, due: END, assignee_emp: sh.id, id: 'm21-shubham-close' }, 'Darshan sir')
   return true
 }
+
+// 21 Dec (Darshan): vendor document task → Marketing Team, JDAC Logistics; Darshan with Himanshu and Balaji; due today
+export async function vendorDocMkt21Dec(env, nowIso) {
+  const DB = env.DB
+  const { results } = await DB.prepare("SELECT legacy_id, data FROM legacy_records WHERE tbl = 'tasks' AND json_extract(data, '$.cid') = 'm21-balaji-vendor-doc'").all()
+  const L = results.map((r) => ({ rid: r.legacy_id, d: JSON.parse(r.data) })).filter((x) => !x.d.deleted)
+  if (!L.length) return false
+  const emp = (q) => DB.prepare('SELECT id FROM employees WHERE active = 1 AND name LIKE ? ORDER BY id LIMIT 1').bind(q).first()
+  const hi = await emp('Himanshu%'), ba = await emp('Balaji%')
+  const { results: P } = await DB.prepare("SELECT legacy_id, data FROM legacy_records WHERE tbl = 'projects'").all()
+  const mk = P.map((r) => ({ rid: r.legacy_id, d: JSON.parse(r.data) })).filter((x) => !/archiv|closed/i.test(String(x.d.status || '')) && !x.d.mergedInto).find((x) => /^(marketing|smm)/i.test(String(x.d.name || '').trim()))
+  for (const x of L) {
+    const jp = { ...(x.d.jp || {}), co: 'log', with: ['himanshu', 'balaji'], withEmp: [hi, ba].filter(Boolean).map((e) => e.id) }
+    const nd = { ...x.d, title: 'Send the vendor document — Darshan, Himanshu, Balaji', due: '2026-12-21', projectId: mk ? (Number(mk.rid) || mk.rid) : x.d.projectId, jp, updatedAt: nowIso(), updatedBy_name: 'Darshan Soni' }
+    await DB.prepare("UPDATE legacy_records SET data = ? WHERE tbl = 'tasks' AND legacy_id = ?").bind(JSON.stringify(nd), String(x.rid)).run()
+  }
+  return true
+}
