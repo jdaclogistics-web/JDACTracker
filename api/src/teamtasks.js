@@ -55,7 +55,9 @@ export function registerTeamTasks(on, X) {
   // the boss login (Darshan) always sees everything, whatever name is on the login; Nameera by name
   // 16 Dec (fix): any admin login (boss / hr / developer — Darshan's and Nameera's logins are admin logins) gets EVERY task from the server.
   // The panel itself still shows other admins only their own tasks. Only staff logins are filtered on the server.
-  const isTopEmp = (me) => !!me && (['boss', 'hr', 'developer'].includes(me.role) || TOP_RE.test(String(me.name || '').trim()) || TOP_RE.test(String(me.username || '').trim()) || /director|\bmd\b|owner|founder/i.test(String(me.designation || '')))
+  // 21 Dec (Darshan): Mital is a Director but sees only her own tasks + the Directors Team
+  const NOT_TOP_RE = /^\W*(mital|meetal|mittal)\b/i
+  const isTopEmp = (me) => !!me && !NOT_TOP_RE.test(String(me.name || '').trim()) && (['boss', 'hr', 'developer'].includes(me.role) || TOP_RE.test(String(me.name || '').trim()) || TOP_RE.test(String(me.username || '').trim()) || /director|\bmd\b|owner|founder/i.test(String(me.designation || '')))
   const nmParts = (n) => String(n || '').toLowerCase().replace(/[^a-z ]/g, ' ').split(/\s+/).filter(Boolean)
   const nameKeys = (n) => { const p = nmParts(n); if (!p.length) return []; const f = p[0], l = p[p.length - 1]; return [...new Set([f, p.join(''), p.length > 1 ? f + l[0] : f, p.length > 1 ? f + l : f])] }
   // the panel stores people by a short key (jp.o, jp.by, jp.cc…); every saved task also carries the owner's employee id,
@@ -3564,5 +3566,33 @@ export async function cseDaily21Dec(env, legacyPut, nowIso) {
   const C = ['Pull yesterday\'s calls, talk time and missed calls per person (Superfone)', 'Lead stages: count stuck in Contacted / Chase / Open / no stage, per person', 'Check tags and revenue entered on every booking; revenue per campaign', 'Share the report with Nameera and Darshan sir — compare with each person\'s target', 'Nameera talks to anyone below target the same day']
   for (let k = 0; k < C.length; k++) await legacyPut(env, 'task_checklist', { taskId: tid, title: C[k], done: 0, pos: k, assignee_emp: k === 4 && na ? na.id : om.id, createdAt: nowIso() })
   for (const e of [om, na].filter(Boolean)) await pushNewTask(env, { title, due: T, assignee_emp: e.id, id: 'm21-cse-daily' }, 'Darshan sir')
+  return true
+}
+
+// 21 Dec 2026 (Darshan): Mital Soni (Director, Darshan's wife) gets a login, and a "Directors Team" holds Darshan + Mital.
+// Login: User ID = her Employee ID, password = her mobile. Directors don't mark attendance.
+// Access: staff-style — she sees only her own tasks and the Directors Team (not every task like Darshan / Nameera).
+export async function directors21Dec(env, legacyPut, nowIso) {
+  const PHONE = '9137032085'
+  // only on the real team database (not an empty/test one)
+  const real = await env.DB.prepare("SELECT COUNT(*) AS n FROM employees WHERE active = 1 AND emp_code LIKE 'JD%'").first()
+  if (!real || real.n < 10) return false
+  let mi = await env.DB.prepare("SELECT id, legacy_id FROM employees WHERE phone = ? OR lower(name) LIKE 'mital%'").bind(PHONE).first()
+  if (!mi) {
+    const r = await env.DB.prepare("SELECT MAX(CAST(SUBSTR(emp_code, 3) AS INTEGER)) AS n FROM employees WHERE emp_code LIKE 'JD%'").first()
+    const code = 'JD' + ((r?.n || 1000) + 1)
+    await env.DB.prepare("INSERT INTO employees (username, name, phone, pass_hash, role, team, designation, department, work_location, joining_date, emp_code, documents, status) VALUES (?, 'Mital Soni', ?, 'phone', 'employee', 'Office', 'Director', 'Directors', 'Pune HO', '2026-12-21', ?, ?, 'Active')")
+      .bind(code, PHONE, code, 'Email: meetal.jdac@gmail.com').run()
+    mi = await env.DB.prepare('SELECT id, legacy_id FROM employees WHERE phone = ?').bind(PHONE).first()
+  }
+  const da = await env.DB.prepare("SELECT id, legacy_id FROM employees WHERE active = 1 AND name LIKE 'Darshan%' ORDER BY id LIMIT 1").first()
+  if (!mi || !da) return false
+  const { results: pr } = await env.DB.prepare("SELECT data FROM legacy_records WHERE tbl = 'projects'").all()
+  const ex = pr.map((r) => JSON.parse(r.data)).find((p) => /^directors?\s*team$/i.test(String(p.name || '').trim()))
+  const pid = ex ? ex.id : await legacyPut(env, 'projects', { name: 'Directors Team', status: 'Active', color: '#24408E', createdAt: nowIso(), createdBy_name: 'Darshan Soni' })
+  const { results: mem } = await env.DB.prepare("SELECT data FROM legacy_records WHERE tbl = 'project_members'").all()
+  const M = mem.map((r) => JSON.parse(r.data)).filter((x) => String(x.projectId) === String(pid))
+  for (const e of [da, mi]) if (!M.some((x) => Number(x.emp_id) === e.id))
+    await legacyPut(env, 'project_members', { projectId: pid, personId: e.legacy_id ?? null, emp_id: e.id, role: 'Member', createdAt: nowIso() })
   return true
 }
