@@ -30,6 +30,22 @@
       }).catch(()=>{}).finally(()=>{checking=false})
     }
     if(!access?.admin&&!access?.email)return
+    if(access.admin){
+      document.querySelectorAll('nav [data-company-mail],.sb-nav [data-company-mail],.bnav [data-company-mail]').forEach(b=>b.remove())
+      const side=document.querySelector('.mail .mside')
+      const phone=document.querySelector('nav.nav [data-tab="chat"].on') && document.getElementById('hout')
+      const target=side||phone
+      if(target && !document.querySelector('[data-company-mail="inside"]')){
+        const btn=document.createElement('button')
+        btn.type='button';btn.dataset.companyMail='inside'
+        btn.className=side?'btn w':''
+        btn.textContent=side?'Company Mail':'Mail'
+        btn.onclick=e=>{e.stopPropagation();openMail()}
+        if(side)side.prepend(btn)
+        else phone.before(btn)
+      }
+      return
+    }
     document.querySelectorAll('.sb-nav [data-v="tasks"],nav.nav [data-tab="tasks"],.bnav [data-v="tasks"]').forEach(task=>{
       if(task.parentNode.querySelector('[data-company-mail]'))return
       const btn=document.createElement('button')
@@ -39,6 +55,11 @@
       task.after(btn)
     })
   }
+  document.addEventListener('click',e=>{
+    if(!access?.admin||authKey!==token())return
+    if(!e.target.closest('button[data-a="chm"][data-t="email"],button[data-a="mcTab"][data-t="email"]'))return
+    setTimeout(()=>{if(access?.admin&&authKey===token())openMail()},0)
+  },true)
   window.installCompanyMail=install
   window.addEventListener('jdac-logout',()=>{dialog?.close();access=null;authKey=null;last=0;document.querySelectorAll('[data-company-mail]').forEach(b=>b.remove())})
   window.addEventListener('storage',e=>{if(e.key==='jdac_token'||!e.key)dialog?.close()})
@@ -94,13 +115,14 @@
       run({action:'status'},a=>{
         access=a
         if(a.email)box({email:a.email})
+        else if(a.admin&&a.ready)directory(true,true)
         else screen(a.ready?'Your mailbox has not been connected. Contact your admin.':'Server setup pending.')
       })
     }
     q('#own').onclick=mine
-    function directory(settings){
+    function directory(settings,own=false){
       screen('')
-      run({action:'directory'},({rows})=>{
+      run({action:'directory'},({rows,adminId})=>{
         const choices=settings?rows:rows.filter(r=>r.email)
         screen('<label>Employee<select><option value="">Select employee</option></select></label><div id="config"></div>')
         const pick=q('select')
@@ -111,7 +133,7 @@
           if(!r)return
           if(!settings)return box(r)
           cfg.innerHTML=`<form autocomplete="off"><b>${escape(r.name)}</b> · ${r.email?(r.enabled?'Connected':'Employee access off'):'Not connected'}
-          <label>Company email<input type="email" name="email" required value="${escape(r.email)}" placeholder="name@jdac.in"></label>
+          <label>Company email<input type="email" name="email" required value="${escape(r.email||(r.id===adminId?'darshan@jdac.in':''))}" placeholder="name@jdac.in"></label>
           <label>Mailbox password<input type="password" name="password" autocomplete="new-password" required maxlength="256"></label>
           <small>Save verifies both servers and enables Mail. Disabling access keeps the mailbox in cPanel and available to the authorised admin.</small>
           <div class="tools"><button class="primary">Save &amp; Connect</button></div></form>`
@@ -125,6 +147,10 @@
           if(r.enabled)q('.tools').append(button('Disable employee access',()=>{
             if(confirm('Disable Tracker mail access for '+r.name+'?'))mutate({action:'disable',emp:r.id},'Employee access disabled.')
           }))
+        }
+        if(own && choices.some(r=>r.id===adminId)){
+          pick.value=String(adminId)
+          pick.onchange()
         }
       })
     }
