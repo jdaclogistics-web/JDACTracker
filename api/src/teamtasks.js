@@ -3240,3 +3240,23 @@ export async function vendorKit21Dec(env, legacyPut, nowIso) {
   for (let k = 0; k < C.length; k++) await legacyPut(env, 'task_checklist', { taskId: tid, title: C[k][0], done: 0, pos: k, due: C[k][1], assignee_emp: da.id, createdAt: nowIso() })
   return true
 }
+
+// 21 Dec (Darshan): Darshan makes a creative for local transporters and adds it to the local transporters kit, for Balaji to send to his contacts
+export async function transKit21Dec(env, legacyPut, nowIso) {
+  const DB = env.DB
+  if (await DB.prepare("SELECT 1 AS x FROM legacy_records WHERE tbl = 'tasks' AND json_extract(data, '$.cid') = 'm21-transporter-creative'").first()) return true
+  const da = await DB.prepare("SELECT id, legacy_id FROM employees WHERE active = 1 AND (role = 'boss' OR name LIKE 'Darshan%') ORDER BY CASE WHEN role = 'boss' THEN 0 ELSE 1 END LIMIT 1").first()
+  const ba = await DB.prepare("SELECT id, legacy_id FROM employees WHERE active = 1 AND name LIKE 'Balaji%' ORDER BY id LIMIT 1").first()
+  if (!da) return false
+  const { results: P } = await DB.prepare("SELECT legacy_id, data FROM legacy_records WHERE tbl = 'projects'").all()
+  const ad = P.map((r) => ({ rid: r.legacy_id, d: JSON.parse(r.data) })).filter((x) => !/archiv|closed/i.test(String(x.d.status || '')) && !x.d.mergedInto).find((x) => /^admin/i.test(String(x.d.name || '').trim()))
+  const S0 = '2026-12-21', D = '2026-12-22', title = 'Creative for local transporters — add it to the local transporters kit for Balaji'
+  const notes = 'Make a creative for local transporters (what JDAC offers them and why to join us) and add it to the local transporters kit, so Balaji can use it and send it to his transporter contacts any way he wants (WhatsApp, mail, print).\n\nKeep a short 4-line text version with it that Balaji can paste with the creative.'
+  const tid = await legacyPut(env, 'tasks', { title, status: 'To do', type: 'One-time', priority: 'High', start: S0, due: D, notes,
+    projectId: ad ? (Number(ad.rid) || ad.rid) : null, assigneeId: da.legacy_id ?? null, assignee_emp: da.id, cid: 'm21-transporter-creative',
+    jp: { co: 'log', by: 'darshan', o: 'darshan', st: 'To do', tags: ['Vendor development', 'Transporters kit'], with: ba ? ['balaji'] : [], withEmp: ba ? [ba.id] : [] }, createdAt: nowIso(), createdBy_name: 'Darshan Soni' })
+  const C = [['Make the creative for local transporters', S0], ['Write the 4-line text to go with it', S0], ['Add both to the local transporters kit', D], ['Share the kit with Balaji', D]]
+  for (let k = 0; k < C.length; k++) await legacyPut(env, 'task_checklist', { taskId: tid, title: C[k][0], done: 0, pos: k, due: C[k][1], assignee_emp: da.id, createdAt: nowIso() })
+  if (ba) await pushNewTask(env, { title, due: D, assignee_emp: ba.id, id: 'm21-transporter-creative' }, 'Darshan sir')
+  return true
+}

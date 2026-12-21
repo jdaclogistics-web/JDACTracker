@@ -1957,6 +1957,7 @@ async function runMigrations(env) {
   if (!(await done('mig_balaji_vdoc_21dec'))) { try { if (await balajiVendorDoc21Dec(env, legacyPut, nowIso)) { await mark('mig_balaji_vdoc_21dec'); dropCache() } } catch (e) { console.error('balaji vdoc', e?.message) } }
   if (!(await done('mig_satan_21dec'))) { try { if (await satAnalysis21Dec(env, legacyPut, nowIso)) { await mark('mig_satan_21dec'); dropCache() } } catch (e) { console.error('sat analysis', e?.message) } }
   if (!(await done('mig_jupclose_21dec'))) { try { if (await jupiterClose21Dec(env, legacyPut, nowIso)) { await mark('mig_jupclose_21dec'); dropCache() } } catch (e) { console.error('jup close', e?.message) } }
+  if (!(await done('mig_transkit_21dec'))) { try { if (await transKit21Dec(env, legacyPut, nowIso)) { await mark('mig_transkit_21dec'); dropCache() } } catch (e) { console.error('transkit', e?.message) } }
   if (!(await done('mig_xenmag_21dec'))) { try { if (await xenmag21Dec(env, legacyPut, nowIso)) { await mark('mig_xenmag_21dec'); dropCache() } } catch (e) { console.error('xenmag', e?.message) } }
   if (!(await done('mig_jupiter_lp_19dec'))) { try { if (await jupiterLP19Dec(env, legacyPut, nowIso)) { await mark('mig_jupiter_lp_19dec'); dropCache() } } catch (e) { console.error('jupiter lp', e?.message) } }
   if (!(await done('mig_homecare_19dec'))) { try { if (await homeCare19Dec(env, legacyPut, nowIso)) { await mark('mig_homecare_19dec'); dropCache() } } catch (e) { console.error('homecare', e?.message) } }
