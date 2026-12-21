@@ -3266,8 +3266,8 @@ export async function shubhamExit21Dec(env, legacyPut, nowIso) {
   const DB = env.DB
   if (await DB.prepare("SELECT 1 AS x FROM legacy_records WHERE tbl = 'tasks' AND json_extract(data, '$.cid') = 'm21-shubham-close'").first()) return true
   const emp = (q) => DB.prepare('SELECT id, legacy_id FROM employees WHERE active = 1 AND name LIKE ? ORDER BY id LIMIT 1').bind(q).first()
-  const sh = await emp('Shubham%'), na = await DB.prepare("SELECT id, legacy_id FROM employees WHERE active = 1 AND (name LIKE 'Nameera%' OR name LIKE 'Namira%') ORDER BY id LIMIT 1").first()
-  if (!sh || !na) return false
+  const sh = await emp('Shubham%') || await DB.prepare("SELECT id, legacy_id FROM employees WHERE name LIKE 'Shubham%' ORDER BY active DESC, id DESC LIMIT 1").first(), na = await DB.prepare("SELECT id, legacy_id FROM employees WHERE active = 1 AND (name LIKE 'Nameera%' OR name LIKE 'Namira%') ORDER BY id LIMIT 1").first()
+  if (!sh || !na) { console.error('shubham exit: missing', !!sh, !!na); return false }
   const { results: P } = await DB.prepare("SELECT legacy_id, data FROM legacy_records WHERE tbl = 'projects'").all()
   const L = P.map((r) => ({ rid: r.legacy_id, d: JSON.parse(r.data) })).filter((x) => !/archiv|closed/i.test(String(x.d.status || '')) && !x.d.mergedInto)
   const pj = (re) => { const x = L.find((y) => re.test(String(y.d.name || '').trim())); return x ? (Number(x.rid) || x.rid) : null }
