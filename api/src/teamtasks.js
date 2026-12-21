@@ -3437,3 +3437,54 @@ export async function ecom21Dec(env, legacyPut, nowIso) {
       await DB.prepare("UPDATE legacy_records SET data = ? WHERE tbl = 'tasks' AND legacy_id = ?").bind(JSON.stringify({ ...d, assignee_emp: E.ny.id, assigneeId: E.ny.legacy_id ?? null, jp, updatedAt: nowIso(), updatedBy_name: 'Darshan Soni' }), String(g.legacy_id)).run() } }
   return true
 }
+
+// 21 Dec (Darshan, call — part 2): inbound receptionist training; Neetu daily money summary; Superfone AI agent → our Tracker (IT, 31 Dec);
+// Jupiter Google Ads → CRM (Nayan); Neetu + Imran 60 regular customers; break-even + target incentives (Darshan + Nameera, before Sat 26 Dec);
+// the IT task Darshan made (AI calling agent / receptionist / WhatsApp chatbot) given to Himanshu → Darshan, Nameera, Krisam, Nayan
+export async function calls21DecB(env, legacyPut, nowIso) {
+  const DB = env.DB
+  const emp = (q) => DB.prepare('SELECT id, legacy_id FROM employees WHERE active = 1 AND name LIKE ? ORDER BY id LIMIT 1').bind(q).first()
+  const da = await DB.prepare("SELECT id, legacy_id FROM employees WHERE active = 1 AND (role = 'boss' OR name LIKE 'Darshan%') ORDER BY CASE WHEN role = 'boss' THEN 0 ELSE 1 END LIMIT 1").first()
+  if (!da) return false
+  const A = { da, na: await emp('Nameera%'), ne: await emp('Neetu%'), im: await emp('Imran%'), ny: await emp('Nayan%'), hi: await emp('Himanshu%'), ba: await emp('Balaji%'), mo: await emp('Mohin%') }
+  const K = { da: 'darshan', na: 'nameera', ne: 'neetu', im: 'imran', ny: 'nayan', hi: 'himanshu', ba: 'balaji', mo: 'mohin', kr: 'krishna' }
+  const { results: P } = await DB.prepare("SELECT legacy_id, data FROM legacy_records WHERE tbl = 'projects'").all()
+  const PJ = P.map((r) => ({ rid: r.legacy_id, d: JSON.parse(r.data) })).filter((x) => !/archiv|closed/i.test(String(x.d.status || '')) && !x.d.mergedInto)
+  const team = (re) => { const x = PJ.find((p) => re.test(String(p.d.name || '').trim())); return x ? (Number(x.rid) || x.rid) : null }
+  const T = '2026-12-21'
+  const have = async (cid) => !!(await DB.prepare("SELECT 1 AS x FROM legacy_records WHERE tbl = 'tasks' AND json_extract(data, '$.cid') = ?").bind(cid).first())
+  const mk = async ({ cid, title, tm, o, w = [], due, notes, tags, subs = [], type = 'One-time', co = 'log', pj }) => {
+    if (await have(cid)) return
+    const owner = A[o] || da, W = w.filter((k) => k === 'kr' || A[k])
+    const id = await legacyPut(env, 'tasks', { title, status: 'To do', type, priority: 'High', start: T, due, notes, projectId: tm, assigneeId: owner.legacy_id ?? null, assignee_emp: owner.id, cid,
+      jp: { co, ...(pj ? { pj } : {}), by: 'darshan', o: A[o] ? K[o] : 'darshan', st: 'To do', tags, with: W.map((k) => K[k]), withEmp: W.filter((k) => A[k]).map((k) => A[k].id) }, createdAt: nowIso(), createdBy_name: 'Darshan Soni' })
+    for (let k = 0; k < subs.length; k++) await legacyPut(env, 'task_checklist', { taskId: id, title: subs[k][0], done: 0, pos: k, due: subs[k][2] || due, assignee_emp: (A[subs[k][1]] || owner).id, createdAt: nowIso() })
+    for (const k of [o, ...W]) if (A[k] && A[k].id !== da.id) await pushNewTask(env, { title, due, assignee_emp: A[k].id, id: cid }, 'Darshan sir')
+  }
+  const cse = team(/^cse/i), it = team(/^(it\b|it team|xenmag)/i), adm = team(/^admin/i)
+  await mk({ cid: 'm21b-receptionist', title: 'Inbound receptionist training — AI receptionist routes every call to the right person', tm: cse, o: 'na', w: ['da'], due: '2026-12-23', tags: ['AI sales agent', 'Inbound'],
+    notes: 'Train the AI receptionist (inbound calls) on Superfone. One number for everything — the receptionist first finds out what the caller wants, then transfers:\n• Vendor (local transporter wants to join) → Balaji\n• E-commerce seller → Mohin\n• Seller / order booking → Neetu / Imran\n• HR (jobs / HR consultancy) → Snehal\n\nBase: the inbound document we already made. Set the routing rule for each role.\n\nWho: Nameera, Darshan',
+    subs: [['Write the routing rule for each role (vendor, e-commerce, seller, HR)', 'na'], ['Train the receptionist from the inbound document + routing', 'na'], ['Test calls for each kind of caller', 'da'], ['Fix mistakes from the daily inbound inputs', 'na']] })
+  await mk({ cid: 'm21b-neetu-summary', title: 'Daily: Neetu posts today\'s summary in the group — payments received, orders booked, revenue', tm: cse, o: 'ne', due: T, type: 'Daily', tags: ['Daily report'],
+    notes: 'Every evening Neetu posts a simple message in the group with what she closed today:\n• Money received today (₹)\n• Number of orders booked\n• Revenue of those orders (₹)\n\nThis is for now, while she uses the Superfone CRM. Later it comes straight from the Tracker once Superfone is in our CRM.\n\nWho: Neetu', subs: [['Post today\'s summary in the group: payments received, orders booked, revenue', 'ne']] })
+  await mk({ cid: 'm21b-agent-tracker', title: 'Our own AI sales agent in the Tracker — learn from Superfone, then build it in our CRM (with XENMAG)', tm: it, o: 'da', w: ['na', 'kr', 'ny'], due: '2026-12-31', tags: ['AI sales agent', 'XENMAG'],
+    notes: 'Right now we build the AI agent on Superfone. Goal: learn how Superfone does it (and its limits), then build our own AI sales agent inside our Tracker CRM — complete the agent and run it from the Tracker.\n\nHow these agents work: the voice bot only talks; the thinking comes from the AI connected behind it (it sends each customer question to the AI and speaks the answer).\n\nRoadmap with XENMAG, one chapter at a time (1–3 days each), each one built, explained to us and handed over:\n1. AI sales agent (calling) + the AI behind it\n2. WhatsApp bot — which one, how to connect, flows\n3. Calling numbers — which platform, inbound calls, routing to each person\nAlso find out: one person on many CRMs (Logistics, Jupiter …) — how calls are limited/routed so a person only gets the calls of their CRM.\n\nTwo separate daily meetings with XENMAG: one for development, one for bugs from the whole team — so new development and bugs don\'t block each other.\n\nTarget 31 Dec — if not possible, we extend.\n\nWho: Darshan, Nameera, Krisam, Nayan',
+    subs: [['Understand how Superfone\'s agent works and its limits', 'na', '2026-12-23'], ['Roadmap with XENMAG — chapters and dates', 'da', '2026-12-23'], ['Chapter 1: AI sales agent in the Tracker (with the AI behind it)', 'ny'], ['Chapter 2: WhatsApp bot in the Tracker', 'ny'], ['Chapter 3: calling numbers + routing', 'ny'], ['Two daily meetings set with XENMAG: development + bugs', 'da', T]] })
+  await mk({ cid: 'm21b-jup-gads-crm', title: 'Jupiter Google Ads leads straight into a Jupiter CRM in the Tracker (for Nadeem)', tm: it, o: 'ny', w: ['da'], due: '2026-12-24', co: 'jupiter', tags: ['Jupiter', 'Google Ads', 'CRM'],
+    notes: 'Connect Jupiter Equipment\'s Google Ads leads directly into a Jupiter CRM in our Tracker (like Meta ads → Tracker). We make that CRM for Nadeem, and Nadeem works the leads from there.\n\n(Done so far: Delhivery API and Meta ads → Tracker — Darshan sir to review.)\n\nWho: Nayan, Darshan',
+    subs: [['Jupiter CRM in the Tracker, ready for Nadeem', 'ny'], ['Google Ads lead form → Jupiter CRM, automatic', 'ny'], ['Test lead arrives in the CRM', 'ny'], ['Darshan sir reviews: Delhivery API + Meta ads → Tracker', 'da']] })
+  await mk({ cid: 'm21b-regulars60', title: 'Sellers: 60 regular customers — Neetu + Imran (30 each), new leads → regulars', tm: cse, o: 'ne', w: ['im'], due: '2027-01-31', tags: ['Sellers', 'Regular customers'],
+    notes: 'Neetu and Imran stay one sellers team (one WhatsApp number, so leads cannot be split by campaign; no territory split for now). Customer segments: Mohin = e-commerce, Balaji = vendors, Neetu + Imran = sellers.\n\nEach handles their own new leads and turns the good ones into REGULAR customers (order again and again). Tag them "Regular" in the CRM and keep talking to them every day.\n\nTarget: 60 regular customers together (30 each).\n\nLater, once the regulars bring enough revenue: one person works only regulars, a new CSE takes the new leads.\n\nWho: Neetu, Imran',
+    subs: [['Neetu: tag regular customers daily (target 30)', 'ne'], ['Imran: tag regular customers daily (target 30)', 'im'], ['Talk to every regular customer for repeat orders', 'ne'], ['Weekly count of regulars to Darshan sir', 'ne']] })
+  await mk({ cid: 'm21b-breakeven', title: 'Break-even per person + targets + incentives — set it up in the Tracker (before Sat 26 Dec)', tm: adm, o: 'da', w: ['na'], due: '2026-12-26', tags: ['Targets', 'Incentives', 'Accounts'],
+    notes: 'Before any incentive, each person must reach their break-even. First stage: work out how much each person must bring in, and show it in the Tracker.\n\nPeople and segments: Mohin (e-commerce), Balaji (vendors), Neetu + Imran (sellers), Snehal (HR consultancy).\n\nRough numbers (to confirm with Accounts):\n• Monthly cost ≈ ₹6 lakh overheads (salaries ₹3.5–4 lakh + rent etc. ~₹2 lakh) + ₹1.5 lakh Meta ads ≈ ₹7.5 lakh\n• Shared equally — no partiality: ≈ ₹1,20,000 per person per month\n• 24 working days → ≈ ₹5,000 profit per person per day\n• Count PAYMENT RECEIVED (not orders) — what actually came in today.\n\nThen: each person\'s target to cover ₹5,000/day (e.g. how many vendors / sellers / placements that means), and target-based incentives that change each month with the target and segment (not always ₹200 or 1%).\n\nWho: Darshan, Nameera (+ Accounts for the monthly expense)',
+    subs: [['Accounts: confirm the real monthly expense (salaries, rent, Meta, other)', 'na', '2026-12-23'], ['Break-even per person per day (payment received)', 'da'], ['What that means for each segment (vendors, sellers, e-commerce, HR)', 'da'], ['Show each person\'s daily target vs payment received in the Tracker', 'na'], ['Incentive structure on top of break-even, per segment, this month', 'da']] })
+  // the IT task Darshan made himself, given to Himanshu by mistake
+  if (A.hi) {
+    const { results: R } = await DB.prepare("SELECT legacy_id, data FROM legacy_records WHERE tbl = 'tasks' AND CAST(json_extract(data, '$.assignee_emp') AS TEXT) = ? AND (lower(json_extract(data, '$.title')) LIKE '%chatbot%' OR lower(json_extract(data, '$.title')) LIKE '%receptionist%' OR lower(json_extract(data, '$.title')) LIKE '%calling agent%')").bind(String(A.hi.id)).all()
+    for (const r of R) { const d = JSON.parse(r.data); if (d.deleted || String(d.projectId) !== String(it)) continue
+      const jp = { ...(d.jp || {}), o: 'darshan', with: ['nameera', 'krishna', 'nayan'], withEmp: [A.na, A.ny].filter(Boolean).map((e) => e.id) }
+      await DB.prepare("UPDATE legacy_records SET data = ? WHERE tbl = 'tasks' AND legacy_id = ?").bind(JSON.stringify({ ...d, assignee_emp: da.id, assigneeId: da.legacy_id ?? null, jp, updatedAt: nowIso(), updatedBy_name: 'Darshan Soni' }), String(r.legacy_id)).run() }
+  }
+  return true
+}
