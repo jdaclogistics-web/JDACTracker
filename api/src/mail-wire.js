@@ -84,6 +84,14 @@ export async function readBox(cmd,{folder:key,uid,page=0,validity,query='',actio
   const starred=key==='starred'
   if(starred)key='inbox'
   const dest=action==='move'?await folder(cmd,key==='trash'?'inbox':'trash'):null
+  let unread
+  if(uid==null&&!editing){
+    try{
+      const status=await cmd('STATUS INBOX (UNSEEN)')
+      const value=status.rows.join(' ').match(/\bUNSEEN\s+(\d+)\b/i)
+      if(value)unread=Number(value[1])
+    }catch{/* Keep the folder usable when STATUS is unavailable. */}
+  }
   const {rows}=await cmd((editing?'SELECT ':'EXAMINE ')+await folder(cmd,key))
   let count=Number(rows.join(' ').match(/\* (\d+) EXISTS/i)?.[1]||0)
   const epoch=rows.join(' ').match(/UIDVALIDITY (\d+)/i)?.[1]
@@ -112,7 +120,7 @@ export async function readBox(cmd,{folder:key,uid,page=0,validity,query='',actio
     count=ids.length
   }
   const end=count-page*15
-  if(end<=0)return {items:[],count}
+  if(end<=0)return {items:[],count,unread}
   const range=ids?'UID FETCH '+ids.slice(Math.max(0,end-15),end).join(','):'FETCH '+Math.max(1,end-14)+':'+end
   const {blocks}=await cmd(range+' (UID FLAGS BODY.PEEK[HEADER.FIELDS (DATE SUBJECT FROM TO)])')
   const items=[]
@@ -122,7 +130,7 @@ export async function readBox(cmd,{folder:key,uid,page=0,validity,query='',actio
     const m=await PostalMime.parse(block.data)
     items.push({uid:id,validity:epoch,subject:m.subject,date:m.date,star:/\\Flagged\b/i.test(block.head),seen:/\\Seen\b/i.test(block.head),contact:key==='inbox'||key==='trash'?m.from?.address:m.to?.[0]?.address})
   }
-  return {items,count}
+  return {items,count,unread}
 }
 
 export function compose(from,b){
