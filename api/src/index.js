@@ -1995,6 +1995,30 @@ async function runMigrations(env) {
     console.log('community keep4', L.length, !!keep); await mark('mig_comm_keep4_21dec'); dropCache()
   } catch (e) { console.error('comm keep4', e?.message) } }
   if (!(await done('mig_sw_social_21dec'))) { try { if (await swapnilSocial21Dec(env, legacyPut, nowIso)) { await mark('mig_sw_social_21dec'); dropCache() } } catch (e) { console.error('sw social', e?.message) } }
+  // 21 Dec (Darshan): rename Swapnil's social task properly, take Darshan off CC, add the daily 4–5 videos plan and the ownership rule
+  if (!(await done('mig_sw_social2_21dec'))) { try {
+    const DB = env.DB
+    const r = await DB.prepare("SELECT legacy_id, data FROM legacy_records WHERE tbl = 'tasks' AND json_extract(data, '$.cid') = 'm21-swapnil-social'").first()
+    if (r) { const d = JSON.parse(r.data)
+      d.title = 'Daily content — 4–5 videos a day (paid + organic) and the Social Media panel for every company'
+      d.notes = 'Every working day (7 hours):\n' +
+        '• About 5 hours — videos: plan and script in the first half, shoot 1–2 before lunch and the rest after. 4–5 videos a day, for paid campaigns (always new scripts, new videos — more for any campaign where leads drop, till it is saturated) and for organic/community growth.\n' +
+        '• About 2 hours — Social Media panel (Companies → Studios → Social Media): statics, carousels, reels, shorts, stories, trends — keep every account active.\n\n' +
+        'Team: Swapnil scripts and shoots; Himanshu (later also the intern) edits the same day. YOU own the final video — check Himanshu\'s editing, send back changes, approve, then post. A mistake in the edit is your responsibility too. Himanshu alone answers only for work Darshan sir gives him directly.\n\n' +
+        'Companies: JDAC Logistics, GovaaBazaar, Retailer Bazaar, Distributor Bazaar, JDAC HR Consultancy, JDAC Studios, Bahiram, Jupiter (one account for Pune + Mumbai). Focus where Darshan sir says, but no account stays inactive — schedule posts ahead for the ones not in focus (like HR Consultancy runs) and post festival wishes (Christmas, New Year) for all.\n\n' +
+        'Adding a post in the panel: brand → platforms (Facebook, Instagram, LinkedIn, website — one post can go to many; tick both JDAC pages if it goes to both) → type (static, carousel, reel/short, story) → tag the person in it → save. Everything shows in Tools → Creative Library so staff can share creatives with customers themselves.\n\n' +
+        'Panels: Social Media = Swapnil · Performance Marketing = Om · IT & Development = Himanshu.'
+      d.jp = { ...(d.jp || {}), cc: [], with: [], withEmp: [] }
+      const hi = await DB.prepare("SELECT id FROM employees WHERE active = 1 AND name LIKE 'Himanshu%' ORDER BY id LIMIT 1").first()
+      if (hi) { d.jp.with = ['himanshu']; d.jp.withEmp = [hi.id] }
+      d.updatedAt = new Date().toISOString()
+      await DB.prepare("UPDATE legacy_records SET data = ? WHERE tbl = 'tasks' AND legacy_id = ?").bind(JSON.stringify(d), r.legacy_id).run()
+      const sw = d.assignee_emp
+      await legacyPut(env, 'task_checklist', { taskId: r.legacy_id, title: 'Every day: 4–5 videos scripted, shot, edited by Himanshu, checked by you and posted', done: 0, pos: -1, due: '2026-12-31', assignee_emp: sw, createdAt: new Date().toISOString() })
+      if (hi) await pushNewTask(env, { title: d.title, due: d.due, assignee_emp: hi.id, id: 'm21-swapnil-social' }, 'Darshan sir')
+    }
+    await mark('mig_sw_social2_21dec'); dropCache()
+  } catch (e) { console.error('sw social2', e?.message) } }
   if (!(await done('mig_shubham_21dec'))) { try { if (await shubhamExit21Dec(env, legacyPut, nowIso)) { await mark('mig_shubham_21dec'); dropCache() } } catch (e) { console.error('shubham', e?.message) } }
   if (!(await done('mig_transkit_21dec'))) { try { if (await transKit21Dec(env, legacyPut, nowIso)) { await mark('mig_transkit_21dec'); dropCache() } } catch (e) { console.error('transkit', e?.message) } }
   // 21 Dec (Darshan): the transporters creative task moves to the Marketing team — Darshan with Himanshu (Balaji kept in CC to use the kit)
