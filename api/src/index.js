@@ -2019,6 +2019,31 @@ async function runMigrations(env) {
     }
     await mark('mig_sw_social2_21dec'); dropCache()
   } catch (e) { console.error('sw social2', e?.message) } }
+  // 21 Dec (Darshan): the daily content task repeats every working day (not due 31 Dec); the dated festival/scheduling steps become their own task
+  if (!(await done('mig_sw_daily_21dec'))) { try {
+    const DB = env.DB, at = new Date().toISOString(), T = '2026-12-21'
+    const r = await DB.prepare("SELECT legacy_id, data FROM legacy_records WHERE tbl = 'tasks' AND json_extract(data, '$.cid') = 'm21-swapnil-social'").first()
+    if (r) { const d = JSON.parse(r.data), sw = d.assignee_emp
+      d.type = 'Recurring'; d.start = T; d.due = T; d.title = 'Daily content — 4–5 videos a day (paid + organic) and the Social Media panel for every company'
+      d.jp = { ...(d.jp || {}), rep: { on: true, f: 'daily', sid: 'sw-daily-content' } }; d.updatedAt = at
+      await DB.prepare("UPDATE legacy_records SET data = ? WHERE tbl = 'tasks' AND legacy_id = ?").bind(JSON.stringify(d), r.legacy_id).run()
+      await DB.prepare("DELETE FROM legacy_records WHERE tbl = 'task_checklist' AND CAST(json_extract(data, '$.taskId') AS TEXT) = ?").bind(String(r.legacy_id)).run()
+      const C = ['Script and shoot 4–5 videos (paid + organic)', 'Himanshu edits them the same day — you check, send back changes, approve', 'Post the approved videos', '2 hours on the Social Media panel — every company active']
+      for (let k = 0; k < C.length; k++) await legacyPut(env, 'task_checklist', { taskId: r.legacy_id, title: C[k], done: 0, pos: k, assignee_emp: sw, createdAt: at })
+      const { results: P } = await DB.prepare("SELECT legacy_id, data FROM legacy_records WHERE tbl = 'projects'").all()
+      const mk = P.map((x) => ({ rid: x.legacy_id, d: JSON.parse(x.data) })).filter((x) => !/archiv|closed/i.test(String(x.d.status || '')) && !x.d.mergedInto).find((x) => /^marketing/i.test(String(x.d.name || '').trim()))
+      if (!(await DB.prepare("SELECT 1 FROM legacy_records WHERE tbl = 'tasks' AND json_extract(data, '$.cid') = 'm21-sw-festival'").first())) {
+        const t2 = 'Christmas + New Year posts for every company, and schedule posts ahead for the companies not in focus'
+        const id2 = await legacyPut(env, 'tasks', { title: t2, status: 'To do', type: 'One-time', priority: 'High', start: T, due: '2026-12-31',
+          notes: 'Companies: JDAC Logistics, GovaaBazaar, Retailer Bazaar, Distributor Bazaar, JDAC HR Consultancy, JDAC Studios, Bahiram, Jupiter (one account). No account stays inactive.',
+          projectId: mk ? (Number(mk.rid) || mk.rid) : null, assigneeId: d.assigneeId ?? null, assignee_emp: sw, cid: 'm21-sw-festival',
+          jp: { co: 'studios', by: 'darshan', o: 'swapnil', st: 'To do', tags: ['Social media'], with: [], withEmp: [] }, createdAt: at, createdBy_name: 'Darshan Soni' })
+        const C2 = [['Daily content plan (paid + organic) — show Darshan sir', '2026-12-22'], ['Christmas wishes posted for all companies', '2026-12-24'], ['Posts scheduled ahead for Distributor Bazaar, Retailer Bazaar and others not in focus', '2026-12-27'], ['New Year wishes posted for all companies', '2026-12-31']]
+        for (let k = 0; k < C2.length; k++) await legacyPut(env, 'task_checklist', { taskId: id2, title: C2[k][0], done: 0, pos: k, due: C2[k][1], assignee_emp: sw, createdAt: at })
+      }
+    }
+    await mark('mig_sw_daily_21dec'); dropCache()
+  } catch (e) { console.error('sw daily', e?.message) } }
   if (!(await done('mig_shubham_21dec'))) { try { if (await shubhamExit21Dec(env, legacyPut, nowIso)) { await mark('mig_shubham_21dec'); dropCache() } } catch (e) { console.error('shubham', e?.message) } }
   if (!(await done('mig_transkit_21dec'))) { try { if (await transKit21Dec(env, legacyPut, nowIso)) { await mark('mig_transkit_21dec'); dropCache() } } catch (e) { console.error('transkit', e?.message) } }
   // 21 Dec (Darshan): the transporters creative task moves to the Marketing team — Darshan with Himanshu (Balaji kept in CC to use the kit)
