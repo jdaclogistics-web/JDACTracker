@@ -1,3 +1,4 @@
+import { mountTrips, detach as detachTrip } from './trips.js'
 import '@shared/theme.css'
 import './mobile.css'
 import { auth, login, logout, get, post, ApiError, API_URL } from '@shared/api.js'
@@ -155,7 +156,7 @@ function nav() {
 let outArmed = 0
 async function headerLogout() {
   if (session && !session.end_at && Date.now() - outArmed > 4000) { outArmed = Date.now(); toast('Your day is still open — logging out stops tracking. Tap again to log out', 'bad'); return }
-  await flush(); await stopTracking(); await forgetPush(); logout(); me = null; session = null; renderLogin()
+  await flush(); await stopTracking(); await forgetPush(); detachTrip(); logout(); me = null; session = null; renderLogin()
 }
 function go(t, a = null, b = null, c = null) {
   if (t === 'start') { document.getElementById('day')?.scrollIntoView({ behavior: 'smooth' }); return }
@@ -198,6 +199,10 @@ function render() {
   if (tab === 'chat') return renderChat(v, tabArg || '')
   if (tab === 'desk') return renderDesk(v, go, tabArg, tabArg2, tabArg3)
   v.innerHTML = '<div id="day" class="stack"></div><div id="wk" class="stack"></div>'
+  const tripBox = document.createElement('div')
+  tripBox.hidden = true
+  v.prepend(tripBox)
+  mountTrips(tripBox, me.id)
   const wk = document.getElementById('wk')
   const punchEl = document.createElement('div'); let punchOn = false
   const paint = () => { if (!document.body.contains(wk)) return; wk.innerHTML = homeBlocks(myHomeData, session, go); bindHome(wk, go)
@@ -471,7 +476,7 @@ function renderMe(v) {
   v.querySelector('#sync2').onclick = async () => { await flush(); toast(pending ? `${pending} still waiting — no internet?` : 'All data sent'); render() }
   v.querySelector('#out').onclick = async () => {
     if (session && !session.end_at && !confirm('Day is still open — logout stops tracking. Continue?')) return
-    await flush(); await stopTracking(); await forgetPush(); logout(); me = null; session = null; renderLogin()
+    await flush(); await stopTracking(); await forgetPush(); detachTrip(); logout(); me = null; session = null; renderLogin()
   }
 }
 

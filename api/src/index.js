@@ -1,5 +1,6 @@
 // JDAC Tracker API — Cloudflare Worker + D1
 // Mobile ऐप और Web panels दोनों यही API use करते हैं.
+import { registerTrips } from './trips.js'
 import { repeatSweep } from './repeat.js'
 import { syncReturnsSheet } from './sheetsync.js'
 import { amanDecember, ROWS as AMAN_ROWS } from './amandec.js'
@@ -1331,6 +1332,7 @@ on('POST', '/api/my/task-done', async (env, req) => {
 })
 
 registerDesks(on, { authUser, needAdmin, json, body, bad, HttpError, istDate, audit, ADMIN_ROLES, loadAll, dropCache, legacyGet, legacySet, legacyPut, nowLocal })
+registerTrips(on, { authUser, needAdmin, json, body, bad, audit, HttpError })
 registerIt(on, { json, body, bad, HttpError, audit, ADMIN_ROLES, hashPassword, verifyPassword, signToken, verifyToken, nowIso, istDate, TOKEN_DAYS })
 registerTeamTasks(on, { json, body, bad, HttpError, ADMIN_ROLES, verifyToken, nowIso, legacyPut, dropCache, audit })
 registerPChat(on, { json, body, bad, HttpError, ADMIN_ROLES, verifyToken })
