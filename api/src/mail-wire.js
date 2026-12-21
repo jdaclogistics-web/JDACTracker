@@ -10,7 +10,7 @@ export const b64 = bytes => {
 const encode = s => b64(utf.encode(s))
 export const address = s => typeof s==='string' && s.length<=254 && /^[a-z0-9_+%-]+(?:\.[a-z0-9_+%-]+)*@(?:[a-z0-9-]+\.)+[a-z]{2,63}$/i.test(s)
 const quote = s => '"'+s.replace(/["\\]/g,'\\$&')+'"'
-const folders = {inbox:'INBOX',sent:'INBOX.Sent',drafts:'INBOX.Drafts'}
+const folders = {inbox:'INBOX',sent:'INBOX.Sent',drafts:'INBOX.Drafts',trash:'INBOX.Trash'}
 export class MailFailure extends Error {}
 function ensure(ok) { if (!ok) throw new MailFailure('Mail server rejected the request. Check the connection and mailbox settings.') }
 
@@ -79,12 +79,24 @@ async function folder(cmd,key){
   return quote(match[2])
 }
 
-export async function readBox(cmd,{folder:key,uid,page=0,validity}){
-  const {rows}=await cmd('EXAMINE '+await folder(cmd,key))
-  const count=Number(rows.join(' ').match(/\* (\d+) EXISTS/i)?.[1]||0)
+export async function readBox(cmd,{folder:key,uid,page=0,validity,query='',action,flag}){
+  const editing=action==='star'||action==='move'
+  const starred=key==='starred'
+  if(starred)key='inbox'
+  const dest=action==='move'?await folder(cmd,key==='trash'?'inbox':'trash'):null
+  const {rows}=await cmd((editing?'SELECT ':'EXAMINE ')+await folder(cmd,key))
+  let count=Number(rows.join(' ').match(/\* (\d+) EXISTS/i)?.[1]||0)
   const epoch=rows.join(' ').match(/UIDVALIDITY (\d+)/i)?.[1]
-  if(uid!=null){
+  if(uid!=null||editing){
     ensure(epoch && epoch===validity && Number.isSafeInteger(uid) && uid>0)
+    if(editing){
+      if(dest)await cmd('UID MOVE '+uid+' '+dest)
+      else{
+        ensure(typeof flag==='boolean')
+        await cmd('UID STORE '+uid+(flag?' +':' -')+'FLAGS.SILENT (\\Flagged)')
+      }
+      return {ok:true}
+    }
     const {blocks}=await cmd('UID FETCH '+uid+' (UID BODY.PEEK[])')
     ensure(blocks.length===1)
     const m=await PostalMime.parse(blocks[0].data)
@@ -92,15 +104,23 @@ export async function readBox(cmd,{folder:key,uid,page=0,validity}){
       text:m.text||'',attachments:m.attachments.map(a=>({name:a.filename||'attachment',data:b64(new Uint8Array(a.content))}))}
   }
   ensure(Number.isSafeInteger(page)&&page>=0)
+  ensure(typeof query==='string' && query.length<=120 && !/[\x00-\x1f\x7f]/.test(query))
+  let ids
+  if(starred||query){
+    const {rows:found}=await cmd('UID SEARCH '+(query?'CHARSET UTF-8 ':'')+(starred?'FLAGGED ':'')+(query?'TEXT '+quote(query):''))
+    ids=(found.find(x=>/^\* SEARCH\b/i.test(x))||'').split(/\s+/).slice(2).filter(x=>/^[1-9]\d*$/.test(x))
+    count=ids.length
+  }
   const end=count-page*15
   if(end<=0)return {items:[],count}
-  const {blocks}=await cmd('FETCH '+Math.max(1,end-14)+':'+end+' (UID BODY.PEEK[HEADER.FIELDS (DATE SUBJECT FROM TO)])')
+  const range=ids?'UID FETCH '+ids.slice(Math.max(0,end-15),end).join(','):'FETCH '+Math.max(1,end-14)+':'+end
+  const {blocks}=await cmd(range+' (UID FLAGS BODY.PEEK[HEADER.FIELDS (DATE SUBJECT FROM TO)])')
   const items=[]
   for(const block of blocks.reverse()){
     const id=Number(block.head.match(/UID (\d+)/i)?.[1])
     ensure(id && epoch)
     const m=await PostalMime.parse(block.data)
-    items.push({uid:id,validity:epoch,subject:m.subject,date:m.date,contact:key==='inbox'?m.from?.address:m.to?.[0]?.address})
+    items.push({uid:id,validity:epoch,subject:m.subject,date:m.date,star:/\\Flagged\b/i.test(block.head),seen:/\\Seen\b/i.test(block.head),contact:key==='inbox'||key==='trash'?m.from?.address:m.to?.[0]?.address})
   }
   return {items,count}
 }

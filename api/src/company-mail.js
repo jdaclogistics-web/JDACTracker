@@ -36,7 +36,7 @@ export function registerCompanyMail(on,{authUser,json,HttpError},transport=wire)
     const q=(s,...args)=>db.prepare(s).bind(...args)
     const id=b.emp??me.id
     const deny=()=>fail(403,'Mailbox access denied')
-    if(!Number.isSafeInteger(id)||(!admin && (id!==me.id || !['status','list','open','send','draft'].includes(action))))deny()
+    if(!Number.isSafeInteger(id)||(!admin && (id!==me.id || !['status','list','open','star','move','send','draft'].includes(action))))deny()
     const log=op=>q('INSERT INTO company_mail_log(actor,emp,action) VALUES(?,?,?)',me.id,id,op)
     if(action==='status'){
       const own=await q('SELECT email,enabled FROM company_mail WHERE emp=?',me.id).first()
@@ -69,12 +69,12 @@ export function registerCompanyMail(on,{authUser,json,HttpError},transport=wire)
         return respond({ok:true})
       }
       if(!row || (!admin&&!row.enabled) || row.email!==b.mailbox)deny()
-      if(!['list','open','send','draft'].includes(action))deny()
+      if(!['list','open','star','move','send','draft'].includes(action))deny()
       await log(action+' requested').run()
       const account={email:row.email,password:await vault(env.MAIL_VAULT_KEY,id,row.email,null,row)}
-      if(action==='list'||action==='open'){
+      if(['list','open','star','move'].includes(action)){
         if(action==='open'&&!b.uid)fail(400,'Message required')
-        return respond(await transport.imap(account,cmd=>transport.readBox(cmd,{...b,uid:action==='open'?b.uid:null})))
+        return respond(await transport.imap(account,cmd=>transport.readBox(cmd,{...b,uid:action==='list'?null:b.uid})))
       }
       const message=wire.compose(row.email,b)
       if(action==='send'){
