@@ -15,6 +15,17 @@
   function resetInline(){
     inline?.remove();inline=null;internal=false
   }
+  function showUnread(btn,count){
+    if(!btn)return
+    btn.querySelector('[data-unread]')?.remove()
+    if(!Number.isSafeInteger(count)||count<=0)return
+    const badge=document.createElement('em')
+    badge.dataset.unread='true'
+    badge.textContent=String(count)
+    badge.setAttribute('aria-label',count+' unread')
+    badge.style.cssText='display:inline-block;margin-left:6px;padding:1px 7px;border-radius:12px;background:#1859bc;color:white;font:600 12px/18px system-ui'
+    btn.append(badge)
+  }
   function mountMail(){
     const old=document.querySelector('.mail .mside')?.parentElement
     if(!old){inline=null;internal=false;return}
@@ -70,6 +81,7 @@
       try{
         const data=await request({action:'list',mailbox,folder,page,query:input.value.trim()})
         if(!valid(n))return
+        showUnread(q('[data-folder="inbox"]'),data.unread)
         const count=data.count
         status.textContent=count?(page*15+1)+'–'+(page*15+data.items.length)+' of '+count:'No messages'
         for(const m of data.items){
@@ -278,7 +290,8 @@
       folder=f;page=p
       screen('<b>'+escape(account.mailbox)+'</b>')
       tools()
-      run({...account,action:'list',folder,page},({items,count})=>{
+      run({...account,action:'list',folder,page},({items,count,unread})=>{
+        showUnread(area.querySelector('.tools button'),unread)
         if(!items.length)area.append('No messages')
         for(const item of items){
           const btn=button('',()=>read(item))
