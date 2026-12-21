@@ -3362,3 +3362,25 @@ export async function calls21Dec(env, legacyPut, nowIso) {
     if (t) for (const e of list) if (e) await pushNewTask(env, { title, due: T, assignee_emp: e.id, id: t }, 'Darshan sir')
   return true
 }
+
+// 21 Dec (Darshan, call): WhatsApp AI chatbot — how to build it, and run it inside our own CRM Tracker. IT Team, daily with XENMAG, due Fri 25 Dec
+export async function waBot21Dec(env, legacyPut, nowIso) {
+  const DB = env.DB
+  if (await DB.prepare("SELECT 1 AS x FROM legacy_records WHERE tbl = 'tasks' AND json_extract(data, '$.cid') = 'm21-wa-aibot'").first()) return true
+  const emp = (q) => DB.prepare('SELECT id, legacy_id FROM employees WHERE active = 1 AND name LIKE ? ORDER BY id LIMIT 1').bind(q).first()
+  const da = await DB.prepare("SELECT id, legacy_id FROM employees WHERE active = 1 AND (role = 'boss' OR name LIKE 'Darshan%') ORDER BY CASE WHEN role = 'boss' THEN 0 ELSE 1 END LIMIT 1").first()
+  const ny = await emp('Nayan%'), na = await emp('Nameera%')
+  const o = ny || da; if (!o) return false
+  const { results: P } = await DB.prepare("SELECT legacy_id, data FROM legacy_records WHERE tbl = 'projects'").all()
+  const it = P.map((r) => ({ rid: r.legacy_id, d: JSON.parse(r.data) })).filter((x) => !/archiv|closed/i.test(String(x.d.status || '')) && !x.d.mergedInto).find((x) => /^(it\b|it team|xenmag)/i.test(String(x.d.name || '').trim()))
+  const S0 = '2026-12-21', D = '2026-12-25', title = 'WhatsApp AI chatbot — find how to build it and run it inside our CRM Tracker'
+  const notes = 'Build a WhatsApp AI chatbot that answers whatever a customer asks, correctly, from our information.\n\nThis week (5 working days, daily with XENMAG — Krisam and Nayan):\n1. Identify how we can build the WhatsApp AI chatbot (which WhatsApp API / number, which AI, cost).\n2. How it will be executed: what it answers, when it hands over to a person, how it learns from our inbound document.\n3. Most important: how the chatbot can run directly inside our own CRM Tracker panel — chats come into the CRM, the bot replies from there, the team sees and takes over any chat.\n4. Agree the plan and start building.\n\nDue Friday 25 Dec.\n\nWho: Nayan, Krisam (XENMAG), Darshan, Nameera'
+  const tid = await legacyPut(env, 'tasks', { title, status: 'To do', type: 'One-time', priority: 'High', start: S0, due: D, notes,
+    projectId: it ? (Number(it.rid) || it.rid) : null, assigneeId: o.legacy_id ?? null, assignee_emp: o.id, cid: 'm21-wa-aibot', tags: [{ n: 'WhatsApp bot', c: '#16A34A' }],
+    jp: { co: 'log', by: 'darshan', o: ny ? 'nayan' : 'darshan', st: 'To do', tags: ['WhatsApp bot', 'AI'], with: ['krishna', 'darshan', ...(na ? ['nameera'] : [])].filter((k) => k !== (ny ? 'nayan' : 'darshan')), withEmp: [da, na].filter(Boolean).map((e) => e.id) }, createdAt: nowIso(), createdBy_name: 'Darshan Soni' })
+  const C = [['Mon 21: options to build the WhatsApp AI chatbot (API, number, AI, cost)', '2026-12-21'], ['Tue 22: how it works — what it answers, when it hands over to a person', '2026-12-22'],
+    ['Wed 23: how it runs inside our CRM Tracker panel (chats in CRM, bot replies, team can take over)', '2026-12-23'], ['Thu 24: final plan + cost agreed with Darshan sir', '2026-12-24'], ['Fri 25: start building / first working test', '2026-12-25']]
+  for (let k = 0; k < C.length; k++) await legacyPut(env, 'task_checklist', { taskId: tid, title: C[k][0], done: 0, pos: k, due: C[k][1], assignee_emp: o.id, createdAt: nowIso() })
+  if (na) await pushNewTask(env, { title, due: D, assignee_emp: na.id, id: tid }, 'Darshan sir')
+  return true
+}
