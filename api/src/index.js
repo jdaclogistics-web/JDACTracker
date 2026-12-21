@@ -176,7 +176,7 @@ on('GET', '/api/health', async (env) => {
   let chk = null
   try { chk = await env.DB.prepare("WITH t AS (SELECT legacy_id, json_extract(data, '$.cid') cid, COALESCE(json_extract(data, '$.status'), '') st, substr(COALESCE(json_extract(data, '$.closedAt'), json_extract(data, '$.updatedAt'), json_extract(data, '$.createdAt'), ''), 1, 10) d FROM legacy_records WHERE tbl = 'tasks' AND COALESCE(json_extract(data, '$.deleted'), 0) IN (0, 'false')) SELECT (SELECT count(*) FROM t WHERE st IN ('Done','Completed','Closed') AND d < date('now', '-45 days')) old_done, (SELECT count(*) - count(DISTINCT cid) FROM t WHERE cid IS NOT NULL AND cid <> '') dup_copies, (SELECT count(*) FROM t WHERE cid IS NULL OR cid = '') no_cid").first() } catch (e) { chk = e.message }
   let ms = null
-  try { const { results: M } = await env.DB.prepare("SELECT key, value FROM app_settings WHERE key IN ('mig_lock', 'mig_last_full', 'mig_shubham_21dec', 'mig_transkit_21dec', 'mig_xenmag_21dec', 'mig_jupclose_21dec')").all(); ms = Object.fromEntries(M.map((x) => [x.key, String(x.value).slice(0, 30)])) } catch (e) {}
+  try { const { results: M } = await env.DB.prepare("SELECT key, value FROM app_settings WHERE key IN ('mig_lock', 'mig_last_full') OR (key LIKE 'mig_%' AND key LIKE '%' || strftime('%d', 'now') || 'dec%')").all(); ms = Object.fromEntries(M.map((x) => [x.key, String(x.value).slice(0, 30)])) } catch (e) {}
   return json({ ok: true, at: nowIso(), ...r, check: chk, mig: migErr || 'ok', ms })
 })
 
