@@ -3272,15 +3272,14 @@ export async function shubhamExit21Dec(env, legacyPut, nowIso) {
   const L = P.map((r) => ({ rid: r.legacy_id, d: JSON.parse(r.data) })).filter((x) => !/archiv|closed/i.test(String(x.d.status || '')) && !x.d.mergedInto)
   const pj = (re) => { const x = L.find((y) => re.test(String(y.d.name || '').trim())); return x ? (Number(x.rid) || x.rid) : null }
   const T = '2026-12-21', END = '2026-12-30'
-  // 1. Nameera — termination mail
-  const t1 = 'Mail Shubham — termination (simple and sober), salary for his last 10 days cleared 5–10 Jan'
-  const id1 = await legacyPut(env, 'tasks', { title: t1, status: 'To do', type: 'One-time', priority: 'Urgent', start: T, due: T,
-    notes: 'Send Shubham a simple, sober mail (keep everything on mail): we are closing this up, and because of indisciplined work we are giving him a termination.\n\nIn the mail:\n• Before leaving he must finish 2 things within 10 days: clear all Jupiter renewal work, and do the final inventory audit with Jupiter and get Jupiter\'s sign that the inventory is matched. Then he can close down his work.\n• His salary for these days (about ₹16–17k pro-rata for 10 days) will be cleared between 5 and 10 January.\n\nKeep Darshan sir in CC.',
-    projectId: pj(/^hr\b|human/i), assigneeId: na.legacy_id ?? null, assignee_emp: na.id, cid: 'm21-shubham-mail',
-    jp: { co: 'log', by: 'darshan', o: 'nameera', st: 'To do', cc: ['darshan'], tags: ['HR', 'Exit'], with: [], withEmp: [] }, createdAt: nowIso(), createdBy_name: 'Darshan Soni' })
-  const C1 = ['Send the termination mail to Shubham (Darshan sir in CC)', 'Work out his amount for the last 10 days with Accounts', 'Pay it between 5 and 10 January']
-  for (let k = 0; k < C1.length; k++) await legacyPut(env, 'task_checklist', { taskId: id1, title: C1[k], done: 0, pos: k, due: k === 2 ? '2027-01-10' : T, assignee_emp: na.id, createdAt: nowIso() })
-  await pushNewTask(env, { title: t1, due: T, assignee_emp: na.id, id: 'm21-shubham-mail' }, 'Darshan sir')
+  // 1. Update Nameera's existing termination task (m21-shubham-term): by mail, simple and sober; reason; his 2 closing jobs; salary 5–10 Jan
+  const r1 = await DB.prepare("SELECT legacy_id, data FROM legacy_records WHERE tbl = 'tasks' AND json_extract(data, '$.cid') = 'm21-shubham-term'").first()
+  if (r1) { const d = JSON.parse(r1.data)
+    d.notes = String(d.notes || '') + '\n\nUpdate 21 Dec (Darshan sir): send it BY MAIL — keep everything on mail, simple and sober. Say we are closing this up and, because of his indisciplined work, we are giving him a termination. Before leaving he must finish 2 things within 10 days: (1) clear all Jupiter renewal work, (2) do the final inventory audit with Jupiter and get Jupiter\'s sign that the inventory is matched — then he can close down his work. His salary for these last 10 days (about ₹16–17k pro-rata) will be cleared between 5 and 10 January.'
+    d.updatedAt = nowIso(); d.jp = { ...(d.jp || {}), cc: [...new Set([...((d.jp || {}).cc || []), 'darshan'])] }
+    await DB.prepare("UPDATE legacy_records SET data = ? WHERE tbl = 'tasks' AND legacy_id = ?").bind(JSON.stringify(d), r1.legacy_id).run()
+    const { results: ck } = await DB.prepare("SELECT 1 FROM legacy_records WHERE tbl = 'task_checklist' AND json_extract(data, '$.taskId') = ? AND json_extract(data, '$.title') LIKE 'Pay Shubham%'").bind(r1.legacy_id).all()
+    if (!ck.length) await legacyPut(env, 'task_checklist', { taskId: r1.legacy_id, title: 'Pay Shubham for his last 10 days (with Accounts) between 5 and 10 January', done: 0, pos: 20, due: '2027-01-10', assignee_emp: na.id, createdAt: nowIso() }) }
   // 2. Shubham — close down his work
   const t2 = 'Close your work before leaving — clear Jupiter renewals and final inventory audit with Jupiter sign-off'
   const id2 = await legacyPut(env, 'tasks', { title: t2, status: 'To do', type: 'One-time', priority: 'Urgent', start: T, due: END,
