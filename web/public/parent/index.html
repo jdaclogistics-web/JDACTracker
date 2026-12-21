@@ -18044,10 +18044,113 @@ html:not(.mob) .cmbar::-webkit-scrollbar{height:4px}html:not(.mob) .cmbar::-webk
     if(!r.ok)throw Error(result.error||'Please try again')
     return result
   }
+  let inline,internal=false
+  function resetInline(){
+    inline?.remove();inline=null;internal=false
+  }
+  function mountMail(){
+    const old=document.querySelector('.mail .mside')?.parentElement
+    if(!old){inline=null;internal=false;return}
+    if(old===inline)return
+    if(access.email&&!internal)document.querySelectorAll('.c5nav [data-t=email] em,.c5nav [data-t=email] .n').forEach(el=>el.remove())
+    if(internal||!access.email){
+      if(!old.querySelector('[data-return-mail]')){
+        const btn=document.createElement('button')
+        btn.className='mf';btn.dataset.returnMail='1'
+        btn.textContent=access.email?'Back to Inbox':'Mail Settings'
+        btn.onclick=()=>{internal=false;if(access.email)mountMail();else openMail('settings')}
+        old.querySelector('.mside').prepend(btn)
+      }
+      return
+    }
+    if(inline&&inline.dataset.address===access.email){old.replaceWith(inline);return}
+    const root=inline=document.createElement('div'),mailbox=access.email
+    root.className=old.className;root.dataset.address=mailbox
+    const ico=k=>typeof ic==='function'?ic(k):''
+    const tabs=[['inbox','Inbox','mail'],['starred','Starred','star'],['sent','Sent','right'],['drafts','Drafts','doc'],['trash','Trash','trash']]
+    root.innerHTML=`<div class="mside"><button class="btn w" data-compose>${ico('edit')}Compose</button>
+    ${tabs.map(([k,n,i])=>`<button class="mf" data-folder="${k}">${ico(i)}<span>${n}</span></button>`).join('')}
+    <div class="xs mut" style="padding:10px 6px;overflow-wrap:anywhere">${escape(mailbox)}</div>
+    <button class="mf" data-settings>${ico('users')}<span>Mail Settings</span></button>
+    <button class="mf" data-all>All Employee Mail</button>
+    <button class="mf" data-old>Tracker messages</button></div>
+    <div class="mlist"><div class="search" style="margin-bottom:8px">${ico('search')}<input aria-label="Search mail" placeholder="Search mail" maxlength="120"></div>
+    <div class="row" style="padding:4px;gap:5px"><span class="xs mut" style="flex:1" role="status"></span><button class="cbtn" aria-label="Refresh" data-refresh>↻</button></div>
+    <div data-items></div><div class="row" data-pages></div></div><div class="mread"></div>`
+    old.replaceWith(root)
+    const q=s=>root.querySelector(s),read=q('.mread'),items=q('[data-items]'),status=q('[role=status]'),pages=q('[data-pages]'),input=q('input')
+    let folder='inbox',page=0,seq=0,timer
+    const valid=n=>n===seq&&root===inline&&root.isConnected&&authKey===token()
+    const when=d=>{const x=new Date(d);return isNaN(x)?'':x.toLocaleDateString('en-GB',{day:'numeric',month:'short'})}
+    function button(el,text,fn,cls='btn sm sec'){
+      const b=document.createElement('button');b.className=cls;b.textContent=text;b.onclick=fn;el.append(b);return b
+    }
+    q('[data-settings]').onclick=()=>openMail('settings')
+    q('[data-all]').onclick=()=>openMail('all')
+    q('[data-old]').onclick=()=>{internal=true;inline=null;root.replaceWith(old);mountMail()}
+    q('[data-compose]').onclick=()=>openMail('compose')
+    q('[data-refresh]').onclick=()=>load()
+    root.querySelectorAll('[data-folder]').forEach(b=>b.onclick=()=>{folder=b.dataset.folder;page=0;input.value='';load()})
+    input.oninput=()=>{clearTimeout(timer);timer=setTimeout(()=>{page=0;load()},500)}
+    input.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();page=0;load()}}
+    async function load(){
+      clearTimeout(timer)
+      if(!root.isConnected)return
+      const n=++seq
+      read.innerHTML='<div class="empty" style="padding:60px 0">'+ico('mail')+'<div>Select an email to read</div></div>'
+      root.querySelectorAll('[data-folder]').forEach(b=>b.classList.toggle('on',b.dataset.folder===folder))
+      items.replaceChildren();pages.replaceChildren();status.textContent='Loading…'
+      try{
+        const data=await request({action:'list',mailbox,folder,page,query:input.value.trim()})
+        if(!valid(n))return
+        const count=data.count
+        status.textContent=count?(page*15+1)+'–'+(page*15+data.items.length)+' of '+count:'No messages'
+        for(const m of data.items){
+          const row=button(items,'',()=>show(m,row),'mrow'+(m.seen?'':' un'))
+          row.innerHTML=`<div class="row nw"><b class="mn">${escape(m.contact||'Unknown')}</b><span class="mt">${escape(when(m.date))}</span></div><div class="ms">${m.star?'★ ':''}${escape(m.subject||'(No subject)')}</div>`
+        }
+        if(page)button(pages,'Newer',()=>{page--;load()})
+        if((page+1)*15<count)button(pages,'Older',()=>{page++;load()})
+      }catch(e){if(valid(n))status.textContent=e.message}
+    }
+    async function show(m,row){
+      const n=++seq,ref={mailbox,folder,uid:m.uid,validity:m.validity}
+      items.querySelector('.on')?.classList.remove('on');row.classList.add('on')
+      read.textContent='Loading…'
+      try{
+        const msg=await request({...ref,action:'open'})
+        if(!valid(n))return
+        row.classList.remove('un')
+        read.innerHTML=`<div class="row nw"><h2 style="flex:1;font-size:19px">${escape(msg.subject||'(No subject)')}</h2></div>
+        <div class="mhead"><div><b>${escape(msg.from)}</b><div class="xs mut">to ${escape(msg.to)} · ${escape(msg.date)}</div></div></div>
+        <div class="mbody" style="white-space:pre-wrap;overflow-wrap:anywhere">${escape(msg.text||'(No plain text content)')}</div><div class="row" data-actions></div>`
+        const actions=q('[data-actions]'),top=read.firstElementChild
+        async function change(action){
+          if(!valid(n))return
+          if(action==='move'&&!confirm(folder==='trash'?'Restore this email to Inbox?':'Move this email to Trash?'))return
+          top.querySelectorAll('button').forEach(b=>b.disabled=true)
+          try{await request({...ref,action,flag:!m.star});if(valid(n))load()}
+          catch(e){if(valid(n)){status.textContent=e.message;top.querySelectorAll('button').forEach(b=>b.disabled=false)}}
+        }
+        button(top,m.star?'★':'☆',()=>change('star'),'cbtn').title='Star'
+        button(top,folder==='trash'?'Restore':'Trash',()=>change('move'))
+        button(actions,'↩ Reply',()=>openMail('reply',msg))
+        button(actions,'↪ Forward',()=>openMail('forward',msg))
+        if(folder==='drafts')button(actions,'Edit as new',()=>openMail('draft',msg))
+        for(const a of msg.attachments)button(actions,'Download '+a.name,()=>{
+          const link=document.createElement('a')
+          link.href=URL.createObjectURL(new Blob([Uint8Array.from(atob(a.data),c=>c.charCodeAt(0))],{type:'application/octet-stream'}))
+          link.download=a.name.replace(/[\\/]/g,'_');link.click();setTimeout(()=>URL.revokeObjectURL(link.href),60000)
+        })
+      }catch(e){if(valid(n))read.textContent=e.message}
+    }
+    load()
+  }
+
   function install(api){
     endpoint=api
     const key=token()
-    if(key!==authKey){
+    if(key!==authKey){resetInline()
       dialog?.close()
       document.querySelectorAll('[data-company-mail]').forEach(b=>b.remove())
       access=null;authKey=key;last=0
@@ -18065,17 +18168,16 @@ html:not(.mob) .cmbar::-webkit-scrollbar{height:4px}html:not(.mob) .cmbar::-webk
     if(!access?.admin&&!access?.email)return
     if(access.admin){
       document.querySelectorAll('nav [data-company-mail],.sb-nav [data-company-mail],.bnav [data-company-mail]').forEach(b=>b.remove())
-      const side=document.querySelector('.mail .mside')
+      mountMail()
       const phone=document.querySelector('nav.nav [data-tab="chat"].on') && document.getElementById('hout')
-      const target=side||phone
+      const target=phone
       if(target && !document.querySelector('[data-company-mail="inside"]')){
         const btn=document.createElement('button')
         btn.type='button';btn.dataset.companyMail='inside'
-        btn.className=side?'btn w':''
-        btn.textContent=side?'Company Mail':'Mail'
+        btn.className=''
+        btn.textContent='Mail'
         btn.onclick=e=>{e.stopPropagation();openMail()}
-        if(side)side.prepend(btn)
-        else phone.before(btn)
+        phone.before(btn)
       }
       return
     }
@@ -18088,15 +18190,10 @@ html:not(.mob) .cmbar::-webkit-scrollbar{height:4px}html:not(.mob) .cmbar::-webk
       task.after(btn)
     })
   }
-  document.addEventListener('click',e=>{
-    if(!access?.admin||authKey!==token())return
-    if(!e.target.closest('button[data-a="chm"][data-t="email"],button[data-a="mcTab"][data-t="email"]'))return
-    setTimeout(()=>{if(access?.admin&&authKey===token())openMail()},0)
-  },true)
   window.installCompanyMail=install
-  window.addEventListener('jdac-logout',()=>{dialog?.close();access=null;authKey=null;last=0;document.querySelectorAll('[data-company-mail]').forEach(b=>b.remove())})
-  window.addEventListener('storage',e=>{if(e.key==='jdac_token'||!e.key)dialog?.close()})
-  function openMail(){
+  window.addEventListener('jdac-logout',()=>{resetInline();dialog?.close();access=null;authKey=null;last=0;document.querySelectorAll('[data-company-mail]').forEach(b=>b.remove())})
+  window.addEventListener('storage',e=>{if(e.key==='jdac_token'||!e.key){resetInline();dialog?.close()}})
+  function openMail(mode,msg){
     if(dialog?.open)return
     const d=dialog=document.createElement('dialog')
     d.className='jd-mail'
@@ -18268,20 +18365,23 @@ html:not(.mob) .cmbar::-webkit-scrollbar{height:4px}html:not(.mob) .cmbar::-webk
         await mutate(payload,action==='send'?'Message sent.':'Draft saved.')
       }
       form.onsubmit=e=>{e.preventDefault();submit('send')}
-      q('.tools').append(button('Save draft',()=>submit('draft')),button('Cancel',()=>list(folder,page)))
+      q('.tools').append(button('Save draft',()=>submit('draft')),button('Cancel',()=>folder?list(folder,page):d.close()))
     }
     if(access.admin)bar.append(button('All Employee Mail',()=>directory(false)),button('Mail Settings',()=>directory(true)),button('Activity log',()=>{
       screen('')
       run({action:'activity'},({rows})=>screen(rows.map(r=>'<p>'+escape(r.at)+' UTC · '+escape(r.actor)+' → '+escape(r.owner)+' · '+escape(r.action)+'</p>').join('')||'No activity'))
     }))
-    mine()
+    if(mode==='settings')directory(true)
+    else if(mode==='all')directory(false)
+    else if(mode){account={mailbox:access.email};current=msg;write(mode==='compose'?undefined:mode)}
+    else mine()
   }
   if(typeof render==='function' && typeof LV!=='undefined'){
     const original=render
     render=function(){
       const result=original.apply(this,arguments)
       if(LIVE&&LV.ok&&LV.me)install(API)
-      else {dialog?.close();access=null;authKey=null;last=0}
+      else {resetInline();dialog?.close();access=null;authKey=null;last=0}
       return result
     }
     if(LIVE&&LV.ok&&LV.me)install(API)
