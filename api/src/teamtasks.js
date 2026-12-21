@@ -3163,3 +3163,25 @@ export async function jupiterClose21Dec(env, legacyPut, nowIso) {
     subs: [['Daily cost per person (salary + overheads) — with Nameera and Snehal Z', '2026-12-23'], ['Campaign for Mohin: e-commerce customers (Marketing team)', '2026-12-24'], ['Campaign for Neetu: manufacturers (Marketing team)', '2026-12-24'], ['Each campaign gets its CRM, AI agent call number and WhatsApp bot', '2026-12-26'], ['Daily 15-min one-to-one with each campaign owner: leads, closures, what they need', '2026-12-26'], ['Training funnel for campaign owners (with Nameera)', '2026-12-26']] })
   return true
 }
+
+// 21 Dec (Darshan): today — analyse Saturday (19 Dec) calls and leads of Neetu's campaign / AI sales agent; then start the
+// "every person in profit" structure today: one-to-ones, targets, questions, what each person needs from us
+export async function satAnalysis21Dec(env, legacyPut, nowIso) {
+  const DB = env.DB
+  if (await DB.prepare("SELECT 1 AS x FROM legacy_records WHERE tbl = 'tasks' AND json_extract(data, '$.cid') = 'm21-sat-analysis'").first()) return true
+  const da = await DB.prepare("SELECT id, legacy_id FROM employees WHERE active = 1 AND (role = 'boss' OR name LIKE 'Darshan%') ORDER BY CASE WHEN role = 'boss' THEN 0 ELSE 1 END LIMIT 1").first()
+  const na = await DB.prepare("SELECT id, legacy_id FROM employees WHERE active = 1 AND (name LIKE 'Nameera%' OR name LIKE 'Namira%') ORDER BY id LIMIT 1").first()
+  if (!da || !na) return false
+  const { results: P } = await DB.prepare("SELECT legacy_id, data FROM legacy_records WHERE tbl = 'projects'").all()
+  const adm = P.map((r) => ({ rid: r.legacy_id, d: JSON.parse(r.data) })).filter((x) => !/archiv|closed/i.test(String(x.d.status || '')) && !x.d.mergedInto).find((x) => /^admin/i.test(String(x.d.name || '').trim()))
+  const T = '2026-12-21', title = 'Saturday (19 Dec) analysis: calls and leads of Neetu\'s campaign, then start "every person in profit" today'
+  const notes = 'Staff say the calls did not go out. Check Saturday 19 Dec for Neetu\'s campaign (AI sales agent on Superfone): how many leads came, how many calls the agent made, how many were answered, and which CRM stage each lead is in now.\n\n' +
+    'Then, starting TODAY: talk to each person one by one, understand their problems, set their target (more than their daily cost), and give them what they need (campaign, CRM, AI agent, WhatsApp bot, training). Daily 15-min one-to-one with each from today.'
+  const tid = await legacyPut(env, 'tasks', { title, status: 'To do', type: 'One-time', priority: 'Urgent', start: T, due: T, notes,
+    projectId: adm ? (Number(adm.rid) || adm.rid) : null, assigneeId: da.legacy_id ?? null, assignee_emp: da.id, cid: 'm21-sat-analysis',
+    jp: { co: 'log', by: 'darshan', o: 'darshan', st: 'To do', cc: ['darshan'], tags: ['AI agent', 'Pivot', 'Analysis'], with: ['nameera'], withEmp: [na.id] }, createdAt: nowIso(), createdBy_name: 'Darshan Soni' })
+  const C = ['Saturday 19 Dec: number of leads that came in (Neetu\'s campaign)', 'Calls made by the AI agent — how many answered, how many did not go out and why', 'Stage of every Saturday lead in the CRM now', 'One-to-one with each person: problems, questions, what they need', 'Set each person\'s target (above daily cost) and the daily 15-min one-to-one from today']
+  for (let k = 0; k < C.length; k++) await legacyPut(env, 'task_checklist', { taskId: tid, title: C[k], done: 0, pos: k, due: T, assignee_emp: k < 3 ? na.id : da.id, createdAt: nowIso() })
+  await pushNewTask(env, { title, due: T, assignee_emp: na.id, id: 'm21-sat-analysis' }, 'Darshan sir')
+  return true
+}
