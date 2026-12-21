@@ -3512,3 +3512,26 @@ export async function swapnilSocial21Dec(env, legacyPut, nowIso) {
   await pushNewTask(env, { title, due: D, assignee_emp: sw.id, id: 'm21-swapnil-social' }, 'Darshan sir')
   return true
 }
+
+// 21 Dec (Darshan): Darshan works out how to attach the Claude API to the tracker's chat section, so people can chat and develop right there
+export async function claudeChat21Dec(env, legacyPut, nowIso) {
+  const DB = env.DB
+  if (await DB.prepare("SELECT 1 AS x FROM legacy_records WHERE tbl = 'tasks' AND json_extract(data, '$.cid') = 'm21-claude-chat'").first()) return true
+  const da = await DB.prepare("SELECT id, legacy_id FROM employees WHERE active = 1 AND (role = 'boss' OR name LIKE 'Darshan%') ORDER BY CASE WHEN role = 'boss' THEN 0 ELSE 1 END LIMIT 1").first()
+  if (!da) return false
+  const { results: P } = await DB.prepare("SELECT legacy_id, data FROM legacy_records WHERE tbl = 'projects'").all()
+  const L = P.map((r) => ({ rid: r.legacy_id, d: JSON.parse(r.data) })).filter((x) => !/archiv|closed/i.test(String(x.d.status || '')) && !x.d.mergedInto)
+  const pj = L.find((x) => /^jdac tracker/i.test(String(x.d.name || '').trim())) || L.find((x) => /xenmag|^it\b|it team/i.test(String(x.d.name || '')))
+  const S0 = '2026-12-21', D = '2026-12-24', title = 'Attach the Claude API to the tracker chat section — chat and develop right there'
+  const notes = 'Goal: anyone who wants can chat with Claude inside the tracker\'s chat section and get work/development done there, without leaving the app.\n\n' +
+    'How it would work (to decide):\n• Take a Claude API key from console.anthropic.com (paid per use) and keep it only on our server (Cloudflare worker secret) — never inside the app.\n' +
+    '• The chat section sends the message to our server, the server asks Claude and sends the answer back into the chat.\n' +
+    '• Decide who gets it (all staff or only some), a monthly spend limit, and what it can do: only answer/write, or also change the tracker (development needs XENMAG / our repo flow, with review before anything goes live).\n' +
+    '• Decide the model and keep chats saved per person.\n\nOutcome: a short plan with cost per month and who can use it, then give the build to XENMAG.'
+  const tid = await legacyPut(env, 'tasks', { title, status: 'To do', type: 'One-time', priority: 'Medium', start: S0, due: D, notes,
+    projectId: pj ? (Number(pj.rid) || pj.rid) : null, assigneeId: da.legacy_id ?? null, assignee_emp: da.id, cid: 'm21-claude-chat',
+    jp: { co: '', by: 'darshan', o: 'darshan', st: 'To do', tags: ['Claude API', 'Chat', 'Tracker'], with: [], withEmp: [] }, createdAt: nowIso(), createdBy_name: 'Darshan Soni' })
+  const C = ['Get a Claude API key and set a monthly spend limit', 'Decide who can use it and what it may do (chat only, or also develop)', 'Plan with XENMAG: chat section → our server → Claude → reply in chat', 'Try it with one person, then open it to the team']
+  for (let k = 0; k < C.length; k++) await legacyPut(env, 'task_checklist', { taskId: tid, title: C[k], done: 0, pos: k, due: D, assignee_emp: da.id, createdAt: nowIso() })
+  return true
+}
