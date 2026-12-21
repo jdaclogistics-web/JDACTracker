@@ -3087,3 +3087,25 @@ export async function jupiterLP19Dec(env, legacyPut, nowIso) {
   for (const e of [owner, ...W]) await pushNewTask(env, { title, due: D, assignee_emp: e.id, id: 'm19-jupiter-lp' }, 'Darshan sir')
   return true
 }
+
+// 21 Dec (Darshan): Darshan gives XENMAG the task sheet for daily integration work + a bugs tab, sets 2 daily meetings, confirms and pays today
+export async function xenmag21Dec(env, legacyPut, nowIso) {
+  const DB = env.DB
+  if (await DB.prepare("SELECT 1 AS x FROM legacy_records WHERE tbl = 'tasks' AND json_extract(data, '$.cid') = 'm21-xenmag-sheet'").first()) return true
+  const da = await DB.prepare("SELECT id, legacy_id FROM employees WHERE active = 1 AND (role = 'boss' OR name LIKE 'Darshan%') ORDER BY CASE WHEN role = 'boss' THEN 0 ELSE 1 END LIMIT 1").first()
+  if (!da) return false
+  const { results: P } = await DB.prepare("SELECT legacy_id, data FROM legacy_records WHERE tbl = 'projects'").all()
+  const L = P.map((r) => ({ rid: r.legacy_id, d: JSON.parse(r.data) })).filter((x) => !/archiv|closed/i.test(String(x.d.status || '')) && !x.d.mergedInto)
+  const it = L.find((x) => /xenmag/i.test(String(x.d.name || ''))) || L.find((x) => /^(it\b|it team)/i.test(String(x.d.name || '').trim()))
+  const T = '2026-12-21', title = 'XENMAG — give the task sheet, set the daily process and pay them today'
+  const notes = 'XENMAG gives us a dedicated team that keeps integrating, every day:\n• AI calling agent\n• AI receptionist\n• WhatsApp chatbot and WhatsApp AI chatbot\n\n' +
+    'Task sheet with 2 tabs:\n1. Integrations — what to build next, owner, status, date (continuous, every day)\n2. Bugs — every bug we find gets added here, with date, screen and status\n\n' +
+    'Two meetings run side by side:\n• Daily bugs meeting — go through the Bugs tab, fix and close\n• Integrations meeting — progress and next steps, so the integration work never stops\n\n' +
+    'Today: explain and show this process to XENMAG, confirm it with them, and get their payment done today itself.'
+  const tid = await legacyPut(env, 'tasks', { title, status: 'To do', type: 'One-time', priority: 'Urgent', start: T, due: T, notes,
+    projectId: it ? (Number(it.rid) || it.rid) : null, assigneeId: da.legacy_id ?? null, assignee_emp: da.id, cid: 'm21-xenmag-sheet',
+    jp: { co: 'log', by: 'darshan', o: 'darshan', st: 'To do', tags: ['XENMAG', 'AI agent', 'WhatsApp'], with: [], withEmp: [] }, createdAt: nowIso(), createdBy_name: 'Darshan Soni' })
+  const C = ['Make the task sheet: Integrations tab + Bugs tab', 'Explain and show the process to XENMAG (dedicated team, 2 daily meetings)', 'Fix the 2 meeting times: daily bugs meeting + integrations meeting', 'Confirm with XENMAG', 'Pay XENMAG today']
+  for (let k = 0; k < C.length; k++) await legacyPut(env, 'task_checklist', { taskId: tid, title: C[k], done: 0, pos: k, due: T, assignee_emp: da.id, createdAt: nowIso() })
+  return true
+}
