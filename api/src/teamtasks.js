@@ -3202,3 +3202,22 @@ export async function balajiVendorDoc21Dec(env, legacyPut, nowIso) {
     jp: { co: 'log', by: 'darshan', o: 'darshan', st: 'To do', cc: ['darshan'], tags: ['Vendor'], with: ba ? ['balaji'] : [], withEmp: ba ? [ba.id] : [] }, createdAt: nowIso(), createdBy_name: 'Darshan Soni' })
   return true
 }
+
+// 21 Dec (Darshan): new carrier kit page — add it to the existing "Carrier Kits" task (Regional Carriers)
+export async function carrierKit21Dec(env, legacyPut, nowIso) {
+  const DB = env.DB, URL = 'https://jdacstudios.com/jdac-carrier-kit/', TAG = 'New carrier kit (21 Dec)'
+  const { results } = await DB.prepare("SELECT legacy_id, data FROM legacy_records WHERE tbl = 'tasks' AND (json_extract(data, '$.cid') = 'aman-dec-T3' OR lower(trim(json_extract(data, '$.title'))) = 'carrier kits')").all()
+  const L = results.map((r) => ({ r, d: JSON.parse(r.data) })).filter((x) => !x.d.deleted)
+  if (L.length) {
+    for (const x of L) { if (String(x.d.notes || '').includes(TAG)) continue
+      x.d.notes = String(x.d.notes || '') + `\n\n${TAG}: ${URL}`; x.d.updatedAt = nowIso()
+      await DB.prepare("UPDATE legacy_records SET data = ? WHERE tbl = 'tasks' AND legacy_id = ?").bind(JSON.stringify(x.d), x.r.legacy_id).run() }
+    return true
+  }
+  const da = await DB.prepare("SELECT id, legacy_id FROM employees WHERE active = 1 AND (role = 'boss' OR name LIKE 'Darshan%') ORDER BY CASE WHEN role = 'boss' THEN 0 ELSE 1 END LIMIT 1").first()
+  if (!da) return false
+  await legacyPut(env, 'tasks', { title: 'Carrier Kits', status: 'To do', type: 'One-time', priority: 'Medium', start: '2026-12-21', due: '2026-12-31',
+    notes: `Carrier kit for the regional carrier meetings (ACPL and others).\n\n${TAG}: ${URL}`, assigneeId: da.legacy_id ?? null, assignee_emp: da.id, cid: 'm21-carrier-kit',
+    jp: { co: 'log', pj: 'pj_regional', by: 'darshan', o: 'darshan', st: 'To do', cc: ['darshan'], tags: ['Carriers'], with: [], withEmp: [] }, createdAt: nowIso(), createdBy_name: 'Darshan Soni' })
+  return true
+}
