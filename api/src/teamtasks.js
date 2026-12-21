@@ -3309,3 +3309,56 @@ export async function vendorDocMkt21Dec(env, nowIso) {
   }
   return true
 }
+
+// 21 Dec (Darshan, call): (1) vendor document + local vendor onboarding marketing kit → ONE task (Marketing, Darshan+Himanshu+Balaji, today)
+// (2) ask Superfone whether Darshan must stay one of the 8 users  (3) outbound sales agent: vendor + seller campaigns, by 23 Dec
+// (4) daily inbound development (receptionist + WhatsApp) with everyone's inputs
+export async function calls21Dec(env, legacyPut, nowIso) {
+  const DB = env.DB
+  const emp = (q) => DB.prepare('SELECT id, legacy_id FROM employees WHERE active = 1 AND name LIKE ? ORDER BY id LIMIT 1').bind(q).first()
+  const da = await DB.prepare("SELECT id, legacy_id FROM employees WHERE active = 1 AND (role = 'boss' OR name LIKE 'Darshan%') ORDER BY CASE WHEN role = 'boss' THEN 0 ELSE 1 END LIMIT 1").first()
+  if (!da) return false
+  const E = { hi: await emp('Himanshu%'), ba: await emp('Balaji%'), na: await emp('Nameera%'), ne: await emp('Neetu%'), im: await emp('Imran%'), mo: await emp('Mohin%') }
+  const { results: P } = await DB.prepare("SELECT legacy_id, data FROM legacy_records WHERE tbl = 'projects'").all()
+  const PJ = P.map((r) => ({ rid: r.legacy_id, d: JSON.parse(r.data) })).filter((x) => !/archiv|closed/i.test(String(x.d.status || '')) && !x.d.mergedInto)
+  const pj = (re) => { const x = PJ.find((p) => re.test(String(p.d.name || '').trim())); return x ? (Number(x.rid) || x.rid) : null }
+  const T = '2026-12-21', ids = (...a) => a.filter(Boolean).map((e) => e.id)
+  const { results: R } = await DB.prepare("SELECT legacy_id, data FROM legacy_records WHERE tbl = 'tasks' AND json_extract(data, '$.cid') IN ('m21-balaji-vendor-doc', 'm21-transporter-creative')").all()
+  const L = R.map((r) => ({ rid: r.legacy_id, d: JSON.parse(r.data) })).filter((x) => !x.d.deleted)
+  // (1) merge
+  const main = L.find((x) => x.d.cid === 'm21-balaji-vendor-doc'), kit = L.find((x) => x.d.cid === 'm21-transporter-creative')
+  if (main) {
+    const title = 'Vendor onboarding: send Balaji the vendor document + the local vendor onboarding marketing kit'
+    const notes = 'One task for both:\n1. Send Balaji the vendor document he needs for vendor (local transporter) onboarding.\n2. Make the local vendor onboarding marketing kit (creative for local transporters — what JDAC offers them and why to join us — plus a short text) and give it to Balaji, so he can send it to his transporter contacts any way he wants (WhatsApp, mail, print).\n\nTeam: Marketing. Company: JDAC Logistics. Due today.\n\nWho: Darshan, Himanshu, Balaji'
+    const jp = { ...(main.d.jp || {}), co: 'log', o: 'darshan', with: ['himanshu', 'balaji'], withEmp: ids(E.hi, E.ba), tags: ['Vendor development', 'Transporters kit'] }
+    if (kit) for (const l of ((kit.d.jp || {}).log) || []) if (l && l.k === 'msg') (jp.log = jp.log || []).push({ ...l, t: '[from “' + kit.d.title + '”] ' + (l.t || '') })
+    const st = [DB.prepare("UPDATE legacy_records SET data = ? WHERE tbl = 'tasks' AND legacy_id = ?").bind(JSON.stringify({ ...main.d, title, notes, start: T, due: T, priority: 'High', projectId: pj(/^(marketing|smm)/i) ?? main.d.projectId, assignee_emp: da.id, jp, updatedAt: nowIso(), updatedBy_name: 'Darshan Soni' }), String(main.rid))]
+    if (kit) st.push(DB.prepare("UPDATE legacy_records SET data = ? WHERE tbl = 'tasks' AND legacy_id = ?").bind(JSON.stringify({ ...kit.d, deleted: true, mergedInto: 'm21-balaji-vendor-doc', status: 'Closed', closedAt: nowIso(), updatedAt: nowIso(), updatedBy_name: 'Darshan Soni' }), String(kit.rid)))
+    const tid = String(main.d.id || main.rid)
+    st.push(DB.prepare("DELETE FROM legacy_records WHERE tbl = 'task_checklist' AND CAST(json_extract(data, '$.taskId') AS TEXT) = ?").bind(tid))
+    const C = [['Send the vendor document to Balaji', da], ['Make the creative for local transporters', E.hi || da], ['Write the short text to go with it', E.hi || da], ['Put the local vendor onboarding marketing kit together', E.hi || da], ['Give the kit to Balaji — Balaji confirms he has it', E.ba || da]]
+    C.forEach((c, k) => { const id = 'c' + Date.now() + String(k).padStart(3, '0'); st.push(DB.prepare('INSERT INTO legacy_records (tbl, legacy_id, data) VALUES (?, ?, ?)').bind('task_checklist', id, JSON.stringify({ id, taskId: main.d.id || main.rid, title: c[0], done: 0, pos: k, due: T, assignee_emp: c[1].id, createdAt: nowIso() }))) })
+    await DB.batch(st)
+  }
+  const have = async (cid) => !!(await DB.prepare("SELECT 1 AS x FROM legacy_records WHERE tbl = 'tasks' AND json_extract(data, '$.cid') = ?").bind(cid).first())
+  const mk = async (cid, o, oK, x) => { if (await have(cid)) return null
+    return legacyPut(env, 'tasks', { title: x.title, status: 'To do', type: x.type || 'One-time', priority: 'High', start: T, due: x.due, notes: x.notes, projectId: x.pid, assigneeId: o.legacy_id ?? null, assignee_emp: o.id, cid,
+      jp: { co: 'log', by: 'darshan', o: oK, st: 'To do', tags: x.tags, with: x.with.map((w) => w[0]).filter((k, i) => x.with[i][1]), withEmp: ids(...x.with.map((w) => w[1])) }, createdAt: nowIso(), createdBy_name: 'Darshan Soni' }) }
+  const sub = async (tid, L2, due) => { if (tid) for (let k = 0; k < L2.length; k++) await legacyPut(env, 'task_checklist', { taskId: tid, title: L2[k][0], done: 0, pos: k, due, assignee_emp: (L2[k][1] || da).id, createdAt: nowIso() }) }
+  // (2) Superfone users
+  const t2 = await mk('m21-superfone-8users', E.na || da, E.na ? 'nameera' : 'darshan', { title: 'Ask Superfone support: does Darshan sir need to be one of our 8 users?', due: '2026-12-22', pid: pj(/^admin/i), tags: ['Superfone'], with: [['darshan', da]],
+    notes: 'We bought the Superfone pack for 8 users, and Darshan sir is one of the 8 — so only 7 are left for the team.\n\nDarshan sir does not need to make calls. The AI only routes calls: a vendor call goes to Balaji, a seller call to the right person, an HR call to Snehal (Snehal is not in Superfone yet).\n\nAsk Superfone customer support: does the account owner (Darshan sir) have to stay as one of the 8 users, or can we remove him and use that seat for someone who takes calls (e.g. Snehal)?\n\nWho: Nameera, Darshan' })
+  await sub(t2, [['Call / chat Superfone support with the question', E.na], ['Tell Darshan sir the answer', E.na], ['If allowed: free Darshan sir\'s seat and decide who gets it (e.g. Snehal for HR calls)', da]], '2026-12-22')
+  // (3) outbound sales agent
+  const t3 = await mk('m21-agent-outbound', da, 'darshan', { title: 'Sales agent (outbound): train one bot for 2 campaigns — vendor + seller', due: '2026-12-23', pid: pj(/^cse/i), tags: ['AI sales agent', 'Vendor development'], with: [['nameera', E.na], ['balaji', E.ba]],
+    notes: 'Inbound is the receptionist (trained from our document). This task is OUTBOUND — calls the sales agent makes.\n\nWe get two kinds of people right now (franchise later):\n1. Sellers — to book orders. The agent pitches booking with JDAC.\n2. Vendors — local transporters who want to become JDAC vendors. Separate campaign; the agent starts the call differently.\n\nOne bot must be trained to handle both campaigns: a different opening and pitch for each, chosen by the campaign the contact comes from.\n\nWhere we are: discussion done, training done. Darshan sir will get the customer kit. Use the same inbound document / training as the base, then add the vendor and seller scripts. Contacts coming in from the vendor campaign go to Balaji.\n\nDone by 23 Dec.\n\nWho: Darshan, Nameera, Balaji' })
+  await sub(t3, [['Give Darshan sir the customer kit', E.na], ['Vendor campaign script: opening + pitch for local transporters', E.ba], ['Seller campaign script: opening + pitch for order booking', E.na], ['Train the one bot with both campaigns (base = inbound document)', E.na], ['Test calls for both campaigns — fix mistakes', da], ['Vendor contacts from the campaign reach Balaji', E.ba]], '2026-12-23')
+  // (4) daily inbound development
+  const t4 = await mk('m21-inbound-daily', da, 'darshan', { title: 'Daily: inbound development — receptionist (calls) + WhatsApp, everyone\'s inputs', type: 'Daily', due: T, pid: pj(/^cse/i), tags: ['AI sales agent', 'Inbound'],
+    with: [['balaji', E.ba], ['nameera', E.na], ['neetu', E.ne], ['imran', E.im], ['mohin', E.mo]],
+    notes: 'Every day we improve INBOUND together: the AI receptionist on calls and the WhatsApp replies.\n\n• During the day: anyone with an idea, a mistake they heard, or a customer question the bot handled badly writes it in this task\'s chat.\n• Every evening: we go through the chat and update the inbound (receptionist script/document + WhatsApp) with everyone\'s opinions and observations.\n\nWho: Darshan, Balaji, Nameera, Neetu, Imran, Mohin' })
+  await sub(t4, [['Everyone: post today\'s inputs in this task\'s chat', da], ['Evening: update the receptionist (calls) with today\'s inputs', E.na], ['Evening: update the WhatsApp replies with today\'s inputs', E.na]], T)
+  for (const [t, title, list] of [[t3, 'Sales agent (outbound): vendor + seller campaigns', [E.na, E.ba]], [t4, 'Daily: inbound development', [E.ba, E.na, E.ne, E.im, E.mo]], [t2, 'Ask Superfone: is Darshan sir needed in the 8 users?', [E.na]]])
+    if (t) for (const e of list) if (e) await pushNewTask(env, { title, due: T, assignee_emp: e.id, id: t }, 'Darshan sir')
+  return true
+}
