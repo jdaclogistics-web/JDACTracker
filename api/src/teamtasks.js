@@ -3221,3 +3221,22 @@ export async function carrierKit21Dec(env, legacyPut, nowIso) {
     jp: { co: 'log', pj: 'pj_regional', by: 'darshan', o: 'darshan', st: 'To do', cc: ['darshan'], tags: ['Carriers'], with: [], withEmp: [] }, createdAt: nowIso(), createdBy_name: 'Darshan Soni' })
   return true
 }
+
+// 21 Dec (Darshan): Darshan makes a proper marketing kit for local vendor onboarding, so Balaji can send it to vendors
+export async function vendorKit21Dec(env, legacyPut, nowIso) {
+  const DB = env.DB
+  if (await DB.prepare("SELECT 1 AS x FROM legacy_records WHERE tbl = 'tasks' AND json_extract(data, '$.cid') = 'm21-vendor-kit'").first()) return true
+  const da = await DB.prepare("SELECT id, legacy_id FROM employees WHERE active = 1 AND (role = 'boss' OR name LIKE 'Darshan%') ORDER BY CASE WHEN role = 'boss' THEN 0 ELSE 1 END LIMIT 1").first()
+  if (!da) return false
+  const ba = await DB.prepare("SELECT id FROM employees WHERE active = 1 AND name LIKE 'Balaji%' ORDER BY id LIMIT 1").first()
+  const { results: P } = await DB.prepare("SELECT legacy_id, data FROM legacy_records WHERE tbl = 'projects'").all()
+  const adm = P.map((r) => ({ rid: r.legacy_id, d: JSON.parse(r.data) })).filter((x) => !/archiv|closed/i.test(String(x.d.status || '')) && !x.d.mergedInto).find((x) => /^admin/i.test(String(x.d.name || '').trim()))
+  const S0 = '2026-12-21', D = '2026-12-23'
+  const tid = await legacyPut(env, 'tasks', { title: 'Make the local vendor onboarding marketing kit and give it to Balaji', status: 'To do', type: 'One-time', priority: 'High', start: S0, due: D,
+    notes: 'Balaji onboards local vendors / transporters (₹999 listing fee to put their rates on the JDAC website, no guarantee of business; JDAC earns ~12% when the vendor gets business). He needs a proper onboarding marketing kit to send to vendors who respond to the vendor campaign.\n\nMake the kit (what JDAC is, how listing works, fee, what the vendor gets, steps to join) and hand it to Balaji so he can send it to every vendor lead.',
+    projectId: adm ? (Number(adm.rid) || adm.rid) : null, assigneeId: da.legacy_id ?? null, assignee_emp: da.id, cid: 'm21-vendor-kit',
+    jp: { co: 'log', by: 'darshan', o: 'darshan', st: 'To do', cc: ['darshan'], tags: ['Vendor', 'Marketing kit'], with: ba ? ['balaji'] : [], withEmp: ba ? [ba.id] : [] }, createdAt: nowIso(), createdBy_name: 'Darshan Soni' })
+  const C = [['Content: about JDAC, how listing works, ₹999 fee, what the vendor gets, steps to join', S0], ['Design the kit (page / PDF link)', '2026-12-22'], ['Give it to Balaji to send to every vendor lead', D]]
+  for (let k = 0; k < C.length; k++) await legacyPut(env, 'task_checklist', { taskId: tid, title: C[k][0], done: 0, pos: k, due: C[k][1], assignee_emp: da.id, createdAt: nowIso() })
+  return true
+}
