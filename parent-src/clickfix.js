@@ -409,3 +409,9 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 .aw-f:hover .aw-av,.aw-f:focus-visible .aw-av,.aw-f:active .aw-av{transform:scale(1.14);box-shadow:0 0 0 3px #fff,0 0 0 6px var(--c),0 0 0 9px #E9D8A6,0 0 26px 6px color-mix(in srgb,var(--c) 45%,transparent),0 16px 28px -10px rgba(27,42,107,.55)!important}
 .aw-f:hover b{color:#1B2A6B}
 </style>`);
+/* 21 Dec (Darshan): no switching to someone else's view unless you are Darshan sir or Nameera (a stray click can't open another profile either). */
+{const _ws=A.whoSet;A.whoSet=function(e){if(typeof canSwitchWho==='function'&&!canSwitchWho()&&e&&e.dataset&&e.dataset.k!==S.me){toast('Only Darshan sir or Nameera can open other profiles');return}return _ws.apply(this,arguments)}}
+/* 21 Dec (Darshan): HR team (Snehal B) sees every HR Consultancy lead in the CRM — new and unassigned too — not only leads given to her. */
+{const hrV=()=>!isAdm()&&(P[S.me]||{}).team==='HR';
+ const _mt=myWaTeams;myWaTeams=function(){const T=_mt.apply(this,arguments);try{if(hrV()&&(S.v==='crm'||S.v==='chat')&&cmCo()==='hr')return [...new Set([...T,...cmTeams('hr')])]}catch(x){}return T};
+ const _cl=cmList;cmList=function(){const L=_cl.apply(this,arguments);try{if(hrV()&&cmCo()==='hr'){const co='hr',T=cmTeams(co),ids=new Set(L.map(c=>c.id));return L.concat((D.wa||[]).filter(c=>!ids.has(c.id)&&T.includes(c.team)&&(!cmSegs(co)||cmSegOf(c)===cmSeg())))}}catch(x){}return L}}

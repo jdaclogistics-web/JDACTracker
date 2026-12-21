@@ -10,6 +10,7 @@ async function lapi(m,p,b){/* 15 Dec: never wait forever — 25 s limit per call
 function lvOut(quiet){LV.tok=null;LV.me=null;LV.ok=false;try{localStorage.removeItem('jdac_token');localStorage.removeItem('jdac_me')}catch(x){}if(!quiet)render()}
 const istHM=s=>{if(!s)return'';const d=new Date(s);return d.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit',hour12:false,timeZone:'Asia/Kolkata'})};
 const lvNorm=s=>String(s||'').toLowerCase().replace(/[^a-z ]/g,' ').replace(/\s+/g,' ').trim();
+function canSwitchWho(){if(typeof LIVE==='undefined'||!LIVE||!LV||!LV.me)return true;let k='';try{k=lvKey(LV.me)}catch(x){}return (LV.me.role==='boss')||['darshan','nameera'].includes(k)}
 function lvKey(e){const n=lvNorm(e.name),f=n.split(' ')[0];let k=Object.keys(P).find(k=>lvNorm(P[k].n)===n);if(!k)k=Object.keys(P).find(k=>n.startsWith(lvNorm(P[k].n))&&lvNorm(P[k].n).length>2);if(!k){const c=Object.keys(P).filter(k=>lvNorm(P[k].n).split(' ')[0]===f&&P[k].kind!=='ext');if(c.length===1)k=c[0]}
  if(!k){k='u'+e.id;P[k]={n:e.name,r:e.designation||'',team:e.department||e.team||'Office',kind:'staff',work:[]};if(!STAFF.includes(k))STAFF.push(k)}
  if(e.role==='boss'||e.role==='developer')P[k].kind='boss';else if(e.role==='hr')P[k].kind='hr';
@@ -55,7 +56,7 @@ if(LIVE){const _rLV=render;render=function(){if(!LV.tok||!LV.me){document.getEle
  const _attSet=A.attSet;A.attSet=async e=>{const id=e.dataset.id,d=e.dataset.d,s=e.dataset.s,em=D.emp.find(x=>x.id===id),why=val('atn')||'Edited in JDAC Parent';const st={P:'Present',HD:'Half Day',A:'Absent',L:'Leave',LV:'Leave',WO:'Week Off',H:'Leave'}[s];
   if(em&&em.rid&&st){try{await lapi('POST','/api/admin/marks',{emp_id:em.rid,date:d,status:st,reason:why.length<3?'Edited in JDAC Parent':why})}catch(x){return toast('Not saved: '+x.message)}}_attSet(e);toast('Saved to the database')};
  /* person switch: real users see their own login, admins can still preview others */
- const _who=A.whoSheet;A.whoSheet=()=>{const adm=['boss','hr','developer'].includes((LV.me||{}).role);if(!adm)return sheet(`<h2>${h(LV.me.name)}</h2><p class="mut sm">${h(LV.me.designation||'')} · ${h(LV.me.username)}</p><button class="btn sec w" data-a="lvSync">Refresh data</button><button class="btn w" style="margin-top:8px;background:var(--r)" data-a="lvOut">Log out</button>`);
+ const _who=A.whoSheet;A.whoSheet=()=>{/* 21 Dec (Darshan): only Darshan sir and Nameera may switch to other people's views */const adm=canSwitchWho();if(!adm)return sheet(`<h2>${h(LV.me.name)}</h2><p class="mut sm">${h(LV.me.designation||'')} · ${h(LV.me.username)}</p><button class="btn sec w" data-a="lvSync">Refresh data</button><button class="btn w" style="margin-top:8px;background:var(--r)" data-a="lvOut">Log out</button>`);
   _who();const s=document.querySelector('.sheet');if(s)s.insertAdjacentHTML('afterbegin',`<div class="lvme"><div><b>Logged in: ${h(LV.me.name)}</b><span>${h(LV.me.role)} · ${h(LV.me.username)} · live data</span></div><button class="btn sm sec" data-a="lvSync">Refresh</button><button class="btn sm" style="background:var(--r)" data-a="lvOut">Log out</button></div>`)};
 
  /* "NR" = no record in the database for that day (shown as –, not counted as absent) */

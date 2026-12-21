@@ -907,7 +907,7 @@ html.in-frame #vbar{display:none!important}
 <body>
 <div id="app"></div>
 <script>
-const PANEL_BUILD='20261221110101';
+const PANEL_BUILD='20261221130708';
 
 'use strict';
 /* =================== helpers =================== */
@@ -3863,6 +3863,7 @@ async function lapi(m,p,b){/* 15 Dec: never wait forever — 25 s limit per call
 function lvOut(quiet){LV.tok=null;LV.me=null;LV.ok=false;try{localStorage.removeItem('jdac_token');localStorage.removeItem('jdac_me')}catch(x){}if(!quiet)render()}
 const istHM=s=>{if(!s)return'';const d=new Date(s);return d.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit',hour12:false,timeZone:'Asia/Kolkata'})};
 const lvNorm=s=>String(s||'').toLowerCase().replace(/[^a-z ]/g,' ').replace(/\s+/g,' ').trim();
+function canSwitchWho(){if(typeof LIVE==='undefined'||!LIVE||!LV||!LV.me)return true;let k='';try{k=lvKey(LV.me)}catch(x){}return (LV.me.role==='boss')||['darshan','nameera'].includes(k)}
 function lvKey(e){const n=lvNorm(e.name),f=n.split(' ')[0];let k=Object.keys(P).find(k=>lvNorm(P[k].n)===n);if(!k)k=Object.keys(P).find(k=>n.startsWith(lvNorm(P[k].n))&&lvNorm(P[k].n).length>2);if(!k){const c=Object.keys(P).filter(k=>lvNorm(P[k].n).split(' ')[0]===f&&P[k].kind!=='ext');if(c.length===1)k=c[0]}
  if(!k){k='u'+e.id;P[k]={n:e.name,r:e.designation||'',team:e.department||e.team||'Office',kind:'staff',work:[]};if(!STAFF.includes(k))STAFF.push(k)}
  if(e.role==='boss'||e.role==='developer')P[k].kind='boss';else if(e.role==='hr')P[k].kind='hr';
@@ -3908,7 +3909,7 @@ if(LIVE){const _rLV=render;render=function(){if(!LV.tok||!LV.me){document.getEle
  const _attSet=A.attSet;A.attSet=async e=>{const id=e.dataset.id,d=e.dataset.d,s=e.dataset.s,em=D.emp.find(x=>x.id===id),why=val('atn')||'Edited in JDAC Parent';const st={P:'Present',HD:'Half Day',A:'Absent',L:'Leave',LV:'Leave',WO:'Week Off',H:'Leave'}[s];
   if(em&&em.rid&&st){try{await lapi('POST','/api/admin/marks',{emp_id:em.rid,date:d,status:st,reason:why.length<3?'Edited in JDAC Parent':why})}catch(x){return toast('Not saved: '+x.message)}}_attSet(e);toast('Saved to the database')};
  /* person switch: real users see their own login, admins can still preview others */
- const _who=A.whoSheet;A.whoSheet=()=>{const adm=['boss','hr','developer'].includes((LV.me||{}).role);if(!adm)return sheet(`<h2>${h(LV.me.name)}</h2><p class="mut sm">${h(LV.me.designation||'')} · ${h(LV.me.username)}</p><button class="btn sec w" data-a="lvSync">Refresh data</button><button class="btn w" style="margin-top:8px;background:var(--r)" data-a="lvOut">Log out</button>`);
+ const _who=A.whoSheet;A.whoSheet=()=>{/* 21 Dec (Darshan): only Darshan sir and Nameera may switch to other people's views */const adm=canSwitchWho();if(!adm)return sheet(`<h2>${h(LV.me.name)}</h2><p class="mut sm">${h(LV.me.designation||'')} · ${h(LV.me.username)}</p><button class="btn sec w" data-a="lvSync">Refresh data</button><button class="btn w" style="margin-top:8px;background:var(--r)" data-a="lvOut">Log out</button>`);
   _who();const s=document.querySelector('.sheet');if(s)s.insertAdjacentHTML('afterbegin',`<div class="lvme"><div><b>Logged in: ${h(LV.me.name)}</b><span>${h(LV.me.role)} · ${h(LV.me.username)} · live data</span></div><button class="btn sm sec" data-a="lvSync">Refresh</button><button class="btn sm" style="background:var(--r)" data-a="lvOut">Log out</button></div>`)};
 
  /* "NR" = no record in the database for that day (shown as –, not counted as absent) */
@@ -17579,6 +17580,12 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 .aw-f:hover .aw-av,.aw-f:focus-visible .aw-av,.aw-f:active .aw-av{transform:scale(1.14);box-shadow:0 0 0 3px #fff,0 0 0 6px var(--c),0 0 0 9px #E9D8A6,0 0 26px 6px color-mix(in srgb,var(--c) 45%,transparent),0 16px 28px -10px rgba(27,42,107,.55)!important}
 .aw-f:hover b{color:#1B2A6B}
 </style>`);
+/* 21 Dec (Darshan): no switching to someone else's view unless you are Darshan sir or Nameera (a stray click can't open another profile either). */
+{const _ws=A.whoSet;A.whoSet=function(e){if(typeof canSwitchWho==='function'&&!canSwitchWho()&&e&&e.dataset&&e.dataset.k!==S.me){toast('Only Darshan sir or Nameera can open other profiles');return}return _ws.apply(this,arguments)}}
+/* 21 Dec (Darshan): HR team (Snehal B) sees every HR Consultancy lead in the CRM — new and unassigned too — not only leads given to her. */
+{const hrV=()=>!isAdm()&&(P[S.me]||{}).team==='HR';
+ const _mt=myWaTeams;myWaTeams=function(){const T=_mt.apply(this,arguments);try{if(hrV()&&(S.v==='crm'||S.v==='chat')&&cmCo()==='hr')return [...new Set([...T,...cmTeams('hr')])]}catch(x){}return T};
+ const _cl=cmList;cmList=function(){const L=_cl.apply(this,arguments);try{if(hrV()&&cmCo()==='hr'){const co='hr',T=cmTeams(co),ids=new Set(L.map(c=>c.id));return L.concat((D.wa||[]).filter(c=>!ids.has(c.id)&&T.includes(c.team)&&(!cmSegs(co)||cmSegOf(c)===cmSeg())))}}catch(x){}return L}}
 /* ===================== Exit plan (Darshan, 18 Dec) =====================
    When someone leaves, their work is settled BEFORE the login is switched off — the same way as a leave plan.
    Employee Master → Status → "Exited" opens the Exit plan when the person still has work:
