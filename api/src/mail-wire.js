@@ -1,0 +1,146 @@
+import PostalMime from 'postal-mime'
+
+const utf = new TextEncoder()
+const text = bytes => new TextDecoder().decode(bytes)
+export const b64 = bytes => {
+  let s = ''
+  for (let i=0;i<bytes.length;i+=8192) s+=String.fromCharCode(...bytes.subarray(i,i+8192))
+  return btoa(s)
+}
+const encode = s => b64(utf.encode(s))
+export const address = s => typeof s==='string' && s.length<=254 && /^[a-z0-9_+%-]+(?:\.[a-z0-9_+%-]+)*@(?:[a-z0-9-]+\.)+[a-z]{2,63}$/i.test(s)
+const quote = s => '"'+s.replace(/["\\]/g,'\\$&')+'"'
+const folders = {inbox:'INBOX',sent:'INBOX.Sent',drafts:'INBOX.Drafts'}
+export class MailFailure extends Error {}
+function ensure(ok) { if (!ok) throw new MailFailure('Mail server rejected the request. Check the connection and mailbox settings.') }
+
+async function channel(port, run) {
+  const {connect}=await import('cloudflare:sockets')
+  const socket=connect({hostname:'jdac.in',port},{secureTransport:'on'})
+  const reader=socket.readable.getReader(), writer=socket.writable.getWriter()
+  let buf=new Uint8Array(), total=0
+  const timer=setTimeout(()=>socket.close().catch(()=>{}),24000)
+  async function pull(){
+    const {done,value}=await reader.read()
+    ensure(!done && (total+=value.length)<12*1024*1024)
+    if (!buf.length) {buf=value;return}
+    const next=new Uint8Array(buf.length+value.length)
+    next.set(buf);next.set(value,buf.length);buf=next
+  }
+  async function line(){
+    while(buf.indexOf(10)<0){ensure(buf.length<65536);await pull()}
+    const i=buf.indexOf(10), s=text(buf.subarray(0,i)).replace(/\r$/,'')
+    buf=buf.subarray(i+1)
+    return s
+  }
+  async function take(n){
+    if(n>8*1024*1024) throw new MailFailure('This message exceeds 8 MB.')
+    const bytes=new Uint8Array(n)
+    for(let i=0;i<n;){
+      if(!buf.length) await pull()
+      const count=Math.min(n-i,buf.length)
+      bytes.set(buf.subarray(0,count),i);i+=count;buf=buf.subarray(count)
+    }
+    return bytes
+  }
+  try{return await run({line,take,send:s=>writer.write(utf.encode(s+'\r\n'))})}
+  finally{clearTimeout(timer);reader.releaseLock();writer.releaseLock();await socket.close().catch(()=>{})}
+}
+
+export async function imap(account, fn){
+  return channel(993,async ({line,take,send})=>{
+    ensure(/^\* OK/i.test(await line()))
+    let num=0
+    async function command(cmd,literal){
+      const tag='T'+(++num), rows=[], blocks=[]
+      await send(tag+' '+cmd)
+      for(;;){
+        const s=await line()
+        if(s.startsWith(tag+' ')){ensure(s.startsWith(tag+' OK'));return {rows,blocks}}
+        if(s.startsWith('+')){ensure(literal!=null);await send(literal);literal=null;continue}
+        rows.push(s)
+        const match=s.match(/\{(\d+)\}$/)
+        if(match) blocks.push({head:s,data:await take(Number(match[1]))})
+      }
+    }
+    await command('LOGIN '+quote(account.email)+' '+quote(account.password))
+    return fn(command)
+  })
+}
+
+async function folder(cmd,key){
+  ensure(Object.hasOwn(folders,key))
+  if(key==='inbox') return 'INBOX'
+  const {rows}=await cmd('LIST "" "*"')
+  const parsed=rows.map(s=>s.match(/^\* LIST \(([^)]*)\) (?:"."|NIL) "?([^"]+)"?$/i)).filter(Boolean)
+  const match=parsed.find(m=>m[1].toLowerCase().split(' ').includes('\\'+key)) ||
+    parsed.find(m=>[folders[key].toLowerCase(),key,'inbox/'+key].includes(m[2].toLowerCase()))
+  if(!match) throw new MailFailure('Mailbox folder unavailable: '+key)
+  return quote(match[2])
+}
+
+export async function readBox(cmd,{folder:key,uid,page=0,validity}){
+  const {rows}=await cmd('EXAMINE '+await folder(cmd,key))
+  const count=Number(rows.join(' ').match(/\* (\d+) EXISTS/i)?.[1]||0)
+  const epoch=rows.join(' ').match(/UIDVALIDITY (\d+)/i)?.[1]
+  if(uid!=null){
+    ensure(epoch && epoch===validity && Number.isSafeInteger(uid) && uid>0)
+    const {blocks}=await cmd('UID FETCH '+uid+' (UID BODY.PEEK[])')
+    ensure(blocks.length===1)
+    const m=await PostalMime.parse(blocks[0].data)
+    return {subject:m.subject,from:m.from?.address,to:m.to?.map(a=>a.address).join(', '),date:m.date,
+      text:m.text||'',attachments:m.attachments.map(a=>({name:a.filename||'attachment',data:b64(new Uint8Array(a.content))}))}
+  }
+  ensure(Number.isSafeInteger(page)&&page>=0)
+  const end=count-page*15
+  if(end<=0)return {items:[],count}
+  const {blocks}=await cmd('FETCH '+Math.max(1,end-14)+':'+end+' (UID BODY.PEEK[HEADER.FIELDS (DATE SUBJECT FROM TO)])')
+  const items=[]
+  for(const block of blocks.reverse()){
+    const id=Number(block.head.match(/UID (\d+)/i)?.[1])
+    ensure(id && epoch)
+    const m=await PostalMime.parse(block.data)
+    items.push({uid:id,validity:epoch,subject:m.subject,date:m.date,contact:key==='inbox'?m.from?.address:m.to?.[0]?.address})
+  }
+  return {items,count}
+}
+
+export function compose(from,b){
+  const to=String(b.to||'').trim()
+  ensure(address(from)&&address(to)&&typeof b.subject==='string'&&b.subject.length<=180&&!/[\r\n]/.test(b.subject))
+  ensure(typeof b.text==='string'&&b.text.length<=150000)
+  const id=crypto.randomUUID(), boundary='mail_'+id
+  const fold=s=>s.match(/.{1,76}/g)?.join('\r\n')||''
+  const subject=(Array.from(b.subject).join('').match(/.{1,14}/gu)||[]).map(s=>'=?UTF-8?B?'+encode(s)+'?=').join('\r\n ')
+  const lines=['From: '+from,'To: '+to,'Subject: '+subject,'Date: '+new Date().toUTCString(),
+    'Message-ID: <'+id+'@jdac.in>','MIME-Version: 1.0','Content-Type: multipart/mixed; boundary="'+boundary+'"','',
+    '--'+boundary,'Content-Type: text/plain; charset=utf-8','Content-Transfer-Encoding: base64','',fold(encode(b.text))]
+  if(b.attachment){
+    const {name,data}=b.attachment
+    ensure(typeof data==='string' && data.length<=4200000 && /^[A-Za-z0-9+/]*={0,2}$/.test(data))
+    lines.push('--'+boundary,'Content-Type: application/octet-stream','Content-Disposition: attachment; filename="'+String(name).replace(/[^a-zA-Z0-9_. -]/g,'_').slice(0,100)+'"','Content-Transfer-Encoding: base64','',fold(data))
+  }
+  lines.push('--'+boundary+'--','')
+  return {to,raw:lines.join('\r\n')}
+}
+
+export async function smtp(account,message){
+  return channel(465,async({line,send})=>{
+    async function expect(code){
+      for(;;){const s=await line();ensure(+s.slice(0,3)===code);if(s[3]!=='-')return}
+    }
+    await expect(220);await send('EHLO jdac.in');await expect(250)
+    await send('AUTH LOGIN');await expect(334)
+    await send(encode(account.email));await expect(334)
+    await send(encode(account.password));await expect(235)
+    if(!message)return
+    await send('MAIL FROM:<'+account.email+'>');await expect(250)
+    await send('RCPT TO:<'+message.to+'>');await expect(250)
+    await send('DATA');await expect(354)
+    await send(message.raw.replace(/^\./gm,'..')+'.');await expect(250)
+  })
+}
+export async function append(cmd,key,raw){
+  const path=await folder(cmd,key)
+  await cmd('APPEND '+path+' ('+(key==='drafts'?'\\Draft':'\\Seen')+') {'+utf.encode(raw).length+'}',raw)
+}

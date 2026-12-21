@@ -1,3 +1,4 @@
+import '../../parent-src/company-mail.js'
 import { mountTrips, detach as detachTrip } from './trips.js'
 import '@shared/theme.css'
 import './mobile.css'
@@ -187,6 +188,7 @@ function render() {
   if (!me) return renderLogin()
   app.innerHTML = header() + '<main class="main" id="view"></main>' + nav()
   app.querySelectorAll('.nav button').forEach((b) => (b.onclick = () => go(b.dataset.tab)))
+  window.installCompanyMail(API_URL)
   document.getElementById('hout').onclick = headerLogout
   bindMark()
   const v = document.getElementById('view')
