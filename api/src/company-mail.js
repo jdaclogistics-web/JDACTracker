@@ -44,7 +44,7 @@ export function registerCompanyMail(on,{authUser,json,HttpError},transport=wire)
     }
     if(admin && action==='directory'){
       const {results}=await db.prepare('SELECT e.id,e.name,m.email,m.enabled FROM employees e LEFT JOIN company_mail m ON e.id=m.emp WHERE e.active=1 ORDER BY e.name').all()
-      return respond({rows:results})
+      return respond({rows:results,adminId:me.id})
     }
     if(admin && action==='activity'){
       const {results}=await db.prepare('SELECT a.name actor,e.name owner,l.action,l.at FROM company_mail_log l JOIN employees a ON a.id=l.actor JOIN employees e ON e.id=l.emp ORDER BY l.id DESC LIMIT 100').all()
