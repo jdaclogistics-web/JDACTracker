@@ -3109,3 +3109,57 @@ export async function xenmag21Dec(env, legacyPut, nowIso) {
   for (let k = 0; k < C.length; k++) await legacyPut(env, 'task_checklist', { taskId: tid, title: C[k], done: 0, pos: k, due: T, assignee_emp: da.id, createdAt: nowIso() })
   return true
 }
+
+// 21 Dec (Darshan, after the 2 five-hour Jupiter meetings): project "Jupiter Pune — Warehouse Closure" + its tasks
+// (Shubham termination, tell Jupiter the warehouse goes to a franchisee, staff hand-over decision, sales-partner offer,
+// new model for the Camp warehouse) and the "one person, one campaign" pivot task.
+export async function jupiterClose21Dec(env, legacyPut, nowIso) {
+  const DB = env.DB
+  if (await DB.prepare("SELECT 1 AS x FROM legacy_records WHERE tbl = 'tasks' AND json_extract(data, '$.cid') = 'm21-shubham-term'").first()) return true
+  const da = await DB.prepare("SELECT id, legacy_id FROM employees WHERE active = 1 AND (role = 'boss' OR name LIKE 'Darshan%') ORDER BY CASE WHEN role = 'boss' THEN 0 ELSE 1 END LIMIT 1").first()
+  const na = await DB.prepare("SELECT id, legacy_id FROM employees WHERE active = 1 AND (name LIKE 'Nameera%' OR name LIKE 'Namira%') ORDER BY id LIMIT 1").first()
+  if (!da || !na) return false
+  const { results: P } = await DB.prepare("SELECT legacy_id, data FROM legacy_records WHERE tbl = 'projects'").all()
+  const L = P.map((r) => ({ rid: r.legacy_id, d: JSON.parse(r.data) })).filter((x) => !/archiv|closed/i.test(String(x.d.status || '')) && !x.d.mergedInto)
+  const team = (re) => L.find((x) => re.test(String(x.d.name || '').trim()))
+  const hr = team(/^hr\b|human/i), adm = team(/^admin/i), wh = team(/^warehouse/i)
+  const tid = (x) => (x ? (Number(x.rid) || x.rid) : null)
+  // the project
+  const r = await DB.prepare("SELECT data FROM legacy_records WHERE tbl = 'team_settings' AND legacy_id = 'main'").first(); if (!r) return false
+  const cur = JSON.parse(r.data); cur.tkProj = Array.isArray(cur.tkProj) ? cur.tkProj : []
+  let p = cur.tkProj.find((x) => x.id === 'pj_jupclose')
+  if (!p) { p = { id: 'pj_jupclose', by: 'darshan', at: '2026-12-21' }; cur.tkProj.push(p) }
+  const tms = [adm, hr, wh].filter(Boolean).map((x) => String(x.rid))
+  Object.assign(p, { n: 'Jupiter Pune — Warehouse Closure', team: tms[0] || '', teams: tms, co: 'jupiter', st: 'Active', due: '2027-01-31', ownEmp: da.id,
+    goal: 'Close JDAC\'s Jupiter Pune warehouse operations on good terms by 31 Jan 2027 (1-month notice). Keep the Camp warehouse for JDAC (not handed to Jupiter), settle staff, and keep the Jupiter marketing retainership running.' })
+  delete p.own
+  cur.updatedAt = nowIso(); cur.updatedBy = 'Darshan Soni'
+  await DB.prepare("UPDATE legacy_records SET data = ? WHERE tbl = 'team_settings' AND legacy_id = 'main'").bind(JSON.stringify(cur)).run()
+
+  const mk = async ({ cid, title, team: tm, owner, o, with: W = [], pri, start, due, notes, tags, subs, pj = 'pj_jupclose', co = 'jupiter' }) => {
+    const id = await legacyPut(env, 'tasks', { title, status: 'To do', type: 'One-time', priority: pri, start, due, notes,
+      projectId: tid(tm), assigneeId: owner.legacy_id ?? null, assignee_emp: owner.id, cid,
+      jp: { co, pj, by: 'darshan', o, st: 'To do', cc: ['darshan'], tags, with: W.map((x) => x.k), withEmp: W.map((x) => x.e.id) }, createdAt: nowIso(), createdBy_name: 'Darshan Soni' })
+    for (let k = 0; k < subs.length; k++) await legacyPut(env, 'task_checklist', { taskId: id, title: subs[k][0], done: 0, pos: k, due: subs[k][1], assignee_emp: owner.id, createdAt: nowIso() })
+    for (const e of [owner, ...W.map((x) => x.e)]) if (e.id !== da.id) await pushNewTask(env, { title, due, assignee_emp: e.id, id: cid }, 'Darshan sir')
+  }
+  await mk({ cid: 'm21-shubham-term', title: 'Termination letter to Shubham — last working day 30 Dec 2026', team: hr, owner: na, o: 'nameera', with: [{ k: 'darshan', e: da }], pri: 'Urgent', start: '2026-12-21', due: '2026-12-22', tags: ['HR', 'Exit'],
+    notes: 'Darshan sir has decided to end Shubham\'s job. Reason: he was told a day in advance to be at the Camp warehouse for the Jupiter visit (Sagar bhai and team, 20 Dec, 11 am) and to get it cleaned before they came; he refused and did not come.\n\nIssue a formal termination letter with last working day 30 Dec 2026. Before his exit, run the exit plan in the Tracker: his open tasks and Jupiter work (returns pickups, renewal follow-ups, inventory updates on the Jupiter panel) go to Zubair or whoever Darshan sir decides; company assets returned; final settlement as Darshan sir approves.',
+    subs: [['Draft the termination letter (reason + last day 30 Dec 2026)', '2026-12-21'], ['Darshan sir approves the letter', '2026-12-22'], ['Send the letter to Shubham (mail + hard copy)', '2026-12-22'], ['Hand over his Jupiter work and open Tracker tasks (exit plan)', '2026-12-29'], ['Collect company assets (SIM, phone, keys etc.)', '2026-12-30'], ['Final settlement as approved by Darshan sir, then close his login', '2026-12-30']] })
+  await mk({ cid: 'm21-jup-warehouse', title: 'Tell Jupiter: Camp warehouse is going to a franchisee — they must find their own warehouse', team: adm, owner: da, o: 'darshan', pri: 'Urgent', start: '2026-12-21', due: '2026-12-23', tags: ['Jupiter', 'Warehouse'],
+    notes: 'After the meetings JDAC is backing out of running Jupiter Pune (Jupiter did not accept revised pricing). The Camp warehouse and its infrastructure (cameras etc.) are JDAC\'s and are NOT to be handed to Jupiter. Tell Jupiter that the warehouse is being given to a franchisee, so they need to find their own warehouse. JDAC runs operations for one more month (notice period) — closing 31 Jan 2027. Marketing retainership continues.',
+    subs: [['Call/meet Jupiter: warehouse goes to a franchisee, not available to them', '2026-12-23'], ['Formal mail to Jupiter: backing out, operations close on 31 Jan 2027, find your own warehouse', '2026-12-23']] })
+  await mk({ cid: 'm21-jup-staff', title: 'Decide Zubair, Abrar and Samadhan — keep for JDAC or hand over to Jupiter', team: adm, owner: da, o: 'darshan', pri: 'High', start: '2026-12-21', due: '2027-01-10', tags: ['Jupiter', 'Warehouse', 'Staff'],
+    notes: 'Jupiter wants Zubair (Darshan sir quoted ₹25,000) and Samadhan. Plan kept pending: wait for Jupiter to ask for the team. If a Pune courier/pickup business at the Camp warehouse is set up, keep Zubair and Abrar for it. If not, hand them over to Jupiter on good terms: they resign from JDAC and accept Jupiter\'s offer letter and terms directly — JDAC takes nothing and stays out of it after that.',
+    subs: [['Wait for Jupiter to ask for the team', '2027-01-05'], ['Decide: keep Zubair + Abrar for a Pune courier team, or hand over', '2027-01-08'], ['If handing over: share salaries, staff resign here, Jupiter gives offer letters directly', '2027-01-10']] })
+  await mk({ cid: 'm21-jup-salespartner', title: 'Offer Jupiter a sales-partner deal — our telecaller converts the leads, on commission', team: adm, owner: da, o: 'darshan', pri: 'Medium', start: '2026-12-31', due: '2027-01-05', tags: ['Jupiter', 'Sales'],
+    notes: 'Once Jupiter has finalised their own warehouse (10–15 days), offer: JDAC puts a telecaller (someone like Tanuja) on the leads our marketing already generates, only for sales conversion, for a percentage. Delivery, returns, pickup, maintenance and service stay fully with Jupiter. Every lead must be assigned to our caller in our CRM so conversions are credited clearly.',
+    subs: [['Work out the commission % and how leads are credited (our CRM)', '2027-01-02'], ['Find the telecaller', '2027-01-04'], ['Make the offer to Jupiter', '2027-01-05']] })
+  await mk({ cid: 'm21-camp-model', title: 'Set a new business model for the Camp warehouse before 31 Jan', team: adm, owner: da, o: 'darshan', pri: 'High', start: '2026-12-22', due: '2027-01-31', tags: ['Warehouse', 'Logistics'],
+    notes: 'The Camp warehouse is in a good central Pune location, no tempo problems, JDAC\'s own setup, 2 years without problems. To avoid the rent loss after Jupiter leaves, set a model within the month: run it as a super-franchisee / small logistics work, or a Pune pickup-and-drop courier business, or give it to the franchisee (~₹1 lakh/month). If nothing works, give notice on the warehouse too.',
+    co: 'log', subs: [['List options: own pickup/drop courier, super-franchisee, give to franchisee', '2026-12-31'], ['Pick one and plan team (Zubair/Abrar?) and cost', '2027-01-10'], ['Start it — or give notice on the warehouse', '2027-01-31']] })
+  await mk({ cid: 'm21-pivot', title: 'Pivot: one person, one campaign — each person makes their campaign profitable', team: adm, owner: da, o: 'darshan', with: [{ k: 'nameera', e: na }], pri: 'High', start: '2026-12-22', due: '2026-12-26', tags: ['Pivot', 'Campaigns'], pj: null, co: 'log',
+    notes: 'One person handles one campaign end to end and is responsible for making it profitable (more than their daily cost). Marketing (budget, videos), AI sales agent, WhatsApp AI bot, IT and CRM are given by Darshan sir and the team; the person only works the leads: listen to the AI calls, find potential customers, call, understand the pain point, close, and process the order. E.g. Balaji = vendors (onboarding), Snehal B = HR companies, Neetu = manufacturers, Mohin = e-commerce customers. If someone cannot make their campaign grow, replace them.',
+    subs: [['Daily cost per person (salary + overheads) — with Nameera and Snehal Z', '2026-12-23'], ['Campaign for Mohin: e-commerce customers (Marketing team)', '2026-12-24'], ['Campaign for Neetu: manufacturers (Marketing team)', '2026-12-24'], ['Each campaign gets its CRM, AI agent call number and WhatsApp bot', '2026-12-26'], ['Daily 15-min one-to-one with each campaign owner: leads, closures, what they need', '2026-12-26'], ['Training funnel for campaign owners (with Nameera)', '2026-12-26']] })
+  return true
+}
