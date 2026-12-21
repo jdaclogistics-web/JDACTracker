@@ -3185,3 +3185,20 @@ export async function satAnalysis21Dec(env, legacyPut, nowIso) {
   await pushNewTask(env, { title, due: T, assignee_emp: na.id, id: 'm21-sat-analysis' }, 'Darshan sir')
   return true
 }
+
+// 21 Dec (Darshan): Darshan sends Balaji the vendor document (for vendor onboarding)
+export async function balajiVendorDoc21Dec(env, legacyPut, nowIso) {
+  const DB = env.DB
+  if (await DB.prepare("SELECT 1 AS x FROM legacy_records WHERE tbl = 'tasks' AND json_extract(data, '$.cid') = 'm21-balaji-vendor-doc'").first()) return true
+  const da = await DB.prepare("SELECT id, legacy_id FROM employees WHERE active = 1 AND (role = 'boss' OR name LIKE 'Darshan%') ORDER BY CASE WHEN role = 'boss' THEN 0 ELSE 1 END LIMIT 1").first()
+  if (!da) return false
+  const ba = await DB.prepare("SELECT id FROM employees WHERE active = 1 AND name LIKE 'Balaji%' ORDER BY id LIMIT 1").first()
+  const { results: P } = await DB.prepare("SELECT legacy_id, data FROM legacy_records WHERE tbl = 'projects'").all()
+  const adm = P.map((r) => ({ rid: r.legacy_id, d: JSON.parse(r.data) })).filter((x) => !/archiv|closed/i.test(String(x.d.status || '')) && !x.d.mergedInto).find((x) => /^admin/i.test(String(x.d.name || '').trim()))
+  const T = '2026-12-21'
+  await legacyPut(env, 'tasks', { title: 'Send the vendor document to Balaji', status: 'To do', type: 'One-time', priority: 'High', start: T, due: T,
+    notes: 'Send Balaji the vendor document he needs for vendor (local transporter) onboarding.',
+    projectId: adm ? (Number(adm.rid) || adm.rid) : null, assigneeId: da.legacy_id ?? null, assignee_emp: da.id, cid: 'm21-balaji-vendor-doc',
+    jp: { co: 'log', by: 'darshan', o: 'darshan', st: 'To do', cc: ['darshan'], tags: ['Vendor'], with: ba ? ['balaji'] : [], withEmp: ba ? [ba.id] : [] }, createdAt: nowIso(), createdBy_name: 'Darshan Soni' })
+  return true
+}
