@@ -3260,3 +3260,35 @@ export async function transKit21Dec(env, legacyPut, nowIso) {
   if (ba) await pushNewTask(env, { title, due: D, assignee_emp: ba.id, id: 'm21-transporter-creative' }, 'Darshan sir')
   return true
 }
+
+// 21 Dec (Darshan): Shubham is being let go — Nameera mails him (simple and sober); Shubham closes his work in 10 days: renewals + final Jupiter audit with sign-off
+export async function shubhamExit21Dec(env, legacyPut, nowIso) {
+  const DB = env.DB
+  if (await DB.prepare("SELECT 1 AS x FROM legacy_records WHERE tbl = 'tasks' AND json_extract(data, '$.cid') = 'm21-shubham-close'").first()) return true
+  const emp = (q) => DB.prepare('SELECT id, legacy_id FROM employees WHERE active = 1 AND name LIKE ? ORDER BY id LIMIT 1').bind(q).first()
+  const sh = await emp('Shubham%'), na = await DB.prepare("SELECT id, legacy_id FROM employees WHERE active = 1 AND (name LIKE 'Nameera%' OR name LIKE 'Namira%') ORDER BY id LIMIT 1").first()
+  if (!sh || !na) return false
+  const { results: P } = await DB.prepare("SELECT legacy_id, data FROM legacy_records WHERE tbl = 'projects'").all()
+  const L = P.map((r) => ({ rid: r.legacy_id, d: JSON.parse(r.data) })).filter((x) => !/archiv|closed/i.test(String(x.d.status || '')) && !x.d.mergedInto)
+  const pj = (re) => { const x = L.find((y) => re.test(String(y.d.name || '').trim())); return x ? (Number(x.rid) || x.rid) : null }
+  const T = '2026-12-21', END = '2026-12-30'
+  // 1. Nameera — termination mail
+  const t1 = 'Mail Shubham — termination (simple and sober), salary for his last 10 days cleared 5–10 Jan'
+  const id1 = await legacyPut(env, 'tasks', { title: t1, status: 'To do', type: 'One-time', priority: 'Urgent', start: T, due: T,
+    notes: 'Send Shubham a simple, sober mail (keep everything on mail): we are closing this up, and because of indisciplined work we are giving him a termination.\n\nIn the mail:\n• Before leaving he must finish 2 things within 10 days: clear all Jupiter renewal work, and do the final inventory audit with Jupiter and get Jupiter\'s sign that the inventory is matched. Then he can close down his work.\n• His salary for these days (about ₹16–17k pro-rata for 10 days) will be cleared between 5 and 10 January.\n\nKeep Darshan sir in CC.',
+    projectId: pj(/^hr\b|human/i), assigneeId: na.legacy_id ?? null, assignee_emp: na.id, cid: 'm21-shubham-mail',
+    jp: { co: 'log', by: 'darshan', o: 'nameera', st: 'To do', cc: ['darshan'], tags: ['HR', 'Exit'], with: [], withEmp: [] }, createdAt: nowIso(), createdBy_name: 'Darshan Soni' })
+  const C1 = ['Send the termination mail to Shubham (Darshan sir in CC)', 'Work out his amount for the last 10 days with Accounts', 'Pay it between 5 and 10 January']
+  for (let k = 0; k < C1.length; k++) await legacyPut(env, 'task_checklist', { taskId: id1, title: C1[k], done: 0, pos: k, due: k === 2 ? '2027-01-10' : T, assignee_emp: na.id, createdAt: nowIso() })
+  await pushNewTask(env, { title: t1, due: T, assignee_emp: na.id, id: 'm21-shubham-mail' }, 'Darshan sir')
+  // 2. Shubham — close down his work
+  const t2 = 'Close your work before leaving — clear Jupiter renewals and final inventory audit with Jupiter sign-off'
+  const id2 = await legacyPut(env, 'tasks', { title: t2, status: 'To do', type: 'One-time', priority: 'Urgent', start: T, due: END,
+    notes: 'As soon as possible, within 10 days:\n1. Clear all Jupiter renewal work (every pending renewal and payment follow-up closed).\n2. Do the final inventory audit with Jupiter and get Jupiter\'s sign that the inventory is matched.\n\nAfter both are done you can close down your work.',
+    projectId: pj(/^warehouse/i), assigneeId: sh.legacy_id ?? null, assignee_emp: sh.id, cid: 'm21-shubham-close',
+    jp: { co: 'jupiter', by: 'darshan', o: 'shubham', st: 'To do', cc: ['darshan', 'nameera'], tags: ['Jupiter', 'Exit'], with: [], withEmp: [] }, createdAt: nowIso(), createdBy_name: 'Darshan Soni' })
+  const C2 = [['Clear all Jupiter renewal work', '2026-12-26'], ['Final inventory audit with Jupiter', '2026-12-29'], ['Get Jupiter\'s sign: inventory matched', END], ['Hand over and close down your work', END]]
+  for (let k = 0; k < C2.length; k++) await legacyPut(env, 'task_checklist', { taskId: id2, title: C2[k][0], done: 0, pos: k, due: C2[k][1], assignee_emp: sh.id, createdAt: nowIso() })
+  await pushNewTask(env, { title: t2, due: END, assignee_emp: sh.id, id: 'm21-shubham-close' }, 'Darshan sir')
+  return true
+}
