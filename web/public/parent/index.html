@@ -18203,6 +18203,11 @@ html:not(.mob) .cmbar::-webkit-scrollbar{height:4px}html:not(.mob) .cmbar::-webk
     })
   }
   window.installCompanyMail=install
+  function refreshAccess(){
+    if(endpoint&&authKey&&token()===authKey&&!document.hidden)install(endpoint)
+  }
+  setInterval(refreshAccess,60000)
+  document.addEventListener('visibilitychange',refreshAccess)
   window.addEventListener('jdac-logout',()=>{resetInline();dialog?.close();access=null;authKey=null;last=0;document.querySelectorAll('[data-company-mail]').forEach(b=>b.remove())})
   window.addEventListener('storage',e=>{if(e.key==='jdac_token'||!e.key){resetInline();dialog?.close()}})
   function openMail(mode,msg){
@@ -18268,12 +18273,18 @@ html:not(.mob) .cmbar::-webkit-scrollbar{height:4px}html:not(.mob) .cmbar::-webk
         const choices=settings?rows:rows.filter(r=>r.email)
         screen('<label>Employee<select><option value="">Select employee</option></select></label><div id="config"></div>')
         const pick=q('select')
-        choices.forEach(r=>pick.add(new Option(r.name+' · '+(r.email||'Not connected')+(r.email&&!r.enabled?' (access off)':''),r.id)))
+        choices.forEach(r=>pick.add(new Option(r.name+' · '+(r.owner?'Linked to '+(rows.find(x=>x.id===r.owner)?.name||'employee'):r.email||'Not connected')+(r.email&&!r.enabled?' (access off)':''),r.id)))
         pick.onchange=()=>{
           const r=choices.find(x=>x.id===Number(pick.value)),cfg=q('#config')
           cfg.replaceChildren();notice.textContent=''
           if(!r)return
           if(!settings)return box(r)
+          if(r.owner){
+            const owner=rows.find(x=>x.id===r.owner)
+            cfg.textContent='Linked to '+(owner?.name||'inactive employee')+' · '+(owner?.enabled?'Access enabled':'Access off')
+            cfg.append(button('Unlink retainer',()=>mutate({action:'link',emp:r.owner,retainer:0},'Login unlinked.')))
+            return
+          }
           cfg.innerHTML=`<form autocomplete="off"><b>${escape(r.name)}</b> · ${r.email?(r.enabled?'Connected':'Employee access off'):'Not connected'}
           <label>Company email<input type="email" name="email" required value="${escape(r.email||(r.id===adminId?'darshan@jdac.in':''))}" placeholder="name@jdac.in"></label>
           <label>Mailbox password<input type="password" name="password" autocomplete="new-password" required maxlength="256"></label>
@@ -18285,6 +18296,23 @@ html:not(.mob) .cmbar::-webkit-scrollbar{height:4px}html:not(.mob) .cmbar::-webk
             const data=Object.fromEntries(new FormData(form))
             form.elements.password.value=''
             mutate({action:'connect',emp:r.id,...data},'Mailbox connected. Access enabled.')
+          }
+          if(r.id>0 && r.id!==adminId && (r.enabled||r.retainer)){
+            const label=document.createElement('label'),select=document.createElement('select')
+            label.textContent='Same person’s Retainer login (optional)'
+            select.setAttribute('aria-label','Retainer login')
+            select.add(new Option('No linked login','0'))
+            rows.filter(x=>x.id<0&&!x.email&&(!x.owner||x.owner===r.id)).forEach(x=>select.add(new Option(x.name,String(x.id))))
+            select.value=String(r.retainer||0)
+            label.append(select)
+            const save=button('Save login link',()=>{
+              const retainer=Number(select.value)
+              if(retainer&& !confirm('Allow '+select.selectedOptions[0].text+' to read and send mail as '+r.email+'?'))return
+              mutate({action:'link',emp:r.id,mailbox:r.email,retainer},retainer?'Retainer login linked.':'Login unlinked.')
+            })
+            save.disabled=true
+            select.onchange=()=>{save.disabled=Number(select.value)===(r.retainer||0)}
+            cfg.prepend(label,save)
           }
           if(r.enabled)q('.tools').append(button('Disable employee access',()=>{
             if(confirm('Disable Tracker mail access for '+r.name+'?'))mutate({action:'disable',emp:r.id},'Employee access disabled.')
