@@ -2,6 +2,9 @@ name: API deploy (Cloudflare)
 on:
   push: { branches: [main], paths: ['api/**', '.github/workflows/api.yml'] }
   workflow_dispatch:
+concurrency:
+  group: jdac-production-worker
+  cancel-in-progress: false
 jobs:
   deploy:
     runs-on: ubuntu-latest
@@ -10,8 +13,21 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
+      - run: npm ci --omit=dev --ignore-scripts
+      - run: node test/company-mail.test.mjs
       - run: node test/api.test.mjs
       - run: node test/gdrive.test.mjs
+      - name: Check Worker build and initialise mail vault once
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          npx wrangler@4 deploy --dry-run
+          state=$(npx wrangler@4 secret list --format json | node -e 'const a=JSON.parse(require("fs").readFileSync(0,"utf8"));if(!Array.isArray(a)||a.some(x=>!x.name))throw Error("Cannot verify Worker secrets"); console.log(a.some(x=>x.name==="MAIL_VAULT_KEY")?"present":"missing")')
+          if [ "$state" = "missing" ]; then
+            node -e 'process.stdout.write(require("crypto").randomBytes(32).toString("base64"))' | npx wrangler@4 secret put MAIL_VAULT_KEY
+          fi
       - name: Configure attendance map browser key
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
