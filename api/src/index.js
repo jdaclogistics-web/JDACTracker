@@ -1958,6 +1958,24 @@ async function runMigrations(env) {
   if (!(await done('mig_satan_21dec'))) { try { if (await satAnalysis21Dec(env, legacyPut, nowIso)) { await mark('mig_satan_21dec'); dropCache() } } catch (e) { console.error('sat analysis', e?.message) } }
   if (!(await done('mig_jupclose_21dec'))) { try { if (await jupiterClose21Dec(env, legacyPut, nowIso)) { await mark('mig_jupclose_21dec'); dropCache() } } catch (e) { console.error('jup close', e?.message) } }
   if (!(await done('mig_transkit_21dec'))) { try { if (await transKit21Dec(env, legacyPut, nowIso)) { await mark('mig_transkit_21dec'); dropCache() } } catch (e) { console.error('transkit', e?.message) } }
+  // 21 Dec (Darshan): the transporters creative task moves to the Marketing team — Darshan with Himanshu (Balaji kept in CC to use the kit)
+  if (!(await done('mig_transkit_mk_21dec'))) { try {
+    const DB = env.DB
+    const r = await DB.prepare("SELECT legacy_id, data FROM legacy_records WHERE tbl = 'tasks' AND json_extract(data, '$.cid') = 'm21-transporter-creative'").first()
+    if (r) {
+      const d = JSON.parse(r.data)
+      const { results: P } = await DB.prepare("SELECT legacy_id, data FROM legacy_records WHERE tbl = 'projects'").all()
+      const mk = P.map((x) => ({ rid: x.legacy_id, d: JSON.parse(x.data) })).filter((x) => !/archiv|closed/i.test(String(x.d.status || '')) && !x.d.mergedInto).find((x) => /^marketing/i.test(String(x.d.name || '').trim()))
+      const hi = await DB.prepare("SELECT id FROM employees WHERE active = 1 AND name LIKE 'Himanshu%' ORDER BY id LIMIT 1").first()
+      const ba = await DB.prepare("SELECT id FROM employees WHERE active = 1 AND name LIKE 'Balaji%' ORDER BY id LIMIT 1").first()
+      if (mk) d.projectId = Number(mk.rid) || mk.rid
+      d.jp = { ...(d.jp || {}), with: hi ? ['himanshu'] : [], withEmp: hi ? [hi.id] : [], cc: ['balaji'] }
+      d.updatedAt = new Date().toISOString()
+      await DB.prepare("UPDATE legacy_records SET data = ? WHERE tbl = 'tasks' AND legacy_id = ?").bind(JSON.stringify(d), r.legacy_id).run()
+      if (hi) await pushNewTask(env, { title: d.title, due: d.due, assignee_emp: hi.id, id: 'm21-transporter-creative' }, 'Darshan sir')
+      await mark('mig_transkit_mk_21dec'); dropCache()
+    }
+  } catch (e) { console.error('transkit mk', e?.message) } }
   if (!(await done('mig_xenmag_21dec'))) { try { if (await xenmag21Dec(env, legacyPut, nowIso)) { await mark('mig_xenmag_21dec'); dropCache() } } catch (e) { console.error('xenmag', e?.message) } }
   if (!(await done('mig_jupiter_lp_19dec'))) { try { if (await jupiterLP19Dec(env, legacyPut, nowIso)) { await mark('mig_jupiter_lp_19dec'); dropCache() } } catch (e) { console.error('jupiter lp', e?.message) } }
   if (!(await done('mig_homecare_19dec'))) { try { if (await homeCare19Dec(env, legacyPut, nowIso)) { await mark('mig_homecare_19dec'); dropCache() } } catch (e) { console.error('homecare', e?.message) } }
