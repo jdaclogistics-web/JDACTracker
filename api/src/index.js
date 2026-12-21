@@ -1964,6 +1964,19 @@ async function runMigrations(env) {
   if (!(await done('mig_calls_21dec_b'))) { try { if (await calls21DecB(env, legacyPut, nowIso)) { await mark('mig_calls_21dec_b'); dropCache() } } catch (e) { console.error('calls 21dec b', e?.message) } }
   if (!(await done('mig_satan_21dec'))) { try { if (await satAnalysis21Dec(env, legacyPut, nowIso)) { await mark('mig_satan_21dec'); dropCache() } } catch (e) { console.error('sat analysis', e?.message) } }
   if (!(await done('mig_jupclose_21dec'))) { try { if (await jupiterClose21Dec(env, legacyPut, nowIso)) { await mark('mig_jupclose_21dec'); dropCache() } } catch (e) { console.error('jup close', e?.message) } }
+  // 21 Dec (Darshan): the 2 "Community videos" tasks are the same — keep one (the oldest open one), delete the other copies
+  if (!(await done('mig_comm_dedupe_21dec'))) { try {
+    const DB = env.DB
+    const { results: R } = await DB.prepare("SELECT legacy_id, data FROM legacy_records WHERE tbl = 'tasks' AND lower(json_extract(data, '$.title')) LIKE '%community video%'").all()
+    const L = R.map((r) => ({ id: r.legacy_id, d: JSON.parse(r.data) })).filter((x) => !x.d.deleted && !/done|complete/i.test(String(x.d.status || '')))
+      .sort((a, b) => String(a.d.createdAt || '').localeCompare(String(b.d.createdAt || '')))
+    const at = new Date().toISOString()
+    for (const x of L.slice(1)) { x.d.deleted = true; x.d.deletedBy = 'Darshan (duplicate of the other Community videos task)'; x.d.updatedAt = at
+      await DB.prepare("UPDATE legacy_records SET data = ? WHERE tbl = 'tasks' AND legacy_id = ?").bind(JSON.stringify(x.d), x.id).run() }
+    if (L[0]) { const k = L[0]; k.d.title = 'Community videos'; k.d.updatedAt = at; k.d.notes = String(k.d.notes || '') + '\n\n21 Dec (Darshan sir): this is the one Community videos task — the duplicate was removed.'
+      await DB.prepare("UPDATE legacy_records SET data = ? WHERE tbl = 'tasks' AND legacy_id = ?").bind(JSON.stringify(k.d), k.id).run() }
+    console.log('community dedupe', L.length); await mark('mig_comm_dedupe_21dec'); dropCache()
+  } catch (e) { console.error('comm dedupe', e?.message) } }
   if (!(await done('mig_shubham_21dec'))) { try { if (await shubhamExit21Dec(env, legacyPut, nowIso)) { await mark('mig_shubham_21dec'); dropCache() } } catch (e) { console.error('shubham', e?.message) } }
   if (!(await done('mig_transkit_21dec'))) { try { if (await transKit21Dec(env, legacyPut, nowIso)) { await mark('mig_transkit_21dec'); dropCache() } } catch (e) { console.error('transkit', e?.message) } }
   // 21 Dec (Darshan): the transporters creative task moves to the Marketing team — Darshan with Himanshu (Balaji kept in CC to use the kit)
