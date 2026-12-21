@@ -1977,6 +1977,23 @@ async function runMigrations(env) {
       await DB.prepare("UPDATE legacy_records SET data = ? WHERE tbl = 'tasks' AND legacy_id = ?").bind(JSON.stringify(k.d), k.id).run() }
     console.log('community dedupe', L.length); await mark('mig_comm_dedupe_21dec'); dropCache()
   } catch (e) { console.error('comm dedupe', e?.message) } }
+  // 21 Dec (Darshan, correction): keep the Community videos (4) task, delete the (2) one
+  if (!(await done('mig_comm_keep4_21dec'))) { try {
+    const DB = env.DB
+    const { results: R } = await DB.prepare("SELECT legacy_id, data FROM legacy_records WHERE tbl = 'tasks' AND lower(json_extract(data, '$.title')) LIKE '%community video%'").all()
+    const L = R.map((r) => ({ id: r.legacy_id, d: JSON.parse(r.data) })).filter((x) => !x.d.deleted || /duplicate of the other Community/i.test(String(x.d.deletedBy || '')))
+    const four = (x) => x.d.cid === 'sv-comm-11dec' || /quantity:\s*4|\(4\)/i.test(String(x.d.notes || '') + ' ' + String(x.d.title || ''))
+    const keep = L.find(four)
+    if (keep) { const at = new Date().toISOString()
+      for (const x of L) {
+        if (x === keep) { x.d.deleted = false; delete x.d.deletedBy; x.d.title = 'Community videos (4)'; x.d.notes = String(x.d.notes || '').replace(/\n\n21 Dec \(Darshan sir\): this is the one Community videos task[^\n]*/, '') + '\n\n21 Dec (Darshan sir): this is the one Community videos task (4 videos) — the 2-video copy was removed.' }
+        else if (!/done|complete/i.test(String(x.d.status || ''))) { x.d.deleted = true; x.d.deletedBy = 'Darshan (keep only the 4-video Community videos task)' }
+        else continue
+        x.d.updatedAt = at
+        await DB.prepare("UPDATE legacy_records SET data = ? WHERE tbl = 'tasks' AND legacy_id = ?").bind(JSON.stringify(x.d), x.id).run()
+      } }
+    console.log('community keep4', L.length, !!keep); await mark('mig_comm_keep4_21dec'); dropCache()
+  } catch (e) { console.error('comm keep4', e?.message) } }
   if (!(await done('mig_shubham_21dec'))) { try { if (await shubhamExit21Dec(env, legacyPut, nowIso)) { await mark('mig_shubham_21dec'); dropCache() } } catch (e) { console.error('shubham', e?.message) } }
   if (!(await done('mig_transkit_21dec'))) { try { if (await transKit21Dec(env, legacyPut, nowIso)) { await mark('mig_transkit_21dec'); dropCache() } } catch (e) { console.error('transkit', e?.message) } }
   // 21 Dec (Darshan): the transporters creative task moves to the Marketing team — Darshan with Himanshu (Balaji kept in CC to use the kit)
