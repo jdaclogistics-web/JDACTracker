@@ -3488,3 +3488,27 @@ export async function calls21DecB(env, legacyPut, nowIso) {
   }
   return true
 }
+
+// 21 Dec (Darshan): Swapnil owns the Social Media panel — daily paid + organic content for every company, festival wishes, nothing inactive
+export async function swapnilSocial21Dec(env, legacyPut, nowIso) {
+  const DB = env.DB
+  if (await DB.prepare("SELECT 1 AS x FROM legacy_records WHERE tbl = 'tasks' AND json_extract(data, '$.cid') = 'm21-swapnil-social'").first()) return true
+  const sw = await DB.prepare("SELECT id, legacy_id FROM employees WHERE active = 1 AND name LIKE 'Swapnil%' ORDER BY id LIMIT 1").first()
+  if (!sw) return false
+  const { results: P } = await DB.prepare("SELECT legacy_id, data FROM legacy_records WHERE tbl = 'projects'").all()
+  const mk = P.map((r) => ({ rid: r.legacy_id, d: JSON.parse(r.data) })).filter((x) => !/archiv|closed/i.test(String(x.d.status || '')) && !x.d.mergedInto).find((x) => /^marketing/i.test(String(x.d.name || '').trim()))
+  const S0 = '2026-12-21', D = '2026-12-31', title = 'Social Media panel — you own it: daily paid + organic content for every company'
+  const notes = 'Panels and owners: Social Media = Swapnil · Performance Marketing = Om · IT & Development = Himanshu.\n\n' +
+    'You own the Social Media panel (Companies → Studios → Social Media). Give it 1–2 hours every day.\n\n' +
+    'Every day:\n• 4–5 videos — for paid campaigns (always new videos and new scripts) and for organic growth, with the same aggression for both. You own the final video even when someone else edits it.\n• Statics, carousels, shorts and stories as many as you can (ChatGPT etc. is fine for statics/carousels).\n\n' +
+    'Companies: JDAC Logistics, GovaaBazaar, Retailer Bazaar, Distributor Bazaar, JDAC HR Consultancy, JDAC Studios, Bahiram, Jupiter (one account for Pune + Mumbai).\n' +
+    'Focus where Darshan sir says, but NO account stays inactive: for the companies not in focus (e.g. Distributor Bazaar, Retailer Bazaar) schedule posts ahead the way HR Consultancy runs on its own, and always post the festival wishes (Christmas, New Year) for all of them.\n\n' +
+    'Adding a post in the panel: pick the brand → the platforms (Facebook, Instagram, LinkedIn, website — one post can go to many) → the type (static, carousel, reel/short, story) → tag the person in it (Neetu, Atmaram, Darshan sir…) → save. Everything you add shows in Tools → Creative Library, so staff (e.g. Balaji) can take a creative and send it to customers on WhatsApp themselves.'
+  const tid = await legacyPut(env, 'tasks', { title, status: 'To do', type: 'One-time', priority: 'High', start: S0, due: D, notes,
+    projectId: mk ? (Number(mk.rid) || mk.rid) : null, assigneeId: sw.legacy_id ?? null, assignee_emp: sw.id, cid: 'm21-swapnil-social',
+    jp: { co: 'studios', by: 'darshan', o: 'swapnil', st: 'To do', cc: ['darshan'], tags: ['Social media', 'Content plan'], with: [], withEmp: [] }, createdAt: nowIso(), createdBy_name: 'Darshan Soni' })
+  const C = [['Daily content plan for paid + organic — 4–5 videos a day, show Darshan sir', '2026-12-22'], ['Christmas wishes posted for all companies', '2026-12-24'], ['Schedule posts ahead for the companies not in focus (Distributor Bazaar, Retailer Bazaar…)', '2026-12-27'], ['New Year wishes posted for all companies', D], ['Every post added in the Social Media panel with brand, platforms, type and person', D]]
+  for (let k = 0; k < C.length; k++) await legacyPut(env, 'task_checklist', { taskId: tid, title: C[k][0], done: 0, pos: k, due: C[k][1], assignee_emp: sw.id, createdAt: nowIso() })
+  await pushNewTask(env, { title, due: D, assignee_emp: sw.id, id: 'm21-swapnil-social' }, 'Darshan sir')
+  return true
+}
