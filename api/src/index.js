@@ -8,6 +8,7 @@ import { istDate, istMinutes, nowIso, hashPassword, verifyPassword, signToken, v
 import { loadAll, dropCache, homeSummary, companyPage, myHome, cargoDesk, COMPANIES, journeyOf } from './cc.js'
 import { DESK_TABLES, migrateDesks, registerDesks, seedHrOnboardForm, seedHrCompanyForm, shortenHrCompanyForm, payInHrCompanyForm, walletNoteHrCompanyForm, walletStartHrCompanyForm } from './desks.js'
 import { registerIt } from './it.js'
+import { registerGdrive } from './gdrive.js'
 import { savePushToken, pushToEmployees, pushNewTask } from './push.js'
 import { registerEncRead, logErr } from './encread.js'
 import { cseNotes16Dec, seedKycDocTask18Dec } from './csenotes.js'
@@ -1334,6 +1335,7 @@ registerIt(on, { json, body, bad, HttpError, audit, ADMIN_ROLES, hashPassword, v
 registerTeamTasks(on, { json, body, bad, HttpError, ADMIN_ROLES, verifyToken, nowIso, legacyPut, dropCache, audit })
 registerPChat(on, { json, body, bad, HttpError, ADMIN_ROLES, verifyToken })
 registerLeads(on, { json, body, bad, HttpError, authUser, needAdmin })
+registerGdrive(on, { json, body, HttpError, authUser })
 registerEncRead(on)
 
 // Import page (सिर्फ import window खुली हो तब) — JSON file चुनो, chunks में भेजता है

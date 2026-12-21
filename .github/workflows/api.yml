@@ -11,9 +11,14 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - run: node test/api.test.mjs
+      - run: node test/gdrive.test.mjs
       - run: npx wrangler@4 deploy
         env: { CLOUDFLARE_API_TOKEN: '${{ secrets.CLOUDFLARE_API_TOKEN }}' }
       # Instant task alerts: copy the Firebase key from GitHub secret FCM_SERVICE_ACCOUNT into the server (skipped until it exists)
       - name: Firebase key → server
         env: { CLOUDFLARE_API_TOKEN: '${{ secrets.CLOUDFLARE_API_TOKEN }}', FCM: '${{ secrets.FCM_SERVICE_ACCOUNT }}' }
         run: if [ -n "$FCM" ]; then printf '%s' "$FCM" | npx wrangler@4 secret put FCM_SERVICE_ACCOUNT; else echo "FCM_SERVICE_ACCOUNT not set yet - instant alerts off"; fi
+      # Google Drive for Creative Library: copy the OAuth Client Secret from GitHub secret GOOGLE_CLIENT_SECRET into the server (skipped until it exists)
+      - name: Google Drive secret → server
+        env: { CLOUDFLARE_API_TOKEN: '${{ secrets.CLOUDFLARE_API_TOKEN }}', GCS: '${{ secrets.GOOGLE_CLIENT_SECRET }}' }
+        run: if [ -n "$GCS" ]; then printf '%s' "$GCS" | npx wrangler@4 secret put GOOGLE_CLIENT_SECRET; else echo "GOOGLE_CLIENT_SECRET not set yet - Drive connect off"; fi
