@@ -2047,6 +2047,18 @@ async function runMigrations(env) {
     await mark('mig_sw_daily_21dec'); dropCache()
   } catch (e) { console.error('sw daily', e?.message) } }
   if (!(await done('mig_claude_chat_21dec'))) { try { if (await claudeChat21Dec(env, legacyPut, nowIso)) { await mark('mig_claude_chat_21dec'); dropCache() } } catch (e) { console.error('claude chat', e?.message) } }
+  // 21 Dec (Darshan): Claude API chat task — Darshan works it out together with Krisam (XENMAG)
+  if (!(await done('mig_claude_kr_21dec'))) { try {
+    const DB = env.DB
+    const r = await DB.prepare("SELECT legacy_id, data FROM legacy_records WHERE tbl = 'tasks' AND json_extract(data, '$.cid') = 'm21-claude-chat'").first()
+    if (r) { const d = JSON.parse(r.data)
+      d.title = 'Find out with Krisam how to attach the Claude API to the tracker chat section — chat and develop right there'
+      d.jp = { ...(d.jp || {}), with: [...new Set([...((d.jp || {}).with || []), 'krishna'])] }
+      d.notes = String(d.notes || '') + '\n\nWho: Darshan sir with Krisam (XENMAG) — find the possibilities together.'
+      d.updatedAt = new Date().toISOString()
+      await DB.prepare("UPDATE legacy_records SET data = ? WHERE tbl = 'tasks' AND legacy_id = ?").bind(JSON.stringify(d), r.legacy_id).run()
+      await mark('mig_claude_kr_21dec'); dropCache() }
+  } catch (e) { console.error('claude kr', e?.message) } }
   if (!(await done('mig_shubham_21dec'))) { try { if (await shubhamExit21Dec(env, legacyPut, nowIso)) { await mark('mig_shubham_21dec'); dropCache() } } catch (e) { console.error('shubham', e?.message) } }
   if (!(await done('mig_transkit_21dec'))) { try { if (await transKit21Dec(env, legacyPut, nowIso)) { await mark('mig_transkit_21dec'); dropCache() } } catch (e) { console.error('transkit', e?.message) } }
   // 21 Dec (Darshan): the transporters creative task moves to the Marketing team — Darshan with Himanshu (Balaji kept in CC to use the kit)
