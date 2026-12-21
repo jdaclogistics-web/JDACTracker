@@ -3384,3 +3384,56 @@ export async function waBot21Dec(env, legacyPut, nowIso) {
   if (na) await pushNewTask(env, { title, due: D, assignee_emp: na.id, id: tid }, 'Darshan sir')
   return true
 }
+
+// 21 Dec (Darshan, call): project "E-commerce Customers" — lead owner Mohin. Tasks: integration discussion (Nayan, Mohin, Darshan),
+// marketing videos/creatives + campaign, customer kit, sales agent for e-commerce. Also: Google Meet integration task → Nayan (not Neetu).
+export async function ecom21Dec(env, legacyPut, nowIso) {
+  const DB = env.DB
+  const emp = (q) => DB.prepare('SELECT id, legacy_id FROM employees WHERE active = 1 AND name LIKE ? ORDER BY id LIMIT 1').bind(q).first()
+  const da = await DB.prepare("SELECT id, legacy_id FROM employees WHERE active = 1 AND (role = 'boss' OR name LIKE 'Darshan%') ORDER BY CASE WHEN role = 'boss' THEN 0 ELSE 1 END LIMIT 1").first()
+  const mo = await emp('Mohin%')
+  if (!da || !mo) return false
+  const E = { ny: await emp('Nayan%'), na: await emp('Nameera%'), sw: await emp('Swapnil%'), om: await emp('Om Parvate%'), hi: await emp('Himanshu%') }
+  const { results: P } = await DB.prepare("SELECT legacy_id, data FROM legacy_records WHERE tbl = 'projects'").all()
+  const L = P.map((r) => ({ rid: r.legacy_id, d: JSON.parse(r.data) })).filter((x) => !/archiv|closed/i.test(String(x.d.status || '')) && !x.d.mergedInto)
+  const team = (re) => L.find((x) => re.test(String(x.d.name || '').trim())), tid = (x) => (x ? (Number(x.rid) || x.rid) : null)
+  const cse = team(/^cse/i), mkt = team(/^(marketing|smm)/i), it = team(/^(it\b|it team|xenmag)/i)
+  // the project
+  const r = await DB.prepare("SELECT data FROM legacy_records WHERE tbl = 'team_settings' AND legacy_id = 'main'").first(); if (!r) return false
+  const cur = JSON.parse(r.data); cur.tkProj = Array.isArray(cur.tkProj) ? cur.tkProj : []
+  let p = cur.tkProj.find((x) => x.id === 'pj_ecom'); if (!p) { p = { id: 'pj_ecom', by: 'darshan', at: '2026-12-21' }; cur.tkProj.push(p) }
+  const tms = [cse, mkt, it].filter(Boolean).map((x) => String(x.rid))
+  Object.assign(p, { n: 'E-commerce Customers', team: tms[0] || '', teams: tms, co: 'log', st: 'Active', due: '2027-01-31', ownEmp: mo.id,
+    goal: 'Bring e-commerce sellers onto JDAC: seller account, their website connected, rates shown, bookings flowing. Mohin owns it: leads into the CRM, talks to them, integrates them and reports every day.' })
+  delete p.own
+  cur.updatedAt = nowIso(); cur.updatedBy = 'Darshan Soni'
+  await DB.prepare("UPDATE legacy_records SET data = ? WHERE tbl = 'team_settings' AND legacy_id = 'main'").bind(JSON.stringify(cur)).run()
+  const K = { da: 'darshan', mo: 'mohin', ny: 'nayan', na: 'nameera', sw: 'swapnil', om: 'omparvate', hi: 'himanshu' }, all = { da, mo, ...E }
+  const have = async (cid) => !!(await DB.prepare("SELECT 1 AS x FROM legacy_records WHERE tbl = 'tasks' AND json_extract(data, '$.cid') = ?").bind(cid).first())
+  const mk = async ({ cid, title, tm, o, w, due, notes, tags, subs }) => {
+    if (await have(cid)) return
+    const owner = all[o], W = w.filter((k) => all[k])
+    const id = await legacyPut(env, 'tasks', { title, status: 'To do', type: 'One-time', priority: 'High', start: '2026-12-21', due, notes, projectId: tid(tm), assigneeId: owner.legacy_id ?? null, assignee_emp: owner.id, cid,
+      jp: { co: 'log', pj: 'pj_ecom', by: 'darshan', o: K[o], st: 'To do', tags, with: W.map((k) => K[k]), withEmp: W.map((k) => all[k].id) }, createdAt: nowIso(), createdBy_name: 'Darshan Soni' })
+    for (let k = 0; k < subs.length; k++) await legacyPut(env, 'task_checklist', { taskId: id, title: subs[k][0], done: 0, pos: k, due: subs[k][2] || due, assignee_emp: (all[subs[k][1]] || owner).id, createdAt: nowIso() })
+    for (const k of [o, ...W]) if (all[k].id !== da.id) await pushNewTask(env, { title, due, assignee_emp: all[k].id, id: cid }, 'Darshan sir')
+  }
+  await mk({ cid: 'ec21-integration', title: 'E-commerce: integration discussion with Mohin (Nayan + Darshan) — tomorrow', tm: it || cse, o: 'mo', w: ['ny', 'da'], due: '2026-12-22', tags: ['E-commerce'],
+    notes: 'Discussion tomorrow (22 Dec): Nayan and Darshan sir explain the whole integration process to Mohin. This is Mohin\'s training.\n\n1. When an e-commerce customer comes: how we make their seller account.\n2. How Mohin attaches (connects) their website.\n3. How he shows them our rates.\n4. How he shows a sample booking.\n\nDone when: Mohin can do all four on his own.\n\nWho: Mohin, Nayan, Darshan',
+    subs: [['How to make the customer\'s seller account', 'ny'], ['How to connect their website', 'ny'], ['How to show them our rates', 'ny'], ['How to show a sample booking', 'ny'], ['Mohin does all four once on his own', 'mo']] })
+  await mk({ cid: 'ec21-campaign', title: 'E-commerce: videos + creatives + campaign for e-commerce customers (Mohin\'s leads)', tm: mkt || cse, o: 'da', w: ['na', 'sw', 'om', 'mo'], due: '2026-12-22', tags: ['E-commerce', 'Campaign'],
+    notes: 'Discussion tomorrow (22 Dec) with the Marketing team.\n\nMake videos and creatives that target e-commerce customers on our website, and start a campaign specially for Mohin. The first videos go out tomorrow.\n\nMohin\'s job from the campaign: bring all the leads into the CRM, talk to them, integrate them and bring back the answers every day. Mohin works only on e-commerce customers.\n\nWho: Darshan, Nameera, Swapnil, Om Parvate, Mohin',
+    subs: [['Discussion with the Marketing team — what to make', 'da'], ['Videos for e-commerce customers', 'sw'], ['Creatives for e-commerce customers', 'om'], ['Start the campaign — leads land in the CRM for Mohin', 'na'], ['Mohin: daily — call the leads, integrate, report answers', 'mo']] })
+  await mk({ cid: 'ec21-customer-kit', title: 'E-commerce: customer kit for Mohin — creatives, documents, videos in one link', tm: mkt || cse, o: 'mo', w: ['da', 'na', 'hi'], due: '2026-12-23', tags: ['E-commerce', 'Customer kit'],
+    notes: 'Make the customer kit Mohin sends to his e-commerce customers — like the kit we made for Balaji.\n\nEverything Mohin feels his customers need (merchandising): creatives, documents, videos, anything and everything — in one link he understands and can share.\n\n(The training for Mohin himself is the integration discussion with Nayan.)\n\nWho: Mohin, Darshan, Nameera, Himanshu',
+    subs: [['Mohin: list what his customers need to see', 'mo'], ['Creatives', 'hi'], ['Documents (how it works, rates, steps)', 'hi'], ['Videos', 'hi'], ['One link with everything — share with Mohin', 'hi'], ['Mohin checks it and starts using it', 'mo']] })
+  await mk({ cid: 'ec21-agent', title: 'E-commerce: sales agent (AI calling) — answers e-commerce customers, gives Mohin the analysis', tm: cse, o: 'na', w: ['mo', 'da'], due: '2026-12-23', tags: ['E-commerce', 'AI sales agent'],
+    notes: 'Update the AI sales agent for e-commerce customers:\n1. Train it on how to answer e-commerce customers.\n2. Verify how it answers them (test calls).\n3. It gives Mohin an analysis of each lead.\n4. Mohin uses that analysis to give the customer a demo and execute (seller account, website, rates, first booking).\n\nWho: Nameera, Mohin, Darshan',
+    subs: [['Train the agent for e-commerce customers', 'na'], ['Test calls — verify its answers', 'da'], ['Agent sends Mohin the analysis of each lead', 'na'], ['Mohin: demo + execution from the analysis', 'mo']] })
+  // Google Meet integration task → Nayan
+  if (E.ny) { const { results: G } = await DB.prepare("SELECT legacy_id, data FROM legacy_records WHERE tbl = 'tasks' AND json_extract(data, '$.cid') = 'trk-meet'").all()
+    for (const g of G) { const d = JSON.parse(g.data); if (d.deleted) continue
+      const jp = { ...(d.jp || {}), o: 'nayan', with: ((d.jp || {}).with || []).filter((k) => k !== 'neetu' && k !== 'nayan') }
+      await DB.prepare("UPDATE legacy_records SET data = ? WHERE tbl = 'tasks' AND legacy_id = ?").bind(JSON.stringify({ ...d, assignee_emp: E.ny.id, assigneeId: E.ny.legacy_id ?? null, jp, updatedAt: nowIso(), updatedBy_name: 'Darshan Soni' }), String(g.legacy_id)).run() } }
+  return true
+}
