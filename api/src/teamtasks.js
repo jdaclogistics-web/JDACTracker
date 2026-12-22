@@ -3596,3 +3596,25 @@ export async function directors21Dec(env, legacyPut, nowIso) {
     await legacyPut(env, 'project_members', { projectId: pid, personId: e.legacy_id ?? null, emp_id: e.id, role: 'Member', createdAt: nowIso() })
   return true
 }
+
+// 22 Dec (Darshan): Nameera — experience letters + full & final settlement documents for everyone who has left; close every exit fully
+export async function exitDocs22Dec(env, legacyPut, nowIso) {
+  const DB = env.DB
+  if (await DB.prepare("SELECT 1 AS x FROM legacy_records WHERE tbl = 'tasks' AND json_extract(data, '$.cid') = 'm22-exit-docs'").first()) return true
+  const na = await DB.prepare("SELECT id, legacy_id FROM employees WHERE active = 1 AND (name LIKE 'Nameera%' OR name LIKE 'Namira%') ORDER BY id LIMIT 1").first()
+  if (!na) return false
+  const { results: P } = await DB.prepare("SELECT legacy_id, data FROM legacy_records WHERE tbl = 'projects'").all()
+  const hr = P.map((r) => ({ rid: r.legacy_id, d: JSON.parse(r.data) })).filter((x) => !/archiv|closed/i.test(String(x.d.status || '')) && !x.d.mergedInto).find((x) => /^hr\b|human/i.test(String(x.d.name || '').trim()))
+  const S0 = '2026-12-22', D = '2026-12-26', title = 'Exit process — experience letters + full & final settlement documents for everyone who has left'
+  const notes = 'Finish the exit process completely for every person who has left JDAC — nothing pending.\n\n' +
+    'First make the list: who has left, and for each one what is still pending — experience / relieving letter, full & final settlement sheet, pending documents (resignation/termination letter, handover, ID card, SIM, laptop and other company items returned, last attendance, salary dues or recoveries).\n' +
+    'People to check (confirm with Darshan sir): Om Adsul, Aman (advance recovery is a separate task — no letter until the advance is settled), Shubham (last day 30 Dec), Cathrine, Jayashri, Tanuja, and anyone else marked Exited in the Employee Master.\n\n' +
+    'For each person: prepare the letter and the F&F sheet, get Darshan sir\'s approval, send them by mail, and mark the person fully exited (login off, removed from teams and tasks).'
+  const tid = await legacyPut(env, 'tasks', { title, status: 'To do', type: 'One-time', priority: 'High', start: S0, due: D, notes,
+    projectId: hr ? (Number(hr.rid) || hr.rid) : null, assigneeId: na.legacy_id ?? null, assignee_emp: na.id, cid: 'm22-exit-docs',
+    jp: { co: 'log', by: 'darshan', o: 'nameera', st: 'To do', cc: ['darshan'], tags: ['HR', 'Exit'], with: [], withEmp: [] }, createdAt: nowIso(), createdBy_name: 'Darshan Soni' })
+  const C = [['List everyone who has left and what is pending for each — share with Darshan sir', S0], ['Prepare experience / relieving letters', '2026-12-23'], ['Prepare full & final settlement sheets (dues and recoveries)', '2026-12-23'], ['Collect pending documents and company items from each person', '2026-12-24'], ['Get Darshan sir\'s approval and send letters + F&F by mail', '2026-12-26'], ['Close each exit in the tracker: login off, removed from teams and tasks', '2026-12-26']]
+  for (let k = 0; k < C.length; k++) await legacyPut(env, 'task_checklist', { taskId: tid, title: C[k][0], done: 0, pos: k, due: C[k][1], assignee_emp: na.id, createdAt: nowIso() })
+  await pushNewTask(env, { title, due: D, assignee_emp: na.id, id: 'm22-exit-docs' }, 'Darshan sir')
+  return true
+}
