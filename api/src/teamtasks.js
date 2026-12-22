@@ -3639,3 +3639,27 @@ export async function ordersCrm22Dec(env, legacyPut, nowIso) {
   for (let k = 0; k < C.length; k++) await legacyPut(env, 'task_checklist', { taskId: tid, title: C[k][0], done: 0, pos: k, due: C[k][1], assignee_emp: da.id, createdAt: nowIso() })
   return true
 }
+
+// 22 Dec (Darshan, call): (1) Orders CRM task with Krisam — add the sales-view / Retailer Bazaar flow; (2) break-even task — campaigns when a target is short, targets rise with the Meta budget
+export async function ordersCrmMore22Dec(env, legacyPut, nowIso) {
+  const DB = env.DB
+  const emp = (q) => DB.prepare('SELECT id, legacy_id FROM employees WHERE active = 1 AND name LIKE ? ORDER BY id LIMIT 1').bind(q).first()
+  const da = await DB.prepare("SELECT id, legacy_id FROM employees WHERE active = 1 AND (role = 'boss' OR name LIKE 'Darshan%') ORDER BY CASE WHEN role = 'boss' THEN 0 ELSE 1 END LIMIT 1").first()
+  const get = async (cid) => { const r = await DB.prepare("SELECT legacy_id, data FROM legacy_records WHERE tbl = 'tasks' AND json_extract(data, '$.cid') = ?").bind(cid).all(); return r.results.map((x) => ({ rid: x.legacy_id, d: JSON.parse(x.data) })).filter((x) => !x.d.deleted) }
+  const o = await get('m22-orders-crm'), b = await get('m21b-breakeven')
+  if (!o.length || !b.length || !da) return false
+  const put = (x, d) => DB.prepare("UPDATE legacy_records SET data = ? WHERE tbl = 'tasks' AND legacy_id = ?").bind(JSON.stringify({ ...d, updatedAt: nowIso(), updatedBy_name: 'Darshan Soni' }), String(x.rid)).run()
+  const addSubs = async (x, L, due) => { const tid = x.d.id || x.rid; const { results: R } = await DB.prepare("SELECT count(*) AS n FROM legacy_records WHERE tbl = 'task_checklist' AND CAST(json_extract(data, '$.taskId') AS TEXT) = ?").bind(String(tid)).all(); let pos = (R[0] && R[0].n) || 0
+    for (const s of L) await legacyPut(env, 'task_checklist', { taskId: tid, title: s[0], done: 0, pos: pos++, due: s[2] || due, assignee_emp: (s[1] || da).id, createdAt: nowIso() }) }
+  // (1) Orders CRM — the panel the sales team and agents will use
+  for (const x of o) { if (/Sales view \(22 Dec call\)/.test(x.d.notes || '')) continue
+    await put(x, { ...x.d, notes: (x.d.notes || '') + '\n\nSales view (22 Dec call):\n• Each CRM (e.g. a Retailer Bazaar CRM) gets a Sales stage with its own Sales view — only salespeople have access to it.\n• It works like New lead / New order today: the salesperson picks or adds the customer, books the order properly, and the order lands in the Orders stage.\n• Orders from the Retailer Bazaar website, and orders booked by salesmen, all land in the same Orders stage.\n• Same for sellers: orders sellers / franchisees create on JDAC.in come straight in here.\n• From Orders we process it (e.g. logistics → book the shipment). Because the JDAC.in API is connected, the stages after that (payment pending, pickup, in transit, delivered …) move by themselves, in real time.\n• Once this panel works, we start giving it to our agents.' }) }
+  await addSubs(o[0], [['Sales stage + Sales view in a CRM (Retailer Bazaar first) — only salespeople can see it', null, '2026-12-26'], ['Salesperson flow: pick / add customer → book order → lands in Orders', null, '2026-12-27'], ['Retailer Bazaar website orders + salesmen orders + JDAC.in seller orders → same Orders stage', null, '2026-12-28'], ['Stages after booking move automatically from the JDAC.in API (payment pending → delivered)', null, '2026-12-29'], ['Give the panel to the agents', null, '2026-12-29']], '2026-12-29')
+  // (2) break-even: campaigns when a target is short
+  const om = await emp('Om Parvate%'), sw = await emp('Swapnil%')
+  for (const x of b) { if (/If someone is short of target/.test(x.d.notes || '')) continue
+    const jp = { ...(x.d.jp || {}) }; jp.with = [...new Set([...(jp.with || []), ...(om ? ['omparvate'] : []), ...(sw ? ['swapnil'] : [])])]; jp.withEmp = [...new Set([...(jp.withEmp || []), ...[om, sw].filter(Boolean).map((e) => e.id)])]
+    await put(x, { ...x.d, jp, notes: (x.d.notes || '') + '\n\nIf someone is short of target (22 Dec call): set the targets from what is working today, then either add people or add a campaign for that person. Example: Balaji\'s ₹22,000 revenue is not coming — call Om and Swapnil and set up campaign ideas that bring him good leads, so ₹12,000–22,000 of bookings comes easily.\n• That means investing in campaigns → Meta ads spend goes up. Current Meta budget: ₹1.5 lakh a month.\n• Rule: every time we raise the campaign budget, the targets rise automatically with it (show this in the Tracker).' }) }
+  await addSubs(b[0], [['Balaji: campaign ideas with Om + Swapnil to reach his revenue target', null, '2026-12-24'], ['Targets rise automatically when the Meta budget goes up (budget now ₹1.5 lakh/month)', null, '2026-12-26']], '2026-12-26')
+  return true
+}
