@@ -907,7 +907,7 @@ html.in-frame #vbar{display:none!important}
 <body>
 <div id="app"></div>
 <script>
-const PANEL_BUILD='20261222062409';
+const PANEL_BUILD='20261222102036';
 
 'use strict';
 /* =================== helpers =================== */
@@ -17586,6 +17586,22 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 {const hrV=()=>!isAdm()&&(P[S.me]||{}).team==='HR';
  const _mt=myWaTeams;myWaTeams=function(){const T=_mt.apply(this,arguments);try{if(hrV()&&(S.v==='crm'||S.v==='chat')&&cmCo()==='hr')return [...new Set([...T,...cmTeams('hr')])]}catch(x){}return T};
  const _cl=cmList;cmList=function(){const L=_cl.apply(this,arguments);try{if(hrV()&&cmCo()==='hr'){const co='hr',T=cmTeams(co),ids=new Set(L.map(c=>c.id));return L.concat((D.wa||[]).filter(c=>!ids.has(c.id)&&T.includes(c.team)&&(!cmSegs(co)||cmSegOf(c)===cmSeg())))}}catch(x){}return L}}
+/* 22 Dec (Darshan): CRM keeps your place — open a lead from the middle or bottom of the board/list, close it, and you are back exactly where you were (page scroll and each column's scroll are kept across every redraw). */
+{const key=(el,i)=>(el.id?'#'+el.id:'')+'|'+(el.dataset&&(el.dataset.stg||el.dataset.k||el.dataset.t)||'')+'|'+String(el.className||'').split(' ')[0]+'|'+i;
+ const snap=()=>{const m=document.getElementById('main');if(!m)return null;const out={win:[scrollX,scrollY],main:[m.scrollLeft,m.scrollTop],els:{}};
+  const all=m.querySelectorAll('*');const cnt={};all.forEach(el=>{if(el.scrollTop>0||el.scrollLeft>0){const b=String(el.className||'').split(' ')[0];cnt[b]=(cnt[b]||0)+1;out.els[key(el,cnt[b])]=[el.scrollLeft,el.scrollTop]}});return out};
+ const back=s=>{if(!s)return;const m=document.getElementById('main');if(!m)return;const cnt={};const all=m.querySelectorAll('*');
+  all.forEach(el=>{if(el.scrollHeight<=el.clientHeight&&el.scrollWidth<=el.clientWidth)return;const b=String(el.className||'').split(' ')[0];cnt[b]=(cnt[b]||0)+1;const v=s.els[key(el,cnt[b])];if(v){el.scrollLeft=v[0];el.scrollTop=v[1]}});
+  m.scrollLeft=s.main[0];m.scrollTop=s.main[1];if(Math.abs(scrollY-s.win[1])>2||Math.abs(scrollX-s.win[0])>2)scrollTo(s.win[0],s.win[1])};
+ let last=null,lastV='';const _r=render;render=function(){const keep=S.v==='crm'&&lastV==='crm'&&!S._crmTop;const s=keep?snap():null;const o=_r.apply(this,arguments);lastV=S.v;S._crmTop=0;
+  if(s){back(s);requestAnimationFrame(()=>back(s))}return o};
+ /* switching company / view / segment is a real move — go to the top for those */
+ ['cmCo','cmV','cmSegT','crmCo','cdGo'].forEach(n=>{const f=A[n];if(typeof f==='function')A[n]=function(){S._crmTop=1;return f.apply(this,arguments)}})}
+/* 22 Dec (Darshan): HR Consultancy has two CRMs — Company (clients) and Employees (job seekers). Anyone who works only in HR Consultancy (Snehal B) gets a clear switch between the two right in the CRM bar. */
+{const _r=render;render=function(){const o=_r.apply(this,arguments);try{if(S.v!=='crm'||document.getElementById('cmsegsw'))return o;const co=cmCo(),L=cmSegs(co);if(!L||L.length<2||cmCos().length>1)return o;
+ const first=document.querySelector('#main [data-a="cmV"]');if(!first)return o;const cur=cmSeg(),T=cmTeams(co),n=sg=>(D.wa||[]).filter(c=>T.includes(c.team)&&cmSegOf(c)===sg).length,ICO={cl:'🏢',js:'🧑‍💼',cu:'🛒',tr:'🚚'};
+ first.insertAdjacentHTML('beforebegin',`<div id="cmsegsw" class="cmsegsw" role="tablist">${L.map(([k,l])=>`<button role="tab" aria-selected="${k===cur}" class="${k===cur?'on':''}" data-a="cmSegT" data-t="${k}">${ICO[k]||''} ${h(l.replace(/ CRM$/,''))} <em>${n(k)}</em></button>`).join('')}</div>`)}catch(x){}return o};
+ document.head.insertAdjacentHTML('beforeend',`<style>.cmsegsw{display:inline-flex;gap:4px;padding:3px;border-radius:12px;background:#EEF2F6;margin-right:8px}.cmsegsw button{border:0;background:none;border-radius:9px;padding:6px 12px;font:inherit;font-size:13px;font-weight:700;color:#475467;cursor:pointer;white-space:nowrap}.cmsegsw button em{font-style:normal;font-size:11px;background:#fff;border-radius:999px;padding:1px 7px;margin-left:4px;color:#24408E}.cmsegsw button.on{background:#fff;color:#1B2A6B;box-shadow:0 4px 12px -8px rgba(27,42,107,.6)}.cmsegsw button.on em{background:#24408E;color:#fff}</style>`)}
 /* ===================== Exit plan (Darshan, 18 Dec) =====================
    When someone leaves, their work is settled BEFORE the login is switched off — the same way as a leave plan.
    Employee Master → Status → "Exited" opens the Exit plan when the person still has work:
