@@ -642,7 +642,7 @@ pPay=withActive(pPay);pToday=withActive(pToday);pAtt=withActive(pAtt);
  document.head.insertAdjacentHTML('beforeend',`<style>.ochart{overflow-x:auto;padding-bottom:10px}.odirs{display:inline-flex;gap:14px;align-items:center;padding:6px;border-radius:18px;background:linear-gradient(135deg,#FFFDF7,#F5F7FF);box-shadow:0 0 0 1px #E9D8A6}
  .ochart .ocard{transition:transform .2s cubic-bezier(.2,.8,.2,1),box-shadow .2s}.ochart .ocard:hover{transform:scale(1.06);box-shadow:0 16px 30px -18px rgba(27,42,107,.6)}</style>`)}
 /* attendance sheet + payroll — navy/gold headers, zoom + shadow on names and day headers */
-{const _r=render;render=function(){const o=_r.apply(this,arguments);try{const b=document.body;b.classList.toggle('attsh',S.v==='people'&&S.ptab==='att'&&S.av!=='day');b.classList.toggle('payv',S.v==='people'&&S.ptab==='pay')}catch(x){}return o}}
+{const _r=render;render=function(){const o=_r.apply(this,arguments);try{const b=document.body;b.classList.remove('attsh');/* 22 Dec: Darshan wants the attendance sheet back as it was */b.classList.toggle('payv',S.v==='people'&&S.ptab==='pay')}catch(x){}return o}}
 document.head.insertAdjacentHTML('beforeend',`<style>
 body.attsh #main table thead th,body.payv #main table thead th{position:sticky;top:0;z-index:3;background:linear-gradient(180deg,#1B2A6B,#24408E)!important;color:#F7E7B4!important;font-weight:800!important;font-size:11px!important;letter-spacing:.06em;border:0!important;border-right:1px solid rgba(255,255,255,.08)!important;transition:transform .18s,box-shadow .18s;box-shadow:inset 0 -2px 0 #C9A24B}
 body.attsh #main table thead th *,body.payv #main table thead th *{color:inherit!important}
@@ -683,3 +683,18 @@ body.payv #main .card,body.payv #main .kpi,body.payv #main .stat{transition:tran
  setInterval(()=>{if(!document.hidden)sync()},8000);setTimeout(sync,4000);
  document.addEventListener('visibilitychange',()=>{if(!document.hidden)sync()});
  window.crmSyncNow=sync}
+/* 22 Dec (Darshan): Dashboard tiles show you what you clicked — "tasks due today", "overdue", "done today", "new leads today",
+   "people in": the page opens and those tasks / leads / people flash twice with a gold glow (first one scrolled into view). */
+{const HL={sel:'',until:0,scrolled:0};const paintHL=()=>{if(!HL.sel||Date.now()>HL.until)return;const L=[...document.querySelectorAll(HL.sel)];L.forEach(el=>{if(el.classList.contains('hlflash'))return;el.classList.add('hlflash');const left=Math.max(300,HL.until-Date.now());try{el.animate([{outlineColor:'rgba(201,162,75,0)',boxShadow:'0 0 0 0 rgba(201,162,75,0)',transform:'scale(1)'},{outlineColor:'rgba(201,162,75,1)',boxShadow:'0 0 26px 6px rgba(201,162,75,.6)',transform:'scale(1.02)'},{outlineColor:'rgba(201,162,75,0)',boxShadow:'0 0 0 0 rgba(201,162,75,0)',transform:'scale(1)'}],{duration:Math.min(1250,left/2),iterations:2,easing:'ease-in-out'})}catch(x){}});
+  if(L[0]&&!HL.scrolled){HL.scrolled=1;try{L[0].scrollIntoView({block:'center',behavior:'smooth'})}catch(x){}}};
+ const flash=sel=>{HL.sel=sel;HL.until=Date.now()+2700;HL.scrolled=0;[60,300,700,1200].forEach(t=>setTimeout(paintHL,t));setTimeout(()=>document.querySelectorAll('.hlflash').forEach(e=>e.classList.remove('hlflash')),2800)};
+ {const _rh=render;render=function(){const o=_rh.apply(this,arguments);try{paintHL()}catch(x){}return o}}
+ const tSel=ids=>ids.map(id=>`#main [data-id="${CSS.escape(String(id))}"]`).join(',');
+ document.addEventListener('click',ev=>{const e=ev.target.closest&&ev.target.closest('[data-a="d7Go"]');if(!e||!e.closest('.d7strip'))return;setTimeout(()=>hl(e),0)},true);
+ const hl=function(e){HL.sel='';document.querySelectorAll('.hlflash').forEach(x=>x.classList.remove('hlflash'));const v=e.dataset.v,f=e.dataset.f||'',lab=(e.textContent||'').toLowerCase();try{
+  if(v==='tasks'){const T=(D.tasks||[]).filter(t=>t.st!=='Done');const ids=(f==='late'?T.filter(t=>typeof d7Late==='function'&&d7Late(t)):/done/.test(lab)?(D.tasks||[]).filter(t=>typeof d7DoneOn==='function'&&d7DoneOn(t,TODAY)):T.filter(t=>t.due===TODAY)).map(t=>t.id);if(ids.length)flash(tSel(ids.slice(0,60)))}
+  else if(v==='crm'){const ids=(D.wa||[]).filter(c=>String(c.created||c.at||'').slice(0,10)===TODAY).map(c=>c.id);if(ids.length)flash(ids.slice(0,60).map(id=>`#main [data-cid="${CSS.escape(String(id))}"]`).join(','))}
+  else if(v==='people'){S.ptab='today';S.adF='all';render();flash('#main .td-row.g-P,#main .td-row.g-HD,#main .aw-f.g-P,#main .aw-f.g-HD')}}catch(x){}};
+ /* "done today" tile gets a click too */
+ const _r=render;render=function(){const o=_r.apply(this,arguments);try{if(S.v==='home')document.querySelectorAll('#main .d7strip > *:not([data-a])').forEach(el=>{if(/done today/i.test(el.textContent||'')){el.setAttribute('data-a','d7Go');el.setAttribute('data-v','tasks');el.setAttribute('data-f','done');el.style.cursor='pointer'}})}catch(x){}return o};
+ document.head.insertAdjacentHTML('beforeend',`<style>.hlflash{outline:2.5px solid transparent;outline-offset:2px;border-radius:12px}</style>`)}
