@@ -3753,3 +3753,46 @@ export async function vendorMailer22Dec(env, legacyPut, nowIso) {
   for (let k = 0; k < C.length; k++) await legacyPut(env, 'task_checklist', { taskId: tid, title: C[k][0], done: 0, pos: k, due: C[k][1], assignee_emp: da.id, createdAt: nowIso() })
   return true
 }
+
+// 22 Dec (Darshan, call): Jupiter Pune — this week close the accounts with Jupiter; warehouse to a logistics franchisee; Shubham offered a logistics role (mail draft);
+// CSE: leads that replied are not answered → more people; BigShip rates 30% lower live
+export async function jupWeek22Dec(env, legacyPut, nowIso) {
+  const DB = env.DB
+  const emp = (q) => DB.prepare('SELECT id, legacy_id FROM employees WHERE active = 1 AND name LIKE ? ORDER BY id LIMIT 1').bind(q).first()
+  const da = await DB.prepare("SELECT id, legacy_id FROM employees WHERE active = 1 AND (role = 'boss' OR name LIKE 'Darshan%') ORDER BY CASE WHEN role = 'boss' THEN 0 ELSE 1 END LIMIT 1").first()
+  if (!da) return false
+  const A = { da, na: await emp('Nameera%'), sz: await emp('Snehal Z%') || await DB.prepare("SELECT id, legacy_id FROM employees WHERE active = 1 AND name LIKE 'Snehal%' AND (department LIKE '%ccount%' OR designation LIKE '%ccount%') ORDER BY id LIMIT 1").first(), ne: await emp('Neetu%'), im: await emp('Imran%'), mo: await emp('Mohin%'), sb: await emp('Snehal B%') }
+  const K = { da: 'darshan', na: 'nameera', sz: 'snehalz', ne: 'neetu', im: 'imran', mo: 'mohin', sb: 'snehalb' }
+  const { results: P } = await DB.prepare("SELECT legacy_id, data FROM legacy_records WHERE tbl = 'projects'").all()
+  const PJ = P.map((r) => ({ rid: r.legacy_id, d: JSON.parse(r.data) })).filter((x) => !/archiv|closed/i.test(String(x.d.status || '')) && !x.d.mergedInto)
+  const team = (re) => { const x = PJ.find((p) => re.test(String(p.d.name || '').trim())); return x ? (Number(x.rid) || x.rid) : null }
+  const T = '2026-12-22'
+  const have = async (cid) => !!(await DB.prepare("SELECT 1 AS x FROM legacy_records WHERE tbl = 'tasks' AND json_extract(data, '$.cid') = ?").bind(cid).first())
+  const mk = async ({ cid, title, tm, o, w = [], due, notes, tags, subs = [], co = 'log', pj }) => {
+    if (await have(cid)) return
+    const owner = A[o] || da, W = w.filter((k) => A[k])
+    const id = await legacyPut(env, 'tasks', { title, status: 'To do', type: 'One-time', priority: 'High', start: T, due, notes, projectId: tm, assigneeId: owner.legacy_id ?? null, assignee_emp: owner.id, cid,
+      jp: { co, ...(pj ? { pj } : {}), by: 'darshan', o: A[o] ? K[o] : 'darshan', st: 'To do', tags, with: W.map((k) => K[k]), withEmp: W.map((k) => A[k].id) }, createdAt: nowIso(), createdBy_name: 'Darshan Soni' })
+    for (let k = 0; k < subs.length; k++) await legacyPut(env, 'task_checklist', { taskId: id, title: subs[k][0], done: 0, pos: k, due: subs[k][2] || due, assignee_emp: (A[subs[k][1]] || owner).id, createdAt: nowIso() })
+    for (const k of [o, ...W]) if (A[k] && A[k].id !== da.id) await pushNewTask(env, { title, due, assignee_emp: A[k].id, id: cid }, 'Darshan sir')
+  }
+  const note = async (cid, mark, text, extra = {}) => { const r = await DB.prepare("SELECT legacy_id, data FROM legacy_records WHERE tbl = 'tasks' AND json_extract(data, '$.cid') = ?").bind(cid).all()
+    for (const x of r.results) { const d = JSON.parse(x.data); if (d.deleted || String(d.notes || '').includes(mark)) continue
+      await DB.prepare("UPDATE legacy_records SET data = ? WHERE tbl = 'tasks' AND legacy_id = ?").bind(JSON.stringify({ ...d, ...extra, notes: (d.notes || '') + '\n\n' + text, updatedAt: nowIso(), updatedBy_name: 'Darshan Soni' }), String(x.legacy_id)).run() } }
+  // Jupiter — final accounts this week
+  await mk({ cid: 'm22-jup-accounts', title: 'Jupiter: send the final accounts — dispute amount + all pending amounts — and close the account this week', tm: team(/^(accounts?|acc)/i) || team(/^admin/i), o: 'sz', w: ['da'], due: '2026-12-26', co: 'jupiter', pj: 'pj_jupclose', tags: ['Jupiter', 'Accounts'],
+    notes: 'This week\'s milestone: close the whole account with Jupiter.\n\n1. Snehal + Darshan sir prepare ONE final account for Jupiter: the dispute amount + every amount pending today.\n2. Send it to Jupiter and ask them to negotiate, pay, and accept our resignation (notice).\n3. The open issue (the item still under the police matter): if it is not cleared, put a settlement amount for it, close it, take our payment and close Pune.\n\nWho: Snehal (Accounts), Darshan',
+    subs: [['Final account: dispute amount + all pending amounts', 'sz', '2026-12-23'], ['Darshan sir checks it', 'da', '2026-12-24'], ['Send to Jupiter: negotiate, pay, accept our notice', 'da', '2026-12-24'], ['Open police-matter item: settlement amount if not cleared', 'da', '2026-12-26'], ['Payment received — Jupiter account closed', 'sz', '2026-12-26']] })
+  await note('m21-jup-warehouse', '22 Dec call', 'Update 22 Dec call (Darshan sir):\n• The Camp warehouse goes to a LOGISTICS franchisee: ₹1 lakh + 10% of his income; he also pays all the infrastructure cost. Token money ₹5,000 already received.\n• Tell Jupiter directly: we give 1 month notice. (May extend — about 90% likely — but that comes later; for now take it as our notice.) If they want to close earlier or reschedule, they tell us.\n• This week: close the accounts with Jupiter (task: Jupiter final accounts). In 1 month: set up the logistics team and process there without losses.')
+  // Shubham — offer a logistics role instead of a termination letter
+  const mail = 'Subject: Update on your role — Pune\n\nDear Shubham,\n\nFor now we cannot go ahead with the present work at the Pune warehouse.\n\nWe have a role in our Logistics team in the ₹20,000–25,000 salary slab (no allowances). Please tell us by [date] whether you would like to continue in this role, or whether you would prefer to look for new opportunities. If you decide to leave, tell us how many more days you would like to continue.\n\nThis is not a termination letter — it is a notice so that you can plan. Your salary and deposit will be settled (plus/minus) and paid between the 5th and 10th, once the full handover is done.\n\nRegards,\nNameera\nHR — JDAC Logistics'
+  await note('m21-shubham-term', '22 Dec call', 'Update 22 Dec call (Darshan sir) — change of plan, NO termination letter:\n• Talk to Shubham this week. Pune warehouse closing is CONFIDENTIAL — if needed, say it only on the phone, not in the mail.\n• Mail: we cannot go ahead with the present work; we have a Logistics role (₹20–25k slab, no allowances) — continue, or look for new opportunities. Not a termination — a notice.\n• Deposit + salary settled (plus/minus) and paid between 5th–10th after full handover.\n\nMail draft (edit and send):\n\n' + mail, { title: 'Shubham: notice + offer of a Logistics role (₹20–25k) — mail + phone call this week' })
+  // CSE — leads are knocking, we are not opening the door
+  await mk({ cid: 'm22-cse-capacity', title: 'CSE: every lead that replies gets an answer the same day — and more people for the sellers team', tm: team(/^cse/i), o: 'na', w: ['da', 'ne', 'im', 'mo', 'sb'], due: '2026-12-29', tags: ['CSE', 'Leads', 'Hiring'],
+    notes: 'Seen on Superfone today: many leads told us everything and got no reply — not once, all the time. In Chase 2, customers replied "yes, send the quotation" and the quotation was not sent, even though the quotation message is ready. Customers are knocking at the door; we are not opening it.\n\nToday\'s leads are being answered now; earlier ones were neglected.\n\nNeetu and Imran cannot handle the volume alone (Mohin too, for his part). And BigShip is live — our rates are now 30% lower — so more leads are coming.\n\n1. Rule from today: every lead that replies gets an answer the same day; quotation sent the moment the customer asks for it.\n2. Hire more people for the sellers team.\n3. Long term: the AI-run CRM takes over the routine replies (AI-run CRM task).\n\nWho: Nameera, Darshan, Neetu, Imran, Mohin, Snehal (HR — hiring)',
+    subs: [['Clear all replied-but-unanswered leads on Superfone', 'ne', '2026-12-23'], ['Send every pending quotation where the customer said yes', 'im', '2026-12-23'], ['Daily check: no replied lead left unanswered at day end', 'na'], ['Hire 1–2 more CSEs for the sellers team', 'sb', '2026-12-29']] })
+  await mk({ cid: 'm22-bigship', title: 'BigShip deal done — rates 30% lower: update jdac.in rates and tell the team + customers', tm: team(/^cse/i), o: 'da', w: ['na', 'ne', 'im', 'mo'], due: '2026-12-23', tags: ['Rates', 'BigShip'],
+    notes: 'Darshan sir cracked the BigShip deal: our rates are now 30% lower than before. Going live within half an hour (22 Dec).\n\n• Check the new rates are live on jdac.in.\n• Tell the CSE team the new rates and use them in every quotation.\n• Message existing and pending customers: rates are now 30% lower.\n\nWho: Darshan, Nameera, Neetu, Imran, Mohin',
+    subs: [['BigShip live — new rates on jdac.in checked', 'da', T], ['CSE team briefed on the new rates', 'na', T], ['Message pending + regular customers about the lower rates', 'ne', '2026-12-23']] })
+  return true
+}
