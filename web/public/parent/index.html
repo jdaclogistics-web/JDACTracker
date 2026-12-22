@@ -907,7 +907,7 @@ html.in-frame #vbar{display:none!important}
 <body>
 <div id="app"></div>
 <script>
-const PANEL_BUILD='20261222103041';
+const PANEL_BUILD='20261222103705';
 
 'use strict';
 /* =================== helpers =================== */
@@ -17665,6 +17665,30 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 {const _r=render;render=function(){const o=_r.apply(this,arguments);try{if(S.v==='people'){const hd=document.querySelector('#main .hrxh');if(hd&&!hd.querySelector('.hrdate')){const t=new Date(TODAY+'T12:00:00');
   const el=document.createElement('div');el.className='hrdate';el.title='Today';el.innerHTML=`<em><b>${t.getDate()}</b><small>${t.toLocaleDateString('en-IN',{month:'short'})}</small></em><span><b>${t.toLocaleDateString('en-IN',{weekday:'long'})}</b><small>${t.toLocaleDateString('en-IN',{month:'long',year:'numeric'})}</small></span>`;
   const sr=hd.querySelector('.hrxh-s');sr?hd.insertBefore(el,sr):hd.appendChild(el)}}}catch(x){}return o}}
+/* 22 Dec (Darshan): Today card is compact — smaller ring, small On time / Came late tiles side by side on the right. */
+document.head.insertAdjacentHTML('beforeend',`<style>
+.aw-hero{padding:10px 18px!important;gap:18px!important;min-height:0}
+.aw-ring{width:128px!important;height:128px!important}
+.aw-kpi{flex-direction:row!important;gap:8px!important;align-self:center}
+.aw-k{min-width:0!important;width:118px;padding:8px 12px!important;border-radius:12px!important}
+.aw-k:before{width:48px!important;height:48px!important;right:-14px!important;top:-14px!important}
+.aw-k b{font-size:20px!important}.aw-k span{font-size:11.5px!important;margin-top:2px!important}.aw-k i{font-size:10px!important;margin-top:3px!important}
+.aw-leg button{padding:5px 11px!important;font-size:12.5px!important}
+@media(max-width:820px){.aw-ring{width:120px!important;height:120px!important}.aw-k{width:auto}}
+</style>`);
+/* 22 Dec (Darshan): Today fits one laptop screen — offices sit side by side, faces are smaller, spacing tighter. */
+document.head.insertAdjacentHTML('beforeend',`<style>
+@media(min-width:900px){
+.aw{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:10px;align-items:start}
+.aw>.aw-hero,.aw>.aw-sw,.aw>.aw-tl,.aw>.atd-none{grid-column:1/-1}
+.aw-hero{margin:0!important}.aw-sw{margin:0!important}
+.aw-room{margin:0!important;padding:10px 12px!important;border-radius:14px!important}.aw-room header{margin-bottom:8px!important}
+.aw-faces{gap:8px 4px!important}.aw-f{width:64px!important;padding:2px!important}.aw-av{width:42px!important;height:42px!important;font-size:13px!important;box-shadow:0 0 0 2px #fff,0 0 0 4px var(--c),0 8px 14px -8px var(--c)!important}
+.aw-f:hover .aw-av{box-shadow:0 0 0 2px #fff,0 0 0 4px var(--c),0 0 0 6px #E9D8A6,0 0 18px 4px color-mix(in srgb,var(--c) 45%,transparent)!important}
+.aw-f b{font-size:11.5px!important;margin-top:6px!important;max-width:62px!important}.aw-f small{font-size:10.5px!important}.aw-av em{font-size:8px!important;bottom:-7px!important;padding:0 5px!important}
+.aw-mini{max-width:90px!important}
+#main .note{margin-top:8px!important;padding:6px 10px!important;font-size:12px!important}
+}</style>`);
 /* ===================== Exit plan (Darshan, 18 Dec) =====================
    When someone leaves, their work is settled BEFORE the login is switched off — the same way as a leave plan.
    Employee Master → Status → "Exited" opens the Exit plan when the person still has work:
