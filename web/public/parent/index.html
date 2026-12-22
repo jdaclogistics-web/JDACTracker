@@ -907,7 +907,7 @@ html.in-frame #vbar{display:none!important}
 <body>
 <div id="app"></div>
 <script>
-const PANEL_BUILD='20261222102344';
+const PANEL_BUILD='20261222102817';
 
 'use strict';
 /* =================== helpers =================== */
@@ -17465,12 +17465,12 @@ function atWall(d,R){const grp=s=>s==='P'?'P':s==='HD'?'HD':['L','WO','H','LV'].
  const ini=n=>String(n||'?').split(/\s+/).slice(0,2).map(x=>x[0]).join('').toUpperCase(),mins=t=>{const m=String(t||'').match(/(\d{1,2}):(\d{2})/);return m?+m[1]*60+ +m[2]:null};
  const inP=cnt('P')+cnt('HD'),late=S0.filter(x=>x.late).length,ins=S0.map(x=>mins(x.a.in)).filter(x=>x!=null),avg=ins.length?Math.round(ins.reduce((a,b)=>a+b,0)/ins.length):null,hm=m=>m==null?'—':`${Math.floor(m/60)%12||12}:${String(m%60).padStart(2,'0')} ${m>=720?'PM':'AM'}`;
  /* ring */
- const r=54,cir=2*Math.PI*r;let off=0;const arcs=['P','HD','L','A','NS'].map(k=>{const v=cnt(k)/tot*cir;const nm=S0.filter(x=>x.g===k).map(x=>String(x.e.n).split(' ').slice(0,2).join(' ')+(x.a.in?' · '+x.a.in:'')+(x.late?' (late)':'')).join('|');const o=`<circle class="aw-seg" data-awk="${C[k][0]}" data-awc="${C[k][1]}" data-awn="${h(nm)}" r="${r}" cx="70" cy="70" fill="none" stroke="url(#awg-${k})" stroke-width="14" stroke-linecap="round" stroke-dasharray="${Math.max(v-7,0.01)} ${cir-Math.max(v-7,0.01)}" stroke-dashoffset="${-off-3.5}" transform="rotate(-90 70 70)" style="--d:${v}"${f!=='all'&&f!==k?' opacity=".18"':''}/>`;off+=v;return v?o:''}).join('');
+ const r=54,cir=2*Math.PI*r;let off=0;const arcs=['P','HD','L','A','NS'].map(k=>{const v=cnt(k)/tot*cir;const nm=S0.filter(x=>x.g===k).map(x=>String(x.e.n).split(' ').slice(0,2).join(' ')+(x.a.in?' · '+x.a.in:'')+(x.late?' (late)':'')).join('|');const o=`<circle class="aw-seg" data-awk="${C[k][0]}" data-awc="${C[k][1]}" data-awn="${h(nm)}" r="${r}" cx="70" cy="70" fill="none" stroke="url(#awg-${k})" stroke-width="14" stroke-linecap="round" stroke-dasharray="${Math.max(v-7,0.01)} ${cir-Math.max(v-7,0.01)}" stroke-dashoffset="${-off-3.5}" transform="rotate(-90 70 70)" style="--d:${v}"${f!=='all'&&C[f]&&f!==k?' opacity=".18"':''}/>`;off+=v;return v?o:''}).join('');
  const hero=`<div class="aw-hero"><svg class="aw-ring" viewBox="0 0 140 140" aria-label="${inP} of ${S0.length} in"><defs><linearGradient id="awg-P" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#34D399"/><stop offset="1" stop-color="#059669"/></linearGradient><linearGradient id="awg-HD" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FCD34D"/><stop offset="1" stop-color="#F59E0B"/></linearGradient><linearGradient id="awg-L" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#93C5FD"/><stop offset="1" stop-color="#2563EB"/></linearGradient><linearGradient id="awg-A" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FDA4AF"/><stop offset="1" stop-color="#E11D48"/></linearGradient><linearGradient id="awg-NS" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#E2E8F0"/><stop offset="1" stop-color="#94A3B8"/></linearGradient><radialGradient id="awg-in" cx=".5" cy=".4" r=".6"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#F3F5FB"/></radialGradient><filter id="awsh" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="3" stdDeviation="3" flood-color="#1B2A6B" flood-opacity=".18"/></filter></defs><circle r="54" cx="70" cy="70" fill="none" stroke="#EEF2F7" stroke-width="14"/><circle r="44" cx="70" cy="70" fill="url(#awg-in)" filter="url(#awsh)"/><circle r="63" cx="70" cy="70" fill="none" stroke="#E9D8A6" stroke-width=".8" stroke-dasharray="1.5 3.5" opacity=".9"/><g class="aw-arcs">${arcs}</g><text x="70" y="66" text-anchor="middle" class="aw-big" fill="url(#awg-big)">${inP}<tspan class="aw-of">/${S0.length}</tspan></text><text x="70" y="88" text-anchor="middle" class="aw-sm">in ${d===TODAY?'today':''}</text></svg>
   <div class="aw-side"><div class="aw-date">${new Date(d+'T12:00:00').toLocaleDateString('en-IN',{weekday:'long',day:'numeric',month:'long'})}</div>
   <div class="aw-leg">${[['all','Everyone','#24408E'],...['P','HD','L','A','NS'].map(k=>[k,C[k][0],C[k][1]])].map(([k,t,c])=>`<button class="${f===k?'on':''}" style="--c:${c}" data-a="adF" data-f="${k}" aria-pressed="${f===k}"><i></i><span>${t}</span><b>${cnt(k)}</b></button>`).join('')}</div>
-  <div class="aw-kpi"><div><b>${inP-late}</b><span>on time</span></div><div class="${late?'bad':''}"><b>${late}</b><span>came late</span></div></div></div></div>`;
- const V=f==='all'?S0:S0.filter(x=>x.g===f),view=S.awV||'faces';
+  </div><div class="aw-kpi"><button class="aw-k on-t ${f==='ON'?'sel':''}" data-a="adF" data-f="ON" aria-pressed="${f==='ON'}"><b>${inP-late}</b><span>on time</span><i>View list →</i></button><button class="aw-k late-t ${f==='LATE'?'sel':''}" data-a="adF" data-f="LATE" aria-pressed="${f==='LATE'}"><b>${late}</b><span>came late</span><i>View list →</i></button></div></div>`;
+ const V=f==='all'?S0:f==='ON'?S0.filter(x=>(x.g==='P'||x.g==='HD')&&!x.late):f==='LATE'?S0.filter(x=>x.late):S0.filter(x=>x.g===f),view=S.awV||'faces';
  const face=x=>`<button class="aw-f g-${x.g}${x.late?' late':''}" style="--c:${C[x.g][1]}" data-a="awOpen" data-id="${x.e.id}" data-d="${d}" title="${h(x.e.n)} · ${C[x.g][0]}${x.a.in?' · in '+x.a.in:''}"><span class="aw-av">${h(ini(x.e.n))}${x.late?'<em>Late</em>':''}</span><b>${h(String(x.e.n).split(' ')[0])}</b><small>${x.a.in?x.a.in:x.g==='NS'?'not in':C[x.g][0]}</small></button>`;
  let body='';
  if(view==='faces'){const by={};V.forEach(x=>{const k=x.e.city||'Office';(by[k]=by[k]||[]).push(x)});const ord=['NS','A','HD','L','P'];
@@ -17628,6 +17628,29 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 .aw-sm{font:700 10px Inter,system-ui,sans-serif!important;letter-spacing:.14em;text-transform:uppercase;fill:#C9A24B!important}
 @media(max-width:820px){.aw-ring{width:170px!important;height:170px!important}}
 </style>`);
+
+/* 22 Dec (Darshan): On time / Came late sit on the right of the ring card and are clickable (show only those people); the ring hover card is a polished glass card with faces, times and a late tag. */
+document.head.insertAdjacentHTML('beforeend',`<style>
+.aw-hero{position:relative}.aw-kpi{display:flex!important;flex-direction:column;gap:10px!important;margin:0!important;margin-left:auto!important;flex:none}
+.aw-k{all:unset;box-sizing:border-box;cursor:pointer;min-width:150px;padding:12px 16px;border-radius:16px;color:#fff;position:relative;overflow:hidden;transition:transform .22s cubic-bezier(.2,.8,.2,1),box-shadow .22s}
+.aw-k:before{content:'';position:absolute;right:-18px;top:-18px;width:74px;height:74px;border-radius:50%;background:rgba(255,255,255,.15)}
+.aw-k b{display:block;font-size:26px;font-weight:800;line-height:1}.aw-k span{display:block;font-size:12.5px;font-weight:600;opacity:.9;margin-top:4px}.aw-k i{display:block;font-style:normal;font-size:11px;opacity:.75;margin-top:6px;letter-spacing:.02em}
+.aw-k.on-t{background:linear-gradient(135deg,#047857,#10B981);box-shadow:0 14px 26px -16px #047857}.aw-k.late-t{background:linear-gradient(135deg,#BE123C,#F97316);box-shadow:0 14px 26px -16px #BE123C}
+.aw-k:hover{transform:translateY(-2px) scale(1.04)}.aw-k.sel{outline:3px solid #E9D8A6;outline-offset:2px}.aw-k:focus-visible{outline:3px solid #24408E;outline-offset:2px}
+@media(max-width:820px){.aw-kpi{flex-direction:row!important;margin-left:0!important}.aw-k{flex:1;min-width:0}}
+.aw-tip{min-width:230px!important;max-width:290px!important;padding:0!important;border:1px solid rgba(255,255,255,.7)!important;border-top:0!important;border-radius:16px!important;overflow:hidden;background:rgba(255,255,255,.88)!important;backdrop-filter:blur(14px) saturate(1.4);-webkit-backdrop-filter:blur(14px) saturate(1.4);box-shadow:0 24px 48px -20px rgba(27,42,107,.55),0 0 0 1px rgba(233,216,166,.6)!important;animation:awTip .18s cubic-bezier(.2,.8,.2,1)}
+@keyframes awTip{from{opacity:0;transform:translateY(6px) scale(.97)}}
+.aw-tip b{margin:0!important;padding:10px 14px;color:#fff!important;background:linear-gradient(135deg,var(--c),color-mix(in srgb,var(--c) 60%,#1B2A6B));font-size:13.5px!important;letter-spacing:.01em}.aw-tip b i{background:#fff!important;box-shadow:0 0 0 3px rgba(255,255,255,.3)}
+.aw-tip ul{padding:6px 8px 8px!important;max-height:300px!important}.aw-tip li{display:flex;align-items:center;gap:9px;padding:5px 6px!important;border-radius:9px;animation:awLi .25s both}.aw-tip li:nth-child(odd){background:rgba(241,244,250,.7)}
+@keyframes awLi{from{opacity:0;transform:translateX(-4px)}}
+.aw-tip li em{flex:none;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:10px;font-weight:800;color:#1B2A6B;background:linear-gradient(135deg,#E6EEFF,#F7F1E3);box-shadow:0 0 0 2px #fff,0 0 0 3px var(--c)}
+.aw-tip li span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;color:#101828;font-weight:600}.aw-tip li small{color:#667085;font-variant-numeric:tabular-nums}.aw-tip li u{text-decoration:none;font-size:9.5px;font-weight:800;color:#fff;background:#E11D48;border-radius:999px;padding:1px 6px}
+.aw-tip>small{display:block;padding:10px 14px}
+</style>`);
+{const _mm=document.onmousemove;document.addEventListener('mousemove',e=>{const c=e.target.closest&&e.target.closest('.aw-seg');const t=document.querySelector('.aw-tip');if(!c||!t||t.dataset.k===c.dataset.awk+c.dataset.awn)return;t.dataset.k=c.dataset.awk+c.dataset.awn;
+ const L=(c.dataset.awn||'').split('|').filter(Boolean);const ul=t.querySelector('ul');if(!ul)return;
+ ul.innerHTML=L.map((n,i)=>{const m=n.match(/^(.*?)(?: · (\d{1,2}:\d{2}))?( \(late\))?$/)||[];const nm=m[1]||n;const ini=nm.split(/\s+/).slice(0,2).map(w=>w[0]).join('').toUpperCase();return `<li style="animation-delay:${i*18}ms"><em>${h(ini)}</em><span>${h(nm)}</span>${m[2]?`<small>${m[2]}</small>`:''}${m[3]?'<u>LATE</u>':''}</li>`}).join('')})}
+document.head.insertAdjacentHTML('beforeend',`<style>.aw-kpi .aw-k b,.aw-kpi .aw-k span,.aw-kpi .aw-k i{color:#fff!important}</style>`);
 /* ===================== Exit plan (Darshan, 18 Dec) =====================
    When someone leaves, their work is settled BEFORE the login is switched off — the same way as a leave plan.
    Employee Master → Status → "Exited" opens the Exit plan when the person still has work:

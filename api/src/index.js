@@ -2297,6 +2297,8 @@ async function runMigrations(env) {
   if (!(await done('mig_hr_company_form_pay_15dec'))) { try { if (await payInHrCompanyForm(env)) { await mark('mig_hr_company_form_pay_15dec'); dropCache() } } catch (e) { console.error('hr company form pay', e?.message) } }
   if (!(await done('mig_hr_company_form_wallet_15dec'))) { try { if (await walletNoteHrCompanyForm(env)) { await mark('mig_hr_company_form_wallet_15dec'); dropCache() } } catch (e) { console.error('hr company form wallet', e?.message) } }
   if (!(await done('mig_hr_company_form_wallet2_15dec'))) { try { if (await walletStartHrCompanyForm(env)) { await mark('mig_hr_company_form_wallet2_15dec'); dropCache() } } catch (e) { console.error('hr company form wallet2', e?.message) } }
+  // 22 Dec (Darshan): Nayan works at Pune HO, not Pune Camp
+  if (!(await done('mig_nayan_pune_ho_22dec'))) { try { await env.DB.prepare("UPDATE employees SET work_location = 'Pune HO' WHERE name LIKE 'Nayan%' AND active = 1").run(); await mark('mig_nayan_pune_ho_22dec'); dropCache() } catch (e) { console.error('nayan loc', e?.message) } }
   if (!(await done('mig_kyc_doc_task_18dec'))) { try { if (await seedKycDocTask18Dec(env, legacyPut, nowIso)) { await mark('mig_kyc_doc_task_18dec'); dropCache() } } catch (e) { console.error('kyc task', e?.message) } }
   if (!(await done('mig_cse_notes_16dec'))) { try { if (await cseNotes16Dec(env)) { await mark('mig_cse_notes_16dec'); dropCache() } } catch (e) { console.error('cse notes', e?.message) } }
   if (!(await done('mig_snehalz_out_hr_9dec'))) { try { if (await snehalZOutOfHr9Dec(env)) { await mark('mig_snehalz_out_hr_9dec'); dropCache() } } catch (e) { console.error('snehalz hr', e?.message) } }
