@@ -3735,3 +3735,21 @@ export async function aiCrm22Dec(env, legacyPut, nowIso) {
   await note('m22-targets-dash', 'Where the money comes from today', 'Where the money comes from today (22 Dec, Darshan sir): logistics orders ≈ ₹2–2.5 lakh; FMCG ≈ ₹1.5–1.75 lakh; Atmaram ≈ ₹4–5 lakh; Imran small; Mohin, Balaji — nothing yet. The business runs mostly on Atmaram — the dashboard must show this ratio.')
   return true
 }
+
+// 22 Dec (Darshan): automated emailer from the company email to part-truck loaders / local vendors across India, for jdac.in
+export async function vendorMailer22Dec(env, legacyPut, nowIso) {
+  const DB = env.DB
+  if (await DB.prepare("SELECT 1 AS x FROM legacy_records WHERE tbl = 'tasks' AND json_extract(data, '$.cid') = 'm22-vendor-mailer'").first()) return true
+  const da = await DB.prepare("SELECT id, legacy_id FROM employees WHERE active = 1 AND (role = 'boss' OR name LIKE 'Darshan%') ORDER BY CASE WHEN role = 'boss' THEN 0 ELSE 1 END LIMIT 1").first()
+  if (!da) return false
+  const { results: P } = await DB.prepare("SELECT legacy_id, data FROM legacy_records WHERE tbl = 'projects'").all()
+  const adm = P.map((r) => ({ rid: r.legacy_id, d: JSON.parse(r.data) })).filter((x) => !/archiv|closed/i.test(String(x.d.status || '')) && !x.d.mergedInto).find((x) => /^admin/i.test(String(x.d.name || '').trim()))
+  const S0 = '2026-12-22', D = '2026-12-29', title = 'Automated emailer to part-truck loaders + local vendors across India — from the company email, for jdac.in'
+  const notes = 'Set up an automated email campaign that goes, in a proper and professional way, to part-truck loaders and local vendors (transporters) across India, inviting them onto the jdac.in platform.\n\n• Sent from the company email (proper JDAC domain + signature), not a personal Gmail.\n• Automatic: the emailer sends on its own in batches, with follow-ups.\n• Vendors reply to us by email — replies come to the company inbox and land as vendor leads (Balaji / Vendor Development).\n• Content: what JDAC offers part-truck and local vendors on jdac.in, how to join, contact details.\n• Keep it clean: real business contacts, an unsubscribe line, a sending limit per day so the domain does not get marked as spam.\n\nDone when: the first batch has gone out automatically from the company email and replies are coming into our inbox / CRM.\n\nWho: Darshan'
+  const tid = await legacyPut(env, 'tasks', { title, status: 'To do', type: 'One-time', priority: 'High', start: S0, due: D, notes,
+    projectId: adm ? (Number(adm.rid) || adm.rid) : null, assigneeId: da.legacy_id ?? null, assignee_emp: da.id, cid: 'm22-vendor-mailer',
+    jp: { co: 'log', pj: 'pj_vendor', by: 'darshan', o: 'darshan', st: 'To do', tags: ['Vendor development', 'Emailer'], with: [], withEmp: [] }, createdAt: nowIso(), createdBy_name: 'Darshan Soni' })
+  const C = [['List of part-truck loaders + local vendors across India (emails)', '2026-12-23'], ['Write the email + 2 follow-ups (jdac.in offer for vendors, how to join)', '2026-12-24'], ['Set up the emailer on the company email (domain, signature, daily limit, unsubscribe)', '2026-12-26'], ['Replies → company inbox → vendor leads in the CRM (Balaji)', '2026-12-27'], ['Send the first batch automatically; check replies', D]]
+  for (let k = 0; k < C.length; k++) await legacyPut(env, 'task_checklist', { taskId: tid, title: C[k][0], done: 0, pos: k, due: C[k][1], assignee_emp: da.id, createdAt: nowIso() })
+  return true
+}
