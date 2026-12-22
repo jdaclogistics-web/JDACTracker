@@ -54,3 +54,26 @@ Never invent people, projects or dates that were not said or clearly implied.`
   }
   return { transcript: text, task }
 }
+
+// 22 Dec: AI chat inside a CRM lead — drafts quotations (WhatsApp / mail), replies, follow-ups and summaries from the lead's own data.
+export async function crmAi(env, b) {
+  if (!env.AI) throw Object.assign(new Error('AI is not switched on on the server yet'), { status: 503 })
+  const L = b && typeof b.lead === 'object' ? b.lead : {}, ask = String(b.ask || '').slice(0, 1500).trim()
+  if (!ask) throw Object.assign(new Error('Type what you need'), { status: 400 })
+  const hist = (Array.isArray(L.msgs) ? L.msgs : []).slice(-30).map((m) => `${m.who}: ${String(m.t || '').slice(0, 400)}`).join('\n')
+  const prev = (Array.isArray(b.chat) ? b.chat : []).slice(-8).map((m) => ({ role: m.r === 'ai' ? 'assistant' : 'user', content: String(m.t || '').slice(0, 1500) }))
+  const sys = `You help a sales person of ${L.company || 'JDAC Logistics'} (India) with one customer lead inside their CRM. Reply in the language the user writes in (English, Hindi or Hinglish).
+Facts you may use: customer name ${L.name || '—'}, phone ${L.phone || '—'}, stage ${L.stage || '—'}, city ${L.city || '—'}, business ${L.biz || '—'}, notes: ${String(L.notes || '').slice(0, 1500)}.
+Company facts: ${L.cofacts || 'JDAC Logistics — courier, cargo and part-truck across India; check rates at jdac.in, no login, no advance, pay after pickup.'}
+Sender: ${L.me || 'JDAC team'}${L.myphone ? ', ' + L.myphone : ''}.
+When asked for a QUOTATION: write a clean, ready-to-send quotation. For WhatsApp: short lines, a few emojis, bold with *stars*. For MAIL: start with "Subject: ..." on the first line, then a proper email with a greeting, a simple table-like list (Pickup, Drop, Weight / size, Service, Rate, Validity), terms and a signature.
+Use only numbers that appear in the chat or the user's request. If a rate, pincode or weight is missing, put a clear placeholder like [rate ₹__] — never invent a price.
+Keep answers short and ready to copy. No explanations around the draft unless asked.`
+  const messages = [{ role: 'system', content: sys }, { role: 'user', content: 'Recent chat with this customer:\n' + (hist || '(no messages yet)') }, { role: 'assistant', content: 'Understood.' }, ...prev, { role: 'user', content: ask }]
+  let r
+  try { r = await env.AI.run(LLM, { messages, max_tokens: 900, temperature: 0.3 }) }
+  catch (e) { try { r = await env.AI.run('@cf/meta/llama-3.1-8b-instruct', { messages, max_tokens: 900, temperature: 0.3 }) } catch (e2) { throw Object.assign(new Error('AI failed: ' + String(e?.message || e).slice(0, 160)), { status: 502 }) } }
+  const out = r?.response ?? r?.result?.response ?? (typeof r === 'string' ? r : '')
+  if (!out || typeof out !== 'string') throw Object.assign(new Error('AI gave no answer — try again'), { status: 502 })
+  return { text: out.trim().slice(0, 6000) }
+}

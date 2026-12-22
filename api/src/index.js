@@ -5,7 +5,7 @@ import { registerTrips } from './trips.js'
 import { repeatSweep } from './repeat.js'
 import { syncReturnsSheet } from './sheetsync.js'
 import { amanDecember, ROWS as AMAN_ROWS } from './amandec.js'
-import { voiceTask } from './voicetask.js'
+import { voiceTask, crmAi } from './voicetask.js'
 import { istDate, istMinutes, nowIso, hashPassword, verifyPassword, signToken, verifyToken, computeKm, phone10 } from './lib.js'
 import { loadAll, dropCache, homeSummary, companyPage, myHome, cargoDesk, COMPANIES, journeyOf } from './cc.js'
 import { DESK_TABLES, migrateDesks, registerDesks, seedHrOnboardForm, seedHrCompanyForm, shortenHrCompanyForm, payInHrCompanyForm, walletNoteHrCompanyForm, walletStartHrCompanyForm } from './desks.js'
@@ -950,6 +950,10 @@ const cleanData = (d) => {
   const t = JSON.stringify(o); if (t.length > 20000) throw bad('Record too large')
   return o
 }
+on('POST', '/api/ai/crm', async (env, req) => {
+  await authUser(env, req)
+  try { return json(await crmAi(env, await body(req))) } catch (e) { console.error('crm-ai', e?.message); const st = e.status && e.status !== 500 ? e.status : 502; throw new HttpError(st, String(e?.message || 'AI failed').slice(0, 220)) }
+})
 on('POST', '/api/ai/voice-task', async (env, req) => {
   const me = await authUser(env, req); needAdmin(me)
   try { return json(await voiceTask(env, await body(req))) } catch (e) { console.error('voice-task', e?.message); const st = e.status && e.status !== 500 ? e.status : 502; throw new HttpError(st, String(e?.message || 'Voice task failed').slice(0, 220)) }
