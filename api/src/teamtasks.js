@@ -3695,3 +3695,43 @@ export async function targets22Dec(env, legacyPut, nowIso) {
     subs: [['Call Superfone customer care: why did the AI stop?', 'na'], ['Recharge the AI agent + AI receptionist — turn the AI back on', 'na'], ['Ask for a low-balance reminder', 'na'], ['Confirm the plan start date and what the 3 months include', 'na']] })
   return true
 }
+
+// 22 Dec (Darshan, call — part 2): AI-run CRM (main IT task), Superfone WhatsApp Advanced 14-day trial, simpler lead stages; notes on Superfone minutes and today's revenue split
+export async function aiCrm22Dec(env, legacyPut, nowIso) {
+  const DB = env.DB
+  const emp = (q) => DB.prepare('SELECT id, legacy_id FROM employees WHERE active = 1 AND name LIKE ? ORDER BY id LIMIT 1').bind(q).first()
+  const da = await DB.prepare("SELECT id, legacy_id FROM employees WHERE active = 1 AND (role = 'boss' OR name LIKE 'Darshan%') ORDER BY CASE WHEN role = 'boss' THEN 0 ELSE 1 END LIMIT 1").first()
+  if (!da) return false
+  const A = { da, na: await emp('Nameera%'), ny: await emp('Nayan%'), ne: await emp('Neetu%') }
+  const K = { da: 'darshan', na: 'nameera', ny: 'nayan', ne: 'neetu', kr: 'krishna' }
+  const { results: P } = await DB.prepare("SELECT legacy_id, data FROM legacy_records WHERE tbl = 'projects'").all()
+  const PJ = P.map((r) => ({ rid: r.legacy_id, d: JSON.parse(r.data) })).filter((x) => !/archiv|closed/i.test(String(x.d.status || '')) && !x.d.mergedInto)
+  const team = (re) => { const x = PJ.find((p) => re.test(String(p.d.name || '').trim())); return x ? (Number(x.rid) || x.rid) : null }
+  const T = '2026-12-22'
+  const have = async (cid) => !!(await DB.prepare("SELECT 1 AS x FROM legacy_records WHERE tbl = 'tasks' AND json_extract(data, '$.cid') = ?").bind(cid).first())
+  const mk = async ({ cid, title, tm, o, w = [], due, notes, tags, subs = [] }) => {
+    if (await have(cid)) return
+    const owner = A[o] || da, W = w.filter((k) => k === 'kr' || A[k])
+    const id = await legacyPut(env, 'tasks', { title, status: 'To do', type: 'One-time', priority: 'High', start: T, due, notes, projectId: tm, assigneeId: owner.legacy_id ?? null, assignee_emp: owner.id, cid,
+      jp: { co: 'log', by: 'darshan', o: A[o] ? K[o] : 'darshan', st: 'To do', tags, with: W.map((k) => K[k]), withEmp: W.filter((k) => A[k]).map((k) => A[k].id) }, createdAt: nowIso(), createdBy_name: 'Darshan Soni' })
+    for (let k = 0; k < subs.length; k++) await legacyPut(env, 'task_checklist', { taskId: id, title: subs[k][0], done: 0, pos: k, due: subs[k][2] || due, assignee_emp: (A[subs[k][1]] || owner).id, createdAt: nowIso() })
+    for (const k of [o, ...W]) if (A[k] && A[k].id !== da.id) await pushNewTask(env, { title, due, assignee_emp: A[k].id, id: cid }, 'Darshan sir')
+  }
+  const it = team(/^(it\b|it team|xenmag)/i), cse = team(/^cse/i)
+  await mk({ cid: 'm22-ai-crm', title: 'AI-run CRM — leads tagged by campaign, AI calls, updates stage + tags, campaign reports by themselves (Krisam\'s main job)', tm: it, o: 'da', w: ['kr', 'ny', 'na'], due: '2027-01-15', tags: ['AI', 'CRM', 'XENMAG'],
+    notes: 'Updating the CRM is one of our biggest jobs. Today humans do the routine CRM work and make many mistakes we cannot control. Goal: AI does the routine work, people only close.\n\nThe flow we want:\n1. Lead comes in → campaign tag added AUTOMATICALLY (e.g. from the prefilled WhatsApp message of that campaign).\n2. AI calls the lead at once; WhatsApp messages update on the same lead.\n3. From the call the AI updates the lead stage, adds tags, marks HOT leads, and adds the customer segment (e-commerce / manufacturer / …).\n4. Campaign report builds itself: potential leads, bookings per campaign — so performance marketing knows by tomorrow which campaign worked.\n5. Sales agent (calls) and WhatsApp connected — one record per lead.\n\nAI sales agent cost: Superfone ≈ ₹7.5/min. Quotes so far ₹4/min and ₹2.70/min; Darshan sir gave Krisam 4–5 providers at ₹1–2/min. Price alone does not decide — test each on: does it update lead stages, add tags, give a proper call analysis.\n\nFirst check Superfone itself: take 20 of its calls and compare the stage/tags it set with what really happened. That is the bar the cheaper agents must beat.\n\nUntil it is live: Superfone data can only be downloaded and uploaded into the CRM (not live). JDAC.in orders come in live (Orders CRM task).\n\nKrisam: we pay a good amount — spend more time with us and close these one by one: calling, tagging, stages, reports.\n\nWho: Darshan, Krisam, Nayan, Nameera',
+    subs: [['Check Superfone accuracy: 20 calls — stage + tags vs what really happened', 'na', '2026-12-24'], ['Test the cheaper AI agents (₹1–2/min): stages, tags, call analysis — score each', 'ny', '2026-12-29'], ['Auto campaign tag from the prefilled WhatsApp message', 'ny'], ['AI call → lead stage + tags + HOT lead + customer segment in the CRM', 'ny'], ['Sales agent + WhatsApp on one lead record', 'ny'], ['Campaign report: potential leads + bookings per campaign, automatic', 'ny'], ['Interim: Superfone data download → upload into the CRM', 'na', '2026-12-24']] })
+  await mk({ cid: 'm22-wa-trial', title: 'Superfone WhatsApp Advanced — start the 14-day free trial and learn from it', tm: it, o: 'na', w: ['da', 'kr'], due: '2027-01-05', tags: ['WhatsApp', 'Superfone'],
+    notes: 'Superfone offers WhatsApp Advanced free for 14 days: groups, a smarter chatbot, automatic follow-ups, and automations — assign to agent, change lead stage, add tag, add a note, create a task, webhook (sends each new lead / stage change to a link we give, e.g. our Tracker).\n\nIt would take a lot of the chat load off the CSEs, so they can attend calls.\n\nCost after the trial: ₹299 per user per month — 8 users ≈ ₹2,392 a month (+GST?). Decide before the trial ends.\n\nUse the trial to learn: note every feature we like so Krisam builds the same in our Tracker. Connect the sales agent with it.\n\nWho: Nameera, Darshan, Krisam',
+    subs: [['Start the 14-day trial', 'na', T], ['Set up: auto follow-ups, chatbot, lead stage / tag automations', 'na', '2026-12-26'], ['Webhook → our Tracker (new leads + stage changes)', 'kr', '2026-12-29'], ['List every feature we like — for Krisam to build', 'na', '2027-01-02'], ['Decide: keep (₹299/user/month) or stop before day 14', 'da', '2027-01-05']] })
+  await mk({ cid: 'm22-lead-stages', title: 'Seller CRM: fewer, clear lead stages — New lead → Contacted → Quoted → Follow-up → Booked → Paid → Won / Lost', tm: cse, o: 'na', w: ['da', 'ne'], due: '2026-12-24', tags: ['CRM'],
+    notes: 'Neetu asked to cut the number of lead stages. Use these, in this order:\nNew lead → Contacted → Quoted → Follow-up (right after Quoted) → Booked → Paid → Won / Lost.\n\nLater the AI agent moves leads to the right stage after each call.\n\nWho: Nameera, Darshan, Neetu',
+    subs: [['Agree the final stages with Neetu', 'na'], ['Change the seller CRM stages; move old leads to the new stages', 'na'], ['Tell the CSE team', 'ne']] })
+  // notes on existing tasks
+  const note = async (cid, mark, text) => { const r = await DB.prepare("SELECT legacy_id, data FROM legacy_records WHERE tbl = 'tasks' AND json_extract(data, '$.cid') = ?").bind(cid).all()
+    for (const x of r.results) { const d = JSON.parse(x.data); if (d.deleted || String(d.notes || '').includes(mark)) continue
+      await DB.prepare("UPDATE legacy_records SET data = ? WHERE tbl = 'tasks' AND legacy_id = ?").bind(JSON.stringify({ ...d, notes: (d.notes || '') + '\n\n' + text, updatedAt: nowIso(), updatedBy_name: 'Darshan Soni' }), String(x.legacy_id)).run() } }
+  await note('m22-superfone-ai-off', 'paid for 1,500 minutes', 'Also ask: Darshan sir thinks we paid for 1,500 minutes, not 500 — check how many minutes we bought and how many are used.')
+  await note('m22-targets-dash', 'Where the money comes from today', 'Where the money comes from today (22 Dec, Darshan sir): logistics orders ≈ ₹2–2.5 lakh; FMCG ≈ ₹1.5–1.75 lakh; Atmaram ≈ ₹4–5 lakh; Imran small; Mohin, Balaji — nothing yet. The business runs mostly on Atmaram — the dashboard must show this ratio.')
+  return true
+}
