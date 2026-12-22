@@ -574,3 +574,14 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 .aw-f{transition:transform .2s cubic-bezier(.2,.8,.2,1)!important}.aw-f:hover{transform:translateY(-3px)!important}
 </style>`);
 document.head.insertAdjacentHTML('beforeend',`<style>#main .eid{padding:4px 9px!important;margin:0!important}.aw-f small{white-space:nowrap;max-width:64px;overflow:hidden;text-overflow:ellipsis}</style>`);
+/* 22 Dec (Darshan): Employee Master header row redesigned — deep navy band, gold labels, sticky while scrolling, rounded corners. */
+{const _r=render;render=function(){const o=_r.apply(this,arguments);try{document.body.classList.toggle('empm',S.v==='people'&&S.ptab==='master')}catch(x){}return o}}
+document.head.insertAdjacentHTML('beforeend',`<style>
+body.empm #main table thead th{position:sticky;top:0;z-index:3;background:linear-gradient(180deg,#1B2A6B,#24408E)!important;color:#F7E7B4!important;font:800 11px Inter,system-ui,sans-serif!important;letter-spacing:.09em!important;text-transform:uppercase;padding:12px 12px!important;border:0!important;border-right:1px solid rgba(255,255,255,.08)!important;white-space:nowrap;box-shadow:inset 0 -2px 0 #C9A24B}
+body.empm #main table thead th:first-child{border-top-left-radius:14px}body.empm #main table thead th:last-child{border-top-right-radius:14px;border-right:0!important}
+body.empm #main table thead th.stk,body.empm #main table thead th.stk0{background:linear-gradient(180deg,#16225A,#1F3586)!important;z-index:4}
+body.empm #main table thead th *{color:inherit!important}
+body.empm #main table tbody tr:nth-child(even) td{background:#FAFBFF}
+body.empm #main table tbody tr:hover td{background:#F3F6FF!important}
+body.empm #main table tbody td{border-bottom:1px solid #EEF1F7!important}
+</style>`);
