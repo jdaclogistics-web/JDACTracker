@@ -3796,3 +3796,26 @@ export async function jupWeek22Dec(env, legacyPut, nowIso) {
     subs: [['BigShip live — new rates on jdac.in checked', 'da', T], ['CSE team briefed on the new rates', 'na', T], ['Message pending + regular customers about the lower rates', 'ne', '2026-12-23']] })
   return true
 }
+
+// 22 Dec (Darshan, call): Shubham — mail first (simple, friendly), then a call; CRM lead window like the task window with an AI chat that makes quotations
+export async function shubhamMailCrmAi22Dec(env, legacyPut, nowIso) {
+  const DB = env.DB
+  const da = await DB.prepare("SELECT id, legacy_id FROM employees WHERE active = 1 AND (role = 'boss' OR name LIKE 'Darshan%') ORDER BY CASE WHEN role = 'boss' THEN 0 ELSE 1 END LIMIT 1").first()
+  if (!da) return false
+  const ny = await DB.prepare("SELECT id FROM employees WHERE active = 1 AND name LIKE 'Nayan%' ORDER BY id LIMIT 1").first()
+  const mail = 'Subject: Update from JDAC\n\nHi Shubham,\n\nHope you are doing well. The meeting we had the day before yesterday did not go well at all, so right now we are not sure whether we will continue with the present work or not.\n\nWe do have a role for you in our Logistics team, in the ₹20,000–25,000 salary range (no allowances). Have a think and let us know whether you would like to continue with us in that role, or whether you would rather look for something new. If you would rather move on, just tell us how many more days you would like to continue.\n\nThis is not a termination — we just want you to have time to plan. Your salary and deposit will be settled and paid between the 5th and 10th once the handover is done.\n\nI will also call you to talk it over.\n\nRegards,\nNameera\nJDAC Logistics'
+  const r = await DB.prepare("SELECT legacy_id, data FROM legacy_records WHERE tbl = 'tasks' AND json_extract(data, '$.cid') = 'm21-shubham-term'").all()
+  for (const x of r.results) { const d = JSON.parse(x.data); if (d.deleted || String(d.notes || '').includes('FINAL mail (22 Dec, 5 pm)')) continue
+    await DB.prepare("UPDATE legacy_records SET data = ? WHERE tbl = 'tasks' AND legacy_id = ?").bind(JSON.stringify({ ...d, due: '2026-12-22', notes: (d.notes || '') + '\n\nFINAL mail (22 Dec, 5 pm — use this one, not the earlier draft): send the mail first, then call him. Do NOT mention that Jupiter / Pune is closing. Mention only that the meeting the day before yesterday went very badly, so we may or may not continue. No talk about his performance, not too formal — keep it simple and friendly.\n\n' + mail, updatedAt: nowIso(), updatedBy_name: 'Darshan Soni' }), String(x.legacy_id)).run() }
+  if (!(await DB.prepare("SELECT 1 AS x FROM legacy_records WHERE tbl = 'tasks' AND json_extract(data, '$.cid') = 'm22-crm-ai-chat'").first())) {
+    const { results: P } = await DB.prepare("SELECT legacy_id, data FROM legacy_records WHERE tbl = 'projects'").all()
+    const it = P.map((q) => ({ rid: q.legacy_id, d: JSON.parse(q.data) })).filter((q) => !/archiv|closed/i.test(String(q.d.status || '')) && !q.d.mergedInto).find((q) => /^(it\b|it team|xenmag)/i.test(String(q.d.name || '').trim()))
+    const title = 'CRM lead window like the task window — Everything / comments panel + AI chat that makes quotations (WhatsApp + mail)'
+    const tid = await legacyPut(env, 'tasks', { title, status: 'To do', type: 'One-time', priority: 'High', start: '2026-12-22', due: '2026-12-31', projectId: it ? (Number(it.rid) || it.rid) : null, assigneeId: da.legacy_id ?? null, assignee_emp: da.id, cid: 'm22-crm-ai-chat',
+      notes: 'Redesign the CRM lead window (seller CRM and the other CRMs) the same way as the task window: the same-size panel with Everything / Comments / history, so the whole story of the lead is in one place.\n\nThen make the chat an AI chat: type "quotation" (or anything the customer needs) and it makes it right there in the proper format — quotation for WhatsApp, quotation for mail — properly designed, and sends it straight to WhatsApp / mail.\n\nWhy: with this chapter done we are far ahead on infrastructure. After that it is only execution, brains, energy and loyalty in the team.\n\nWho: Darshan, Nayan, Krisam',
+      jp: { co: 'log', by: 'darshan', o: 'darshan', st: 'To do', tags: ['CRM', 'AI', 'XENMAG'], with: ['nayan', 'krishna'], withEmp: ny ? [ny.id] : [] }, createdAt: nowIso(), createdBy_name: 'Darshan Soni' })
+    const C = [['Lead window in the same two-pane layout as the task window (Everything / Comments / history)', '2026-12-24'], ['AI chat inside the lead: "quotation" → ready quotation', '2026-12-29'], ['Quotation formats: WhatsApp + mail, properly designed', '2026-12-29'], ['Send straight to WhatsApp / mail from the chat', '2026-12-31']]
+    for (let k = 0; k < C.length; k++) await legacyPut(env, 'task_checklist', { taskId: tid, title: C[k][0], done: 0, pos: k, due: C[k][1], assignee_emp: da.id, createdAt: nowIso() })
+  }
+  return true
+}
