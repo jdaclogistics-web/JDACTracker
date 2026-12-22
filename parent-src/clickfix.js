@@ -547,3 +547,30 @@ document.head.insertAdjacentHTML('beforeend',`<style>
  .cmsegdrop span{font-size:18px;margin-right:6px}.cmsegdrop b{color:#F7E7B4}.cmsegdrop.over{transform:translateX(-50%) scale(1.08);background:linear-gradient(135deg,#047857,#10B981)}
  .cmsegbtn{grid-column:1/-1;margin:0 0 10px;border:1px dashed #9AA8D8;background:#F5F7FF;color:#1B2A6B;border-radius:10px;padding:8px 12px;font:inherit;font-weight:700;font-size:13px;cursor:pointer;text-align:left}.cmsegbtn:hover{background:#EAF0FF;border-style:solid}
  </style>`)}
+/* 22 Dec (Darshan): Employee Master — name column only as wide as it needs; Emp ID as a neat navy/gold badge. */
+document.head.insertAdjacentHTML('beforeend',`<style>
+#main td.stk,#main th.stk{width:1%!important;min-width:0!important;max-width:210px!important;white-space:nowrap}
+#main td.stk b{display:inline-block;max-width:160px;overflow:hidden;text-overflow:ellipsis;vertical-align:middle;font-size:13px}
+#main td.stk .row{gap:6px!important}#main td.stk .av{width:24px!important;height:24px!important;font-size:10px!important}
+#main td.stk0{width:1%!important}
+#main .eid{display:inline-flex;align-items:center;gap:0;font:700 11.5px Inter,system-ui,sans-serif!important;letter-spacing:.06em;font-variant-numeric:tabular-nums;color:#1B2A6B!important;background:linear-gradient(135deg,#F7F1E3,#EEF2FF);border:1px solid #E9D8A6;border-radius:8px;padding:3px 8px;white-space:nowrap;box-shadow:0 2px 6px -4px rgba(27,42,107,.4)}
+</style>`);
+/* 22 Dec (Darshan): Today faces redesigned — each office is a card with a navy-gold header and progress ring; each person has a status-coloured gradient ring, a soft glow and a coloured time chip. */
+document.head.insertAdjacentHTML('beforeend',`<style>
+.aw-room{padding:0!important;overflow:hidden;border:1px solid #E6EAF0!important;background:linear-gradient(180deg,#fff,#FBFCFF)!important;box-shadow:0 14px 30px -24px rgba(27,42,107,.55)}
+.aw-room header{margin:0!important;padding:9px 12px!important;background:linear-gradient(120deg,#1B2A6B,#3B4FB8);color:#fff}
+.aw-room header b{color:#fff!important;font-size:13.5px!important;letter-spacing:.01em}.aw-room header span{color:#F7E7B4!important;font-weight:700;font-size:12px!important}
+.aw-mini{background:rgba(255,255,255,.18)!important;height:5px!important}.aw-mini em{background:linear-gradient(90deg,#E9D8A6,#34D399)!important}
+.aw-faces{padding:10px 8px 12px!important}
+.aw-av{background:radial-gradient(circle at 35% 30%,#fff,#EEF2FF 70%)!important;color:#1B2A6B!important;font-weight:800!important;
+ box-shadow:0 0 0 2px #fff,0 0 0 4px var(--c),0 8px 16px -8px var(--c)!important}
+.aw-f.g-P .aw-av{background:radial-gradient(circle at 35% 30%,#fff,#DCFCE7 75%)!important}
+.aw-f.g-HD .aw-av{background:radial-gradient(circle at 35% 30%,#fff,#FEF3C7 75%)!important}
+.aw-f.g-L .aw-av{background:radial-gradient(circle at 35% 30%,#fff,#DBEAFE 75%)!important}
+.aw-f.g-A .aw-av{background:radial-gradient(circle at 35% 30%,#fff,#FFE4E6 75%)!important}
+.aw-f small{display:inline-block;margin-top:3px;padding:1px 7px;border-radius:999px;font-weight:700;font-variant-numeric:tabular-nums;background:color-mix(in srgb,var(--c) 12%,#fff);color:color-mix(in srgb,var(--c) 80%,#101828)!important}
+.aw-f.late small{background:#FFE4E6;color:#BE123C!important}
+.aw-f.g-NS small{background:#F1F5F9;color:#64748B!important}
+.aw-f{transition:transform .2s cubic-bezier(.2,.8,.2,1)!important}.aw-f:hover{transform:translateY(-3px)!important}
+</style>`);
+document.head.insertAdjacentHTML('beforeend',`<style>#main .eid{padding:4px 9px!important;margin:0!important}.aw-f small{white-space:nowrap;max-width:64px;overflow:hidden;text-overflow:ellipsis}</style>`);
