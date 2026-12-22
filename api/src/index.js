@@ -2092,6 +2092,20 @@ async function runMigrations(env) {
   if (!(await done('mig_orderscrm_more_22dec'))) { try { if (await ordersCrmMore22Dec(env, legacyPut, nowIso)) { await mark('mig_orderscrm_more_22dec'); dropCache() } } catch (e) { console.error('orders crm more', e?.message) } }
   if (!(await done('mig_targets_22dec'))) { try { if (await targets22Dec(env, legacyPut, nowIso)) { await mark('mig_targets_22dec'); dropCache() } } catch (e) { console.error('targets 22dec', e?.message) } }
   if (!(await done('mig_aicrm_22dec'))) { try { if (await aiCrm22Dec(env, legacyPut, nowIso)) { await mark('mig_aicrm_22dec'); dropCache() } } catch (e) { console.error('ai crm 22dec', e?.message) } }
+  // 22 Dec (Darshan): pivot task — the profitability model (sheet) is built; attach it and add the next steps (live dashboard, targets via CSE)
+  if (!(await done('mig_pivot_sheet_22dec'))) { try {
+    const DB = env.DB, at = new Date().toISOString()
+    const r = await DB.prepare("SELECT legacy_id, data FROM legacy_records WHERE tbl = 'tasks' AND json_extract(data, '$.cid') = 'm21-pivot'").first()
+    if (r) { const d = JSON.parse(r.data)
+      d.notes = String(d.notes || '') + '\n\nUPDATE 22 Dec — DONE: the profitability model is built (sheet "JDAC profitability tracker", attached under Videos & files). It sets: monthly overheads ₹10,25,000 (₹41,000 a working day) + profit target ₹7,00,000 = ₹17,25,000 the team must earn in gross profit a month (₹69,000 a day, 25 working days). Each person gets a profit share → revenue target a day and a month and a break-even revenue a day, by their business\'s gross margin: Balaji (vendor onboarding 3/day + local cargo), Snehal B (HR companies 2/day + 8 placements/month), Mohin (e-commerce courier), Neetu and Imran (cargo API + local cargo), Atmaram (FMCG Goa ₹25,000/day), Darshan sir (FMCG ₹2 lakh + Studios retainers), Om (Studios new clients ₹1 lakh + 6 FMCG combos/day). Bookings sheet: every sale with seller, business, sale value, purchase cost → gross profit.\n\nNEXT STEP: a live dashboard in the tracker — each person\'s target vs actual (revenue, gross profit, break-even) for Today / Yesterday / This month, and the company total against ₹7 lakh profit; targets set and followed through the CSE daily check.'
+      d.priority = 'High'; d.due = '2026-12-31'
+      d.jp = { ...(d.jp || {}), media: [...(((d.jp || {}).media) || []).filter((m) => !/LXm5Mjgs2etvLocQA3kjLr/.test(m.u || '')), { u: 'https://claude.ai/artifact/LXm5Mjgs2etvLocQA3kjLr', n: 'JDAC profitability tracker (targets + bookings sheet)' }] }
+      d.updatedAt = at
+      await DB.prepare("UPDATE legacy_records SET data = ? WHERE tbl = 'tasks' AND legacy_id = ?").bind(JSON.stringify(d), r.legacy_id).run()
+      const C = [['Profitability model sheet built: overheads, ₹7 lakh profit target, per-person targets', '2026-12-22', 1], ['Live dashboard in the tracker: target vs actual per person — Today / Yesterday / This month', '2026-12-27', 0], ['Every sale entered with seller, business, sale value and cost (CSE daily check)', '2026-12-24', 0], ['Review the dashboard daily in the one-to-ones; adjust profit shares if needed', '2026-12-31', 0]]
+      for (let k = 0; k < C.length; k++) await legacyPut(env, 'task_checklist', { taskId: r.legacy_id, title: C[k][0], done: C[k][2], pos: 20 + k, due: C[k][1], assignee_emp: d.assignee_emp, createdAt: at })
+      await mark('mig_pivot_sheet_22dec'); dropCache() }
+  } catch (e) { console.error('pivot sheet', e?.message) } }
   if (!(await done('mig_shubham_21dec'))) { try { if (await shubhamExit21Dec(env, legacyPut, nowIso)) { await mark('mig_shubham_21dec'); dropCache() } } catch (e) { console.error('shubham', e?.message) } }
   if (!(await done('mig_transkit_21dec'))) { try { if (await transKit21Dec(env, legacyPut, nowIso)) { await mark('mig_transkit_21dec'); dropCache() } } catch (e) { console.error('transkit', e?.message) } }
   // 21 Dec (Darshan): the transporters creative task moves to the Marketing team — Darshan with Himanshu (Balaji kept in CC to use the kit)
