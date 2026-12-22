@@ -241,6 +241,33 @@ export function registerLeads(on, X) {
     return json({ leads, now: nowIso(), poll: Object.fromEntries((st.results || []).map((r) => [r.key.slice(10), JSON.parse(r.value)])) })
   })
 
+  // 22 Dec (Darshan): live CRM — every change made to a lead (stage, notes, owner, Company ↔ Employees move, deletion)
+  // is sent here; Darshan sir and Nameera receive everyone's changes within seconds. Last change per lead wins (by its
+  // own change time), so an older copy can never overwrite a newer edit.
+  on('POST', '/api/crm/sync', async (env, req) => {
+    const me = await authUser(env, req)
+    const b = await body(req)
+    if (!globalThis.__crmState) {
+      await env.DB.prepare('CREATE TABLE IF NOT EXISTS crm_state (id TEXT PRIMARY KEY, data TEXT NOT NULL, mt INTEGER NOT NULL DEFAULT 0, srv TEXT NOT NULL, by_emp INTEGER)').run()
+      await env.DB.prepare('CREATE INDEX IF NOT EXISTS ix_crm_state_srv ON crm_state (srv)').run()
+      globalThis.__crmState = 1
+    }
+    const up = Array.isArray(b.up) ? b.up.slice(0, 300) : []
+    if (up.length) {
+      const base = Date.now()
+      const st = up.filter((r) => r && r.id != null).map((r, i) => env.DB.prepare(
+        'INSERT INTO crm_state (id, data, mt, srv, by_emp) VALUES (?, ?, ?, ?, ?) ON CONFLICT(id) DO UPDATE SET data = excluded.data, mt = excluded.mt, srv = excluded.srv, by_emp = excluded.by_emp WHERE excluded.mt > crm_state.mt'
+      ).bind(String(r.id), JSON.stringify(r), Number(r.mt) || 0, new Date(base).toISOString() + '#' + String(i).padStart(4, '0'), me.id ?? null))
+      for (let i = 0; i < st.length; i += 50) await env.DB.batch(st.slice(i, i + 50))
+    }
+    const boss = me.role === 'boss' || /^(darshan|nameera)\b/i.test(String(me.name || ''))
+    if (!boss) return json({ rows: [], next: b.since || '', boss: false })
+    const since = String(b.since || '')
+    const { results } = await env.DB.prepare('SELECT data, srv FROM crm_state WHERE srv > ? ORDER BY srv LIMIT 400').bind(since).all()
+    const rows = results.map((r) => { try { return JSON.parse(r.data) } catch { return null } }).filter(Boolean)
+    return json({ rows, next: results.length ? results[results.length - 1].srv : since, boss: true })
+  })
+
   // 16 Dec (Darshan): remove test leads made while building the panel. Only Darshan / Nameera.
   // The lead is hidden everywhere (every panel drops it on its next check) and erased for good (16 Dec, Darshan).
   on('POST', '/api/crm/leads/remove', async (env, req) => {

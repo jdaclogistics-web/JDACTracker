@@ -301,4 +301,16 @@ console.log('CRM connection keys')
   ok((await call('POST', '/api/cm/keys', { co: 'gb', type: 'wa', secrets: { token: 'EAAG-secret-1234', pnid: '1098' } }, DEV)).status === 200, 'admin saves CRM keys')
   const g = await call('GET', '/api/cm/keys', null, DEV); ok(g.data.keys['gb:wa'].f.token === '••••1234' && !JSON.stringify(g.data).includes('EAAG'), 'keys come back masked, never in full')
   ok((await call('POST', '/api/cm/keys', { co: 'gb', type: 'bad', secrets: {} }, DEV)).status === 400, 'unknown connection type rejected') }
+console.log('Live CRM sync')
+{ const NM = (await call('POST', '/api/login', { username: 'nameera', password: 'JDAC1234' })).data.token
+  const ST = (await call('POST', '/api/login', { username: 'JD1001', password: 'abcdef', device_id: 'web' })).data.token
+  const a = await call('POST', '/api/crm/sync', { up: [{ id: 'L1', n: 'Supriya', stg: 'Contacted', seg: 'js', mt: 2000 }], since: '' }, ST); if (a.status !== 200) console.log(a.status, a.data)
+  ok(a.status === 200 && a.data.boss === false && a.data.rows.length === 0, 'staff edit is saved; staff do not receive everyone\'s changes')
+  const b = await call('POST', '/api/crm/sync', { up: [], since: '' }, NM)
+  ok(b.data.boss === true && b.data.rows.some((r) => r.id === 'L1' && r.stg === 'Contacted' && r.seg === 'js'), 'Nameera receives the staff edit')
+  await call('POST', '/api/crm/sync', { up: [{ id: 'L1', n: 'Supriya', stg: 'New lead', mt: 1000 }] }, DEV)
+  const c = await call('POST', '/api/crm/sync', { up: [], since: '' }, NM)
+  ok(c.data.rows.find((r) => r.id === 'L1').stg === 'Contacted', 'an older copy cannot overwrite a newer edit')
+  const d = await call('POST', '/api/crm/sync', { up: [], since: b.data.next }, NM)
+  ok(d.data.rows.length === 0, 'only new changes are sent after the first check') }
 console.log(`\nALL ${pass} CHECKS PASSED`)

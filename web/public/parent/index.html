@@ -907,7 +907,7 @@ html.in-frame #vbar{display:none!important}
 <body>
 <div id="app"></div>
 <script>
-const PANEL_BUILD='20261222130932';
+const PANEL_BUILD='20261222131620';
 
 'use strict';
 /* =================== helpers =================== */
@@ -17465,15 +17465,26 @@ function atWall(d,R){const grp=s=>s==='P'?'P':s==='HD'?'HD':['L','WO','H','LV'].
  const ini=n=>String(n||'?').split(/\s+/).slice(0,2).map(x=>x[0]).join('').toUpperCase(),mins=t=>{const m=String(t||'').match(/(\d{1,2}):(\d{2})/);return m?+m[1]*60+ +m[2]:null};
  const inP=cnt('P')+cnt('HD'),late=S0.filter(x=>x.late).length,ins=S0.map(x=>mins(x.a.in)).filter(x=>x!=null),avg=ins.length?Math.round(ins.reduce((a,b)=>a+b,0)/ins.length):null,hm=m=>m==null?'—':`${Math.floor(m/60)%12||12}:${String(m%60).padStart(2,'0')} ${m>=720?'PM':'AM'}`;
  /* ring */
- const r=54,cir=2*Math.PI*r;let off=0;const arcs=['P','HD','L','A','NS'].map(k=>{const v=cnt(k)/tot*cir;const nm=S0.filter(x=>x.g===k).map(x=>String(x.e.n).split(' ').slice(0,2).join(' ')+(x.a.in?' · '+x.a.in:'')+(x.late?' (late)':'')).join('|');const o=`<circle class="aw-seg" data-awk="${C[k][0]}" data-awc="${C[k][1]}" data-awn="${h(nm)}" r="${r}" cx="70" cy="70" fill="none" stroke="url(#awg-${k})" stroke-width="14" stroke-linecap="round" stroke-dasharray="${Math.max(v-7,0.01)} ${cir-Math.max(v-7,0.01)}" stroke-dashoffset="${-off-3.5}" transform="rotate(-90 70 70)" style="--d:${v}"${f!=='all'&&C[f]&&f!==k?' opacity=".18"':''}/>`;off+=v;return v?o:''}).join('');
+ const r=54,cir=2*Math.PI*r;let off=0;const arcs=['P','HD','L','A','NS'].map(k=>{const v=cnt(k)/tot*cir;const nm=S0.filter(x=>x.g===k).map(x=>String(x.e.n).split(' ').slice(0,2).join(' ')+(x.a.in?' · '+x.a.in:'')+(x.late?' (late)':'')).join('|');const o=`<circle class="aw-seg" data-a="adF" data-f="${k}" data-awk="${C[k][0]}" data-awc="${C[k][1]}" data-awn="${h(nm)}" r="${r}" cx="70" cy="70" fill="none" stroke="url(#awg-${k})" stroke-width="14" stroke-linecap="round" stroke-dasharray="${Math.max(v-7,0.01)} ${cir-Math.max(v-7,0.01)}" stroke-dashoffset="${-off-3.5}" transform="rotate(-90 70 70)" style="--d:${v}"${f!=='all'&&C[f]&&f!==k?' opacity=".18"':''}/>`;off+=v;return v?o:''}).join('');
  const hero=`<div class="aw-hero"><svg class="aw-ring" viewBox="0 0 140 140" aria-label="${inP} of ${S0.length} in"><defs><linearGradient id="awg-P" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#34D399"/><stop offset="1" stop-color="#059669"/></linearGradient><linearGradient id="awg-HD" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FCD34D"/><stop offset="1" stop-color="#F59E0B"/></linearGradient><linearGradient id="awg-L" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#93C5FD"/><stop offset="1" stop-color="#2563EB"/></linearGradient><linearGradient id="awg-A" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FDA4AF"/><stop offset="1" stop-color="#E11D48"/></linearGradient><linearGradient id="awg-NS" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#E2E8F0"/><stop offset="1" stop-color="#94A3B8"/></linearGradient><radialGradient id="awg-in" cx=".5" cy=".4" r=".6"><stop offset="0" stop-color="#3B4FB8"/><stop offset="1" stop-color="#16225A"/></radialGradient><filter id="awsh" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="3" stdDeviation="3" flood-color="#1B2A6B" flood-opacity=".18"/></filter></defs><circle r="54" cx="70" cy="70" fill="none" stroke="#EEF2F7" stroke-width="14"/><circle r="44" cx="70" cy="70" fill="url(#awg-in)" filter="url(#awsh)"/><circle r="63" cx="70" cy="70" fill="none" stroke="#E9D8A6" stroke-width=".8" stroke-dasharray="1.5 3.5" opacity=".9"/><g class="aw-arcs">${arcs}</g><text x="70" y="66" text-anchor="middle" class="aw-big" fill="url(#awg-big)">${inP}<tspan class="aw-of">/${S0.length}</tspan></text><text x="70" y="88" text-anchor="middle" class="aw-sm">in ${d===TODAY?'today':''}</text></svg>
   <div class="aw-side">
-  <div class="aw-leg">${[['all','Everyone','#24408E'],...['P','HD','L','A','NS'].map(k=>[k,C[k][0],C[k][1]])].map(([k,t,c])=>`<button class="${f===k?'on':''}" style="--c:${c}" data-a="adF" data-f="${k}" aria-pressed="${f===k}"><i></i><span>${t}</span><b>${cnt(k)}</b></button>`).join('')}</div>
+  <div class="aw-mini-leg">${['P','HD','L','A','NS'].map(k=>`<button class="${f===k?'on':''}" style="--c:${C[k][1]}" data-a="adF" data-f="${f===k?'all':k}" title="${C[k][0]} — tap to show only them"><i></i>${C[k][0]} <b>${cnt(k)}</b></button>`).join('')}</div>
   </div><div class="aw-kpi"><button class="aw-k on-t ${f==='ON'?'sel':''}" data-a="adF" data-f="ON" aria-pressed="${f==='ON'}"><b>${inP-late}</b><span>on time</span><i>View list →</i></button><button class="aw-k late-t ${f==='LATE'?'sel':''}" data-a="adF" data-f="LATE" aria-pressed="${f==='LATE'}"><b>${late}</b><span>came late</span><i>View list →</i></button></div></div>`;
- const V=f==='all'?S0:f==='ON'?S0.filter(x=>(x.g==='P'||x.g==='HD')&&!x.late):f==='LATE'?S0.filter(x=>x.late):S0.filter(x=>x.g===f),view=S.awV||'faces';
+ const V=f==='all'?S0:f==='ON'?S0.filter(x=>(x.g==='P'||x.g==='HD')&&!x.late):f==='LATE'?S0.filter(x=>x.late):S0.filter(x=>x.g===f),view=S.awV||'day';
  const face=x=>`<button class="aw-f g-${x.g}${x.late?' late':''}" style="--c:${C[x.g][1]}" data-a="awOpen" data-id="${x.e.id}" data-d="${d}" title="${h(x.e.n)} · ${C[x.g][0]}${x.a.in?' · in '+x.a.in:''}"><span class="aw-av">${h(ini(x.e.n))}${x.late?'<em>Late</em>':''}</span><b>${h(String(x.e.n).split(' ')[0])}</b><small>${x.a.in?x.a.in:x.g==='NS'?'not in':C[x.g][0]}</small></button>`;
  let body='';
- if(view==='faces'){const by={};V.forEach(x=>{const k=x.e.city||'Office';(by[k]=by[k]||[]).push(x)});const ord=['NS','A','HD','L','P'];
+ if(view==='day'){const by={};V.forEach(x=>{const k=x.e.city||'Office';(by[k]=by[k]||[]).push(x)});const ord=['NS','A','HD','L','P'];
+  const lo=8*60,hi=20*60,pos=m=>Math.max(0,Math.min(100,(m-lo)/(hi-lo)*100)),nowM=(()=>{const t=new Date();return t.getHours()*60+t.getMinutes()})();
+  const sh=e=>{const m=String(e.time||'').match(/(\d{1,2})\s*(am|pm)?\s*[–-]\s*(\d{1,2})\s*(am|pm)?/i);if(!m)return [600,1140];const cv=(h,ap)=>{h=+h;if(/pm/i.test(ap||'')&&h<12)h+=12;return h*60};return [cv(m[1],m[2]),cv(m[3],m[4]||'pm')]};
+  const ticks=[8,10,12,14,16,18,20];
+  const row=x=>{const [s0,s1]=sh(x.e),inM=mins(x.a.in),outM=mins(x.a.out)||(d===TODAY&&inM!=null?Math.min(nowM,hi):null),col=C[x.g][1];
+   const bar=inM!=null?`<i class="td-bar ${x.late?'late':''}" style="left:${pos(inM)}%;width:${Math.max(1.5,pos(outM||inM+10)-pos(inM))}%;--c:${col}">${x.a.out?'':'<b class="td-live"></b>'}</i>`:`<span class="td-none" style="--c:${col}">${x.g==='NS'?'Not clocked in yet':C[x.g][0]}</span>`;
+   return `<button class="td-row g-${x.g}" data-a="awOpen" data-id="${x.e.id}" data-d="${d}" style="--c:${col}"><span class="td-who"><em>${h(String(x.e.n).split(/\s+/).slice(0,2).map(w=>w[0]).join('').toUpperCase())}</em><span><b>${h(String(x.e.n).split(' ').slice(0,2).join(' '))}</b><small>${h(x.e.desig||'')}</small></span></span>
+    <span class="td-track"><i class="td-shift" style="left:${pos(s0)}%;width:${pos(s1)-pos(s0)}%"></i>${bar}</span>
+    <span class="td-t">${x.a.in?`<b class="${x.late?'bad':''}">${x.a.in}</b>${x.a.out?` → ${x.a.out}`:d===TODAY?' → now':''}`:'—'}</span></button>`};
+  body=Object.entries(by).sort((a,b)=>b[1].length-a[1].length).map(([loc,L])=>{const n=L.filter(x=>x.g==='P'||x.g==='HD').length;L.sort((a,b)=>ord.indexOf(a.g)-ord.indexOf(b.g)||(mins(a.a.in)||9999)-(mins(b.a.in)||9999));
+   return `<section class="td-room"><header><b>📍 ${h(loc)}</b><span>${n} of ${L.length} in</span><div class="td-axis">${ticks.map(t=>`<i style="left:${pos(t*60)}%">${t>12?t-12:t}${t>=12?'pm':'am'}</i>`).join('')}${d===TODAY&&nowM>lo&&nowM<hi?`<u style="left:${pos(nowM)}%">now</u>`:''}</div><span class="td-tt">In → Out</span></header>${L.map(row).join('')}</section>`}).join('')||'<div class="atd-none">No one here 🎉</div>'}
+ else if(view==='faces'){const by={};V.forEach(x=>{const k=x.e.city||'Office';(by[k]=by[k]||[]).push(x)});const ord=['NS','A','HD','L','P'];
   body=Object.entries(by).sort((a,b)=>b[1].length-a[1].length).map(([loc,L])=>{const n=L.filter(x=>x.g==='P'||x.g==='HD').length;L.sort((a,b)=>ord.indexOf(a.g)-ord.indexOf(b.g)||String(a.e.n).localeCompare(b.e.n));
    return `<section class="aw-room"><header><b>📍 ${h(loc)}</b><span>${n} of ${L.length} in</span><i class="aw-mini"><em style="width:${L.length?n/L.length*100:0}%"></em></i></header><div class="aw-faces">${L.map(face).join('')}</div></section>`}).join('')||'<div class="atd-none">No one here 🎉</div>'}
  else{const IN=V.filter(x=>mins(x.a.in)!=null),OUT=V.filter(x=>mins(x.a.in)==null),lo=Math.floor((Math.min(570,...IN.map(x=>mins(x.a.in)))-15)/15)*15,hi=Math.ceil((Math.max(630,...IN.map(x=>mins(x.a.in)))+20)/15)*15,pos=m=>(m-lo)/(hi-lo)*100,ss=600;
@@ -17487,7 +17498,7 @@ function atWall(d,R){const grp=s=>s==='P'?'P':s==='HD'?'HD':['L','WO','H','LV'].
    ${ticks.map(m=>`<span class="aw-tick" style="left:${pos(m)}%">${hm(m).replace(':00','')}</span>`).join('')}
    ${IN.map(x=>`<button class="aw-pill ${zone(x)}" style="left:${x._p}%;top:${x._row*46+30}px" data-a="awOpen" data-id="${x.e.id}" data-d="${d}"><i></i><b>${h(String(x.e.n).split(' ')[0])}</b><span>${x.a.in}${x.a.out?` → ${x.a.out}`:''}</span></button>`).join('')}</div></div>
    ${OUT.length?`<div class="aw-wait"><b>Not clocked in · on leave / off</b><div class="aw-faces">${OUT.map(face).join('')}</div></div>`:''}</div>`}
- return `<div class="aw">${hero}<div class="aw-sw"><button class="${view==='faces'?'on':''}" data-a="awV" data-v="faces">👥 Faces</button><button class="${view==='tl'?'on':''}" data-a="awV" data-v="tl">⏱ Arrival timeline</button><span>Tap a face to see details or change it</span></div>${body}</div>`}
+ return `<div class="aw">${hero}<div class="aw-sw"><button class="${view==='day'?'on':''}" data-a="awV" data-v="day">☀️ Team day</button><button class="${view==='tl'?'on':''}" data-a="awV" data-v="tl">⏱ Arrival timeline</button>${f!=='all'?`<button class="aw-clr" data-a="adF" data-f="all">✕ Showing ${h((C[f]||[f==='ON'?'On time':f==='LATE'?'Came late':f])[0])} · show everyone</button>`:''}<span>Tap a name to see details or change it</span></div>${body}</div>`}
 A.awV=e=>{S.awV=e.dataset.v;render()};
 A.awOpen=e=>{const x=(D.emp||[]).find(y=>y.id===e.dataset.id),d=e.dataset.d;if(!x)return;const s=attOf(x,d),a=d===TODAY?attRow(x)||{}:{},tel=telOf(x.ph||'');
  const lab={P:'Present',HD:'Half day',A:'Absent',L:'Leave',LV:'Leave',WO:'Weekly off',H:'Holiday'}[s]||'Not marked yet';
@@ -17756,6 +17767,93 @@ body.empm #main table tbody tr:nth-child(even) td{background:#FAFBFF}
 body.empm #main table tbody tr:hover td{background:#F3F6FF!important}
 body.empm #main table tbody td{border-bottom:1px solid #EEF1F7!important}
 </style>`);
+/* 22 Dec (Darshan): Today — bigger ring, the status list is a quiet line under it (office cards carry the detail); "Team day" view = each person's day as a bar on 8am–8pm with the shift shaded. */
+document.head.insertAdjacentHTML('beforeend',`<style>
+.aw-ring{width:176px!important;height:176px!important}
+.aw-side{gap:6px}.aw-mini-leg{display:flex;flex-wrap:wrap;gap:6px 14px}
+.aw-mini-leg button{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;color:#475467;padding:4px 8px;border-radius:9px;transition:transform .18s,background .18s,box-shadow .18s}
+.aw-mini-leg i{width:9px;height:9px;border-radius:50%;background:var(--c)}.aw-mini-leg b{color:var(--c)}
+.aw-mini-leg button:hover{transform:scale(1.06);background:color-mix(in srgb,var(--c) 9%,#fff);box-shadow:0 8px 18px -12px var(--c)}.aw-mini-leg button.on{background:color-mix(in srgb,var(--c) 12%,#fff);box-shadow:0 0 0 1px var(--c)}
+.aw-clr{background:#FFF7ED!important;border-color:#FDBA74!important;color:#9A3412!important}
+.aw>.td-room{grid-column:1/-1}
+.td-room{background:#fff;border:1px solid #E6EAF0;border-radius:16px;overflow:hidden;box-shadow:0 14px 30px -26px rgba(27,42,107,.6);margin-bottom:10px}
+.td-room header{display:grid;grid-template-columns:210px 1fr 120px;align-items:center;gap:12px;padding:9px 14px;background:linear-gradient(120deg,#1B2A6B,#3B4FB8);color:#fff}
+.td-room header b{font-size:13.5px}.td-room header>span:nth-child(2){display:none}.td-room header b+span{display:inline}
+.td-axis{position:relative;height:16px}.td-axis i{position:absolute;transform:translateX(-50%);font-style:normal;font-size:10.5px;color:#C7D2FE}.td-axis u{position:absolute;transform:translateX(-50%);text-decoration:none;font-size:10px;font-weight:800;color:#1B2A6B;background:#E9D8A6;border-radius:999px;padding:0 6px;top:-1px}
+.td-tt{font-size:11px;color:#F7E7B4;font-weight:700;text-align:right}
+.td-row{all:unset;box-sizing:border-box;cursor:pointer;display:grid;grid-template-columns:210px 1fr 120px;align-items:center;gap:12px;width:100%;padding:7px 14px;border-bottom:1px solid #F1F4F9;transition:background .15s}
+.td-row:last-child{border-bottom:0}.td-row:hover{background:linear-gradient(90deg,#F7F9FF,#fff)}
+.td-who{display:flex;align-items:center;gap:9px;min-width:0;transition:transform .2s cubic-bezier(.2,.8,.2,1)}.td-row:hover .td-who{transform:scale(1.05) translateX(3px)}
+.td-who em{flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:11px;font-weight:800;color:#1B2A6B;background:radial-gradient(circle at 35% 30%,#fff,color-mix(in srgb,var(--c) 22%,#fff));box-shadow:0 0 0 2px #fff,0 0 0 3.5px var(--c),0 6px 12px -8px var(--c)}
+.td-row:hover .td-who em{box-shadow:0 0 0 2px #fff,0 0 0 3.5px var(--c),0 0 0 6px #E9D8A6,0 8px 16px -6px var(--c)}
+.td-who b{display:block;font-size:13px;color:#101828;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.td-who small{display:block;font-size:11px;color:#98A2B3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.td-track{position:relative;height:22px;border-radius:999px;background:repeating-linear-gradient(90deg,#F3F5FA 0 calc(100%/12 - 1px),#E9EDF5 calc(100%/12 - 1px) calc(100%/12))}
+.td-shift{position:absolute;top:3px;bottom:3px;border-radius:999px;background:rgba(36,64,142,.08);border:1px dashed rgba(36,64,142,.25)}
+.td-bar{position:absolute;top:4px;bottom:4px;border-radius:999px;background:linear-gradient(90deg,color-mix(in srgb,var(--c) 70%,#fff),var(--c));box-shadow:0 4px 10px -4px var(--c);animation:tdGrow .7s cubic-bezier(.2,.8,.2,1) both;transform-origin:left}
+.td-bar.late{background:linear-gradient(90deg,#FB7185,#E11D48)}
+@keyframes tdGrow{from{transform:scaleX(0)}}
+.td-live{position:absolute;right:-4px;top:50%;width:9px;height:9px;margin-top:-4.5px;border-radius:50%;background:#fff;box-shadow:0 0 0 3px var(--c);animation:awDot 1.6s ease-in-out infinite}
+.td-none{position:absolute;left:10px;top:50%;transform:translateY(-50%);font-size:11.5px;font-weight:600;color:color-mix(in srgb,var(--c) 75%,#475467)}
+.td-t{font-size:12px;color:#475467;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}.td-t b{color:#101828}.td-t b.bad{color:#E11D48}
+@media(max-width:820px){.td-room header,.td-row{grid-template-columns:120px 1fr 74px;gap:8px;padding:7px 10px}.td-who small{display:none}.td-axis i:nth-child(even){display:none}}
+</style>`);
+/* 22 Dec (Darshan): only people in Employee Master → Active appear on HR pages (Today, attendance sheet, leave, payroll, org chart).
+   "Inactive" is treated as Exited, so they sit only under Employee Master → All / Exited — this also stops old exited staff
+   coming back after an update. Aman is not on the JDAC payroll / org chart. */
+{const _le2=lvEmp;lvEmp=function(){const x=_le2.apply(this,arguments);if(x&&x.st==='Inactive'){x.st='Exited';x.login=x.login||'Closed'}if(x&&/^aman\b/i.test(String(x.n||'')))x.hrHide=1;if(x&&/^m(ee|i)tal\s+soni/i.test(String(x.n||''))){x.n='Meetal Soni';x.unit='Directors';x.hrHide=1}return x}}
+function hrActive(){return (D.emp||[]).filter(e=>e.st==='Active'&&!e.hrHide&&!/^aman\b/i.test(String(e.n||''))&&e.unit!=='Directors')}
+function withActive(fn){return function(){const all=D.emp,sv=window.save;let blocked=0;window.save=function(){blocked=1};D.emp=hrActive();try{return fn.apply(this,arguments)}finally{D.emp=all;window.save=sv;if(blocked)try{sv()}catch(x){}}}}
+pPay=withActive(pPay);pToday=withActive(pToday);pAtt=withActive(pAtt);
+/* org chart: active only, Mohin under Customer Success, Meetal Soni (Director) next to Darshan sir, larger chart */
+{const fixMohin=()=>{const m=(D.emp||[]).find(x=>x.k==='mohin'||/^mohin\b/i.test(x.n||''));if(m&&(m.unit!=='Customer Success'||m.desig!=='Customer Success Executive')){m.unit='Customer Success';m.lead='neetu';m.desig='Customer Success Executive';try{save()}catch(x){}}};try{fixMohin()}catch(x){};{const _rm=render;render=function(){try{fixMohin()}catch(x){}return _rm.apply(this,arguments)}}
+ const _po=pOrg;pOrg=withActive(function(){fixMohin();let html=_po.apply(this,arguments);
+  html=html.replace(/(<div class="ochart"><ul><li>)(<button class="ocard"[\s\S]*?<\/button>)/,(m,a,b)=>`${a}<div class="odirs">${b}<button class="ocard" style="--oc:#C9A24B">${av('Meetal Soni')}<div><b>Meetal Soni</b><span>Director</span></div></button></div>`);
+  return html.replace(/Every department reports to Darshan directly;/,'Every department reports to the Directors — Darshan sir and Meetal Soni;')});
+ const _r=render;render=function(){const o=_r.apply(this,arguments);try{const c=document.querySelector('.ochart');if(c){setTimeout(()=>{const u=c.firstElementChild;if(u&&(+u.style.zoom||1)<.92)u.style.zoom=.92},30)}}catch(x){}return o};
+ document.head.insertAdjacentHTML('beforeend',`<style>.ochart{overflow-x:auto;padding-bottom:10px}.odirs{display:inline-flex;gap:14px;align-items:center;padding:6px;border-radius:18px;background:linear-gradient(135deg,#FFFDF7,#F5F7FF);box-shadow:0 0 0 1px #E9D8A6}
+ .ochart .ocard{transition:transform .2s cubic-bezier(.2,.8,.2,1),box-shadow .2s}.ochart .ocard:hover{transform:scale(1.06);box-shadow:0 16px 30px -18px rgba(27,42,107,.6)}</style>`)}
+/* attendance sheet + payroll — navy/gold headers, zoom + shadow on names and day headers */
+{const _r=render;render=function(){const o=_r.apply(this,arguments);try{const b=document.body;b.classList.toggle('attsh',S.v==='people'&&S.ptab==='att'&&S.av!=='day');b.classList.toggle('payv',S.v==='people'&&S.ptab==='pay')}catch(x){}return o}}
+document.head.insertAdjacentHTML('beforeend',`<style>
+body.attsh #main table thead th,body.payv #main table thead th{position:sticky;top:0;z-index:3;background:linear-gradient(180deg,#1B2A6B,#24408E)!important;color:#F7E7B4!important;font-weight:800!important;font-size:11px!important;letter-spacing:.06em;border:0!important;border-right:1px solid rgba(255,255,255,.08)!important;transition:transform .18s,box-shadow .18s;box-shadow:inset 0 -2px 0 #C9A24B}
+body.attsh #main table thead th *,body.payv #main table thead th *{color:inherit!important}
+body.attsh #main table thead th:hover,body.payv #main table thead th:hover{transform:scale(1.08);z-index:6;box-shadow:0 10px 20px -10px rgba(27,42,107,.8),inset 0 -2px 0 #C9A24B;border-radius:8px}
+body.attsh #main table thead th:first-child,body.payv #main table thead th:first-child{border-top-left-radius:12px}body.attsh #main table thead th:last-child,body.payv #main table thead th:last-child{border-top-right-radius:12px}
+body.attsh #main table tbody tr td:first-child,body.payv #main table tbody tr td:first-child{transition:transform .2s cubic-bezier(.2,.8,.2,1),box-shadow .2s;position:relative}
+body.attsh #main table tbody tr:hover td:first-child,body.payv #main table tbody tr:hover td:first-child{transform:scale(1.04);box-shadow:0 10px 22px -14px rgba(27,42,107,.55);background:#fff!important;z-index:2}
+body.attsh #main table tbody tr:nth-child(even) td,body.payv #main table tbody tr:nth-child(even) td{background:#FAFBFF}
+body.attsh #main table tbody tr:hover td,body.payv #main table tbody tr:hover td{background:#F3F6FF}
+body.payv #main .card,body.payv #main .kpi,body.payv #main .stat{transition:transform .2s,box-shadow .2s}body.payv #main .card:hover,body.payv #main .kpi:hover,body.payv #main .stat:hover{transform:translateY(-2px) scale(1.01);box-shadow:0 18px 34px -24px rgba(27,42,107,.55)}
+</style>`);
+/* 22 Dec (Darshan): LIVE CRM. Every change anyone makes to a lead (stage, notes, owner, tags, Company ↔ Employees, delete)
+   goes to the server within ~2 seconds; Darshan sir and Nameera receive everyone's changes every few seconds, so Snehal's
+   edits show on their screens without refreshing. The newest change to a lead wins. */
+{const HK='jdac_crm_h',SK='jdac_crm_since';let H={};try{H=JSON.parse(localStorage.getItem(HK)||'{}')}catch(x){}
+ const CS={since:localStorage.getItem(SK)||'',busy:0,t:0,boss:null,applying:0};
+ const fnv=s=>{let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)>>>0}return h.toString(36)+s.length};
+ const strip=c=>{const {unread,...r}=c;return r};
+ const hashOf=c=>fnv(JSON.stringify(strip(c)));
+ const actT=c=>{let m=0;const f=(d,t)=>{const v=Date.parse((d||'')+'T'+((t||'00:00').match(/\d{1,2}:\d{2}/)||['00:00'])[0]+':00+05:30');if(v>m)m=v};(c.log||[]).forEach(l=>f(l.at,l.tm));(c.ms||[]).forEach(x=>f(x.d,x.at));f(c.at);return m};
+ const live=()=>typeof cmLive==='function'&&cmLive();
+ const keep=()=>{try{localStorage.setItem(HK,JSON.stringify(H));localStorage.setItem(SK,CS.since)}catch(x){}};
+ async function sync(){if(!live()||CS.busy||document.hidden&&CS.boss!==null)return;CS.busy=1;try{
+   const up=[];for(const c of (D.wa||[])){if(c.id==null)continue;const k=String(c.id),hv=hashOf(c);if(H[k]===hv)continue;
+    c.mt=H[k]===undefined?(c.mt||actT(c)||1):Date.now();const h2=hashOf(c);up.push({...strip(c),mt:c.mt});H[k]=h2}
+   for(const r of (D.waTrash||[])){const c=r&&r.c;if(!c||c.id==null)continue;const k=String(c.id);if(H[k]==='del')continue;up.push({id:c.id,metaId:c.metaId,del:1,mt:Date.parse(r.at)||Date.now()});H[k]='del'}
+   let first=true;do{const part=up.splice(0,300);const res=await lapi('POST','/api/crm/sync',{up:part,since:CS.since});CS.boss=!!res.boss;
+    if(first&&res.rows&&res.rows.length){apply(res.rows)}CS.since=res.next||CS.since;first=false;if(res.rows&&res.rows.length>=400&&!up.length){const more=await lapi('POST','/api/crm/sync',{up:[],since:CS.since});apply(more.rows||[]);CS.since=more.next||CS.since}}while(up.length);
+   keep()}catch(x){/* offline — tries again shortly */}finally{CS.busy=0}}
+ function apply(rows){let ch=0;D.wa=D.wa||[];const idx=new Map(D.wa.map((c,i)=>[String(c.id),i]));
+  for(const r of rows){const k=String(r.id);const i=idx.get(k);const mine=i!=null?D.wa[i]:null;
+   if(r.del){if(mine&&(mine.mt||0)<=(r.mt||0)){D.wa.splice(i,1);idx.clear();D.wa.forEach((c,j)=>idx.set(String(c.id),j));ch=1}H[k]='del';continue}
+   if((D.waTrash||[]).some(t=>t&&t.c&&String(t.c.id)===k))continue;
+   if(!mine){const n={...r};D.wa.unshift(n);idx.clear();D.wa.forEach((c,j)=>idx.set(String(c.id),j));H[k]=hashOf(n);ch=1;continue}
+   if((r.mt||0)>(mine.mt||0)){const un=mine.unread;Object.keys(mine).forEach(f=>delete mine[f]);Object.assign(mine,r,{unread:un});H[k]=hashOf(mine);ch=1}}
+  if(ch){CS.applying=1;try{save()}finally{CS.applying=0}keep();if(['crm','chat','home'].includes(S.v)&&!document.querySelector('#ov .sheet input:focus,#ov .sheet textarea:focus'))render()}}
+ const _sv=save;save=function(){const o=_sv.apply(this,arguments);if(!CS.applying){clearTimeout(CS.t);CS.t=setTimeout(sync,1500)}return o};
+ setInterval(()=>{if(!document.hidden)sync()},8000);setTimeout(sync,4000);
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)sync()});
+ window.crmSyncNow=sync}
 /* ===================== Exit plan (Darshan, 18 Dec) =====================
    When someone leaves, their work is settled BEFORE the login is switched off — the same way as a leave plan.
    Employee Master → Status → "Exited" opens the Exit plan when the person still has work:
