@@ -1562,10 +1562,12 @@ async function tokenSecret(env) {
 let schemaReady = false
 // Requests that arrive together while the server is starting share one migration run (before: each ran its own)
 let schemaRun = null
+// 22 Dec fix: sharing one promise between requests broke Cloudflare's rule that a promise can only settle in the
+// request that created it — if that first request ended early, every other request hung and failed
+// ("This promise was created by a request that has since ended") → panel showed "No internet".
+// Each request now runs its own check; the DB lock in runMigrationsLogged still stops duplicate migration runs.
 function ensureSchema(env, ctx) {
-  if (schemaReady) return ensureSchemaRun(env, ctx)
-  if (!schemaRun) schemaRun = ensureSchemaRun(env, ctx).catch((e) => { schemaRun = null; throw e })
-  return schemaRun
+  return ensureSchemaRun(env, ctx)
 }
 // Fast start (12 Dec 2026): a fingerprint of the migration code is saved once they have all run.
 // When the server wakes up and the fingerprint matches, requests are answered straight away (1 database call)
