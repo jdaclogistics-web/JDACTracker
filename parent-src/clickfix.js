@@ -518,3 +518,32 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 .aw-mini{max-width:90px!important}
 #main .note{margin-top:8px!important;padding:6px 10px!important;font-size:12px!important}
 }</style>`);
+/* 22 Dec (Darshan): move a lead between the two CRMs of a company (HR Consultancy: Company ↔ Employees; Logistics: Sellers ↔ Vendors).
+   Three ways: drag the card onto the "Move to …" target that appears at the top, double-click the card, or the button inside the lead. */
+{const other=c=>{const co=(CM_CO.find(x=>x[2].includes(c.team))||[])[0],L=cmSegs(co);if(!L||L.length<2)return null;const cur=cmSegOf(c),o=L.find(x=>x[0]!==cur);return o?{co,k:o[0],n:(typeof SEG_NM!=='undefined'&&SEG_NM[co]&&SEG_NM[co][o[0]]?SEG_NM[co][o[0]][0]:o[1])}:null};
+ const can=()=>isAdm()||['darshan','nameera'].includes(S.me)||(P[S.me]||{}).team==='HR'||(typeof LOG_SEG!=='undefined'&&LOG_SEG[S.me]);
+ const move=(id,quiet)=>{const c=(D.wa||[]).find(x=>String(x.id)===String(id));if(!c||!can())return;const o=other(c);if(!o)return;const was=cmSegOf(c);c.seg=o.k;try{waLog(c,'Moved to '+o.n)}catch(x){}save();if(S.cmd===c.id)S.cmd=null;try{closeM()}catch(x){}render();
+  toast(`${c.n||'Lead'} moved to ${o.n}`)};
+ window.cmSegMove=move;
+ A.cmSegMv=e=>move(e.dataset.id);
+ A.cmSegAsk=e=>{const c=(D.wa||[]).find(x=>String(x.id)===String(e.dataset.id));const o=c&&other(c);if(!o)return;sheet(`<h2 style="margin:0 0 6px">Move ${h(c.n||'this lead')}?</h2><p class="mut sm" style="margin:0 0 14px">It will leave this list and show in <b>${h(o.n)}</b>.</p><div class="row" style="gap:8px"><button class="btn" data-a="cmSegMv" data-id="${h(c.id)}">Move to ${h(o.n.split(' · ').pop())}</button><button class="btn sec" data-a="closeM">Cancel</button></div>`)};
+ /* drag target */
+ let tgt=null;document.addEventListener('dragstart',e=>{if(S.v!=='crm'||!can())return;const k=e.target.closest&&e.target.closest('.cmc,.cml-r');if(!k)return;const c=(D.wa||[]).find(x=>String(x.id)===String(k.dataset.cid));const o=c&&other(c);if(!o)return;
+  tgt=document.createElement('div');tgt.className='cmsegdrop';tgt.dataset.cid=c.id;tgt.innerHTML=`<span>⇄</span> Drop here to move to <b>${h(o.n)}</b>`;document.body.appendChild(tgt)});
+ document.addEventListener('dragover',e=>{if(tgt&&e.target.closest&&e.target.closest('.cmsegdrop')){e.preventDefault();tgt.classList.add('over')}else if(tgt)tgt.classList.remove('over')});
+ document.addEventListener('drop',e=>{if(tgt&&e.target.closest&&e.target.closest('.cmsegdrop')){e.preventDefault();e.stopPropagation();const id=tgt.dataset.cid;tgt.remove();tgt=null;move(id)}},true);
+ document.addEventListener('dragend',()=>{if(tgt){tgt.remove();tgt=null}});
+ /* double-click a card → confirm and move */
+ /* double-click a card → confirm and move (the first click opens the lead and redraws the board, so the browser's own dblclick never fires — detect two quick presses at the same spot instead) */
+ let lastK=null;document.addEventListener('pointerdown',e=>{if(S.v!=='crm'||!can()||e.button>0)return;const k=e.target.closest&&e.target.closest('.cmc');const now=Date.now();
+  if(lastK&&now-lastK.t<450&&Math.abs(e.clientX-lastK.x)<8&&Math.abs(e.clientY-lastK.y)<8){const id=lastK.id;lastK=null;const c=(D.wa||[]).find(x=>String(x.id)===String(id));if(!c||!other(c))return;
+   setTimeout(()=>{try{closeM()}catch(x){}S.cmd=null;A.cmSegAsk({dataset:{id:c.id}})},280);return}
+  lastK=k?{id:k.dataset.cid,t:now,x:e.clientX,y:e.clientY}:null},true);
+ /* button inside the lead */
+ const _r=render;render=function(){const o=_r.apply(this,arguments);try{if(S.v==='crm'||S.v==='chat')document.querySelectorAll('.cmdg').forEach(g=>{if(g.parentElement.querySelector('.cmsegbtn'))return;const s=g.querySelector('select[data-id]');const c=s&&(D.wa||[]).find(x=>x.id===s.dataset.id);const ot=c&&other(c);if(!ot||!can())return;
+  g.insertAdjacentHTML('afterend',`<button class="cmsegbtn" data-a="cmSegAsk" data-id="${h(c.id)}">⇄ Move to ${h(ot.n)}</button>`)})}catch(x){}return o};
+ document.head.insertAdjacentHTML('beforeend',`<style>
+ .cmsegdrop{position:fixed;left:50%;top:14px;transform:translateX(-50%);z-index:9999;padding:14px 26px;border-radius:16px;background:linear-gradient(135deg,#1B2A6B,#3B4FB8);color:#fff;font-size:14px;box-shadow:0 18px 40px -14px rgba(27,42,107,.7);border:2px dashed #E9D8A6;animation:awTip .18s}
+ .cmsegdrop span{font-size:18px;margin-right:6px}.cmsegdrop b{color:#F7E7B4}.cmsegdrop.over{transform:translateX(-50%) scale(1.08);background:linear-gradient(135deg,#047857,#10B981)}
+ .cmsegbtn{grid-column:1/-1;margin:0 0 10px;border:1px dashed #9AA8D8;background:#F5F7FF;color:#1B2A6B;border-radius:10px;padding:8px 12px;font:inherit;font-weight:700;font-size:13px;cursor:pointer;text-align:left}.cmsegbtn:hover{background:#EAF0FF;border-style:solid}
+ </style>`)}
