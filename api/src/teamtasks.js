@@ -3618,3 +3618,24 @@ export async function exitDocs22Dec(env, legacyPut, nowIso) {
   await pushNewTask(env, { title, due: D, assignee_emp: na.id, id: 'm22-exit-docs' }, 'Darshan sir')
   return true
 }
+
+// 22 Dec (Darshan): Darshan with Krisam + Nayan (XENMAG) — connect JDAC.in orders to the tracker by API, as a CRM: every order and its live stage, inbound + outbound
+export async function ordersCrm22Dec(env, legacyPut, nowIso) {
+  const DB = env.DB
+  if (await DB.prepare("SELECT 1 AS x FROM legacy_records WHERE tbl = 'tasks' AND json_extract(data, '$.cid') = 'm22-orders-crm'").first()) return true
+  const da = await DB.prepare("SELECT id, legacy_id FROM employees WHERE active = 1 AND (role = 'boss' OR name LIKE 'Darshan%') ORDER BY CASE WHEN role = 'boss' THEN 0 ELSE 1 END LIMIT 1").first()
+  if (!da) return false
+  const { results: P } = await DB.prepare("SELECT legacy_id, data FROM legacy_records WHERE tbl = 'projects'").all()
+  const L = P.map((r) => ({ rid: r.legacy_id, d: JSON.parse(r.data) })).filter((x) => !/archiv|closed/i.test(String(x.d.status || '')) && !x.d.mergedInto)
+  const it = L.find((x) => /xenmag|zenmeg|^it\b|it team/i.test(String(x.d.name || '').trim()))
+  const S0 = '2026-12-22', D = '2026-12-29', title = 'Connect JDAC.in orders to the tracker by API — an Orders CRM with every shipment and its live stage'
+  const notes = 'Goal: one CRM inside the tracker, like the other CRMs there, connected directly to JDAC.in by API (inbound and outbound). Every order created on JDAC.in shows up in it automatically with its full details and its current stage (booked → pickup → in transit → delivered / RTO / cancelled), updating live.\n\n' +
+    'Why: anyone working in the CRM (CSEs, Darshan sir, Nameera) can see and sort out an order right there, without going to the JDAC.in admin panel.\n\n' +
+    'Work out with Krisam and Nayan:\n• Inbound: JDAC.in sends each new order and every status change to the tracker (webhook / API).\n• Outbound: what the tracker may send back to JDAC.in (notes, follow-up, cancel request) — decide what is allowed.\n• Order details to carry: order id, AWB, customer name and phone, pickup and delivery, courier, amount, payment, stage and dates, which staff/login booked it.\n• Match each order to its lead by phone number so revenue per lead and per campaign is automatic.\n• Who can see the Orders CRM, and a secure API key between JDAC.in and the tracker.\n\nOutcome: a plan and timeline from XENMAG, then build and test with live orders.'
+  const tid = await legacyPut(env, 'tasks', { title, status: 'To do', type: 'One-time', priority: 'High', start: S0, due: D, notes,
+    projectId: it ? (Number(it.rid) || it.rid) : null, assigneeId: da.legacy_id ?? null, assignee_emp: da.id, cid: 'm22-orders-crm',
+    jp: { co: 'log', by: 'darshan', o: 'darshan', st: 'To do', tags: ['API', 'CRM', 'JDAC.in', 'XENMAG'], with: ['krishna', 'nayan'], withEmp: [] }, createdAt: nowIso(), createdBy_name: 'Darshan Soni' })
+  const C = [['Call with Krisam and Nayan: is it possible, what JDAC.in can send (webhook / API)', '2026-12-23'], ['Agree the order fields and stages to show, and inbound / outbound rules', '2026-12-24'], ['XENMAG plan + timeline; secure API key between JDAC.in and the tracker', '2026-12-26'], ['Build the Orders CRM in the tracker and test with live orders', D]]
+  for (let k = 0; k < C.length; k++) await legacyPut(env, 'task_checklist', { taskId: tid, title: C[k][0], done: 0, pos: k, due: C[k][1], assignee_emp: da.id, createdAt: nowIso() })
+  return true
+}
