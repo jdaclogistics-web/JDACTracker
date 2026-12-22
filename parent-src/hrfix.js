@@ -108,7 +108,7 @@ document.documentElement.style.setProperty('--jdwm',`url("${JLOGO}")`);
 const _renderWM=render;render=function(){const r=_renderWM.apply(this,arguments);try{document.body.classList.toggle('jdwm',S.v==='home')}catch(e){}return r};
 document.head.insertAdjacentHTML('beforeend',`<style>
 body.jdwm #main{position:relative;isolation:isolate}
-body.jdwm #main::before{content:'';position:fixed;z-index:30;mix-blend-mode:multiply;pointer-events:none;left:calc(50% + 125px);top:52%;width:min(620px,56vw);aspect-ratio:480/144;transform:translate(-50%,-50%) rotate(-12deg);background:var(--jdwm) center/contain no-repeat;opacity:.05;filter:grayscale(.2)}
+body.jdwm #main::before{content:'';position:fixed;z-index:30;mix-blend-mode:multiply;pointer-events:none;left:calc(50% + 125px);top:52%;width:min(620px,56vw);aspect-ratio:480/144;transform:translate(-50%,-50%);background:var(--jdwm) center/contain no-repeat;opacity:.05;filter:grayscale(.2)}
 html.mob body.jdwm #main::before{left:50%;width:82vw;opacity:.06}
 </style>`);
 /* Tasks: picking a team/project chip (e.g. SMM) shows who is in it, with Manage members for admins */
