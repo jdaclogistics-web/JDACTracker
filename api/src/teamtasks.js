@@ -3663,3 +3663,35 @@ export async function ordersCrmMore22Dec(env, legacyPut, nowIso) {
   await addSubs(b[0], [['Balaji: campaign ideas with Om + Swapnil to reach his revenue target', null, '2026-12-24'], ['Targets rise automatically when the Meta budget goes up (budget now ₹1.5 lakh/month)', null, '2026-12-26']], '2026-12-26')
   return true
 }
+
+// 22 Dec (Darshan, call): targets dashboard for CSEs (live targets in the CRM), Atmaram punches daily orders in the CRM, Superfone AI stopped (500 min used up)
+export async function targets22Dec(env, legacyPut, nowIso) {
+  const DB = env.DB
+  const emp = (q) => DB.prepare('SELECT id, legacy_id FROM employees WHERE active = 1 AND name LIKE ? ORDER BY id LIMIT 1').bind(q).first()
+  const da = await DB.prepare("SELECT id, legacy_id FROM employees WHERE active = 1 AND (role = 'boss' OR name LIKE 'Darshan%') ORDER BY CASE WHEN role = 'boss' THEN 0 ELSE 1 END LIMIT 1").first()
+  if (!da) return false
+  const A = { da, na: await emp('Nameera%'), ny: await emp('Nayan%'), at: await emp('Atmaram%') }
+  const K = { da: 'darshan', na: 'nameera', ny: 'nayan', at: 'atmaram', kr: 'krishna' }
+  const { results: P } = await DB.prepare("SELECT legacy_id, data FROM legacy_records WHERE tbl = 'projects'").all()
+  const PJ = P.map((r) => ({ rid: r.legacy_id, d: JSON.parse(r.data) })).filter((x) => !/archiv|closed/i.test(String(x.d.status || '')) && !x.d.mergedInto)
+  const team = (re) => { const x = PJ.find((p) => re.test(String(p.d.name || '').trim())); return x ? (Number(x.rid) || x.rid) : null }
+  const T = '2026-12-22'
+  const have = async (cid) => !!(await DB.prepare("SELECT 1 AS x FROM legacy_records WHERE tbl = 'tasks' AND json_extract(data, '$.cid') = ?").bind(cid).first())
+  const mk = async ({ cid, title, tm, o, w = [], due, notes, tags, subs = [], type = 'One-time' }) => {
+    if (await have(cid)) return
+    const owner = A[o] || da, W = w.filter((k) => k === 'kr' || A[k])
+    const id = await legacyPut(env, 'tasks', { title, status: 'To do', type, priority: 'High', start: T, due, notes, projectId: tm, assigneeId: owner.legacy_id ?? null, assignee_emp: owner.id, cid,
+      jp: { co: 'log', by: 'darshan', o: A[o] ? K[o] : 'darshan', st: 'To do', tags, with: W.map((k) => K[k]), withEmp: W.filter((k) => A[k]).map((k) => A[k].id) }, createdAt: nowIso(), createdBy_name: 'Darshan Soni' })
+    for (let k = 0; k < subs.length; k++) await legacyPut(env, 'task_checklist', { taskId: id, title: subs[k][0], done: 0, pos: k, due: subs[k][2] || due, assignee_emp: (A[subs[k][1]] || owner).id, createdAt: nowIso() })
+    for (const k of [o, ...W]) if (A[k] && A[k].id !== da.id) await pushNewTask(env, { title, due, assignee_emp: A[k].id, id: cid }, 'Darshan sir')
+  }
+  await mk({ cid: 'm22-targets-dash', title: 'Targets dashboard — live targets for every CSE in the CRM + business milestones (wireframe first)', tm: team(/^admin/i), o: 'da', w: ['na', 'ny', 'kr'], due: '2026-12-27', tags: ['Targets', 'Dashboard', 'CRM'],
+    notes: 'First make the wireframe, then build it. Goal: the targets we set (break-even task) show live to each CSE in the CRM, and on our dashboard.\n\nWhat each CSE / salesman sees live in the CRM, every day:\n• Today you are expected to do: this much sales, these lead stages.\n• Today so far: calls made, WhatsApp conversions closed, lead stages pending, tags not added yet — so they keep working on them and keep everything updated.\n• AI judges the work from the answers and tells them where they stand.\n• Day end: "Today your sale was X" — if it was short, tomorrow\'s target goes up.\n• New salesman: training videos every day, sign up, mock test — his answers and results show here too.\n• Anything we change from our side shows live to them.\n\nOur dashboard (like the Milestones / "targets hit today" panel): each business — how much done, % of target / milestone achieved, targets hit today — tied to Accounts so the numbers are the real ones. Add GovaaBazaar.\n\nUse it to plan: if a business is not reaching its target, add a CSE or add a campaign. Break-even reached = survival stage; above it = growth stage (more people, more experiments, more revenue). Right now the gap is big.\n\nWho: Darshan, Nameera, Nayan, Krisam',
+    subs: [['Wireframe: CSE live-target view in the CRM', 'da', '2026-12-23'], ['Wireframe: dashboard — milestones %, targets hit today, per business (add GovaaBazaar)', 'da', '2026-12-23'], ['Numbers tied to Accounts (payments received)', 'na', '2026-12-26'], ['Build the CSE view: expected sales, calls, WhatsApp conversions, pending stages, missing tags', 'ny'], ['Day-end message: today\'s sale vs target, tomorrow\'s target', 'ny'], ['Edit targets from our side → live for the CSE', 'ny'], ['Planning view: who is short → add a CSE or a campaign; survival vs growth stage', 'da']] })
+  await mk({ cid: 'm22-atmaram-orders', title: 'Daily: Atmaram punches every day\'s orders in the CRM panel (compulsory)', tm: team(/^(accounts?|acc)/i), o: A.at ? 'at' : 'da', w: ['da'], due: T, type: 'Daily', tags: ['Orders', 'CRM'],
+    notes: 'From today it is compulsory: Atmaram enters every day\'s orders inside the CRM panel (not outside it).\n\nOrders from JDAC.in will come in live by API (Orders CRM task with Krisam). Until then, and for anything that does not come in by itself, the CRM has an "add order" option — use it every day.\n\nWho: Atmaram', subs: [['Punch all of today\'s orders in the CRM panel', 'at']] })
+  await mk({ cid: 'm22-superfone-ai-off', title: 'Superfone AI stopped — ask customer care why (500 minutes used up?), recharge, get reminders', tm: team(/^admin/i), o: 'na', w: ['da'], due: T, tags: ['Superfone', 'AI sales agent'],
+    notes: 'For today\'s meeting with Nameera and Darshan sir.\n\nThe AI agent stopped — probably the 500 minutes are used up. Ask Superfone customer care:\n• Why did the AI stop? Is it the 500 minutes?\n• How do we recharge the AI agent and the AI receptionist (are they separate recharges)?\n• Can we get a reminder before minutes / balance run out?\n• Our plan was activated about 2 weeks ago, the day we made the AI, for 3 months — confirm the start date and what it includes.\n\nThe 3-month cycle is so we learn, execute, and then build it ourselves — after that we won\'t need Superfone.\n\nWho: Nameera, Darshan',
+    subs: [['Call Superfone customer care: why did the AI stop?', 'na'], ['Recharge the AI agent + AI receptionist — turn the AI back on', 'na'], ['Ask for a low-balance reminder', 'na'], ['Confirm the plan start date and what the 3 months include', 'na']] })
+  return true
+}
