@@ -2106,6 +2106,18 @@ async function runMigrations(env) {
       for (let k = 0; k < C.length; k++) await legacyPut(env, 'task_checklist', { taskId: r.legacy_id, title: C[k][0], done: C[k][2], pos: 20 + k, due: C[k][1], assignee_emp: d.assignee_emp, createdAt: at })
       await mark('mig_pivot_sheet_22dec'); dropCache() }
   } catch (e) { console.error('pivot sheet', e?.message) } }
+  // 22 Dec 12:07 (Darshan): pivot task — next step written in: live Profit dashboard, editable targets, each employee's own view
+  if (!(await done('mig_pivot_dash_22dec'))) { try {
+    const DB = env.DB, at = new Date().toISOString()
+    const r = await DB.prepare("SELECT legacy_id, data FROM legacy_records WHERE tbl = 'tasks' AND json_extract(data, '$.cid') = 'm21-pivot'").first()
+    if (r) { const d = JSON.parse(r.data)
+      d.notes = String(d.notes || '') + '\n\nNEXT STEP — LIVE PROFIT DASHBOARD IN THE TRACKER (web + phone):\n1) Targets in the tracker: each person\'s business lines with revenue target a day / a month, gross margin and break-even, copied from the sheet. Darshan and Nameera can edit them any time and give each person different targets; the tracker becomes the master copy.\n2) Real-time actuals: every booking entered in the tracker (seller, business, campaign, sale value, cost) — later filled automatically by the JDAC.in orders API — plus leads, calls and talk time from the CRM.\n3) Filters: Today / Yesterday / This month.\n4) Company view (Darshan, Nameera): gross profit vs ₹69,000 a day and ₹17,25,000 a month, break-even ₹41,000 a day, progress to ₹7 lakh profit; one row per person and per campaign with target vs actual, % achieved, red/amber/green.\n5) Employee view: each person sees only their own target vs actual on their own dashboard (today, yesterday, month), so they know every day where they stand.\n6) Per campaign: ad spend, leads, orders, revenue, gross profit, cost per order, ROAS.\nGaps to close first: bookings not entered yet, cost per order, campaign tag on each order, daily ad spend, talk-time targets, logins for Atmaram and Snehal B.'
+      d.updatedAt = at
+      await DB.prepare("UPDATE legacy_records SET data = ? WHERE tbl = 'tasks' AND legacy_id = ?").bind(JSON.stringify(d), r.legacy_id).run()
+      const C = [['Targets set and editable in the tracker per person and business (from the sheet)', '2026-12-24'], ['"Add booking" entry: seller, business, campaign, sale value, cost', '2026-12-24'], ['Employee dashboard: own target vs actual — Today / Yesterday / This month', '2026-12-27'], ['Company + campaign view for Darshan and Nameera: profit vs ₹7 lakh goal, red/amber/green', '2026-12-27'], ['Daily ad spend per campaign into the tracker', '2026-12-29']]
+      for (let k = 0; k < C.length; k++) await legacyPut(env, 'task_checklist', { taskId: r.legacy_id, title: C[k][0], done: 0, pos: 30 + k, due: C[k][1], assignee_emp: d.assignee_emp, createdAt: at })
+      await mark('mig_pivot_dash_22dec'); dropCache() }
+  } catch (e) { console.error('pivot dash', e?.message) } }
   if (!(await done('mig_shubham_21dec'))) { try { if (await shubhamExit21Dec(env, legacyPut, nowIso)) { await mark('mig_shubham_21dec'); dropCache() } } catch (e) { console.error('shubham', e?.message) } }
   if (!(await done('mig_transkit_21dec'))) { try { if (await transKit21Dec(env, legacyPut, nowIso)) { await mark('mig_transkit_21dec'); dropCache() } } catch (e) { console.error('transkit', e?.message) } }
   // 21 Dec (Darshan): the transporters creative task moves to the Marketing team — Darshan with Himanshu (Balaji kept in CC to use the kit)
