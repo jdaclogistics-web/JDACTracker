@@ -26,7 +26,7 @@ const fmChP=(p,co)=>{const t=p.tiers||{},v=co==='gb'?p.mrp:co==='db'?t.db:t.pro;
 /* owners land on their own website's panel */
 {const _l=ordLoad;ordLoad=async f=>{await _l(f);if(!ORD._fmHome&&ORD.co==='fmcg'&&!isTop()&&!isAdm()){ORD._fmHome=1;const mine=FM.filter(c=>fmPeople(c).includes(S.me));if(mine.length===1){ORD.co=mine[0];ORD.list=[];ORD.at=0;return _l(true)}}}}
 /* website picker: a second dropdown right next to the FMCG company picker */
-function ordSubDD(){if(!isFm(ORD.co))return '';const I=FM_I[ORD.co]||FM_I.fmcg,cnt=c=>c==='fmcg'?ORD.list.length:ORD.list.filter(o=>o.co===c).length;
+function ordSubDD(){if(!isFm(ORD.co)||isMob())return '';const I=FM_I[ORD.co]||FM_I.fmcg,cnt=c=>c==='fmcg'?ORD.list.length:ORD.list.filter(o=>o.co===c).length;
  return `<div class="ccdd fm-dd ${S.fmdd?'open':''}"><button class="ccbtn" data-a="fmDD" aria-haspopup="listbox" aria-expanded="${!!S.fmdd}" style="--cc:${I[2]}"><span class="cctx"><b>${h(I[0])}</b><small>${h(I[1])}</small></span><span class="ccchev">▾</span></button>
  ${S.fmdd?`<div class="ccmenu" role="listbox">${['fmcg',...FM].map(c=>{const [n,d,col]=FM_I[c],own=c==='fmcg'?'':((ORD.own[c]||{}).own||[]).map(fmNm).join(', ');return `<button role="option" class="${ORD.co===c?'on':''}" data-a="fmSub" data-t="${c}" style="--cc:${col}"><span class="ccav">${h(n.slice(0,2).toUpperCase())}</span><span class="cctx"><b>${h(n)}</b><small>${h(d)}${own?' · '+h(own):''}${ORD.co===c?' · '+cnt(c)+' orders':''}</small></span></button>`}).join('')}</div>`:''}</div>`}
 A.fmDD=()=>{S.fmdd=!S.fmdd;S.ocdd=false;render()};
@@ -83,3 +83,8 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 .fm-or{display:grid;grid-template-columns:150px 1fr 1.4fr;gap:8px;align-items:end}.fm-or label{display:grid;gap:3px;font-size:12px;color:#475467}.fm-or select,.fm-or input{border:1px solid #D0D5DD;border-radius:8px;padding:7px 8px;font:inherit}
 @media(max-width:700px){.fm-or{grid-template-columns:1fr}}
 </style>`);
+
+/* phone: the three websites as a chip row under the header (no room for a second dropdown) */
+{const _v=V.orders;V.orders=function(){const x=_v.apply(this,arguments);if(!isMob()||!isFm(ORD.co)||typeof x!=='string')return x;const m='<div class="cmbar"><div class="mtabs">',i=x.indexOf(m);if(i<0)return x;
+ const row=`<div class="fm-chips">${['fmcg',...FM].map(c=>{const [n,,col]=FM_I[c];return `<button class="${ORD.co===c?'on':''}" style="--fc:${col}" data-a="fmSub" data-t="${c}">${h(c==='fmcg'?'All FMCG':n.replace('.in',''))}</button>`}).join('')}</div>`;return x.slice(0,i)+row+x.slice(i)}}
+document.head.insertAdjacentHTML('beforeend',`<style>.fm-chips{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:0 0 8px;padding:2px}.fm-chips::-webkit-scrollbar{display:none}.fm-chips button{flex:none;border:1px solid var(--line,#E4E7EC);background:#fff;border-radius:999px;padding:6px 12px;font:700 12.5px Inter,sans-serif;color:#344054;cursor:pointer}.fm-chips button.on{background:var(--fc);border-color:var(--fc);color:#fff}</style>`);
