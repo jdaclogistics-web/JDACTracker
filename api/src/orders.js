@@ -196,6 +196,14 @@ export function registerOrders(on, { authUser, json, body, HttpError, ADMIN_ROLE
     return json({ ok: true, order: row(await env.DB.prepare('SELECT * FROM sales_orders WHERE id = ?').bind(o.id).first()) })
   })
 
+  // every order of one customer (by mobile) across all companies — shown in the CRM lead window
+  on('GET', '/api/orders/by-mobile', async (env, req, url) => {
+    await setup(env); await authUser(env, req); const m = s(url.searchParams.get('m'), 20).replace(/\D/g, '').slice(-10)
+    if (m.length < 10) return json({ orders: [] })
+    const { results } = await env.DB.prepare("SELECT id, co, inv_no, cust, shop, total, paid, status, created_at FROM sales_orders WHERE substr(replace(replace(mobile, ' ', ''), '+', ''), -10) = ? ORDER BY id DESC LIMIT 30").bind(m).all()
+    return json({ orders: results || [] })
+  })
+
   // ---------- Beat plan (salesman): beats (areas), which customer is in which beat, who covers which beat on which weekday, daily visits ----------
   const bco = (c) => (c === 'fmcg' || !c ? 'rb' : c)
   const istDay = () => ist().toISOString().slice(0, 10)

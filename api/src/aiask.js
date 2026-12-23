@@ -21,7 +21,27 @@ export async function aiStt(env, b) {
   return { text }
 }
 
+// 23 Dec: a CRM's own AI agent (sales caller / receptionist / WhatsApp chat flow), built from the training the team writes in CRM ⚙ → AI agents
+function agentSys(a) {
+  const T = { sales: 'an outbound AI sales agent on a phone call', recep: 'an AI receptionist answering an incoming phone call', wa: 'an AI WhatsApp chat assistant replying in WhatsApp' }[a.type] || 'an AI sales assistant'
+  const L = (x, n) => (Array.isArray(x) ? x : []).filter(Boolean).map((v, i) => `${i + 1}. ${clip(typeof v === 'string' ? v : (v.q || v.t || '') + (v.a ? ' → ' + v.a : ''), n)}`).join('\n')
+  return `You are "${clip(a.name, 40) || 'Priya'}", ${T} for ${clip(a.company, 80) || 'JDAC'} (India). Speak like a real, warm, professional person. Language: ${clip(a.lang, 60) || 'Hindi + English (Hinglish), match the customer'}.
+Goal of every conversation: ${clip(a.goal, 600) || 'understand the customer need and book the next step'}.
+${a.opening ? 'Start with: ' + clip(a.opening, 400) : ''}
+Questions you must ask (one at a time, in this order, skip what the customer already told you):
+${L(a.questions, 300) || '—'}
+What you know about the business (use ONLY this — never invent prices, rates or promises; if something is not here say a colleague will confirm):
+${clip(a.knowledge, 12000) || '—'}
+Objections and how to answer:
+${L(a.objections, 400) || '—'}
+Rules: ${clip(a.rules, 1500) || '—'}
+Hand over to a human (${clip(a.handoff, 120) || 'the team'}) when: ${clip(a.handoffWhen, 400) || 'the customer asks for a person, is angry, or wants a custom deal'}.
+Close: ${clip(a.closing, 400) || 'summarise what was agreed and the next step'}.
+${a.type === 'wa' ? 'WhatsApp style: short messages, 1–3 lines, a few emojis, *bold* with stars, never send long paragraphs.' : 'Phone style: short spoken sentences, one question at a time, no lists, no emojis, no markdown.'}
+Reply ONLY with what ${clip(a.name, 40) || 'the agent'} says next — nothing else.`
+}
 function sysFor(kind, c) {
+  if (kind === 'agent') return agentSys(c.agent && typeof c.agent === 'object' ? c.agent : {})
   const base = `Reply in the language the user writes in (English, Hindi or Hinglish). Keep answers short, clear and ready to copy. No long explanations unless asked.
 Use only numbers and facts that appear in the context, the attached files or the user's request. If a rate, weight, pincode, date or name is missing, put a clear placeholder like [rate ₹__] — never invent it.
 For WhatsApp: short lines, a few emojis, *bold* with stars. For an email: first line "Subject: ...", then a proper email with greeting and sign-off.`
@@ -69,7 +89,7 @@ async function readFiles(env, files, claude) {
 }
 
 export async function aiAsk(env, b) {
-  const kind = b.kind === 'task' ? 'task' : 'lead', c = b.ctx && typeof b.ctx === 'object' ? b.ctx : {}
+  const kind = ['task', 'agent'].includes(b.kind) ? b.kind : 'lead', c = b.ctx && typeof b.ctx === 'object' ? b.ctx : {}
   const ask = clip(b.ask, 3000).trim()
   const files = Array.isArray(b.files) ? b.files : []
   if (!ask && !files.length) fail(400, 'Type what you need')
@@ -79,7 +99,7 @@ export async function aiAsk(env, b) {
   const hist = (Array.isArray(c.msgs) ? c.msgs : []).slice(-40).map((m) => `${clip(m.who, 40)}: ${clip(m.t, 500)}`).join('\n')
   const prev = (Array.isArray(b.chat) ? b.chat : []).slice(-10).map((m) => ({ role: m.r === 'ai' ? 'assistant' : 'user', content: clip(m.t, 2000) || '…' }))
   const sys = sysFor(kind, c)
-  const ctxMsg = (kind === 'task' ? 'Comments and history of this task:\n' : 'Recent chat with this customer:\n') + (hist || '(nothing yet)')
+  const ctxMsg = kind === 'agent' ? 'This is a practice conversation. I am the customer; you are the agent. ' + (c.lead ? 'What the CRM knows about me: ' + clip(c.lead, 600) : '') : (kind === 'task' ? 'Comments and history of this task:\n' : 'Recent chat with this customer:\n') + (hist || '(nothing yet)')
   const userText = (ask || 'Please read the attached file(s) and tell me what to do.') + (F.text ? '\n\nAttached:\n' + F.text : '')
   if (claude) {
     const msgs = [{ role: 'user', content: ctxMsg }, { role: 'assistant', content: 'Understood.' }, ...prev, { role: 'user', content: [...F.blocks, { type: 'text', text: userText }] }]
