@@ -50,7 +50,11 @@ export function registerOrders(on, { authUser, json, body, HttpError, ADMIN_ROLE
   const products = async (env, co) => FMCG.includes(co) || co === 'fmcg' ? (await fmcgBase(env)).map((p) => chPrice(p, co === 'fmcg' ? 'rb' : co)) : get(env, 'products_' + co, [])
   const owners = async (env) => ({ ...OWNERS, ...(await get(env, 'owners', {})) })
   const meKey = (me) => String(me.name || '').trim().split(/\s+/)[0].toLowerCase()
-  const stages = async (env, co) => get(env, 'stages_' + (co === 'fmcg' ? 'rb' : co), STAGES[co] || STAGES.gb)
+  const KIND = { goods: STAGES.rb, service: STAGES.studios }
+  const customCos = async (env) => { const L = await get(env, 'cos', []); return Array.isArray(L) ? L : [] }
+  const stdOf = async (env, co) => STAGES[co] || (KIND[((await customCos(env)).find((x) => x.k === co) || {}).kind] || STAGES.gb)
+  const stages = async (env, co) => get(env, 'stages_' + (co === 'fmcg' ? 'rb' : co), await stdOf(env, co))
+  const knownCo = async (env, co) => COS.includes(co) || (await customCos(env)).some((x) => x.k === co)
   const isAdm = (me) => ADMIN_ROLES.includes(me.role) || /director|manager/i.test(me.designation || '') || /^(darshan|nameera)/i.test(me.name || '')
   const fail = (s, m) => { throw new HttpError(s, m) }
   // GB-2612-0001: company · year+month · running number for that month
@@ -136,7 +140,7 @@ export function registerOrders(on, { authUser, json, body, HttpError, ADMIN_ROLE
     const { results } = co === 'fmcg' ? await env.DB.prepare("SELECT * FROM sales_orders WHERE co IN ('gb', 'rb', 'db') AND created_at >= ? ORDER BY id DESC LIMIT 3000").bind(since).all() : await env.DB.prepare('SELECT * FROM sales_orders WHERE co = ? AND created_at >= ? ORDER BY id DESC LIMIT 2000').bind(co, since).all()
     const all = url.searchParams.get('all') === '1' // money view: every company, light rows
     if (all) { const { results: R } = await env.DB.prepare('SELECT id, co, status, total, gst, paid, dlv_cost, created_at, src, by_name FROM sales_orders WHERE created_at >= ? ORDER BY id DESC LIMIT 20000').bind(since).all(); return json({ rows: R, stages: STAGES }, 200, { 'Cache-Control': 'no-store' }) }
-    return json({ orders: results.map(row), products: await products(env, co), stages: await stages(env, co), access: await get(env, 'access', { full: [], sales: ['atmaram'] }), woo: !!(await get(env, 'woo_secret_' + co, null)), imported: FMCG.includes(co) || co === 'fmcg' ? { from: 'JDAC Sales price list · ACTIVE' } : await get(env, 'imported_' + co, null), cats: await get(env, 'cats_' + (FMCG.includes(co) || co === 'fmcg' ? 'fmcg' : co), null), owners: await owners(env), seller: await get(env, 'seller_' + co, co === 'gb' ? { n: 'GovaaBazaar', addr: 'Porvorim, Goa', gstin: '', ph: '+91 90962 77701' } : {}) }, 200, { 'Cache-Control': 'no-store' })
+    return json({ orders: results.map(row), products: await products(env, co), stages: await stages(env, co), access: await get(env, 'access', { full: [], sales: ['atmaram'] }), woo: !!(await get(env, 'woo_secret_' + co, null)), cos: await customCos(env), imported: FMCG.includes(co) || co === 'fmcg' ? { from: 'JDAC Sales price list · ACTIVE' } : await get(env, 'imported_' + co, null), cats: await get(env, 'cats_' + (FMCG.includes(co) || co === 'fmcg' ? 'fmcg' : co), null), owners: await owners(env), seller: await get(env, 'seller_' + co, co === 'gb' ? { n: 'GovaaBazaar', addr: 'Porvorim, Goa', gstin: '', ph: '+91 90962 77701' } : {}) }, 200, { 'Cache-Control': 'no-store' })
   })
 
   on('POST', '/api/orders', async (env, req) => {
@@ -148,7 +152,7 @@ export function registerOrders(on, { authUser, json, body, HttpError, ADMIN_ROLE
     const mobile = s(b.mobile, 20).replace(/[^\d+]/g, ''); if (mobile && mobile.replace(/\D/g, '').length < 10) fail(400, 'Mobile number looks short')
     const P = price(b.items, await products(env, co), true); if (!P.items.length) fail(400, 'Add at least one product')
     const disc = Math.min(P.total, Math.max(0, r2(b.disc)))
-    if (!COS.includes(co)) fail(400, 'Unknown company')
+    if (!(await knownCo(env, co))) fail(400, 'Unknown company')
     const st = await stages(env, co)
     const id = await insert(env, { co, status: b.status && st.s.includes(b.status) ? b.status : st.s[0], src: src0, ext_id: ext, cust, mobile, shop: s(b.shop, 120), address: s(b.address, 400), city: s(b.city, 60), gstin: s(b.gstin, 20).toUpperCase(),
       items: P.items, sub: P.sub, gst: P.gst, total: r2(P.total - disc), disc, pay: s(b.pay, 40), paid: !!b.paid, wh: s(b.wh || (co === 'gb' ? 'Goa · Porvorim' : ''), 60), note: s(b.note, 600), by_emp: me.id, by_name: me.name })
@@ -188,6 +192,35 @@ export function registerOrders(on, { authUser, json, body, HttpError, ADMIN_ROLE
     return json({ ok: true, order: row(await env.DB.prepare('SELECT * FROM sales_orders WHERE id = ?').bind(o.id).first()) })
   })
 
+  // ---------- Beat plan (salesman): beats (areas), which customer is in which beat, who covers which beat on which weekday, daily visits ----------
+  const bco = (c) => (c === 'fmcg' || !c ? 'rb' : c)
+  const istDay = () => ist().toISOString().slice(0, 10)
+  const beatData = async (env, co) => ({ beats: [], tags: {}, extra: [], plan: {}, ...(await get(env, 'beat_' + co, {})) })
+  on('GET', '/api/beats', async (env, req, url) => {
+    await setup(env); await authUser(env, req); const co = bco(s(url.searchParams.get('co'), 10)), B = await beatData(env, co), V = {}
+    for (let i = 0; i < 14; i++) { const d = new Date(ist().getTime() - i * 864e5).toISOString().slice(0, 10), v = await get(env, 'beatv_' + co + '_' + d, null); if (v) V[d] = v }
+    return json({ ...B, visits: V, today: istDay() })
+  })
+  on('POST', '/api/beats', async (env, req) => {
+    await setup(env); const me = await authUser(env, req), b = await body(req), co = bco(s(b.co, 10)), B = await beatData(env, co), key = 'beat_' + co
+    const mine = meKey(me), O = (await owners(env))[co] || { own: [], team: [] }, boss = isAdm(me) || O.own.includes(mine)
+    if (b.beat) { const n = s(b.beat.n, 40); if (!n) fail(400, 'Give the beat a name')
+      if (b.beat.del) { if (!boss) fail(403, 'Only the owner deletes a beat'); B.beats = B.beats.filter((x) => x.n !== n); for (const k in B.tags) if (B.tags[k] === n) delete B.tags[k] }
+      else if (!B.beats.some((x) => x.n === n)) B.beats.push({ n, area: s(b.beat.area, 80), by: mine })
+      await put(env, key, B); return json({ ok: true, ...B }) }
+    if (b.tag) { const k = s(b.tag.k, 80); if (!k) fail(400, 'No customer'); const n = s(b.tag.beat, 40); if (n) B.tags[k] = n; else delete B.tags[k]; await put(env, key, B); return json({ ok: true, ...B }) }
+    if (b.cust) { const c = { k: (s(b.cust.mobile, 20).replace(/\D/g, '').slice(-10)) || s(b.cust.shop || b.cust.n, 80).toLowerCase(), shop: s(b.cust.shop || b.cust.n, 80), cust: s(b.cust.n || b.cust.shop, 80), mobile: s(b.cust.mobile, 20), city: s(b.cust.city, 60), address: s(b.cust.address, 200), by: mine }
+      if (!c.shop) fail(400, 'Shop name needed'); B.extra = B.extra.filter((x) => x.k !== c.k).concat(c).slice(-3000); if (b.cust.beat) B.tags[c.k] = s(b.cust.beat, 40); await put(env, key, B); return json({ ok: true, ...B }) }
+    if (b.plan) { const who = s(b.plan.who, 40).toLowerCase() || mine; if (who !== mine && !boss) fail(403, 'Only the owner plans someone else\'s beats')
+      const day = Number(b.plan.day); if (!(day >= 0 && day <= 6)) fail(400, 'Day 0–6'); B.plan[who] = B.plan[who] || {}; B.plan[who][day] = (Array.isArray(b.plan.beats) ? b.plan.beats : []).map((x) => s(x, 40)).filter(Boolean).slice(0, 6)
+      await put(env, key, B); return json({ ok: true, ...B }) }
+    if (b.visit) { const d = istDay(), vk = 'beatv_' + co + '_' + d, V = await get(env, vk, {}), k = s(b.visit.k, 80); if (!k) fail(400, 'No customer')
+      const res = ['visited', 'order', 'closed', 'no_order', 'later'].includes(b.visit.res) ? b.visit.res : 'visited'
+      V[k] = { res, by: mine, at: now(), note: s(b.visit.note, 300), ...(b.visit.loc && typeof b.visit.loc === 'object' ? { loc: { la: Number(b.visit.loc.la) || 0, lo: Number(b.visit.loc.lo) || 0 } } : {}) }
+      await put(env, vk, V); return json({ ok: true, day: d, visits: V }) }
+    fail(400, 'Nothing to save')
+  })
+
   // catalogue + website link (admins)
   on('POST', '/api/orders-settings', async (env, req) => {
     await setup(env); const me = await authUser(env, req), b = await body(req), co = s(b.co || 'gb', 10)
@@ -202,6 +235,10 @@ export function registerOrders(on, { authUser, json, body, HttpError, ADMIN_ROLE
     if (b.seller && typeof b.seller === 'object') { const v = { n: s(b.seller.n, 120), addr: s(b.seller.addr, 300), gstin: s(b.seller.gstin, 20).toUpperCase(), ph: s(b.seller.ph, 40) }; await put(env, 'seller_' + co, v); return json({ ok: true, seller: v }) }
     if (b.stages && Array.isArray(b.stages.s)) { const L = [...new Set(b.stages.s.map((x) => s(x, 40)).filter(Boolean))].slice(0, 15); if (L.length < 2) fail(400, 'At least two stages'); const v = { s: L, done: (b.stages.done || []).filter((x) => L.includes(x)), x: (b.stages.x || []).filter((x) => L.includes(x)) }; await put(env, 'stages_' + co, v); return json({ ok: true, stages: v }) }
     if (b.access && typeof b.access === 'object') { const k = (a) => [...new Set((Array.isArray(a) ? a : []).map((x) => s(x, 40)).filter(Boolean))].slice(0, 100); const v = { full: k(b.access.full), sales: k(b.access.sales) }; await put(env, 'access', v); return json({ ok: true, access: v }) }
+    if (b.addCo) { const n = s(b.addCo.n, 60); if (!n) fail(400, 'Company name needed'); const L = await customCos(env)
+      let k = n.toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 8) || 'co'; while (COS.includes(k) || L.some((x) => x.k === k) || k === 'fmcg') k = k.slice(0, 6) + Math.floor(Math.random() * 90 + 10)
+      const c = { k, n, c: /^#[0-9a-f]{6}$/i.test(b.addCo.c || '') ? b.addCo.c : '#24408E', kind: b.addCo.kind === 'service' ? 'service' : 'goods' }
+      L.push(c); await put(env, 'cos', L.slice(0, 30)); return json({ ok: true, cos: L, co: c }) }
     if (b.owners && typeof b.owners === 'object') { const k = (a) => [...new Set((Array.isArray(a) ? a : []).map((x) => s(x, 40).toLowerCase()).filter(Boolean))].slice(0, 40), v = {}
       for (const c of FMCG) if (b.owners[c]) v[c] = { own: k(b.owners[c].own), team: k(b.owners[c].team) }
       const cur = await owners(env); await put(env, 'owners', { ...cur, ...v }); return json({ ok: true, owners: { ...cur, ...v } }) }

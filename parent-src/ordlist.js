@@ -25,7 +25,7 @@ A.ordDtCustom=()=>{const f=val('odtF'),t=val('odtT');if(!f&&!t)return toast('Pic
  const b=isMob()?`<button class="cmdm ${on?'on':''}" data-a="ordDt" aria-label="Order date: ${h(ordDtLabel())}" title="${h(ordDtLabel())}">📅</button>`:`<button class="btn sm sec ord-dt ${on?'on':''}" data-a="ordDt" title="Filter by order date">📅 ${h(ordDtLabel())}</button>${on&&!isMob()?`<button class="btn sm sec" data-a="ordDtSet" data-k="all" aria-label="Clear date filter">✕</button>`:''}`;
  const i=x.indexOf('data-a="ordF"');if(i<0)return x;const j=x.lastIndexOf('<button',i);return j<0?x:x.slice(0,j)+b+x.slice(j)}}
 /* ---------- List with Group by ---------- */
-const ordgVal=(o,g)=>{switch(g){case 'status':return [o.status,o.status,ordTag(o.status)];
+var ordgVal=(o,g)=>{switch(g){case 'status':return [o.status,o.status,ordTag(o.status)];
  case 'co':{const I=typeof FM_I!=='undefined'&&FM_I[o.co];const c=ordCoI(o.co);return [o.co,I?I[0]+' · '+I[1]:c[1],I?I[2]:c[2]]}
  case 'cust':{const n=o.shop||o.cust||'—';return [n.toLowerCase(),n,'#475467']}
  case 'by':{const n=o.by_name||'Website / not known';return [n,n,'#2F6BE0']}
@@ -39,11 +39,11 @@ const ordgName=g=>(ORDG.find(x=>x[0]===g)||[g,g])[1];
 {const _l=ordList;ordList=function(L,emp){const GL=ordgGet().filter(g=>ORDG.some(x=>x[0]===g));
  const bar=`<div class="tkg-bar ordg-bar" aria-label="Group by"><span class="tkg-l">Group by</span>
   ${GL.length?GL.map((k,i)=>`${i?'<span class="tkg-then" aria-hidden="true">›</span>':''}<span class="tkg-pill"><i class="tkg-n">${i+1}</i>${ordgName(k)}<button data-a="ordgRm" data-g="${k}" aria-label="Stop grouping by ${ordgName(k)}">✕</button></span>`).join(''):`<span class="tkg-empty">Pick a level to group the list — add more for sub-groups</span>`}
-  <span class="sp"></span>${GL.length?`<button class="tkg-x" data-a="ordgClear">Clear</button>`:''}
+  <span class="sp"></span>${GL.some(g=>['status','asg','pay'].includes(g))?'<small class="xs mut hide-m">Drag a row onto a heading to move it</small>':''}${GL.length?`<button class="tkg-x" data-a="ordgClear">Clear</button>`:''}
   <span class="tkg-add"><select data-ch="ordgPick" aria-label="Add a group level"><option value="">＋ Add level</option>${ORDG.filter(([k])=>!GL.includes(k)&&(k!=='co'||ORD.co==='fmcg')).map(([k,l])=>`<option value="${k}">${l}</option>`).join('')}</select></span></div>`;
  if(!L.length||!GL.length)return bar+_l(L,emp);
  const full=_l(L,emp),th=(full.match(/<thead>[\s\S]*?<\/thead>/)||[''])[0],cols=(th.match(/<th/g)||[]).length||9;
- const rowOf=new Map();L.forEach(o=>{const m=_l([o],emp).match(/<tbody>([\s\S]*)<\/tbody>/);rowOf.set(o.id,m?m[1]:'')});
+ const rowOf=new Map();L.forEach(o=>{const m=_l([o],emp).match(/<tbody>([\s\S]*)<\/tbody>/);rowOf.set(o.id,m?m[1].replace('<tr data-a="ordOpen"','<tr draggable="true" class="ordg-r" data-a="ordOpen"'):'')});
  const ord=g=>g==='day'?(a,b)=>b.k.localeCompare(a.k):g==='status'?(a,b)=>ORD.st.s.indexOf(a.k)-ORD.st.s.indexOf(b.k):(a,b)=>b.T.length-a.T.length||String(a.l).localeCompare(String(b.l));
  const nest=(T,lv,pre)=>{if(lv>=GL.length)return T.map(o=>rowOf.get(o.id)).join('');const g=GL[lv],M=new Map();
   T.forEach(o=>{const [k,l,c]=ordgVal(o,g);if(!M.has(k))M.set(k,{k,l,c,T:[]});M.get(k).T.push(o)});
@@ -54,7 +54,19 @@ A.ordgRm=e=>{ordgSet(ordgGet().filter(g=>g!==e.dataset.g));render()};
 A.ordgClear=()=>{ordgSet([]);render()};
 A.ordgFold=e=>{const k=e.dataset.k;ORD.fold[k]=!ORD.fold[k];render()};
 document.addEventListener('change',e=>{const t=e.target;if(t&&t.dataset&&t.dataset.ch==='ordgPick'&&t.value){const L=ordgGet();if(!L.includes(t.value))L.push(t.value);ordgSet(L);render()}});
+/* drag a row onto a Stage / Assigned to / Payment heading to change it */
+let ORDG_DRAG=null;
+document.addEventListener('dragstart',e=>{const r=e.target.closest&&e.target.closest('.ordg-t tr.ordg-r');if(!r)return;ORDG_DRAG=r.dataset.id;r.classList.add('dragging');try{e.dataTransfer.setData('text/plain',r.dataset.id);e.dataTransfer.effectAllowed='move'}catch(x){}});
+document.addEventListener('dragend',()=>{ORDG_DRAG=null;document.querySelectorAll('.ordg-t .dragging,.ordg-t .drop').forEach(x=>x.classList.remove('dragging','drop'))});
+const ordgTgt=e=>{const t=e.target.closest&&e.target.closest('.ordg-t tr.tkg-h');if(!t)return null;const seg=String(t.dataset.k).split('|').pop(),i=seg.indexOf(':');const g=seg.slice(0,i),k=seg.slice(i+1);return ['status','asg','pay'].includes(g)?{t,g,k}:null};
+document.addEventListener('dragover',e=>{if(!ORDG_DRAG)return;const x=ordgTgt(e);document.querySelectorAll('.ordg-t .drop').forEach(y=>y!==(x&&x.t)&&y.classList.remove('drop'));if(!x)return;e.preventDefault();x.t.classList.add('drop')});
+document.addEventListener('drop',async e=>{if(!ORDG_DRAG)return;const x=ordgTgt(e);if(!x)return;e.preventDefault();const o=ORD.list.find(y=>y.id==ORDG_DRAG);ORDG_DRAG=null;if(!o)return;
+ try{if(x.g==='status'){if(o.status===x.k)return;if(typeof ordSales==='function'&&ordSales())return toast('Only the order team changes the stage');const r=await ordApi('POST','/api/orders/'+o.id,{status:x.k});Object.assign(o,r.order||{status:x.k});toast(o.inv_no+' → '+x.k)}
+  else if(x.g==='asg'){const v=x.k==='_'?'':x.k;if(typeof fmOwner==='function'&&!fmOwner(o.co))return toast('Only the website owner assigns orders');const r=await ordApi('POST','/api/orders/'+o.id,{asg:v,asgName:typeof fmNm==='function'?fmNm(v):v});Object.assign(o,r.order||{asg:v||null});toast(v?'Assigned to '+fmNm(v):'Unassigned')}
+  else if(x.g==='pay'){const v=x.k==='1';if(!!o.paid===v)return;const r=await ordApi('POST','/api/orders/'+o.id,{paid:v,pay:v?'Cash':''});Object.assign(o,r.order||{paid:v});toast(v?'Marked paid':'Marked unpaid')}
+  render()}catch(er){toast(er.message||'Could not change')}});
 document.head.insertAdjacentHTML('beforeend',`<style>
+.ordg-t tr.ordg-r{cursor:grab}.ordg-t tr.dragging{opacity:.45}.ordg-t tr.tkg-h.drop td{outline:2px dashed var(--gc);outline-offset:-3px}
 .ordg-bar{margin-bottom:8px}.ordg-t tr.tkg-h td{background:color-mix(in srgb,var(--gc) 7%,#fff);cursor:pointer;padding-left:calc(10px + var(--lv)*18px)}
 .ordg-t tr.tkg-h td i{display:inline-block;width:9px;height:9px;border-radius:3px;margin:0 6px 0 4px}.ordg-t tr.tkg-h td>span:not(.tkg-ar){font-weight:700;color:#667085;margin-left:4px}.ordg-t tr.tkg-h td small{margin-left:8px;color:#667085}.ordg-t tr.tkg-h td small.bad{color:#B45309}
 .ord-dt.on{background:#EEF2FB;border-color:#2F6BE0;color:#1D4ED8}

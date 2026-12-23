@@ -64,7 +64,7 @@ function ordKc(o,mob){const tg=ordTag(o.status),pcs=o.items.reduce((a,i)=>a+i.qt
  <div class="cmf"><span class="cmo">${mob?`<b class="ordc-t">${inr(o.total)}</b><span class="oc-pay ${o.paid?'ok':''}">${o.paid?'Paid':'Unpaid'}</span><small class="ordc-a">${ordAgo(o.created_at)}${o.mode?' · '+(o.mode==='jdac'?'🚚':'🛵'):''}</small>`:`${av(o.by_name||'?','s')}${h(String(o.by_name||'').split(' ')[0])}`}</span><span class="sp"></span>${wa?`<a class="cmb wa" href="${wa}" target="_blank" rel="noopener" data-stop="1" title="WhatsApp">${ic('chat')}</a>`:''}${o.mobile?`<a class="cmb call" href="tel:${h(o.mobile)}" data-stop="1" title="Call">${ic('phone')}</a>`:''}</div></div>`}
 V.orders=()=>{if(!ordFull()&&!ordSales())return page('Orders')+empty('Not for your login');
  if((ORD.lco!==ORD.co||!ORD.at)&&!ORD.busy)setTimeout(()=>ordLoad(true),0);
- const mob=isMob(),sales=ordSales(),co=ordCoI(ORD.co),L0=ORD.list,v=sales?'board':(S.ov||'board');
+ const mob=isMob(),sales=ordSales(),co=ordCoI(['gb','rb','db'].includes(ORD.co)?'fmcg':ORD.co),L0=ORD.list,v=sales?(['board','shops','beat'].includes(S.ov)?S.ov:(typeof isFm==='function'&&isFm(ORD.co)?'beat':'board')):(S.ov||'board');
  const open=L0.filter(ordOpenSt),unp=L0.filter(o=>!o.paid&&!ORD.st.x.includes(o.status)),today=L0.filter(o=>new Date(o.created_at).toDateString()===new Date().toDateString());
  const sub=`${open.length} open · ${inr(unp.reduce((a,o)=>a+o.total,0))} to collect`;
  const dd=`<div class="ccdd ${S.ocdd?'open':''}">${sales?`<div class="ccbtn static" style="--cc:${co[2]}"><span class="ccav">${h(co[1].slice(0,2).toUpperCase())}</span><span class="cctx"><b>${h(co[1])} · My orders</b><small>${today.length} today</small></span></div>`:`<button class="ccbtn" data-a="ordDD" aria-haspopup="listbox" aria-expanded="${!!S.ocdd}" style="--cc:${co[2]}"><span class="ccav">${h(co[1].slice(0,2).toUpperCase())}</span><span class="cctx"><b>${h(co[1])} · Orders</b><small>${h(sub)}</small></span><span class="ccchev">▾</span></button>
@@ -73,14 +73,15 @@ V.orders=()=>{if(!ordFull()&&!ordSales())return page('Orders')+empty('Not for yo
  const q=`<input data-in="ordq" value="${h(ORD.q)}" placeholder="${mob?'Search orders':'Search orders — name, mobile, invoice, AWB, product…'}" autocomplete="off">`;
  const stCnt=k=>L0.filter(o=>o.status===k).length,cols=ORD.st.s;
  const filt=k=>`<button class="btn sm sec ${ORD.f===k?'on':''}" data-a="ordF" data-t="${h(k)}">${{open:'Open',unpaid:'💰 Unpaid',all:'All'}[k]||h(k)}</button>`;
- const chan=ORD.co==='gb'||ORD.co==='rb'?`<button class="btn sm sec" data-a="ordChP">🏷 ${h(ORD.ch==='all'?'All channels':ORD.ch)} ▾</button>`:'';
+ const chan=false?`<button class="btn sm sec" data-a="ordChP">🏷 ${h(ORD.ch==='all'?'All channels':ORD.ch)} ▾</button>`:'';
  const L=ordFilt(v==='board'),emp=`<div class="empty">${ORD.busy?'Loading orders…':(L0.length?'No orders match':'No orders yet — tap New order')}</div>`;
  if(mob){
-  const tabs=sales?'':`<div class="cmbar"><div class="mtabs">${[['money','📊','Insights'],['board','','Orders'],['shops','','Customers'],['inv','','Accounts'],['price','','Products']].map(([k,e,l])=>`<button class="${v===k?'on':''}" data-a="ordV" data-t="${k}">${e?`<span>${e}</span>`:''}<span>${l}</span></button>`).join('')}</div><span class="sp"></span><button class="btn sm mcrfab" data-a="ordNew">New order</button></div>`;
-  const hd=`<div class="mcrh"><div class="cmhrow">${dd}${setB}</div><div class="mcrq">${q}${ORD.co==='gb'?`<button class="cmdm" data-a="ordChP" aria-label="Channel">🏷</button>`:''}<button class="cmdm ${ORD.f==='unpaid'?'on':''}" data-a="ordF" data-t="${ORD.f==='unpaid'?'open':'unpaid'}" aria-label="Unpaid">💰</button></div></div>`;
+  const fmM=typeof isFm==='function'&&isFm(ORD.co);const tabs=sales&&!fmM?'':`<div class="cmbar"><div class="mtabs">${(sales?[['beat','📍',"Today's beat"],['board','','My orders'],['shops','','Customers']]:[['money','📊','Insights'],['board','','Orders'],['shops','','Customers'],['inv','','Accounts'],['price','','Products']].concat(fmM?[['beat','📍','Beats']]:[])).map(([k,e,l])=>`<button class="${v===k?'on':''}" data-a="ordV" data-t="${k}">${e?`<span>${e}</span>`:''}<span>${l}</span></button>`).join('')}</div><span class="sp"></span><button class="btn sm mcrfab" data-a="ordNew">New order</button></div>`;
+  const hd=`<div class="mcrh"><div class="cmhrow">${dd}${typeof ordSubDD==='function'?ordSubDD():''}${setB}</div><div class="mcrq">${q}${ORD.co==='gb'?`<button class="cmdm" data-a="ordChP" aria-label="Channel">🏷</button>`:''}<button class="cmdm ${ORD.f==='unpaid'?'on':''}" data-a="ordF" data-t="${ORD.f==='unpaid'?'open':'unpaid'}" aria-label="Unpaid">💰</button></div></div>`;
   if(v==='money')return `<div class="cmwrap ordx">${hd}${tabs}${ordMoney()}</div>`;
   if(v==='shops')return `<div class="cmwrap ordx">${hd}${tabs}${ordShops()}</div>`;
   if(v==='price')return `<div class="cmwrap ordx">${hd}${tabs}${ordPriceTab()}</div>`;
+  if(v==='beat')return `<div class="cmwrap ordx">${hd}${tabs}${ordBeat()}</div>`;
   if(v==='inv')return `<div class="cmwrap ordx">${hd}${tabs}${ordInvs(L,emp)}</div>`;
   if(v==='list')return `<div class="cmwrap ordx">${hd}${tabs}<div class="cmlay board"><div class="mleads">${L.map(o=>ordKc(o,1)).join('')||emp}</div></div></div>`;
   const tot=L0.length||1,bar=cols.map(k=>{const n=stCnt(k);return n?`<i style="flex:${n};background:${ordTag(k)}"></i>`:''}).join('')||'<i style="flex:1;background:#E4E7EC"></i>';
@@ -88,13 +89,14 @@ V.orders=()=>{if(!ordFull()&&!ordSales())return page('Orders')+empty('Not for yo
    <div class="mpts"><div class="mpt" style="--c:#2563C9;--b:#EFF4FF"><b>${today.length}</b><span>Today</span></div><div class="mpt" style="--c:#C2410C;--b:#FFF4ED"><b>${open.length}</b><span>Open</span></div><div class="mpt" style="--c:#B45309;--b:#FFFAEB"><b>${unp.length}</b><span>Unpaid</span></div><div class="mpt" style="--c:#1F9D55;--b:#ECFDF3"><b>${L0.filter(o=>ORD.st.done.includes(o.status)).length}</b><span>Done</span></div></div></div>`;
   const chips=`<div class="mstg"><button class="${ORD.f==='open'||ORD.f==='all'?'on':''}" data-a="ordF" data-t="${ORD.f==='open'?'all':'open'}" style="--c:#24408E"><i></i>${ORD.f==='all'?'All':'Open'}<b>${ORD.f==='all'?L0.length:open.length}</b></button>${cols.map(k=>`<button class="${ORD.f===k?'on':''}" data-a="ordF" data-t="${h(k)}" style="--c:${ordTag(k)}"><i></i>${h(k)}<b>${stCnt(k)}</b></button>`).join('')}</div>`;
   return `<div class="cmwrap ordx">${hd}${tabs}<div class="cmlay board">${pipe}${chips}<div class="mleads">${L.map(o=>ordKc(o,1)).join('')||emp}</div></div>${sales?`<button class="btn mcrfab ordfab" data-a="ordNew">＋ New order</button>`:''}</div>`}
- const hd=`<div class="c5h"><div class="c5l">${dd}${setB}<div class="usq">${q}</div></div></div>`;
- const tabs=`<div class="cmbar">${sales?'':`<div class="cseg" role="tablist">${[['money','Dashboard'],['board','Board'],['list','List'],['shops','Customers'],['inv','Accounts'],['price','Products & services']].map(([k,l])=>`<button class="${v===k?'on':''}" data-a="ordV" data-t="${k}" role="tab" aria-selected="${v===k}"><span>${l}</span></button>`).join('')}</div>`}
-  <span class="sp"></span>${v==='board'?'<span class="xs mut hide-m">Drag a card to change its stage</span>':''}${v!=='money'&&v!=='shops'&&v!=='price'?`${filt('open')}${filt('unpaid')}${filt('all')}${chan}`:''}${ORD.co==='rb'&&v!=='money'?`<button class="btn sm sec" data-a="ordWh">🏭 ${h({all:'All warehouses',goa:'Goa',nashik:'Nashik'}[ORD.wh||'all'])} ▾</button>`:''}<button class="btn sm" data-a="ordNew">New order</button></div>`;
+ const hd=`<div class="c5h"><div class="c5l">${dd}${typeof ordSubDD==='function'?ordSubDD():''}${setB}<div class="usq">${q}</div></div></div>`;
+ const fmT=typeof isFm==='function'&&isFm(ORD.co);const tabs=`<div class="cmbar">${sales&&!fmT?'':`<div class="cseg" role="tablist">${(sales?[['beat',"Today's beat"],['board','My orders'],['shops','Customers']]:[['money','Dashboard'],['board','Board'],['list','List'],['shops','Customers'],['inv','Accounts'],['price','Products & services']].concat(fmT?[['beat','Beat plan']]:[])).map(([k,l])=>`<button class="${v===k?'on':''}" data-a="ordV" data-t="${k}" role="tab" aria-selected="${v===k}"><span>${l}</span></button>`).join('')}</div>`}
+  <span class="sp"></span>${v==='board'?'<span class="xs mut hide-m">Drag a card to change its stage</span>':''}${v!=='money'&&v!=='shops'&&v!=='price'&&v!=='beat'?`${filt('open')}${filt('unpaid')}${filt('all')}${chan}`:''}${(ORD.co==='rb'||ORD.co==='fmcg'||ORD.co==='db')&&v!=='money'&&v!=='beat'?`<button class="btn sm sec" data-a="ordWh">🏭 ${h({all:'All warehouses',goa:'Goa',nashik:'Nashik'}[ORD.wh||'all'])} ▾</button>`:''}<button class="btn sm" data-a="ordNew">New order</button></div>`;
  let body;
  if(v==='money')body=ordMoney();
  else if(v==='shops')body=ordShops();
  else if(v==='price')body=ordPriceTab();
+ else if(v==='beat')body=ordBeat();
  else if(v==='inv')body=ordInvs(L,emp);
  else if(v==='list')body=ordList(L,emp);
  else if(v==='feed')body=`<div class="ord-feed">${L.map(ordCard).join('')||emp}</div>`;

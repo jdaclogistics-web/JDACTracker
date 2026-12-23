@@ -25,12 +25,13 @@ const fmChP=(p,co)=>{const t=p.tiers||{},v=co==='gb'?p.mrp:co==='db'?t.db:t.pro;
  return r}}
 /* owners land on their own website's panel */
 {const _l=ordLoad;ordLoad=async f=>{await _l(f);if(!ORD._fmHome&&ORD.co==='fmcg'&&!isTop()&&!isAdm()){ORD._fmHome=1;const mine=FM.filter(c=>fmPeople(c).includes(S.me));if(mine.length===1){ORD.co=mine[0];ORD.list=[];ORD.at=0;return _l(true)}}}}
-/* sub-panel bar under the header */
-{const _v=V.orders;V.orders=function(){let x=_v.apply(this,arguments);if(!isFm(ORD.co)||typeof x!=='string')return x;
- const cnt=c=>c==='fmcg'?ORD.list.length:ORD.list.filter(o=>o.co===c).length;
- const bar=`<div class="fm-sub" role="tablist">${['fmcg',...FM].map(c=>{const [n,d,col]=FM_I[c],own=c==='fmcg'?'':((ORD.own[c]||{}).own||[]).map(fmNm).join(', ');return `<button role="tab" class="${ORD.co===c?'on':''}" style="--fc:${col}" data-a="fmSub" data-t="${c}"><b>${h(n)}</b><small>${h(d)}${own?' · '+h(own):''}</small>${ORD.co===c?`<em>${cnt(c)}</em>`:''}</button>`}).join('')}</div>`;
- for(const m of ['<div class="cseg"','<div class="mtabs"']){const i=x.indexOf(m);if(i>=0)return x.slice(0,i)+bar+x.slice(i)}return x}}
-A.fmSub=e=>A.ordCo({dataset:{t:e.dataset.t}});
+/* website picker: a second dropdown right next to the FMCG company picker */
+function ordSubDD(){if(!isFm(ORD.co))return '';const I=FM_I[ORD.co]||FM_I.fmcg,cnt=c=>c==='fmcg'?ORD.list.length:ORD.list.filter(o=>o.co===c).length;
+ return `<div class="ccdd fm-dd ${S.fmdd?'open':''}"><button class="ccbtn" data-a="fmDD" aria-haspopup="listbox" aria-expanded="${!!S.fmdd}" style="--cc:${I[2]}"><span class="cctx"><b>${h(I[0])}</b><small>${h(I[1])}</small></span><span class="ccchev">▾</span></button>
+ ${S.fmdd?`<div class="ccmenu" role="listbox">${['fmcg',...FM].map(c=>{const [n,d,col]=FM_I[c],own=c==='fmcg'?'':((ORD.own[c]||{}).own||[]).map(fmNm).join(', ');return `<button role="option" class="${ORD.co===c?'on':''}" data-a="fmSub" data-t="${c}" style="--cc:${col}"><span class="ccav">${h(n.slice(0,2).toUpperCase())}</span><span class="cctx"><b>${h(n)}</b><small>${h(d)}${own?' · '+h(own):''}${ORD.co===c?' · '+cnt(c)+' orders':''}</small></span></button>`}).join('')}</div>`:''}</div>`}
+A.fmDD=()=>{S.fmdd=!S.fmdd;S.ocdd=false;render()};
+document.addEventListener('click',e=>{if(S.fmdd&&S.v==='orders'&&!(e.target.closest&&e.target.closest('.fm-dd'))){S.fmdd=false;render()}},true);
+A.fmSub=e=>{S.fmdd=false;A.ordCo({dataset:{t:e.dataset.t}})};
 /* cards: which website the order came from + who it is assigned to */
 const fmTag=o=>(ORD.co==='fmcg'&&FM_I[o.co]?`<span class="fm-tag" style="--fc:${FM_I[o.co][2]}">${h(FM_I[o.co][0].replace('.in',''))}</span>`:'')+(o.asg?`<span class="fm-asg">👤 ${h(fmNm(o.asg))}</span>`:'');
 {const _k=ordKc;ordKc=function(o,mob){const x=_k(o,mob),t=fmTag(o);if(!t)return x;const i=x.indexOf('<div class="cmtg">');return i<0?x:x.slice(0,i)+`<div class="fm-tags">${t}</div>`+x.slice(i)}}
@@ -69,7 +70,7 @@ A.fmOwnSave=async()=>{const nk=n=>{const t=n.trim().toLowerCase();return STAFF.f
  const rows=FM.map(c=>{const X=L.filter(o=>o.co===c&&live(o)),s=X.reduce((a,o)=>a+o.total,0),g=X.filter(o=>o.paid).reduce((a,o)=>a+o.total,0),t=X.reduce((a,o)=>a+o.gst,0);return `<tr data-a="fmSub" data-t="${c}"><td><span class="fm-tag" style="--fc:${FM_I[c][2]}">${h(FM_I[c][0])}</span><br><small>${h(FM_I[c][1])}</small></td><td>${X.length}</td><td><b>${inr(s)}</b></td><td>${inr(t)}</td><td style="color:#15803D">${inr(g)}</td><td style="color:#B45309">${inr(s-g)}</td></tr>`}).join('');
  return `<div class="ord-tw" style="margin-bottom:12px"><table class="ord-t"><thead><tr><th>Website</th><th>Invoices</th><th>Sales</th><th>GST</th><th>Received</th><th>To collect</th></tr></thead><tbody>${rows}</tbody></table></div>`+x}}
 document.head.insertAdjacentHTML('beforeend',`<style>
-.fm-sub{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:0 0 10px;padding:2px}.fm-sub::-webkit-scrollbar{display:none}
+.fm-dd .ccbtn{min-width:190px}.fm-dd .ccbtn .cctx b{white-space:nowrap}.fm-sub{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:0 0 10px;padding:2px}.fm-sub::-webkit-scrollbar{display:none}
 .fm-sub button{flex:none;display:grid;grid-template-columns:auto auto;column-gap:8px;align-items:center;text-align:left;border:1px solid var(--line,#E4E7EC);background:#fff;border-radius:12px;padding:8px 12px;cursor:pointer;font-family:inherit;border-left:4px solid var(--fc)}
 .fm-sub button b{font-size:13.5px;color:#101828}.fm-sub button small{grid-column:1;font-size:11.5px;color:#667085}.fm-sub button em{grid-row:1/3;grid-column:2;font-style:normal;font-weight:800;font-size:12px;background:var(--fc);color:#fff;border-radius:999px;padding:2px 8px}
 .fm-sub button.on{background:color-mix(in srgb,var(--fc) 10%,#fff);border-color:var(--fc)}
