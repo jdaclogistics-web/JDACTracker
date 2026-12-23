@@ -3905,3 +3905,84 @@ export async function bigship23Dec(env, legacyPut, nowIso) {
   }
   return true
 }
+
+// 23 Dec (Darshan, voice call): (1) carrier-wise booking campaigns — Om + Swapnil, plan 24 Dec, live 25 Dec;
+// (2) GovaaBazaar checkout page fix — Darshan with Nayan + Krisam, 24 Dec; (3) Swapnil checks every vendor video for the old ₹999 promise (fee is now ₹4,999)
+export async function call23Dec(env, legacyPut, nowIso) {
+  const DB = env.DB
+  const has = (cid) => DB.prepare("SELECT 1 AS x FROM legacy_records WHERE tbl = 'tasks' AND json_extract(data, '$.cid') = ?").bind(cid).first()
+  const emp = (q) => DB.prepare('SELECT id, legacy_id FROM employees WHERE active = 1 AND name LIKE ? ORDER BY id LIMIT 1').bind(q).first()
+  const da = await DB.prepare("SELECT id, legacy_id FROM employees WHERE active = 1 AND (role = 'boss' OR name LIKE 'Darshan%') ORDER BY CASE WHEN role = 'boss' THEN 0 ELSE 1 END LIMIT 1").first()
+  const om = (await emp('Om Parvate%')) || (await emp('Om P%')), sw = await emp('Swapnil%'), ny = await emp('Nayan%'), kr = await emp('Kris%')
+  if (!da || !om || !sw) return false
+  const { results: P } = await DB.prepare("SELECT legacy_id, data FROM legacy_records WHERE tbl = 'projects'").all()
+  const L = P.map((r) => ({ rid: r.legacy_id, d: JSON.parse(r.data) })).filter((x) => !/archiv|closed/i.test(String(x.d.status || '')) && !x.d.mergedInto)
+  const mk = L.find((x) => /^(marketing|smm)/i.test(String(x.d.name || '').trim()))
+  const it = L.find((x) => /xenmag|zenmeg|^it\b|it team/i.test(String(x.d.name || '').trim()))
+  const pid = (x) => (x ? (Number(x.rid) || x.rid) : null)
+  const T1 = '2026-12-24', T2 = '2026-12-25'
+  const subs = async (tid, C) => { for (let k = 0; k < C.length; k++) await legacyPut(env, 'task_checklist', { taskId: tid, title: C[k][0], done: 0, pos: k, due: C[k][1], assignee_emp: C[k][2], createdAt: nowIso() }) }
+
+  if (!(await has('m23-carrier-campaigns'))) {
+    const title = 'Carrier-wise booking campaigns — Gati, Delhivery, Ecart, TCI, Movin, DP World: one ad, one video and one landing page each'
+    const notes = 'Plan and build on Thu 24 Dec, ads live on Fri 25 Dec.\n\n' +
+      'Idea: the customer who wants Delhivery or Gati does not care about JDAC — he wants that carrier. So we advertise carrier by carrier: "Gati booking, now online in 60 seconds". Each carrier gets its own ad and its own landing page that shows only that carrier (same booking flow and pin-code check as the Safe Express page). Blue Dart is left out for now.\n\n' +
+      'USPs — use these in every ad, video and page:\n' +
+      '• New rates: about 30% lower than our earlier rates, and roughly half of the carrier\'s own card rate (their panel about ₹20/kg, ours about ₹10–11/kg).\n' +
+      '• Booking in 60 seconds — online on One Click, or on WhatsApp.\n' +
+      '• Pay after pickup — no payment while booking.\n' +
+      '• The carrier\'s own vehicle picks up and delivers, and the carrier\'s own tracking message goes to the customer.\n' +
+      '• Best fit: 20 kg to 200 kg shipments — furniture, electronics (fridge, oven, printer), wholesale sellers. Local transporters cannot match us in this range.\n' +
+      '• Rate shows straight on the website — no bargaining, no waiting for a quotation.\n\n' +
+      'Wording: "Gati booking now online in 60 seconds — through JDAC". Use the carrier\'s name and its trust, but keep a small "through JDAC / booking partner" line, and do not copy the carrier\'s own page design or logo layout. A look-alike page can get the Meta ad account restricted and can cost us these rates.\n\n' +
+      'Per carrier: 1 static creative + 1 video, in one campaign with two ad sets (one video, one static). A different hook for each carrier; once one hook wins, make the others against it.\n\n' +
+      'Also planned from the same call (separate, after this): WhatsApp the new rates to old leads who left on price; Delhi warehouse-to-warehouse / Safe Ship rate campaign.'
+    const tid = await legacyPut(env, 'tasks', { title, status: 'To do', type: 'One-time', priority: 'Urgent', start: T1, due: T2, notes,
+      projectId: pid(mk), assigneeId: om.legacy_id ?? null, assignee_emp: om.id, cid: 'm23-carrier-campaigns',
+      jp: { co: 'log', by: 'darshan', o: 'omparvate', st: 'To do', cc: ['darshan'], tags: ['Carrier campaigns', 'One Click', 'Meta ads', 'Video'], with: ['swapnil'], withEmp: [sw.id] }, createdAt: nowIso(), createdBy_name: 'Darshan Soni' })
+    await subs(tid, [
+      ['Plan: hook and ad angle for each carrier, campaign and ad set structure', T1, om.id],
+      ['Scripts: one video script per carrier, using the USPs', T1, sw.id],
+      ['Shoot and edit one video per carrier', T1, sw.id],
+      ['One static creative per carrier', T1, sw.id],
+      ['Landing page per carrier — only that carrier, same booking flow as the Safe Express page', T1, om.id],
+      ['Ads live for every carrier — one ad set video, one ad set static', T2, om.id],
+      ['Check day-one clicks and bookings, note the winning hook', T2, om.id]])
+    await pushNewTask(env, { title, due: T2, assignee_emp: om.id, id: 'm23-carrier-campaigns' }, 'Darshan sir')
+    await pushToEmployees(env, [sw.id], { title: 'New task with you', body: title }).catch(() => {})
+  }
+
+  if (!(await has('m23-gb-checkout'))) {
+    const title = 'GovaaBazaar — fix the checkout page (with Nayan and Krisam)'
+    const notes = 'Fix the GovaaBazaar checkout page tomorrow (24 Dec) with Nayan and Krisam.\n\n' +
+      'Why: orders are being lost at checkout — the 50-order target for 31 Dec is slipping, and the site has let us down at Diwali and again now. The checkout must be solid well before the Valentine\'s campaign (awareness reels from mid-January, orders close 5 Feb).\n\n' +
+      'Done when: a test order goes through end to end on phone and desktop (full payment and ₹49 COD confirm), the order reaches the JDAC Logistics seller account, and the page loads fast.'
+    const tid = await legacyPut(env, 'tasks', { title, status: 'To do', type: 'One-time', priority: 'Urgent', start: T1, due: T1, notes,
+      projectId: pid(it), assigneeId: da.legacy_id ?? null, assignee_emp: da.id, cid: 'm23-gb-checkout',
+      jp: { co: 'gb', by: 'darshan', o: 'darshan', st: 'To do', tags: ['GovaaBazaar', 'Checkout', 'Website'], with: ['nayan', 'krishna'], withEmp: [ny, kr].filter(Boolean).map((e) => e.id) }, createdAt: nowIso(), createdBy_name: 'Darshan Soni' })
+    await subs(tid, [
+      ['Sit with Nayan and Krisam: list what is breaking on checkout', T1, da.id],
+      ['Fix it and place test orders on phone and desktop — prepaid and COD', T1, da.id],
+      ['Confirm the order reaches the JDAC Logistics seller account and ads can run again', T1, da.id]])
+    const w = [ny, kr].filter(Boolean).map((e) => e.id)
+    if (w.length) await pushToEmployees(env, w, { title: 'New task with you', body: title }).catch(() => {})
+  }
+
+  if (!(await has('m23-vendor-999-check'))) {
+    const title = 'Vendor videos — check every one for the old ₹999 promise (fee is now ₹4,999)'
+    const notes = 'Vendor onboarding has moved from ₹999 to ₹4,999, with 12% commission for the first year (shown as 20% struck through to 12%; offer "worth ₹50,000").\n\n' +
+      'Check and verify: does any vendor video or creative say or show ₹999 — spoken, in captions, on screen, in the ad text, or on the page it links to?\n\n' +
+      'Look at: the 5 vendor campaign videos (campaign from 19 Dec), the local transporters creative, the vendor ads that are live, organic vendor posts, the vendor landing page and the vendor onboarding kit / mailer Balaji sends.\n\n' +
+      'Give Darshan sir a list: each item, whether it mentions ₹999, and where (time in the video / caption / ad text). Nothing is to be changed or paused until he sees the list.'
+    const tid = await legacyPut(env, 'tasks', { title, status: 'To do', type: 'One-time', priority: 'High', start: T1, due: T1, notes,
+      projectId: pid(mk), assigneeId: sw.legacy_id ?? null, assignee_emp: sw.id, cid: 'm23-vendor-999-check',
+      jp: { co: 'log', by: 'darshan', o: 'swapnil', st: 'To do', cc: ['darshan'], tags: ['Vendor', 'Video', 'Pricing'], with: [], withEmp: [] }, createdAt: nowIso(), createdBy_name: 'Darshan Soni' })
+    await subs(tid, [
+      ['Watch all 5 vendor campaign videos — note any ₹999 said or shown', T1, sw.id],
+      ['Check live vendor ads, ad text, organic posts and the local transporters creative', T1, sw.id],
+      ['Check the vendor landing page and the onboarding kit / mailer', T1, sw.id],
+      ['Send Darshan sir the list of what mentions ₹999 and where', T1, sw.id]])
+    await pushNewTask(env, { title, due: T1, assignee_emp: sw.id, id: 'm23-vendor-999-check' }, 'Darshan sir')
+  }
+  return true
+}
