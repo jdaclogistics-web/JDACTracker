@@ -907,7 +907,7 @@ html.in-frame #vbar{display:none!important}
 <body>
 <div id="app"></div>
 <script>
-const PANEL_BUILD='20261223160843';
+const PANEL_BUILD='20261223172149';
 
 'use strict';
 /* =================== helpers =================== */
@@ -6608,8 +6608,9 @@ function mobNav(){const nav=document.querySelector('.bnav');if(!nav)return;const
  const it=(v,l,i)=>`<button data-a="go" data-v="${v}" class="${S.v===v?'on':''}" ${S.v===v?'aria-current="page"':''}>${ic(i)}<span>${l}</span>${mobBadge(old,v)}</button>`;
  nav.classList.add('mnav');
  nav.innerHTML=it('home','Home','home')+it('tasks','Tasks','task')+`<button class="mchat ${S.v==='chat'?'on':''}" data-a="go" data-v="chat" aria-label="Chat"><i>${ic('chat')}</i><span>Chat</span>${mobBadge(old,'chat')}</button>`+it(third[0],third[1],third[2])+`<button data-a="mobMore" class="${['home','tasks','chat',third[0]].includes(S.v)?'':'on'}">${ic('grid')}<span>More</span></button>`}
-A.mobMore=()=>{const seen=new Set(['home','tasks','chat',allowed('crm')?'crm':'me']);const T=(tabsFor()||[]).filter(x=>!seen.has(x[0])&&x[0]!=='more'&&x[0]!=='co');
- const L=[...MOB_ALL.filter(x=>!seen.has(x[0])&&allowed(x[0])),...T.filter(x=>!MOB_ALL.some(m=>m[0]===x[0])).map(x=>[x[0],x[1],x[2]||'grid','#24408E'])];
+if(!MOB_ALL.some(x=>x[0]==='orders'))MOB_ALL.unshift(['orders','Orders','box','#B8860B']);
+A.mobMore=()=>{const inApp=document.documentElement.classList.contains('inapp');const seen=new Set(inApp?['home','tasks','chat']:['home','tasks','chat',allowed('crm')?'crm':'me']);const T=(tabsFor()||[]).filter(x=>!seen.has(x[0])&&x[0]!=='more'&&x[0]!=='co');
+ const L=[...MOB_ALL.filter(x=>!seen.has(x[0])&&(x[0]==='orders'?(typeof ordFull==='function'&&(ordFull()||ordSales())):allowed(x[0]))),...T.filter(x=>!MOB_ALL.some(m=>m[0]===x[0])).map(x=>[x[0],x[1],x[2]||'grid','#24408E'])];
  const uniq=[];L.forEach(x=>{if(!uniq.some(u=>u[0]===x[0]))uniq.push(x)});
  const cos=(typeof isAdm==='function'&&isAdm())?COK:(typeof wkCos==='function'?wkCos():[]);
  const tile=(a,l,i,c,extra='')=>`<button class="mtile" ${a}${extra}><i style="background:${c}14;color:${c}">${ic(i)}</i><span>${h(l)}</span></button>`;
@@ -12915,10 +12916,14 @@ document.addEventListener('change',e=>{const k=e.target&&e.target.dataset&&e.tar
 const APPM=/[?&]app=1/.test(location.search);
 if(APPM){document.documentElement.classList.add('inapp');S.v='tasks';
  /* 23 Dec: the app's Mail button opens the company mailbox here (same screen as the website) */
+ {const m=location.search.match(/[?&]open=(\w+)/);if(m&&!['mail','more'].includes(m[1])){S.v=m[1];S.appV=m[1]}if(m&&m[1]==='more')setTimeout(()=>{try{A.mobMore()}catch(x){}},900)}
  if(/[?&]open=mail/.test(location.search)){S.appMail=1;S.v='chat';S.chm='email';document.documentElement.classList.add('inapp-mail')}
 setTimeout(()=>{try{render()}catch(x){}},0);
- {const _r=render;render=function(){if(S.appMail){S.v='chat';S.chm='email'}else if(S.v!=='tasks'&&(!LIVE||LV.ok))S.v='tasks';return _r.apply(this,arguments)}}
- window.addEventListener('message',e=>{const d=e.data||{};if(d.jdacGo==='tasks'){S.appMail=0;document.documentElement.classList.remove('inapp-mail');S.v='tasks';try{closeM()}catch(x){}render()}if(d.jdacGo==='mail'){S.appMail=1;document.documentElement.classList.add('inapp-mail');S.v='chat';S.chm='email';S.pmOld=0;try{closeM()}catch(x){}render()}if(d.jdacReload){try{if(typeof tsPull==='function')tsPull()}catch(x){}}});
+ /* 23 Dec: the app opens any panel section it is sent to (Orders, CRM, Accounts, HR Desk, Wallet, Contacts…) — only the panel's own Home stays the app's Home */
+ S.appV=S.appV||'tasks';
+ const OPENV=(location.search.match(/[?&]open=(\w+)/)||[])[1];let openDone=!OPENV||['mail','more'].includes(OPENV);
+ {const _r=render;render=function(){if(!openDone){openDone=true;S.v=OPENV;S.appV=OPENV}if(S.appMail){S.v='chat';S.chm='email'}else if((!S.v||S.v==='home')&&(!LIVE||LV.ok))S.v=S.appV||'tasks';else if(S.v&&S.v!=='chat'&&S.v!=='home'&&typeof allowed==='function'&&LIVE&&LV.ok&&!allowed(S.v)&&!['co','orders'].includes(S.v))S.v='tasks';return _r.apply(this,arguments)}}
+ window.addEventListener('message',e=>{const d=e.data||{};if(d.jdacGo==='tasks'){S.appMail=0;document.documentElement.classList.remove('inapp-mail');S.v='tasks';S.appV='tasks';try{closeM()}catch(x){}render()}if(d.jdacGo&&!['tasks','mail','more'].includes(d.jdacGo)){S.appMail=0;document.documentElement.classList.remove('inapp-mail');S.v=d.jdacGo;S.appV=d.jdacGo;try{closeM()}catch(x){}render()}if(d.jdacGo==='more'){S.appMail=0;document.documentElement.classList.remove('inapp-mail');if(!S.v||S.v==='home')S.v='tasks';try{closeM()}catch(x){}render();setTimeout(()=>{try{A.mobMore()}catch(x){}},60)}if(d.jdacGo==='mail'){S.appMail=1;document.documentElement.classList.add('inapp-mail');S.v='chat';S.chm='email';S.pmOld=0;try{closeM()}catch(x){}render()}if(d.jdacReload){try{if(typeof tsPull==='function')tsPull()}catch(x){}}});
  const tell=()=>{try{parent.postMessage({jdacPanel:'ready',open:(myTasks()||[]).filter(t=>t.st!=='Done'&&(t.o===S.me||(t.with||[]).includes(S.me))).length},'*')}catch(x){}};
  setTimeout(tell,1500);setInterval(tell,30000);
  document.head.insertAdjacentHTML('beforeend',`<style>

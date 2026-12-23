@@ -273,7 +273,7 @@ async function renderSimple(v, go, id, name) {
 }
 
 // Orders / bookings: the punch form sits on Home; this page is the viewer (today / this week / this month)
-export function mountPunch(el, go) { return punchCard(el, { word: myHomeData?.order_word, onHistory: () => go('orders'), onSaved: () => loadMyHome() }) }
+export function mountPunch(el, go) { return punchCard(el, { word: myHomeData?.order_word, onHistory: () => go('myorders'), onSaved: () => loadMyHome() }) }
 export async function renderOrdersPage(v, go) {
   if (!myHomeData) await loadMyHome()
   const w = myHomeData?.order_word === 'booking' ? 'bookings' : 'orders'

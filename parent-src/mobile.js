@@ -17,8 +17,9 @@ function mobNav(){const nav=document.querySelector('.bnav');if(!nav)return;const
  const it=(v,l,i)=>`<button data-a="go" data-v="${v}" class="${S.v===v?'on':''}" ${S.v===v?'aria-current="page"':''}>${ic(i)}<span>${l}</span>${mobBadge(old,v)}</button>`;
  nav.classList.add('mnav');
  nav.innerHTML=it('home','Home','home')+it('tasks','Tasks','task')+`<button class="mchat ${S.v==='chat'?'on':''}" data-a="go" data-v="chat" aria-label="Chat"><i>${ic('chat')}</i><span>Chat</span>${mobBadge(old,'chat')}</button>`+it(third[0],third[1],third[2])+`<button data-a="mobMore" class="${['home','tasks','chat',third[0]].includes(S.v)?'':'on'}">${ic('grid')}<span>More</span></button>`}
-A.mobMore=()=>{const seen=new Set(['home','tasks','chat',allowed('crm')?'crm':'me']);const T=(tabsFor()||[]).filter(x=>!seen.has(x[0])&&x[0]!=='more'&&x[0]!=='co');
- const L=[...MOB_ALL.filter(x=>!seen.has(x[0])&&allowed(x[0])),...T.filter(x=>!MOB_ALL.some(m=>m[0]===x[0])).map(x=>[x[0],x[1],x[2]||'grid','#24408E'])];
+if(!MOB_ALL.some(x=>x[0]==='orders'))MOB_ALL.unshift(['orders','Orders','box','#B8860B']);
+A.mobMore=()=>{const inApp=document.documentElement.classList.contains('inapp');const seen=new Set(inApp?['home','tasks','chat']:['home','tasks','chat',allowed('crm')?'crm':'me']);const T=(tabsFor()||[]).filter(x=>!seen.has(x[0])&&x[0]!=='more'&&x[0]!=='co');
+ const L=[...MOB_ALL.filter(x=>!seen.has(x[0])&&(x[0]==='orders'?(typeof ordFull==='function'&&(ordFull()||ordSales())):allowed(x[0]))),...T.filter(x=>!MOB_ALL.some(m=>m[0]===x[0])).map(x=>[x[0],x[1],x[2]||'grid','#24408E'])];
  const uniq=[];L.forEach(x=>{if(!uniq.some(u=>u[0]===x[0]))uniq.push(x)});
  const cos=(typeof isAdm==='function'&&isAdm())?COK:(typeof wkCos==='function'?wkCos():[]);
  const tile=(a,l,i,c,extra='')=>`<button class="mtile" ${a}${extra}><i style="background:${c}14;color:${c}">${ic(i)}</i><span>${h(l)}</span></button>`;
