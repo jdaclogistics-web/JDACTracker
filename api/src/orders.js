@@ -31,7 +31,7 @@ const ist = () => new Date(Date.now() + 330 * 60000)
 
 export function registerOrders(on, { authUser, json, body, HttpError, ADMIN_ROLES }) {
   let ready = false
-  const setup = async (env) => { if (ready) return; for (const s of TABLES) await env.DB.prepare(s).run(); ready = true }
+  const setup = async (env) => { if (ready) return; for (const s of TABLES) await env.DB.prepare(s).run(); try { await env.DB.prepare('ALTER TABLE sales_orders ADD COLUMN dlv_more TEXT').run() } catch { /* already there */ } ready = true }
   const get = async (env, k, d) => { const r = await env.DB.prepare('SELECT v FROM sales_settings WHERE k = ?').bind(k).first(); return r ? JSON.parse(r.v) : d }
   const put = (env, k, v) => env.DB.prepare('INSERT INTO sales_settings (k, v) VALUES (?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v').bind(k, JSON.stringify(v)).run()
   const products = async (env, co) => get(env, 'products_' + co, co === 'gb' ? SEED : [])
@@ -84,7 +84,7 @@ export function registerOrders(on, { authUser, json, body, HttpError, ADMIN_ROLE
       await insert(env, { co, src: 'Test', cust: 'Test · ' + shop, shop, mobile: '90000000' + String(10 + i), city, items: Pr.items, sub: Pr.sub, gst: Pr.gst, total: Pr.total, pay: i % 3 ? 'Credit (pay later)' : 'Cash', paid: st === 'Delivered' || i % 3 === 0, status: st, wh: 'Goa · Porvorim', note: 'TEST ORDER — delete anytime from Setup', by_name: 'Test', at: new Date(Date.now() - i * 5 * 3600e3).toISOString() })
     }
   }
-  const row = (o) => ({ ...o, items: JSON.parse(o.items || '[]'), log: JSON.parse(o.log || '[]') })
+  const row = (o) => ({ ...o, items: JSON.parse(o.items || '[]'), log: JSON.parse(o.log || '[]'), more: JSON.parse(o.dlv_more || '{}') })
   async function insert(env, o) {
     for (let k = 0; k < 4; k++) {
       const inv = await nextInv(env, o.co)
@@ -142,6 +142,8 @@ export function registerOrders(on, { authUser, json, body, HttpError, ADMIN_ROLE
     if (b.dlv) { // how it goes out: through jdac.in (AWB) or our own person, and what it cost us
       const mode = b.dlv.mode === 'jdac' ? 'jdac' : b.dlv.mode === 'self' ? 'self' : null
       Object.assign(set, { mode, awb: s(b.dlv.awb, 40) || null, carrier: s(b.dlv.carrier, 40) || null, dlv_name: s(b.dlv.name, 80) || null, dlv_cost: Math.max(0, r2(b.dlv.cost)) })
+      // jdac.in booking details: booking id, weight, boxes, pickup date, expected delivery, tracking link
+      const M = b.dlv.more && typeof b.dlv.more === 'object' ? b.dlv.more : {}; set.dlv_more = JSON.stringify({ bid: s(M.bid, 40), kg: s(M.kg, 12), box: s(M.box, 8), pick: s(M.pick, 20), eta: s(M.eta, 20), link: /^https:\/\//.test(M.link || '') ? s(M.link, 300) : '' })
       log.push({ at: now(), by: me.name, t: mode === 'jdac' ? 'Booked on jdac.in' + (set.awb ? ' · AWB ' + set.awb : '') + (set.dlv_cost ? ' · cost ₹' + set.dlv_cost : '') : mode === 'self' ? 'Self-delivery by ' + (set.dlv_name || '—') + (set.dlv_cost ? ' · cost ₹' + set.dlv_cost : '') : 'Delivery details cleared' })
     }
     if (b.paid != null) { set.paid = b.paid ? 1 : 0; set.paid_at = b.paid ? now() : null; log.push({ at: now(), by: me.name, t: b.paid ? 'Payment received' + (b.pay ? ' · ' + s(b.pay, 40) : '') : 'Marked unpaid' }); if (b.pay) set.pay = s(b.pay, 40) }
