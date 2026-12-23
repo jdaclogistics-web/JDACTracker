@@ -1,3 +1,4 @@
+import { PRICE_LIST_RB } from './pricelist_rb.js'
 // 23 Dec (Darshan): Order CRM for GovaaBazaar / Retailer Bazaar.
 // Salesmen (Atmaram, Yogesh…) punch orders from the CRM "Orders" view; govaabazaar.in (WooCommerce) orders
 // arrive by webhook. Every order gets an invoice number, product lines, GST and a status.
@@ -31,7 +32,7 @@ const ist = () => new Date(Date.now() + 330 * 60000)
 
 export function registerOrders(on, { authUser, json, body, HttpError, ADMIN_ROLES }) {
   let ready = false
-  const setup = async (env) => { if (ready) return; for (const s of TABLES) await env.DB.prepare(s).run(); try { await env.DB.prepare('ALTER TABLE sales_orders ADD COLUMN dlv_more TEXT').run() } catch { /* already there */ } ready = true }
+  const setup = async (env) => { if (ready) return; for (const s of TABLES) await env.DB.prepare(s).run(); try { await env.DB.prepare('ALTER TABLE sales_orders ADD COLUMN dlv_more TEXT').run() } catch { /* already there */ } try { await env.DB.prepare('ALTER TABLE sales_orders ADD COLUMN tier TEXT').run() } catch { /* already there */ } ready = true }
   const get = async (env, k, d) => { const r = await env.DB.prepare('SELECT v FROM sales_settings WHERE k = ?').bind(k).first(); return r ? JSON.parse(r.v) : d }
   const put = (env, k, v) => env.DB.prepare('INSERT INTO sales_settings (k, v) VALUES (?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v').bind(k, JSON.stringify(v)).run()
   const products = async (env, co) => get(env, 'products_' + co, co === 'gb' || co === 'rb' ? SEED : [])
@@ -114,10 +115,14 @@ export function registerOrders(on, { authUser, json, body, HttpError, ADMIN_ROLE
       await env.DB.prepare("UPDATE sales_orders SET co = 'rb' WHERE co = 'gb' AND src IN ('Test', 'Retailer Bazaar', 'Distributor Bazaar')").run()
       if (co === 'rb' && !(await env.DB.prepare("SELECT 1 AS x FROM sales_orders WHERE co = 'rb' AND src = 'Test'").first())) { try { await seedTest(env, 'rb') } catch (e) { console.error('seed', e?.message) } }
     }
+    if (co === 'rb' && !(await get(env, 'pl_rb_v1', null))) { await put(env, 'pl_rb_v1', { at: now() })
+      const norm = (x) => String(x || '').toLowerCase().replace(/[^a-z0-9]/g, ''), old = await get(env, 'products_rb', []), pics = new Map((Array.isArray(old) ? old : []).filter((p) => p.img).map((p) => [norm(p.n), p.img]))
+      const L = PRICE_LIST_RB.map((p) => { const k = norm(p.n); let img = pics.get(k); if (!img) for (const [n, u] of pics) { if (n.length > 5 && (k.startsWith(n) || n.startsWith(k.replace(/\d+(g|ml|units?)$/, '')))) { img = u; break } } return img ? { ...p, img } : p })
+      await put(env, 'products_rb', L); await put(env, 'imported_rb', { from: 'JDAC price list · ACTIVE (23 Dec)', at: now() }) }
     const { results } = await env.DB.prepare('SELECT * FROM sales_orders WHERE co = ? AND created_at >= ? ORDER BY id DESC LIMIT 2000').bind(co, since).all()
     const all = url.searchParams.get('all') === '1' // money view: every company, light rows
     if (all) { const { results: R } = await env.DB.prepare('SELECT id, co, status, total, gst, paid, dlv_cost, created_at, src, by_name FROM sales_orders WHERE created_at >= ? ORDER BY id DESC LIMIT 20000').bind(since).all(); return json({ rows: R, stages: STAGES }, 200, { 'Cache-Control': 'no-store' }) }
-    return json({ orders: results.map(row), products: await products(env, co), stages: await stages(env, co), access: await get(env, 'access', { full: [], sales: ['atmaram'] }), woo: !!(await get(env, 'woo_secret_' + co, null)), seller: await get(env, 'seller_' + co, co === 'gb' ? { n: 'GovaaBazaar', addr: 'Porvorim, Goa', gstin: '', ph: '+91 90962 77701' } : {}) }, 200, { 'Cache-Control': 'no-store' })
+    return json({ orders: results.map(row), products: await products(env, co), stages: await stages(env, co), access: await get(env, 'access', { full: [], sales: ['atmaram'] }), woo: !!(await get(env, 'woo_secret_' + co, null)), imported: await get(env, 'imported_' + co, null), cats: await get(env, 'cats_' + co, null), seller: await get(env, 'seller_' + co, co === 'gb' ? { n: 'GovaaBazaar', addr: 'Porvorim, Goa', gstin: '', ph: '+91 90962 77701' } : {}) }, 200, { 'Cache-Control': 'no-store' })
   })
 
   on('POST', '/api/orders', async (env, req) => {
@@ -133,6 +138,7 @@ export function registerOrders(on, { authUser, json, body, HttpError, ADMIN_ROLE
     const st = await stages(env, co)
     const id = await insert(env, { co, status: b.status && st.s.includes(b.status) ? b.status : st.s[0], src: src0, ext_id: ext, cust, mobile, shop: s(b.shop, 120), address: s(b.address, 400), city: s(b.city, 60), gstin: s(b.gstin, 20).toUpperCase(),
       items: P.items, sub: P.sub, gst: P.gst, total: r2(P.total - disc), disc, pay: s(b.pay, 40), paid: !!b.paid, wh: s(b.wh || (co === 'gb' ? 'Goa · Porvorim' : ''), 60), note: s(b.note, 600), by_emp: me.id, by_name: me.name })
+    if (['db', 'pro', 'prime', 'star'].includes(b.tier)) await env.DB.prepare('UPDATE sales_orders SET tier = ? WHERE id = ?').bind(b.tier, id).run()
     return json({ ok: true, order: row(await env.DB.prepare('SELECT * FROM sales_orders WHERE id = ?').bind(id).first()) })
   })
 
@@ -157,7 +163,7 @@ export function registerOrders(on, { authUser, json, body, HttpError, ADMIN_ROLE
       const P = price(b.edit.items, await products(env, o.co), true); if (!P.items.length) fail(400, 'Add at least one product')
       const disc = Math.min(P.total, Math.max(0, r2(b.edit.disc)))
       Object.assign(set, { cust: s(b.edit.cust, 120) || o.cust, mobile: s(b.edit.mobile, 20).replace(/[^\d+]/g, ''), shop: s(b.edit.shop, 120), address: s(b.edit.address, 400), city: s(b.edit.city, 60), gstin: s(b.edit.gstin, 20).toUpperCase(),
-        items: JSON.stringify(P.items), sub: P.sub, gst: P.gst, total: r2(P.total - disc), disc, pay: s(b.edit.pay, 40), wh: s(b.edit.wh, 60) })
+        items: JSON.stringify(P.items), sub: P.sub, gst: P.gst, total: r2(P.total - disc), disc, pay: s(b.edit.pay, 40), wh: s(b.edit.wh, 60), ...(['db', 'pro', 'prime', 'star'].includes(b.edit.tier) ? { tier: b.edit.tier } : {}) })
       log.push({ at: now(), by: me.name, t: 'Order edited' })
     }
     set.log = JSON.stringify(log.slice(-200)); set.updated_at = now()
@@ -171,13 +177,14 @@ export function registerOrders(on, { authUser, json, body, HttpError, ADMIN_ROLE
     await setup(env); const me = await authUser(env, req), b = await body(req), co = s(b.co || 'gb', 10)
     if (!isAdm(me)) fail(403, 'Only an admin can change products')
     if (Array.isArray(b.products)) {
-      const L = b.products.slice(0, 400).map((p, i) => ({ id: s(p.id, 20) || 'p' + Date.now().toString(36) + i, n: s(p.n, 120), rate: r2(p.rate), gst: [0, 5, 12, 18, 28].includes(Number(p.gst)) ? Number(p.gst) : 18, ...(p.cat ? { cat: s(p.cat, 40) } : {}), ...(p.mrp ? { mrp: r2(p.mrp) } : {}), ...(p.img && /^https:\/\//.test(p.img) ? { img: s(p.img, 300) } : {}) })).filter((p) => p.n && p.rate >= 0)
+      const L = b.products.slice(0, 400).map((p, i) => ({ id: s(p.id, 20) || 'p' + Date.now().toString(36) + i, n: s(p.n, 120), rate: r2(p.rate), gst: [0, 5, 12, 18, 28].includes(Number(p.gst)) ? Number(p.gst) : 18, ...(p.cat ? { cat: s(p.cat, 40) } : {}), ...(p.mrp ? { mrp: r2(p.mrp) } : {}), ...(p.img && /^https:\/\//.test(p.img) ? { img: s(p.img, 300) } : {}), ...(p.brand ? { brand: s(p.brand, 40) } : {}), ...(p.hsn ? { hsn: s(p.hsn, 12) } : {}), ...(p.moq > 1 ? { moq: Math.min(10000, Math.round(p.moq)) } : {}), ...(p.mp ? { mp: Math.round(p.mp) } : {}), ...(p.dbp ? { dbp: Math.round(p.dbp) } : {}), ...(p.exp ? { exp: s(p.exp, 20) } : {}), ...(p.tiers && typeof p.tiers === 'object' ? { tiers: Object.fromEntries(['db', 'pro', 'prime', 'star'].filter((k) => p.tiers[k] >= 0).map((k) => [k, r2(p.tiers[k])])) } : {}) })).filter((p) => p.n && p.rate >= 0)
       await put(env, 'products_' + co, L); return json({ ok: true, products: L })
     }
     if (b.seller && typeof b.seller === 'object') { const v = { n: s(b.seller.n, 120), addr: s(b.seller.addr, 300), gstin: s(b.seller.gstin, 20).toUpperCase(), ph: s(b.seller.ph, 40) }; await put(env, 'seller_' + co, v); return json({ ok: true, seller: v }) }
     if (b.stages && Array.isArray(b.stages.s)) { const L = [...new Set(b.stages.s.map((x) => s(x, 40)).filter(Boolean))].slice(0, 15); if (L.length < 2) fail(400, 'At least two stages'); const v = { s: L, done: (b.stages.done || []).filter((x) => L.includes(x)), x: (b.stages.x || []).filter((x) => L.includes(x)) }; await put(env, 'stages_' + co, v); return json({ ok: true, stages: v }) }
     if (b.access && typeof b.access === 'object') { const k = (a) => [...new Set((Array.isArray(a) ? a : []).map((x) => s(x, 40)).filter(Boolean))].slice(0, 100); const v = { full: k(b.access.full), sales: k(b.access.sales) }; await put(env, 'access', v); return json({ ok: true, access: v }) }
     if (b.importFrom) { const L = await importShop(String(b.importFrom)); if (!L.length) fail(502, 'Could not read products from that website'); await put(env, 'products_' + co, L); await put(env, 'imported_' + co, { from: String(b.importFrom), at: now() }); return json({ ok: true, products: L }) }
+    if (Array.isArray(b.cats)) { const v = [...new Set(b.cats.map((x) => s(x, 60)).filter(Boolean))].slice(0, 100); await put(env, 'cats_' + co, v); return json({ ok: true, cats: v }) }
     if (b.clearTest) { const r = await env.DB.prepare("DELETE FROM sales_orders WHERE co = ? AND src = 'Test'").bind(co).run(); return json({ ok: true, deleted: r.meta.changes || 0 }) }
     if (b.woo === 'new') { // a fresh secret to paste into WooCommerce → Settings → Advanced → Webhooks
       const a = new Uint8Array(24); crypto.getRandomValues(a); const sec = btoa(String.fromCharCode(...a)).replace(/[^a-zA-Z0-9]/g, '')

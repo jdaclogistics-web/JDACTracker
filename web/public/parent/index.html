@@ -907,7 +907,7 @@ html.in-frame #vbar{display:none!important}
 <body>
 <div id="app"></div>
 <script>
-const PANEL_BUILD='20261223115759';
+const PANEL_BUILD='20261223120954';
 
 'use strict';
 /* =================== helpers =================== */
@@ -19174,7 +19174,7 @@ async function ordApi(m,p,b){if(ordLive())return lapi(m,p,b);
  if(b.dlv){Object.assign(o,{mode:b.dlv.mode||null,awb:b.dlv.awb||null,carrier:b.dlv.carrier||null,dlv_name:b.dlv.name||null,dlv_cost:+b.dlv.cost||0,more:b.dlv.more||{}});o.log.push({at:nw,by:nm(S.me),t:b.dlv.mode==='jdac'?'Booked on jdac.in'+(b.dlv.awb?' · AWB '+b.dlv.awb:''):'Self-delivery by '+(b.dlv.name||'—')})}
  if(b.edit){const P=ordPrice(b.edit.items||[],d.prod);const disc=Math.min(P.total,+b.edit.disc||0);Object.assign(o,b.edit,P,{total:P.total-disc,disc});o.log.push({at:nw,by:nm(S.me),t:'Order edited'})}
  o.updated_at=nw;save();return {ok:true,order:o}}
-async function ordLoad(force){if(ORD.busy||(!force&&Date.now()-ORD.at<45000&&ORD.lco===ORD.co))return;ORD.busy=true;const co=ORD.co;try{const d=await ordApi('GET','/api/orders?co='+co+'&days=180');if(co!==ORD.co){ORD.busy=false;return ordLoad(true)}ORD.list=d.orders||[];ORD.prod=d.products||[];ORD.st=d.stages||ORD_ST[co]||ORD_ST.gb;ORD.seller=d.seller||{};ORD.woo=!!d.woo;if(d.access){ORD.acc=d.access;try{localStorage.setItem('ord_acc',JSON.stringify(d.access))}catch(e){}}ORD.err='';ORD.lco=co}catch(e){ORD.err=e.message||'Could not load orders'}ORD.busy=false;ORD.at=Date.now();if(S.v==='orders')render()}
+async function ordLoad(force){if(ORD.busy||(!force&&Date.now()-ORD.at<45000&&ORD.lco===ORD.co))return;ORD.busy=true;const co=ORD.co;try{const d=await ordApi('GET','/api/orders?co='+co+'&days=180');if(co!==ORD.co){ORD.busy=false;return ordLoad(true)}ORD.list=d.orders||[];ORD.prod=d.products||[];ORD.st=d.stages||ORD_ST[co]||ORD_ST.gb;ORD.seller=d.seller||{};ORD.woo=!!d.woo;ORD.cats=Array.isArray(d.cats)&&d.cats.length?d.cats:null;ORD.imp=d.imported||null;if(d.access){ORD.acc=d.access;try{localStorage.setItem('ord_acc',JSON.stringify(d.access))}catch(e){}}ORD.err='';ORD.lco=co}catch(e){ORD.err=e.message||'Could not load orders'}ORD.busy=false;ORD.at=Date.now();if(S.v==='orders')render()}
 async function ordLoadAll(){try{const d=await ordApi('GET','/api/orders?all=1&days=400');ORD.all=d.rows||[];ORD.allSt=d.stages||ORD_ST}catch(e){ORD.all=[];ORD.err=e.message}if(S.v==='orders')render()}
 const ordFull=()=>{try{return isTop()||isAdm()||(ORD.acc.full||[]).includes(S.me)}catch(e){return false}};
 const ordSales=()=>!ordFull()&&(ORD.acc.sales||[]).includes(S.me);
@@ -19217,7 +19217,7 @@ V.orders=()=>{if(!ordFull()&&!ordSales())return page('Orders')+empty('Not for yo
  const chan=ORD.co==='gb'||ORD.co==='rb'?`<button class="btn sm sec" data-a="ordChP">🏷 ${h(ORD.ch==='all'?'All channels':ORD.ch)} ▾</button>`:'';
  const L=ordFilt(v==='board'),emp=`<div class="empty">${ORD.busy?'Loading orders…':(L0.length?'No orders match':'No orders yet — tap New order')}</div>`;
  if(mob){
-  const tabs=sales?'':`<div class="cmbar"><div class="mtabs">${[['money','📊','Insights'],['board','','Orders'],['shops','','Customers'],['inv','','Accounts'],['price','','Prices']].map(([k,e,l])=>`<button class="${v===k?'on':''}" data-a="ordV" data-t="${k}">${e?`<span>${e}</span>`:''}<span>${l}</span></button>`).join('')}</div><span class="sp"></span><button class="btn sm mcrfab" data-a="ordNew">New order</button></div>`;
+  const tabs=sales?'':`<div class="cmbar"><div class="mtabs">${[['money','📊','Insights'],['board','','Orders'],['shops','','Customers'],['inv','','Accounts'],['price','','Products']].map(([k,e,l])=>`<button class="${v===k?'on':''}" data-a="ordV" data-t="${k}">${e?`<span>${e}</span>`:''}<span>${l}</span></button>`).join('')}</div><span class="sp"></span><button class="btn sm mcrfab" data-a="ordNew">New order</button></div>`;
   const hd=`<div class="mcrh"><div class="cmhrow">${dd}${setB}</div><div class="mcrq">${q}${ORD.co==='gb'?`<button class="cmdm" data-a="ordChP" aria-label="Channel">🏷</button>`:''}<button class="cmdm ${ORD.f==='unpaid'?'on':''}" data-a="ordF" data-t="${ORD.f==='unpaid'?'open':'unpaid'}" aria-label="Unpaid">💰</button></div></div>`;
   if(v==='money')return `<div class="cmwrap ordx">${hd}${tabs}${ordMoney()}</div>`;
   if(v==='shops')return `<div class="cmwrap ordx">${hd}${tabs}${ordShops()}</div>`;
@@ -19230,7 +19230,7 @@ V.orders=()=>{if(!ordFull()&&!ordSales())return page('Orders')+empty('Not for yo
   const chips=`<div class="mstg"><button class="${ORD.f==='open'||ORD.f==='all'?'on':''}" data-a="ordF" data-t="${ORD.f==='open'?'all':'open'}" style="--c:#24408E"><i></i>${ORD.f==='all'?'All':'Open'}<b>${ORD.f==='all'?L0.length:open.length}</b></button>${cols.map(k=>`<button class="${ORD.f===k?'on':''}" data-a="ordF" data-t="${h(k)}" style="--c:${ordTag(k)}"><i></i>${h(k)}<b>${stCnt(k)}</b></button>`).join('')}</div>`;
   return `<div class="cmwrap ordx">${hd}${tabs}<div class="cmlay board">${pipe}${chips}<div class="mleads">${L.map(o=>ordKc(o,1)).join('')||emp}</div></div>${sales?`<button class="btn mcrfab ordfab" data-a="ordNew">＋ New order</button>`:''}</div>`}
  const hd=`<div class="c5h"><div class="c5l">${dd}${setB}<div class="usq">${q}</div></div></div>`;
- const tabs=`<div class="cmbar">${sales?'':`<div class="cseg" role="tablist">${[['money','Dashboard'],['board','Board'],['list','List'],['shops','Customers'],['inv','Accounts'],['price','Price list']].map(([k,l])=>`<button class="${v===k?'on':''}" data-a="ordV" data-t="${k}" role="tab" aria-selected="${v===k}"><span>${l}</span></button>`).join('')}</div>`}
+ const tabs=`<div class="cmbar">${sales?'':`<div class="cseg" role="tablist">${[['money','Dashboard'],['board','Board'],['list','List'],['shops','Customers'],['inv','Accounts'],['price','Products & services']].map(([k,l])=>`<button class="${v===k?'on':''}" data-a="ordV" data-t="${k}" role="tab" aria-selected="${v===k}"><span>${l}</span></button>`).join('')}</div>`}
   <span class="sp"></span>${v==='board'?'<span class="xs mut hide-m">Drag a card to change its stage</span>':''}${v!=='money'&&v!=='shops'&&v!=='price'?`${filt('open')}${filt('unpaid')}${filt('all')}${chan}`:''}${ORD.co==='rb'&&v!=='money'?`<button class="btn sm sec" data-a="ordWh">🏭 ${h({all:'All warehouses',goa:'Goa',nashik:'Nashik'}[ORD.wh||'all'])} ▾</button>`:''}<button class="btn sm" data-a="ordNew">New order</button></div>`;
  let body;
  if(v==='money')body=ordMoney();
@@ -19345,7 +19345,7 @@ A.ordInv=e=>{const o=ORD.list.find(x=>x.id==e.dataset.id);if(!o)return;const s=O
 A.ordSet=()=>{const SEC=S.osSec||'all';const s=ORD.seller||{},st=ORD.st,coN=(ORD_CO.find(x=>x[0]===ORD.co)||[])[1],ppl=(typeof STAFF!=='undefined'?STAFF:[]).filter(k=>!TOP.includes(k)),ck=(L,k)=>(ORD.acc[L]||[]).includes(k)?'checked':'';
  sheet(`<h2>${SEC==='price'?'Price list':SEC==='more'?'Stages, invoice & access':'Orders setup'} <small class="mut" style="font-weight:500">${h(coN)}</small></h2><div class="of" data-sec="${SEC}">
  <div class="ossec-p" ${SEC==='more'?'hidden':''}><div class="of-lab">Products / price list <small>rate includes GST</small></div><div id="os-p">${ORD.prod.map(p=>`<div class="os-r"><input data-k="n" value="${h(p.n)}"><input data-k="rate" inputmode="decimal" value="${p.rate}"><select data-k="gst">${[0,5,12,18,28].map(g=>`<option ${+p.gst===g?'selected':''} value="${g}">${g}%</option>`).join('')}</select><input type="hidden" data-k="id" value="${h(p.id)}"><button data-a="osDel" aria-label="Remove">×</button></div>`).join('')}</div>
- <button class="btn sm sec" data-a="osAdd" style="justify-self:start">＋ Add product</button></div>
+ <button class="btn sm sec" data-a="osPAdd" style="justify-self:start">＋ Add product</button></div>
  <div class="ossec-m" ${SEC==='price'?'hidden':''}><div class="of-lab" style="margin-top:10px">Order stages <small>in order, separated by commas</small></div>
  <label>All stages<input id="os-s" value="${h(st.s.join(', '))}"></label><div class="of2"><label>Counts as completed<input id="os-d" value="${h(st.done.join(', '))}"></label><label>Cancelled / returned<input id="os-x" value="${h(st.x.join(', '))}"></label></div>
  <div class="of-lab" style="margin-top:10px">Invoice details</div><div class="of2"><label>Business name<input id="os-n" value="${h(s.n||'')}"></label><label>GSTIN<input id="os-g" value="${h(s.gstin||'')}" style="text-transform:uppercase"></label></div><div class="of2"><label>Address<input id="os-a" value="${h(s.addr||'')}"></label><label>Phone<input id="os-ph" value="${h(s.ph||'')}"></label></div>
@@ -19355,9 +19355,9 @@ A.ordSet=()=>{const SEC=S.osSec||'all';const s=ORD.seller||{},st=ORD.st,coN=(ORD
  ${ORD.co==='gb'&&SEC!=='price'?`<div class="of-lab" style="margin-top:16px">Website orders (govaabazaar.in) ${ORD.woo?'<small style="color:#15803D">● connected</small>':''}</div>
  <div class="xs mut">WooCommerce → Settings → Advanced → Webhooks → Add: Topic “Order created” (and a second one “Order updated”), paste the link and secret below. New website orders then appear here by themselves.</div>
  <div id="os-woo"></div><button class="btn sm sec" data-a="osWoo" style="justify-self:start">${ORD.woo?'Make a new secret':'Get link + secret'}</button>`:''}</div>`);const sh=document.querySelector('#ov .sheet');if(sh)sh.classList.add('ofs')};
-A.osAdd=()=>document.getElementById('os-p').insertAdjacentHTML('beforeend',`<div class="os-r"><input data-k="n" placeholder="Product name"><input data-k="rate" inputmode="decimal" placeholder="₹"><select data-k="gst">${[0,5,12,18,28].map(g=>`<option ${g===18?'selected':''} value="${g}">${g}%</option>`).join('')}</select><input type="hidden" data-k="id" value=""><button data-a="osDel" aria-label="Remove">×</button></div>`);
+A.osPAdd=()=>document.getElementById('os-p').insertAdjacentHTML('beforeend',`<div class="os-r"><input data-k="n" placeholder="Product name"><input data-k="rate" inputmode="decimal" placeholder="₹"><select data-k="gst">${[0,5,12,18,28].map(g=>`<option ${g===18?'selected':''} value="${g}">${g}%</option>`).join('')}</select><input type="hidden" data-k="id" value=""><button data-a="osDel" aria-label="Remove">×</button></div>`);
 A.osDel=e=>e.closest('.os-r').remove();
-A.osSave=async()=>{const P=[...document.querySelectorAll('#os-p .os-r')].map(r=>{const g=k=>r.querySelector(`[data-k="${k}"]`).value;return {id:g('id'),n:g('n').trim(),rate:+g('rate'),gst:+g('gst')}}).filter(p=>p.n);
+A.osSave=async()=>{const P=[...document.querySelectorAll('#os-p .os-r')].map(r=>{const g=k=>r.querySelector(`[data-k="${k}"]`).value;const id=g('id'),o=ORD.prod.find(x=>x.id===id)||{},rt=+g('rate');const t=o.tiers&&o.rate!==rt?{...o.tiers,pro:rt}:o.tiers;return {...o,id,n:g('n').trim(),rate:rt,gst:+g('gst'),...(t?{tiers:t}:{})}}).filter(p=>p.n);
  const sp=id=>val(id).split(',').map(x=>x.trim()).filter(Boolean),stg={s:sp('os-s'),done:sp('os-d'),x:sp('os-x')},acc={full:[...document.querySelectorAll('[data-acc="full"]:checked')].map(x=>x.value),sales:[...document.querySelectorAll('[data-acc="sales"]:checked')].map(x=>x.value)};
  if(stg.s.length<2)return toast('Give at least two stages');
  try{const co=ORD.co,a=await ordApi('POST','/api/orders-settings',{co,products:P});const b=await ordApi('POST','/api/orders-settings',{co,seller:{n:val('os-n'),gstin:val('os-g'),addr:val('os-a'),ph:val('os-ph')}});
@@ -19471,7 +19471,7 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
    Review › payment, discount, note → Place order. Catalogue comes from Setup (imported from retailerbazaar.in). */
 const OS={q:'',cat:'all',step:'shop',cq:''};
 const osPast=()=>{const m=new Map();for(const o of ORD.list){const k=(String(o.mobile||'').replace(/\D/g,'').slice(-10))||(o.shop||o.cust).toLowerCase();if(!m.has(k))m.set(k,o)}return [...m.values()]};
-const osCats=()=>{const m=new Map();ORD.prod.forEach(p=>{const c=p.cat||'Products';m.set(c,(m.get(c)||0)+1)});return [...m.entries()]};
+const osCats=()=>{const m=new Map();ordAct().forEach(p=>{const c=p.cat||'Products';m.set(c,(m.get(c)||0)+1)});return [...m.entries()]};
 const osLines=()=>ordLines();
 const osSum=()=>{const P=ordPrice(osLines(),ORD.prod),disc=Math.min(P.total,+OF.c.disc||0);return {...P,disc,pay:P.total-disc,pcs:P.items.reduce((a,i)=>a+i.qty,0)}};
 A.ordNew=e=>{const o=e&&e.dataset&&e.dataset.id&&ORD.list.find(x=>x.id==e.dataset.id);OF.id=o?o.id:null;OF.qty={};OF.rate={};OF.extra=[];
@@ -19489,9 +19489,9 @@ function osDraw(){let w=document.getElementById('osw');if(!w){document.body.inse
   <div class="os-shops">${L.map(o=>`<button class="os-shop" data-a="osPick" data-id="${o.id}">${av(o.shop||o.cust)}<span><b>${h(o.shop||o.cust)}</b><small>${h([o.shop?o.cust:'',o.mobile,o.city].filter(Boolean).join(' · '))}</small></span><i>›</i></button>`).join('')||`<div class="os-none">${q?'No shop found — add it below':'No customers yet — add the first one below'}</div>`}</div>
   <div class="os-new"><b>＋ New customer</b><div class="of2"><label>Shop name<input id="os-shop" value="${h(c.picked?'':c.shop||'')}" placeholder="e.g. Coastal Mart"></label><label>Owner / contact<input id="os-cust" value="${h(c.picked?'':c.cust||'')}" placeholder="Name"></label></div><div class="of2"><label>Mobile<input id="os-mob" type="tel" inputmode="tel" value="${h(c.picked?'':c.mobile||'')}" placeholder="10-digit mobile"></label><label>Area / city<input id="os-city" value="${h(c.picked?'':c.city||'')}" placeholder="e.g. Mapusa"></label></div>
   <button class="btn w" data-a="osNewCust">Continue to products ›</button></div></div>`}
- else if(OS.step==='items'){const q=OS.q.trim().toLowerCase(),cats=osCats(),P=ORD.prod.filter(p=>(OS.cat==='all'||(p.cat||'Products')===OS.cat)&&(!q||(p.n+' '+(p.cat||'')).toLowerCase().includes(q)));
-  body=`<div class="os-bar"><div class="os-search">${ic('search')}<input id="os-q" value="${h(OS.q)}" placeholder="Search ${ORD.prod.length} products" autocomplete="off" inputmode="search"></div>
-  ${cats.length>1?`<div class="os-cats"><button class="${OS.cat==='all'?'on':''}" data-a="osCat" data-t="all">All <em>${ORD.prod.length}</em></button>${cats.map(([k,n])=>`<button class="${OS.cat===k?'on':''}" data-a="osCat" data-t="${h(k)}">${h(k)} <em>${n}</em></button>`).join('')}</div>`:''}</div>
+ else if(OS.step==='items'){const q=OS.q.trim().toLowerCase(),cats=osCats(),P=ordAct().filter(p=>(OS.cat==='all'||(p.cat||'Products')===OS.cat)&&(!q||(p.n+' '+(p.cat||'')).toLowerCase().includes(q)));
+  body=`<div class="os-bar"><div class="os-search">${ic('search')}<input id="os-q" value="${h(OS.q)}" placeholder="Search ${ordAct().length} products" autocomplete="off" inputmode="search"></div>
+  ${cats.length>1?`<div class="os-cats"><button class="${OS.cat==='all'?'on':''}" data-a="osCat" data-t="all">All <em>${ordAct().length}</em></button>${cats.map(([k,n])=>`<button class="${OS.cat===k?'on':''}" data-a="osCat" data-t="${h(k)}">${h(k)} <em>${n}</em></button>`).join('')}</div>`:''}</div>
   <div class="os-grid">${P.map(osCard).join('')||`<div class="os-none">${ORD.prod.length?'No product matches':'No price list yet — an admin adds products in Orders › Setup'}</div>`}</div>
   <div class="os-xtra"><button class="btn sm sec" data-a="osX">＋ Item not in the list</button>${(OF.extra||[]).map((x,i)=>`<div class="of-xr"><input data-osx="${i}" data-k="n" value="${h(x.n||'')}" placeholder="Item"><input data-osx="${i}" data-k="qty" inputmode="numeric" value="${x.qty||''}" placeholder="Qty"><input data-osx="${i}" data-k="rate" inputmode="decimal" value="${x.rate||''}" placeholder="₹ rate"><button data-a="osXd" data-i="${i}" aria-label="Remove">×</button></div>`).join('')}</div>`}
  else{body=`<div class="os-sec"><h2>Review order</h2><div class="os-rev">${sum.items.map(i=>{const p=ORD.prod.find(x=>x.id===i.id);return `<div class="os-rl">${p&&p.img?`<img src="${h(p.img)}" alt="" loading="lazy">`:`<i>${ordIco(i.n)}</i>`}<span><b>${h(i.n)}</b><small>${inr(i.rate)} × ${i.qty}</small></span>${p?osStep(p.id):''}<em>${inr(i.amt)}</em></div>`}).join('')||'<div class="os-none">No products yet</div>'}</div>
@@ -19776,4 +19776,49 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 .odb-st{display:flex;gap:6px;flex-wrap:wrap}.odb-st span{display:flex;align-items:center;gap:6px;border:1px solid var(--line);border-left:4px solid var(--c);border-radius:10px;padding:5px 10px;font-size:12.5px}.odb-st b{font-size:15px}
 .odb-g{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}html.mob .odb-g{grid-template-columns:1fr}.odb-c{background:#F9FAFB;border-radius:12px;padding:10px 12px;display:grid;gap:4px}.odb-c>b{font-size:13px}.odb-r{display:flex;justify-content:space-between;gap:8px;font-size:12.5px}.odb-r span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.odb-r em{font-style:normal;font-weight:700}
 </style>`);
+/* ===================== Products & services · customer tiers (23 Dec) =====================
+   JDAC Sales price list: every product has a price for Distributor / Pro / Prime / Star retailer, MRP, GST,
+   HSN and an inner-pack MOQ. The salesman picks the customer's tier once; every card then shows that price,
+   the MRP and the margin, and ADD / + / − move in packs of the MOQ. Only the categories switched ON in
+   Products & services are offered in orders (the rest stay out of the way). */
+const ORD_TIER=[['db','Distributor'],['pro','Pro retailer'],['prime','Prime retailer'],['star','Star retailer']];
+const ordAct=()=>ORD.cats?ORD.prod.filter(p=>ORD.cats.includes(p.cat||'Products')):ORD.prod;
+const ordHasTiers=()=>ORD.prod.some(p=>p.tiers);
+const ordTP=(p,t)=>p&&p.tiers&&p.tiers[t||'pro']!=null?p.tiers[t||'pro']:p?p.rate:0;
+function osTierApply(){const t=OF.c.tier||'pro';OF.rate={};ORD.prod.forEach(p=>{if(p.tiers){const v=ordTP(p,t);if(v!==p.rate)OF.rate[p.id]=v}})}
+/* order screen: tier bar on the products step + tier-aware cards + MOQ packs */
+{const _n=A.ordNew;A.ordNew=e=>{_n(e);const o=e&&e.dataset&&e.dataset.id&&ORD.list.find(x=>x.id==e.dataset.id);if(o&&o.tier)OF.c.tier=o.tier;if(!OF.c.tier)OF.c.tier='pro';osTierApply();if(document.getElementById('osw'))osDraw()}}
+{const _p=A.osPick;A.osPick=e=>{const o=ORD.list.find(x=>x.id==e.dataset.id);_p(e);if(o&&o.tier){OF.c.tier=o.tier;osTierApply();osDraw()}}}
+{const _d=osDraw;osDraw=function(){_d();const w=document.getElementById('osw');if(!w||OS.step!=='items'||!ordHasTiers())return;const bar=w.querySelector('.os-bar');if(!bar||bar.querySelector('.os-tier'))return;
+ bar.insertAdjacentHTML('afterbegin',`<div class="os-tier"><span>Customer type</span>${ORD_TIER.map(([k,l])=>`<button class="${(OF.c.tier||'pro')===k?'on':''}" data-a="osTier" data-t="${k}">${l}</button>`).join('')}</div>`)}}
+A.osTier=e=>{OF.c.tier=e.dataset.t;osTierApply();OS.keepScroll=1;osDraw()};
+osCard=function(p){const q=OF.qty[p.id]||0,r=OF.rate[p.id]!=null?OF.rate[p.id]:p.rate,mg=p.mrp&&p.mrp>r?Math.round((p.mrp-r)/p.mrp*100):null;
+ return `<div class="os-p ${q?'on':''}">${p.img?`<div class="os-im"><img src="${h(p.img)}" alt="" loading="lazy"></div>`:`<div class="os-im e">${ordIco(p.n)}</div>`}<div class="os-pb">${p.brand?`<small class="os-br">${h(p.brand)}</small>`:''}<b>${h(p.n)}</b><div class="os-pr"><span>${inr(r)}</span>${p.mrp&&p.mrp>r?`<s>MRP ${inr(p.mrp)}</s>`:''}${mg!=null?`<em>${mg}% margin</em>`:''}</div>${p.moq>1?`<small class="os-moq">Pack of ${p.moq} · ${p.gst}% GST</small>`:`<small class="os-moq">${p.gst}% GST</small>`}${osStep(p.id)}</div></div>`};
+{const _a=A.osAdd;A.osAdd=e=>{const p=ORD.prod.find(x=>x.id===e.dataset.id),m=p&&p.moq>1?p.moq:1;if(m===1)return _a(e);OF.qty[p.id]=(OF.qty[p.id]||0)+m;osRedrawCard(p.id);try{navigator.vibrate&&navigator.vibrate(8)}catch(x){}}}
+{const _s=A.osSub;A.osSub=e=>{const p=ORD.prod.find(x=>x.id===e.dataset.id),m=p&&p.moq>1?p.moq:1;if(m===1)return _s(e);OF.qty[p.id]=Math.max(0,(OF.qty[p.id]||0)-m);osRedrawCard(p.id)}}
+/* send the tier with the order */
+{const _f=ordApi;ordApi=async function(m,p,b){if(m==='POST'&&p==='/api/orders'&&b&&!b.tier&&OF&&OF.c&&OF.c.tier&&document.getElementById('osw'))b.tier=OF.c.tier;if(m==='POST'&&/^\/api\/orders\/\d+$/.test(p)&&b&&b.edit&&OF&&OF.c&&OF.c.tier)b.edit.tier=OF.c.tier;return _f(m,p,b)}}
+/* ---------- Products & services tab ---------- */
+ordPriceTab=function(){const q=ORD.q.trim().toLowerCase(),all=[...new Map(ORD.prod.map(p=>[p.cat||'Products',0])).keys()],on=c=>!ORD.cats||ORD.cats.includes(c),adm=isAdm();
+ const L=ORD.prod.filter(p=>(adm||on(p.cat||'Products'))&&(!q||(p.n+' '+(p.cat||'')+' '+(p.brand||'')).toLowerCase().includes(q)));const tiers=ordHasTiers();
+ const groups=[...new Set(L.map(p=>p.cat||'Products'))];
+ return `${adm?`<div class="pt-cats"><b>Categories in use</b><small>Only the ones ON show to salesmen and in New order. ${ORD.imp&&ORD.imp.from?'Price list: '+h(ORD.imp.from):''}</small><div>${all.map(c=>`<button class="${on(c)?'on':''}" data-a="ptCat" data-t="${h(c)}">${on(c)?'✓ ':''}${h(c)} <em>${ORD.prod.filter(p=>(p.cat||'Products')===c).length}</em></button>`).join('')}</div><div class="row" style="gap:6px;margin-top:6px"><button class="btn sm sec" data-a="ptAll" data-t="1">All on</button><button class="btn sm sec" data-a="ptAll" data-t="0">All off</button><span class="sp"></span><button class="btn sm sec" data-a="ordSet" data-t="price">✎ Edit products</button></div></div>`:''}
+ <div class="ord-k"><div><b>${ordAct().length}</b><span>products in use</span></div><div><b>${(ORD.cats||all).length}</b><span>categories in use</span></div><div><b>${ORD.prod.length}</b><span>in the price list</span></div><div><b>${tiers?'4':'1'}</b><span>${tiers?'customer price tiers':'price'}</span></div></div>
+ ${L.length?`<div class="ord-tw"><table class="ord-t pt-t"><thead><tr><th>Product</th><th>MRP</th>${tiers?ORD_TIER.map(([k,l])=>`<th>${l.replace(' retailer','')}</th>`).join(''):'<th>Price</th>'}<th>Margin</th><th>GST</th><th>HSN</th><th>Pack</th></tr></thead><tbody>
+ ${groups.map(g=>`<tr class="pt-g ${on(g)?'':'off'}"><td colspan="${tiers?10:7}">${h(g)}${on(g)?'':' · not in use'}</td></tr>`+L.filter(p=>(p.cat||'Products')===g).map(p=>{const mg=p.mrp&&p.mrp>p.rate?Math.round((p.mrp-p.rate)/p.mrp*100):null;return `<tr class="${on(g)?'':'off'}"><td><b>${h(p.n)}</b>${p.brand?`<br><small>${h(p.brand)}</small>`:''}</td><td>${p.mrp?inr(p.mrp):'—'}</td>${tiers?ORD_TIER.map(([k])=>`<td>${p.tiers&&p.tiers[k]!=null?inr(p.tiers[k]):'—'}</td>`).join(''):`<td><b>${inr(p.rate)}</b></td>`}<td>${mg!=null?`<span class="oc-pay ok">${mg}%</span>`:'—'}</td><td>${p.gst}%</td><td><small>${h(p.hsn||'')}</small></td><td><small>${p.moq>1?p.moq+' inner':''}${p.mp?' · '+p.mp+' master':''}</small></td></tr>`}).join('')).join('')}</tbody></table></div>`:`<div class="empty">No products — add them in ⚙ Settings › Products</div>`}`};
+async function ptSave(cats){ORD.cats=cats&&cats.length?cats:null;render();try{await ordApi('POST','/api/orders-settings',{co:ORD.co,cats:cats||[]})}catch(x){toast(x.message)}}
+A.ptCat=e=>{const all=[...new Set(ORD.prod.map(p=>p.cat||'Products'))],cur=ORD.cats||all.slice(),c=e.dataset.t;const nx=cur.includes(c)?cur.filter(x=>x!==c):[...cur,c];if(!nx.length)return toast('Keep at least one category on');ptSave(nx.length===all.length?[]:nx)};
+A.ptAll=e=>{const all=[...new Set(ORD.prod.map(p=>p.cat||'Products'))];if(e.dataset.t==='1')return ptSave([]);ptSave([all[0]]);toast('Now switch ON the categories you sell')};
+/* the preview keeps the categories too */
+{const _f=ordApi;ordApi=async function(m,p,b){if(!(typeof LIVE!=='undefined'&&LIVE&&LV.tok)&&p==='/api/orders-settings'&&b&&Array.isArray(b.cats)){return {ok:true,cats:b.cats}}return _f(m,p,b)}}
+document.head.insertAdjacentHTML('beforeend',`<style>
+.os-tier{display:flex;gap:6px;align-items:center;overflow-x:auto;scrollbar-width:none}.os-tier::-webkit-scrollbar{display:none}.os-tier span{font-size:12px;color:#667085;font-weight:600;flex:none}
+.os-tier button{flex:none;border:1px solid #D0D5DD;background:#fff;border-radius:10px;padding:6px 11px;font:600 12.5px Inter,sans-serif;color:#344054;cursor:pointer}.os-tier button.on{background:#B8860B;border-color:#B8860B;color:#fff}
+.os-br{font-size:10.5px;color:#98A2B3;text-transform:uppercase;letter-spacing:.04em;font-weight:700}.os-pr em{font-style:normal;font-size:11px;font-weight:700;color:#15803D;background:#E8F7EE;border-radius:6px;padding:1px 5px}.os-moq{font-size:11px;color:#667085}
+.pt-cats{background:#fff;border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin-bottom:10px;display:grid;gap:4px}.pt-cats>small{color:var(--mut);font-size:12px}.pt-cats>div:first-of-type{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+.pt-cats button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:5px 11px;font:600 12.5px Inter,sans-serif;color:#667085;cursor:pointer}.pt-cats button.on{background:#ECFDF3;border-color:#1F9D55;color:#14532D}.pt-cats em{font-style:normal;opacity:.6;font-weight:500}
+.pt-t tr.pt-g td{background:#F4F6FA;font-weight:800;font-size:12.5px;color:#24408E}.pt-t tr.off td{opacity:.45}
+</style>`);
+/* Retailer Bazaar Goa runs on the JDAC price list now: no website import box there */
+{const _s=A.ordSet;A.ordSet=e=>{_s(e);if(ORD.co==='rb'&&ordHasTiers())document.querySelectorAll('#ov .os-imp').forEach(x=>x.remove())}}
 </script></body></html>
