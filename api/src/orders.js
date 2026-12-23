@@ -18,6 +18,7 @@ const SEED = [...['Beer', 'Vodka', 'Wine', 'Cappuccino', 'Cashew', 'Cookie & Cre
 // each company has its own order journey; s = stages in order, done = counts as completed, x = cancelled / returned
 const STAGES = {
   gb: { s: ['Punched', 'Packing', 'Dispatched', 'Delivered', 'Cancelled', 'Returned'], done: ['Delivered'], x: ['Cancelled', 'Returned'] },
+  rb: { s: ['Punched', 'Packing', 'Dispatched', 'Delivered', 'Cancelled', 'Returned'], done: ['Delivered'], x: ['Cancelled', 'Returned'] },
   log: { s: ['Booked', 'Picked up', 'In transit', 'Out for delivery', 'Delivered', 'Cancelled', 'RTO'], done: ['Delivered'], x: ['Cancelled', 'RTO'] },
   jup: { s: ['Booked', 'Delivered · on rent', 'Picked back', 'Closed', 'Cancelled'], done: ['Picked back', 'Closed'], x: ['Cancelled'] },
   hr: { s: ['Confirmed', 'Candidate joined', 'Invoiced', 'Closed', 'Cancelled'], done: ['Closed'], x: ['Cancelled'] },
@@ -103,7 +104,16 @@ export function registerOrders(on, { authUser, json, body, HttpError, ADMIN_ROLE
     await setup(env); await authUser(env, req)
     const co = s(url.searchParams.get('co') || 'gb', 10), days = Math.min(400, Math.max(1, Number(url.searchParams.get('days')) || 90))
     const since = new Date(Date.now() - days * 864e5).toISOString()
-    if (co === 'gb' && !(await get(env, 'first_gb', null))) { await put(env, 'first_gb', { at: now() }); try { const L = await importShop('https://retailerbazaar.in'); if (L.length) { await put(env, 'products_gb', L); await put(env, 'imported_gb', { from: 'https://retailerbazaar.in', at: now() }) } } catch (e) { console.error('rb import', e?.message) } try { await seedTest(env, 'gb') } catch (e) { console.error('seed', e?.message) } }
+    // 23 Dec: GovaaBazaar = D2C website (govaabazaar.in); Retailer Bazaar Goa = FMCG wholesale for retailers (retailerbazaar.in, salesmen)
+    if ((co === 'gb' || co === 'rb') && !(await get(env, 'first2_' + co, null))) { await put(env, 'first2_' + co, { at: now() })
+      const site = co === 'rb' ? 'https://retailerbazaar.in' : 'https://govaabazaar.in', was = await get(env, 'imported_' + co, null)
+      if (co === 'rb' || !was || /retailerbazaar/.test(was.from || '')) {
+        let L = []; try { L = (await importShop(site)).filter((p) => p.rate > 0) } catch (e) { console.error('import', co, e?.message) }
+        if (L.length) { await put(env, 'products_' + co, L); await put(env, 'imported_' + co, { from: site, at: now() }) } else if (co === 'gb') { await env.DB.prepare("DELETE FROM sales_settings WHERE k = 'products_gb'").run() }
+      }
+      await env.DB.prepare("UPDATE sales_orders SET co = 'rb' WHERE co = 'gb' AND src IN ('Test', 'Retailer Bazaar', 'Distributor Bazaar')").run()
+      if (co === 'rb' && !(await env.DB.prepare("SELECT 1 AS x FROM sales_orders WHERE co = 'rb' AND src = 'Test'").first())) { try { await seedTest(env, 'rb') } catch (e) { console.error('seed', e?.message) } }
+    }
     const { results } = await env.DB.prepare('SELECT * FROM sales_orders WHERE co = ? AND created_at >= ? ORDER BY id DESC LIMIT 2000').bind(co, since).all()
     const all = url.searchParams.get('all') === '1' // money view: every company, light rows
     if (all) { const { results: R } = await env.DB.prepare('SELECT id, co, status, total, gst, paid, dlv_cost, created_at, src, by_name FROM sales_orders WHERE created_at >= ? ORDER BY id DESC LIMIT 20000').bind(since).all(); return json({ rows: R, stages: STAGES }, 200, { 'Cache-Control': 'no-store' }) }
