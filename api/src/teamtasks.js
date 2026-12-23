@@ -3819,3 +3819,17 @@ export async function shubhamMailCrmAi22Dec(env, legacyPut, nowIso) {
   }
   return true
 }
+
+// 23 Dec: Darshan — JDAC Smart Surface real-time costing for franchisees (average of all carriers' rates)
+export async function smartSurface23Dec(env, legacyPut, nowIso) {
+  const DB = env.DB
+  if (await DB.prepare("SELECT 1 AS x FROM legacy_records WHERE tbl = 'tasks' AND json_extract(data, '$.cid') = 'm23-smart-surface'").first()) return true
+  const da = await DB.prepare("SELECT id, legacy_id FROM employees WHERE active = 1 AND (role = 'boss' OR name LIKE 'Darshan%') ORDER BY CASE WHEN role = 'boss' THEN 0 ELSE 1 END LIMIT 1").first()
+  if (!da) return false
+  const tid = await legacyPut(env, 'tasks', { title: 'JDAC Smart Surface — real-time costing so franchisees see the rates (average of all our carriers)', status: 'To do', type: 'One-time', priority: 'High', start: '2026-12-23', due: '2026-12-31', projectId: null, assigneeId: da.legacy_id ?? null, assignee_emp: da.id, cid: 'm23-smart-surface', tags: ['Smart Surface', 'Rates', 'Franchise'],
+    notes: 'Work out how JDAC Smart Surface can calculate the costing in real time, so a franchisee can see the rate right there.\n\nThe Smart Surface rate = the average of the rates of all the carriers we have (for the same lane and weight), worked out live.\n\nDecide: which carriers go into the average, how the average is taken (lane / weight slab / volumetric), our margin on top, and where the franchisee sees it (franchisee panel / app / jdac.in).',
+    jp: { co: 'log', by: 'darshan', o: 'darshan', st: 'To do', tags: ['Smart Surface', 'Rates', 'Franchise'] }, createdAt: nowIso(), createdBy_name: 'Darshan Soni' })
+  const C = [['List all carriers and their current surface rate cards (lane, weight slab, volumetric)', '2026-12-26'], ['Decide the formula: average of all carriers + JDAC margin', '2026-12-27'], ['Real-time calculation from the carriers\' live rates (rate API)', '2026-12-30'], ['Show the Smart Surface rate to franchisees (panel / app)', '2026-12-31']]
+  for (let k = 0; k < C.length; k++) await legacyPut(env, 'task_checklist', { taskId: tid, title: C[k][0], done: 0, pos: k, due: C[k][1], assignee_emp: da.id, createdAt: nowIso() })
+  return true
+}
