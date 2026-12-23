@@ -63,3 +63,40 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 .osm{display:grid;gap:6px}.osm-i{display:flex;align-items:center;gap:12px;width:100%;border:1px solid var(--line);background:#fff;border-radius:14px;padding:11px 12px;font:inherit;text-align:left;cursor:pointer}.osm-i:hover{background:#F8FAFC}
 .osm-i i{font-style:normal;font-size:20px;width:30px;text-align:center}.osm-i span{flex:1}.osm-i b{display:block;font-size:14.5px}.osm-i small{color:#667085;font-size:12px}.osm-i em{font-style:normal;color:#98A2B3;font-size:20px}
 </style>`);
+
+/* ===================== 23 Dec · round 4 ===================== */
+/* JDAC Logistics · Sellers CRM: a lead that reaches Booking / Payment / Delivered becomes an order in Orders › JDAC Logistics
+   (one order per lead — the server links them by the lead id, so two people never make two orders). */
+const ORDSYNC={t:0,busy:false};
+function ordCrmSync(){if(ORDSYNC.busy||Date.now()-ORDSYNC.t<20000)return;ORDSYNC.t=Date.now();if(!(ordFull()||ordSales())&&!isAdm())return;
+ let L=[];try{const since=addD(TODAY,-14);L=(D.wa||[]).filter(c=>!c.ordId&&!c.ordTry&&typeof ctCo==='function'&&ctCo(c)==='log'&&['pick','pay','done'].includes(cmColOf(c))&&String(c.at||c.created||'')>=since).slice(0,10)}catch(x){return}
+ if(!L.length)return;ORDSYNC.busy=true;(async()=>{for(const c of L){c.ordTry=1;const col=cmColOf(c),route=[c.from,c.to2||c.dest].filter(Boolean).join(' → ');
+  try{const r=await ordApi('POST','/api/orders',{co:'log',src:'CRM · Sellers',ext_id:String(c.id),cust:c.n||'Seller',mobile:String(c.ph||'').replace(/\D/g,'').slice(-10),city:c.city||'',items:[{n:'Shipment booking'+(route?' · '+route:''),qty:1,rate:+c.val||+c.bval||0}],status:col==='done'?'Delivered':'Booked',pay:col==='pay'?'':'',note:'From Sellers CRM'+(c.info?' · '+String(c.info).slice(0,300):'')});
+   if(r&&r.order){c.ordId=r.order.id;try{waLog(c,'Order '+r.order.inv_no+' created in Orders › JDAC Logistics')}catch(x){}}}catch(x){delete c.ordTry}}
+  save();ORDSYNC.busy=false;if(S.v==='orders'&&ORD.co==='log')ordLoad(true)})()}
+{const _r=render;render=function(){const o=_r.apply(this,arguments);try{if(typeof LIVE!=='undefined'&&LIVE&&LV.ok)setTimeout(ordCrmSync,1500)}catch(x){}return o}}
+/* WhatsApp = click and log: the message opens in WhatsApp with the text ready; the panel writes it on the order / task */
+document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('a[href*="wa.me/"]');if(!a)return;
+ const card=a.closest('[data-oid],[data-id]');const od=document.querySelector('#ov .od');
+ let id=null;if(a.closest('.ordc'))id=a.closest('.ordc').dataset.oid;else if(od&&a.closest('#ov'))id=(od.querySelector('[data-a="ordCm"]')||{dataset:{}}).dataset.id;
+ if(id&&S.v==='orders'){const txt=decodeURIComponent((a.href.split('text=')[1]||'')).slice(0,300);setTimeout(()=>ordUp(id,{comment:'💬 WhatsApp sent from the panel'+(txt?': '+txt:'')}),300)}},true);
+{const _u=A.aiTkUse;A.aiTkUse=async e=>{const r=await _u(e);if(e.dataset.k==='wa'){const t=aiTk(e.dataset.id),m=t&&(TKAI[t.id]||[])[+e.dataset.i];if(t&&m){tkLog(t,{k:'ev',e:'cc',t:'💬 WhatsApp sent from the panel: '+m.t.slice(0,200)});save();toast('Logged on the task')}}return r}}
+/* Dashboard: this company in detail (sales by day, stages, top customers, products, salesmen) + all companies */
+{const _m=ordMoney;ordMoney=function(){const base=_m();if(!ORD.all)return base;const L=ORD.list.filter(o=>!ORD.st.x.includes(o.status)),co=(ORD_CO.find(x=>x[0]===ORD.co)||[])[1];
+ const days=[...Array(14)].map((_,i)=>addD(TODAY,i-13)),by=d=>L.filter(o=>String(o.created_at).slice(0,10)===d||new Date(o.created_at).toISOString().slice(0,10)===d).reduce((a,o)=>a+o.total,0),V=days.map(by),mx=Math.max(1,...V);
+ const top=(f)=>{const m=new Map();L.forEach(o=>f(o).forEach(([k,v])=>m.set(k,(m.get(k)||0)+v)));return [...m.entries()].sort((a,b)=>b[1]-a[1]).slice(0,5)};
+ const cust=top(o=>[[o.shop||o.cust,o.total]]),prod=top(o=>o.items.map(i=>[i.n,i.amt])),sm=top(o=>[[String(o.by_name||'—').split(' ')[0],o.total]]);
+ const lst=(t,L,f)=>`<div class="odb-c"><b>${t}</b>${L.length?L.map(([k,v],i)=>`<div class="odb-r"><span>${i+1}. ${h(k)}</span><em>${f(v)}</em></div>`).join(''):'<div class="xs mut">—</div>'}</div>`;
+ const stg=ORD.st.s.map(k=>[k,ORD.list.filter(o=>o.status===k).length]);
+ return `<div class="odb"><div class="odb-h"><b>${h(co)}</b><span>last 14 days</span></div>
+ <div class="odb-bars">${days.map((d,i)=>`<div title="${fmt(d)} · ${inr(V[i])}"><i style="height:${Math.round(V[i]/mx*100)}%"></i><small>${d.slice(8)}</small></div>`).join('')}</div>
+ <div class="odb-st">${stg.map(([k,n])=>`<span style="--c:${ordTag(k)}"><b>${n}</b>${h(k)}</span>`).join('')}</div>
+ <div class="odb-g">${lst('Top customers',cust,inr)}${lst('Top products',prod,inr)}${lst('By salesman',sm,inr)}</div></div>
+ <div class="odb-h" style="margin-top:14px"><b>All companies</b></div>${base}`}}
+document.head.insertAdjacentHTML('beforeend',`<style>
+.ord-k.ord-k6{grid-template-columns:repeat(6,minmax(0,1fr))}html.mob .ord-k.ord-k6{grid-template-columns:repeat(3,minmax(0,1fr))}
+.odb{background:#fff;border:1px solid var(--line);border-radius:16px;padding:12px 14px;display:grid;gap:12px}.odb-h{display:flex;align-items:baseline;gap:8px}.odb-h b{font-size:15px}.odb-h span{font-size:12px;color:var(--mut)}
+.odb-bars{display:grid;grid-template-columns:repeat(14,1fr);gap:4px;height:120px;align-items:end}.odb-bars>div{display:grid;grid-template-rows:1fr auto;height:100%;align-items:end;text-align:center}.odb-bars i{display:block;background:#24408E;border-radius:6px 6px 2px 2px;min-height:2px}.odb-bars small{font-size:10px;color:var(--mut)}
+.odb-st{display:flex;gap:6px;flex-wrap:wrap}.odb-st span{display:flex;align-items:center;gap:6px;border:1px solid var(--line);border-left:4px solid var(--c);border-radius:10px;padding:5px 10px;font-size:12.5px}.odb-st b{font-size:15px}
+.odb-g{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}html.mob .odb-g{grid-template-columns:1fr}.odb-c{background:#F9FAFB;border-radius:12px;padding:10px 12px;display:grid;gap:4px}.odb-c>b{font-size:13px}.odb-r{display:flex;justify-content:space-between;gap:8px;font-size:12.5px}.odb-r span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.odb-r em{font-style:normal;font-weight:700}
+</style>`);

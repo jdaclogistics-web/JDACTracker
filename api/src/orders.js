@@ -122,13 +122,16 @@ export function registerOrders(on, { authUser, json, body, HttpError, ADMIN_ROLE
 
   on('POST', '/api/orders', async (env, req) => {
     await setup(env); const me = await authUser(env, req), b = await body(req), co = s(b.co || 'gb', 10)
+    // a CRM booking (JDAC Logistics · Sellers) becomes exactly one order: the lead id is the link
+    const ext = b.ext_id ? s(b.ext_id, 60) : null, src0 = s(b.src || (co === 'gb' ? 'Retailer Bazaar' : 'Sales'), 40)
+    if (ext) { const had = await env.DB.prepare('SELECT * FROM sales_orders WHERE src = ? AND ext_id = ?').bind(src0, ext).first(); if (had) return json({ ok: true, order: row(had), existed: true }) }
     const cust = s(b.cust, 120); if (!cust) fail(400, 'Enter the customer name')
     const mobile = s(b.mobile, 20).replace(/[^\d+]/g, ''); if (mobile && mobile.replace(/\D/g, '').length < 10) fail(400, 'Mobile number looks short')
     const P = price(b.items, await products(env, co), true); if (!P.items.length) fail(400, 'Add at least one product')
     const disc = Math.min(P.total, Math.max(0, r2(b.disc)))
     if (!COS.includes(co)) fail(400, 'Unknown company')
     const st = await stages(env, co)
-    const id = await insert(env, { co, status: st.s[0], src: s(b.src || (co === 'gb' ? 'Retailer Bazaar' : 'Sales'), 40), cust, mobile, shop: s(b.shop, 120), address: s(b.address, 400), city: s(b.city, 60), gstin: s(b.gstin, 20).toUpperCase(),
+    const id = await insert(env, { co, status: b.status && st.s.includes(b.status) ? b.status : st.s[0], src: src0, ext_id: ext, cust, mobile, shop: s(b.shop, 120), address: s(b.address, 400), city: s(b.city, 60), gstin: s(b.gstin, 20).toUpperCase(),
       items: P.items, sub: P.sub, gst: P.gst, total: r2(P.total - disc), disc, pay: s(b.pay, 40), paid: !!b.paid, wh: s(b.wh || (co === 'gb' ? 'Goa · Porvorim' : ''), 60), note: s(b.note, 600), by_emp: me.id, by_name: me.name })
     return json({ ok: true, order: row(await env.DB.prepare('SELECT * FROM sales_orders WHERE id = ?').bind(id).first()) })
   })

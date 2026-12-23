@@ -332,6 +332,9 @@ console.log('Orders (GovaaBazaar)')
   ok((await call('POST', '/api/orders/' + c.data.order.id, { status: 'Packed' }, T)).status === 400, 'stage not in this company refused')
   const dl = await call('POST', '/api/orders/' + c.data.order.id, { dlv: { mode: 'jdac', awb: 'JD123', cost: 80 }, status: 'Dispatched' }, T)
   ok(dl.data.order.mode === 'jdac' && dl.data.order.dlv_cost === 80 && dl.data.order.status === 'Dispatched', 'jdac.in delivery + cost saved')
+  const cb = { co: 'log', src: 'CRM · Sellers', ext_id: 'w123', cust: 'Ravi Traders', mobile: '9822010000', items: [{ n: 'Shipment booking · Pune → Delhi', qty: 1, rate: 1850 }], status: 'Booked' }
+  const cr1 = await call('POST', '/api/orders', cb, T), cr2 = await call('POST', '/api/orders', cb, T)
+  ok(cr1.data.order.id === cr2.data.order.id && cr2.data.existed && cr1.data.order.status === 'Booked', 'CRM booking becomes one order only')
   const ja = await call('POST', '/api/orders', { co: 'jup', cust: 'Ruby Hall', items: [{ n: 'Oxygen concentrator rent', qty: 1, rate: 4500 }] }, T)
   ok(ja.data.order.status === 'Booked' && /^JUP-/.test(ja.data.order.inv_no), 'Jupiter order starts at its own first stage')
   const g = await call('GET', '/api/orders?co=gb', null, T)
@@ -350,7 +353,7 @@ console.log('Orders (GovaaBazaar)')
   ok(bad.status === 401, 'unsigned website order refused')
   await worker.fetch(new Request('https://api.test/api/orders/woo/gb', { method: 'POST', headers: { 'X-WC-Webhook-Signature': sig }, body: raw }), env)
   const g2 = (await call('GET', '/api/orders?co=gb', null, T)).data.orders.filter((o) => o.src === 'GovaaBazaar.com')
-  const all = await call('GET', '/api/orders?all=1', null, T); ok(all.data.rows.filter((o) => o.src !== 'Test').length === 4, 'money view sees every company')
+  const all = await call('GET', '/api/orders?all=1', null, T); ok(all.data.rows.filter((o) => o.src !== 'Test').length === 5, 'money view sees every company')
   ok((await call('POST', '/api/orders-settings', { co: 'rb', clearTest: 1 }, DEV)).data.deleted === 8, 'admin deletes test orders')
   ok(g2.length === 1 && g2[0].total === 999 && g2[0].paid === 1 && g2[0].cust === 'Asha K', 'website order once, paid, right total') }
 
