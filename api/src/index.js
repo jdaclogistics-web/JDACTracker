@@ -45,7 +45,7 @@ function cors(env, req) {
 const json = (data, status = 200, extra = {}) => new Response(JSON.stringify(data), { status, headers: { 'Content-Type': 'application/json', ...extra } })
 async function body(req) { try { return await req.json() } catch { return {} } }
 const tracked = (e) => e.team === 'Warehouse' || !!e.live_track
-const pub = (e) => e && ({ id: e.id, legacy_id: e.legacy_id ?? null, username: e.username, live_track: !!e.live_track, name: e.name, phone: e.phone, role: e.role, team: e.team, designation: e.designation, department: e.department, work_location: e.work_location, shift_start: e.shift_start, shift_end: e.shift_end, joining_date: e.joining_date, active: !!e.active, device_linked: !!e.device_id, status: e.status || (e.active ? 'Active' : 'Inactive'), exit_date: e.exit_date || null, salary_inhand: e.salary_inhand ?? null, emp_code: e.emp_code || null, offer_letter: e.offer_letter || null, appointment_letter: e.appointment_letter || null, documents: e.documents || null, login_mode: e.pass_hash === 'phone' ? 'phone' : e.pass_hash === 'locked' ? 'locked' : 'custom' })
+const pub = (e) => e && ({ id: e.id, legacy_id: e.legacy_id ?? null, username: e.username, live_track: !!e.live_track, name: e.name, phone: e.phone, phone2: e.phone2 || null, role: e.role, team: e.team, designation: e.designation, department: e.department, work_location: e.work_location, shift_start: e.shift_start, shift_end: e.shift_end, joining_date: e.joining_date, active: !!e.active, device_linked: !!e.device_id, status: e.status || (e.active ? 'Active' : 'Inactive'), exit_date: e.exit_date || null, salary_inhand: e.salary_inhand ?? null, emp_code: e.emp_code || null, offer_letter: e.offer_letter || null, appointment_letter: e.appointment_letter || null, documents: e.documents || null, login_mode: e.pass_hash === 'phone' ? 'phone' : e.pass_hash === 'locked' ? 'locked' : 'custom' })
 
 async function audit(env, actor, action, tbl, rowId, oldData, newData) {
   await env.DB.prepare('INSERT INTO audit_log (actor, action, tbl, row_id, old_data, new_data) VALUES (?,?,?,?,?,?)')
@@ -195,7 +195,7 @@ on('POST', '/api/login', async (env, req) => {
   if (!id || !b.password) throw bad('Enter User ID and password')
   // username (JDAC1013) से login; पुराने app के लिए 10 अंक mobile भी चलेगा
   const ph = phone10(id)
-  const me = await env.DB.prepare('SELECT * FROM employees WHERE username = ? COLLATE NOCASE OR (? <> \'\' AND phone = ?)').bind(id, ph.length === 10 ? ph : '', ph).first()
+  const me = await env.DB.prepare('SELECT * FROM employees WHERE username = ? COLLATE NOCASE OR (? <> \'\' AND (phone = ? OR phone2 = ?)) ORDER BY active DESC').bind(id, ph.length === 10 ? ph : '', ph, ph).first()
   const pw = String(b.password).trim()
   // pass_hash 'phone' = password is the employee's own 10-digit mobile number
   const okPw = me && (me.pass_hash === 'phone' ? !!me.phone && phone10(pw) === me.phone : await verifyPassword(pw, me.pass_hash))
@@ -868,6 +868,8 @@ on('PATCH', '/api/admin/employees/:id', async (env, req, url, params) => {
   const patch = {}
   if ('username' in b && b.username) { const u = String(b.username).trim().replace(/\s+/g, ''); if (!/^[a-zA-Z0-9._-]{3,30}$/.test(u)) throw bad('Username can only have English letters/numbers (no spaces)'); patch.username = u }
   if ('phone' in b) { const ph = b.phone ? phone10(b.phone) : ''; if (ph && ph.length !== 10) throw bad('Mobile must be 10 digits'); patch.phone = ph || null }
+  if ('phone2' in b) { const ph = b.phone2 ? phone10(b.phone2) : ''; if (ph && ph.length !== 10) throw bad('Second mobile must be 10 digits'); patch.phone2 = ph || null }
+  for (const k of ['phone', 'phone2']) if (patch[k]) { const u = await env.DB.prepare('SELECT name FROM employees WHERE id <> ? AND active = 1 AND (phone = ? OR phone2 = ?)').bind(e.id, patch[k], patch[k]).first(); if (u) throw bad('This mobile is already used by ' + u.name) }
   for (const k of ['name', 'designation', 'department', 'work_location', 'shift_start', 'shift_end', 'joining_date', 'exit_date', 'emp_code', 'offer_letter', 'appointment_letter', 'documents', 'dob']) if (k in b) patch[k] = b[k] === '' ? null : b[k]
   if ('salary_inhand' in b) patch.salary_inhand = b.salary_inhand === '' || b.salary_inhand == null ? null : Math.max(0, Number(b.salary_inhand) || 0)
   if ('status' in b && Number(params.id) !== me.id) {
@@ -2324,6 +2326,8 @@ async function runMigrations(env) {
   // 22 Dec (Darshan): her name is spelt Meetal Soni
   if (!(await done('mig_meetal_name_22dec'))) { try { await env.DB.prepare("UPDATE employees SET name = 'Meetal Soni' WHERE lower(name) = 'mital soni'").run(); await mark('mig_meetal_name_22dec'); dropCache() } catch (e) { console.error('meetal name', e?.message) } }
   // 22 Dec (Darshan): Nayan works at Pune HO, not Pune Camp
+  // 23 Dec (Darshan): a second mobile number per employee — either number (or the User ID) logs in
+  if (!(await done('mig_phone2_23dec'))) { try { await env.DB.prepare('ALTER TABLE employees ADD COLUMN phone2 TEXT').run() } catch (e) {} await mark('mig_phone2_23dec'); dropCache() }
   if (!(await done('mig_nayan_pune_ho_22dec'))) { try { await env.DB.prepare("UPDATE employees SET work_location = 'Pune HO' WHERE name LIKE 'Nayan%' AND active = 1").run(); await mark('mig_nayan_pune_ho_22dec'); dropCache() } catch (e) { console.error('nayan loc', e?.message) } }
   if (!(await done('mig_kyc_doc_task_18dec'))) { try { if (await seedKycDocTask18Dec(env, legacyPut, nowIso)) { await mark('mig_kyc_doc_task_18dec'); dropCache() } } catch (e) { console.error('kyc task', e?.message) } }
   if (!(await done('mig_cse_notes_16dec'))) { try { if (await cseNotes16Dec(env)) { await mark('mig_cse_notes_16dec'); dropCache() } } catch (e) { console.error('cse notes', e?.message) } }

@@ -301,6 +301,13 @@ console.log('CRM connection keys')
   ok((await call('POST', '/api/cm/keys', { co: 'gb', type: 'wa', secrets: { token: 'EAAG-secret-1234', pnid: '1098' } }, DEV)).status === 200, 'admin saves CRM keys')
   const g = await call('GET', '/api/cm/keys', null, DEV); ok(g.data.keys['gb:wa'].f.token === '••••1234' && !JSON.stringify(g.data).includes('EAAG'), 'keys come back masked, never in full')
   ok((await call('POST', '/api/cm/keys', { co: 'gb', type: 'bad', secrets: {} }, DEV)).status === 400, 'unknown connection type rejected') }
+console.log('Second mobile number')
+{ const L = (await call('GET', '/api/admin/employees', null, DEV)).data.employees; const r = L.find((x) => x.username === 'JD1001')
+  const p = await call('PATCH', '/api/admin/employees/' + r.id, { phone: '9000000077', phone2: r.phone, password_phone: true }, DEV)
+  const a = await call('POST', '/api/login', { username: 'JD1001', password: '9000000077', device_id: 'web' })
+  const b2 = await call('POST', '/api/login', { username: r.phone, password: '9000000077', device_id: 'web' })
+  ok(p.status === 200 && a.status === 200 && b2.status === 200, 'new number is the password; User ID and old number both still log in')
+  await call('PATCH', '/api/admin/employees/' + r.id, { phone: r.phone, phone2: '', new_password: 'abcdef' }, DEV) }
 console.log('Live CRM sync')
 { const NM = (await call('POST', '/api/login', { username: 'nameera', password: 'JDAC1234' })).data.token
   const ST = (await call('POST', '/api/login', { username: 'JD1001', password: 'abcdef', device_id: 'web' })).data.token
