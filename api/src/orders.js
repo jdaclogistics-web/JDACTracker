@@ -1,0 +1,169 @@
+// 23 Dec (Darshan): Order CRM for GovaaBazaar / Retailer Bazaar.
+// Salesmen (Atmaram, Yogesh…) punch orders from the CRM "Orders" view; govaabazaar.in (WooCommerce) orders
+// arrive by webhook. Every order gets an invoice number, product lines, GST and a status.
+const TABLES = [
+  `CREATE TABLE IF NOT EXISTS sales_orders (id INTEGER PRIMARY KEY AUTOINCREMENT, co TEXT NOT NULL DEFAULT 'gb', inv_no TEXT NOT NULL UNIQUE,
+    src TEXT NOT NULL DEFAULT 'Retailer Bazaar', ext_id TEXT, cust TEXT NOT NULL, mobile TEXT, shop TEXT, address TEXT, city TEXT, gstin TEXT,
+    items TEXT NOT NULL, sub REAL NOT NULL DEFAULT 0, gst REAL NOT NULL DEFAULT 0, total REAL NOT NULL DEFAULT 0, disc REAL NOT NULL DEFAULT 0,
+    pay TEXT, paid INTEGER NOT NULL DEFAULT 0, status TEXT NOT NULL DEFAULT 'New', wh TEXT, note TEXT, by_emp INTEGER, by_name TEXT,
+    mode TEXT, awb TEXT, carrier TEXT, dlv_name TEXT, dlv_cost REAL NOT NULL DEFAULT 0, paid_at TEXT, done_at TEXT,
+    log TEXT, created_at TEXT NOT NULL, updated_at TEXT NOT NULL)`,
+  `CREATE UNIQUE INDEX IF NOT EXISTS sales_orders_ext ON sales_orders(src, ext_id) WHERE ext_id IS NOT NULL`,
+  `CREATE INDEX IF NOT EXISTS sales_orders_co ON sales_orders(co, created_at)`,
+  `CREATE TABLE IF NOT EXISTS sales_settings (k TEXT PRIMARY KEY, v TEXT)`,
+]
+// GovaaBazaar catalogue as on govaabazaar.in — rates include GST (MRP). Editable in the Orders view.
+const SEED = [...['Beer', 'Vodka', 'Wine', 'Cappuccino', 'Cashew', 'Cookie & Cream', 'Cranberry', 'Fruit & Nut', 'Milk', 'Mint', 'Pan White', 'Dark'].map((n, i) => ({ id: 'g' + (i + 1), n: n + ' Choconut', rate: 240, gst: 18 })),
+  { id: 'g13', n: 'Pick any 6 · gift box', rate: 999, gst: 18 }]
+// each company has its own order journey; s = stages in order, done = counts as completed, x = cancelled / returned
+const STAGES = {
+  gb: { s: ['Punched', 'Packing', 'Dispatched', 'Delivered', 'Cancelled', 'Returned'], done: ['Delivered'], x: ['Cancelled', 'Returned'] },
+  log: { s: ['Booked', 'Picked up', 'In transit', 'Out for delivery', 'Delivered', 'Cancelled', 'RTO'], done: ['Delivered'], x: ['Cancelled', 'RTO'] },
+  jup: { s: ['Booked', 'Delivered · on rent', 'Picked back', 'Closed', 'Cancelled'], done: ['Picked back', 'Closed'], x: ['Cancelled'] },
+  hr: { s: ['Confirmed', 'Candidate joined', 'Invoiced', 'Closed', 'Cancelled'], done: ['Closed'], x: ['Cancelled'] },
+  studios: { s: ['Confirmed', 'In progress', 'Delivered', 'Cancelled'], done: ['Delivered'], x: ['Cancelled'] },
+}
+const COS = Object.keys(STAGES)
+const r2 = (n) => Math.round((Number(n) || 0) * 100) / 100
+const now = () => new Date().toISOString()
+const ist = () => new Date(Date.now() + 330 * 60000)
+
+export function registerOrders(on, { authUser, json, body, HttpError, ADMIN_ROLES }) {
+  let ready = false
+  const setup = async (env) => { if (ready) return; for (const s of TABLES) await env.DB.prepare(s).run(); ready = true }
+  const get = async (env, k, d) => { const r = await env.DB.prepare('SELECT v FROM sales_settings WHERE k = ?').bind(k).first(); return r ? JSON.parse(r.v) : d }
+  const put = (env, k, v) => env.DB.prepare('INSERT INTO sales_settings (k, v) VALUES (?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v').bind(k, JSON.stringify(v)).run()
+  const products = async (env, co) => get(env, 'products_' + co, co === 'gb' ? SEED : [])
+  const stages = async (env, co) => get(env, 'stages_' + co, STAGES[co] || STAGES.gb)
+  const isAdm = (me) => ADMIN_ROLES.includes(me.role) || /director|manager/i.test(me.designation || '') || /^(darshan|nameera)/i.test(me.name || '')
+  const fail = (s, m) => { throw new HttpError(s, m) }
+  // GB-2612-0001: company · year+month · running number for that month
+  async function nextInv(env, co) {
+    const d = ist(), ym = String(d.getUTCFullYear()).slice(2) + String(d.getUTCMonth() + 1).padStart(2, '0'), pre = co.toUpperCase() + '-' + ym + '-'
+    const r = await env.DB.prepare('SELECT inv_no FROM sales_orders WHERE inv_no LIKE ? ORDER BY id DESC LIMIT 1').bind(pre + '%').first()
+    return pre + String((r ? Number(r.inv_no.slice(pre.length)) || 0 : 0) + 1).padStart(4, '0')
+  }
+  // lines are priced from the catalogue on the server; rates include GST, so GST = rate × gst/(100+gst)
+  function price(lines, cat, allowRate) {
+    const items = []
+    for (const l of Array.isArray(lines) ? lines.slice(0, 60) : []) {
+      const qty = Math.round(Number(l.qty) || 0); if (qty < 1 || qty > 100000) continue
+      const p = cat.find((x) => x.id === l.id)
+      const n = String(p ? p.n : l.n || '').slice(0, 120); if (!n) continue
+      const rate = r2(allowRate && l.rate != null && l.rate !== '' ? l.rate : p ? p.rate : l.rate), gst = Number(p ? p.gst : l.gst ?? 18) || 0
+      if (!(rate >= 0)) continue
+      const amt = r2(rate * qty), tax = r2(amt * gst / (100 + gst))
+      items.push({ id: p ? p.id : null, n, qty, rate, gst, amt, tax })
+    }
+    const total = r2(items.reduce((a, i) => a + i.amt, 0)), gst = r2(items.reduce((a, i) => a + i.tax, 0))
+    return { items, total, gst, sub: r2(total - gst) }
+  }
+  const row = (o) => ({ ...o, items: JSON.parse(o.items || '[]'), log: JSON.parse(o.log || '[]') })
+  async function insert(env, o) {
+    for (let k = 0; k < 4; k++) {
+      const inv = await nextInv(env, o.co)
+      try {
+        const r = await env.DB.prepare(`INSERT INTO sales_orders (co, inv_no, src, ext_id, cust, mobile, shop, address, city, gstin, items, sub, gst, total, disc, pay, paid, status, wh, note, by_emp, by_name, log, created_at, updated_at)
+          VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).bind(o.co, inv, o.src, o.ext_id ?? null, o.cust, o.mobile || null, o.shop || null, o.address || null, o.city || null, o.gstin || null,
+          JSON.stringify(o.items), o.sub, o.gst, o.total, o.disc || 0, o.pay || null, o.paid ? 1 : 0, o.status || 'New', o.wh || null, o.note || null, o.by_emp ?? null, o.by_name || null,
+          JSON.stringify([{ at: now(), by: o.by_name || o.src, t: 'Order placed' }]), o.at || now(), now()).run()
+        return r.meta.last_row_id
+      } catch (e) { if (!/UNIQUE/i.test(e.message || '') || /ext/i.test(e.message || '')) throw e }
+    }
+    fail(409, 'Could not number the invoice — try again')
+  }
+  const s = (v, n = 200) => String(v ?? '').trim().slice(0, n)
+
+  on('GET', '/api/orders', async (env, req, url) => {
+    await setup(env); await authUser(env, req)
+    const co = s(url.searchParams.get('co') || 'gb', 10), days = Math.min(400, Math.max(1, Number(url.searchParams.get('days')) || 90))
+    const since = new Date(Date.now() - days * 864e5).toISOString()
+    const { results } = await env.DB.prepare('SELECT * FROM sales_orders WHERE co = ? AND created_at >= ? ORDER BY id DESC LIMIT 2000').bind(co, since).all()
+    const all = url.searchParams.get('all') === '1' // money view: every company, light rows
+    if (all) { const { results: R } = await env.DB.prepare('SELECT id, co, status, total, gst, paid, dlv_cost, created_at, src, by_name FROM sales_orders WHERE created_at >= ? ORDER BY id DESC LIMIT 20000').bind(since).all(); return json({ rows: R, stages: STAGES }, 200, { 'Cache-Control': 'no-store' }) }
+    return json({ orders: results.map(row), products: await products(env, co), stages: await stages(env, co), access: await get(env, 'access', { full: [], sales: ['atmaram'] }), woo: !!(await get(env, 'woo_secret_' + co, null)), seller: await get(env, 'seller_' + co, co === 'gb' ? { n: 'GovaaBazaar', addr: 'Porvorim, Goa', gstin: '', ph: '+91 90962 77701' } : {}) }, 200, { 'Cache-Control': 'no-store' })
+  })
+
+  on('POST', '/api/orders', async (env, req) => {
+    await setup(env); const me = await authUser(env, req), b = await body(req), co = s(b.co || 'gb', 10)
+    const cust = s(b.cust, 120); if (!cust) fail(400, 'Enter the customer name')
+    const mobile = s(b.mobile, 20).replace(/[^\d+]/g, ''); if (mobile && mobile.replace(/\D/g, '').length < 10) fail(400, 'Mobile number looks short')
+    const P = price(b.items, await products(env, co), true); if (!P.items.length) fail(400, 'Add at least one product')
+    const disc = Math.min(P.total, Math.max(0, r2(b.disc)))
+    if (!COS.includes(co)) fail(400, 'Unknown company')
+    const st = await stages(env, co)
+    const id = await insert(env, { co, status: st.s[0], src: s(b.src || (co === 'gb' ? 'Retailer Bazaar' : 'Sales'), 40), cust, mobile, shop: s(b.shop, 120), address: s(b.address, 400), city: s(b.city, 60), gstin: s(b.gstin, 20).toUpperCase(),
+      items: P.items, sub: P.sub, gst: P.gst, total: r2(P.total - disc), disc, pay: s(b.pay, 40), paid: !!b.paid, wh: s(b.wh || (co === 'gb' ? 'Goa · Porvorim' : ''), 60), note: s(b.note, 600), by_emp: me.id, by_name: me.name })
+    return json({ ok: true, order: row(await env.DB.prepare('SELECT * FROM sales_orders WHERE id = ?').bind(id).first()) })
+  })
+
+  on('POST', '/api/orders/:id', async (env, req, url, p) => {
+    await setup(env); const me = await authUser(env, req), b = await body(req)
+    const o = await env.DB.prepare('SELECT * FROM sales_orders WHERE id = ?').bind(Number(p.id) || 0).first(); if (!o) fail(404, 'Order not found')
+    const log = JSON.parse(o.log || '[]'), set = {}
+    const st = await stages(env, o.co)
+    if (b.status != null) { if (!st.s.includes(b.status)) fail(400, 'Unknown status'); if (b.status !== o.status) { set.status = b.status; if (st.done.includes(b.status)) set.done_at = now(); log.push({ at: now(), by: me.name, t: o.status + ' → ' + b.status }) } }
+    if (b.dlv) { // how it goes out: through jdac.in (AWB) or our own person, and what it cost us
+      const mode = b.dlv.mode === 'jdac' ? 'jdac' : b.dlv.mode === 'self' ? 'self' : null
+      Object.assign(set, { mode, awb: s(b.dlv.awb, 40) || null, carrier: s(b.dlv.carrier, 40) || null, dlv_name: s(b.dlv.name, 80) || null, dlv_cost: Math.max(0, r2(b.dlv.cost)) })
+      log.push({ at: now(), by: me.name, t: mode === 'jdac' ? 'Booked on jdac.in' + (set.awb ? ' · AWB ' + set.awb : '') + (set.dlv_cost ? ' · cost ₹' + set.dlv_cost : '') : mode === 'self' ? 'Self-delivery by ' + (set.dlv_name || '—') + (set.dlv_cost ? ' · cost ₹' + set.dlv_cost : '') : 'Delivery details cleared' })
+    }
+    if (b.paid != null) { set.paid = b.paid ? 1 : 0; set.paid_at = b.paid ? now() : null; log.push({ at: now(), by: me.name, t: b.paid ? 'Payment received' + (b.pay ? ' · ' + s(b.pay, 40) : '') : 'Marked unpaid' }); if (b.pay) set.pay = s(b.pay, 40) }
+    if (b.note != null) { set.note = s(b.note, 600) }
+    if (b.comment) log.push({ at: now(), by: me.name, t: s(b.comment, 600) })
+    if (b.edit) { // full edit (customer, lines) — only before dispatch, or by an admin
+      if (['Dispatched', 'Delivered'].includes(o.status) && !isAdm(me)) fail(403, 'Dispatched orders can only be changed by an admin')
+      const P = price(b.edit.items, await products(env, o.co), true); if (!P.items.length) fail(400, 'Add at least one product')
+      const disc = Math.min(P.total, Math.max(0, r2(b.edit.disc)))
+      Object.assign(set, { cust: s(b.edit.cust, 120) || o.cust, mobile: s(b.edit.mobile, 20).replace(/[^\d+]/g, ''), shop: s(b.edit.shop, 120), address: s(b.edit.address, 400), city: s(b.edit.city, 60), gstin: s(b.edit.gstin, 20).toUpperCase(),
+        items: JSON.stringify(P.items), sub: P.sub, gst: P.gst, total: r2(P.total - disc), disc, pay: s(b.edit.pay, 40), wh: s(b.edit.wh, 60) })
+      log.push({ at: now(), by: me.name, t: 'Order edited' })
+    }
+    set.log = JSON.stringify(log.slice(-200)); set.updated_at = now()
+    const k = Object.keys(set)
+    await env.DB.prepare(`UPDATE sales_orders SET ${k.map((x) => x + ' = ?').join(', ')} WHERE id = ?`).bind(...k.map((x) => set[x]), o.id).run()
+    return json({ ok: true, order: row(await env.DB.prepare('SELECT * FROM sales_orders WHERE id = ?').bind(o.id).first()) })
+  })
+
+  // catalogue + website link (admins)
+  on('POST', '/api/orders-settings', async (env, req) => {
+    await setup(env); const me = await authUser(env, req), b = await body(req), co = s(b.co || 'gb', 10)
+    if (!isAdm(me)) fail(403, 'Only an admin can change products')
+    if (Array.isArray(b.products)) {
+      const L = b.products.slice(0, 200).map((p, i) => ({ id: s(p.id, 20) || 'p' + Date.now().toString(36) + i, n: s(p.n, 120), rate: r2(p.rate), gst: [0, 5, 12, 18, 28].includes(Number(p.gst)) ? Number(p.gst) : 18 })).filter((p) => p.n && p.rate >= 0)
+      await put(env, 'products_' + co, L); return json({ ok: true, products: L })
+    }
+    if (b.seller && typeof b.seller === 'object') { const v = { n: s(b.seller.n, 120), addr: s(b.seller.addr, 300), gstin: s(b.seller.gstin, 20).toUpperCase(), ph: s(b.seller.ph, 40) }; await put(env, 'seller_' + co, v); return json({ ok: true, seller: v }) }
+    if (b.stages && Array.isArray(b.stages.s)) { const L = [...new Set(b.stages.s.map((x) => s(x, 40)).filter(Boolean))].slice(0, 15); if (L.length < 2) fail(400, 'At least two stages'); const v = { s: L, done: (b.stages.done || []).filter((x) => L.includes(x)), x: (b.stages.x || []).filter((x) => L.includes(x)) }; await put(env, 'stages_' + co, v); return json({ ok: true, stages: v }) }
+    if (b.access && typeof b.access === 'object') { const k = (a) => [...new Set((Array.isArray(a) ? a : []).map((x) => s(x, 40)).filter(Boolean))].slice(0, 100); const v = { full: k(b.access.full), sales: k(b.access.sales) }; await put(env, 'access', v); return json({ ok: true, access: v }) }
+    if (b.woo === 'new') { // a fresh secret to paste into WooCommerce → Settings → Advanced → Webhooks
+      const a = new Uint8Array(24); crypto.getRandomValues(a); const sec = btoa(String.fromCharCode(...a)).replace(/[^a-zA-Z0-9]/g, '')
+      await put(env, 'woo_secret_' + co, sec); return json({ ok: true, secret: sec, url: new URL(req.url).origin + '/api/orders/woo/' + co })
+    }
+    fail(400, 'Nothing to save')
+  })
+
+  // govaabazaar.in (WooCommerce) → "Order created" webhook, signed with the secret above
+  on('POST', '/api/orders/woo/:co', async (env, req, url, p) => {
+    await setup(env); const co = s(p.co, 10), raw = await req.text()
+    const sec = await get(env, 'woo_secret_' + co, null); if (!sec) fail(404, 'Not set up')
+    if (!/^\s*\{/.test(raw)) return json({ ok: true, ping: true }) // WooCommerce sends a test ping when the webhook is saved
+    const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(sec), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign'])
+    const sig = btoa(String.fromCharCode(...new Uint8Array(await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(raw)))))
+    if (sig !== (req.headers.get('X-WC-Webhook-Signature') || '')) fail(401, 'Bad signature')
+    const w = JSON.parse(raw); if (!w || !w.id) return json({ ok: true })
+    const ext = String(w.id), had = await env.DB.prepare("SELECT id FROM sales_orders WHERE src = 'GovaaBazaar.com' AND ext_id = ?").bind(ext).first()
+    const bl = w.billing || {}, sh = w.shipping || {}
+    const lines = (w.line_items || []).map((l) => { const q = Number(l.quantity) || 1; return { id: null, n: s(l.name, 120), qty: q, rate: r2((Number(l.total) + Number(l.total_tax || 0)) / q), gst: 18 } })
+    const P = price(lines, [], true)
+    const ship = r2(Number(w.shipping_total || 0) + Number(w.shipping_tax || 0)); if (ship > 0) P.items.push({ id: null, n: 'Delivery charges', qty: 1, rate: ship, gst: 18, amt: ship, tax: r2(ship * 18 / 118) })
+    const total = r2(Number(w.total) || P.items.reduce((a, i) => a + i.amt, 0)), gst = r2(P.items.reduce((a, i) => a + i.tax, 0))
+    const st = { pending: 'Punched', processing: 'Punched', 'on-hold': 'Punched', completed: 'Delivered', cancelled: 'Cancelled', refunded: 'Returned', failed: 'Cancelled' }[w.status] || 'Punched'
+    const paid = ['processing', 'completed'].includes(w.status) && !/cod|cash/i.test(w.payment_method || '')
+    if (had) { await env.DB.prepare('UPDATE sales_orders SET status = ?, paid = ?, updated_at = ? WHERE id = ?').bind(st, paid ? 1 : 0, now(), had.id).run(); return json({ ok: true, updated: had.id }) }
+    const id = await insert(env, { co, src: 'GovaaBazaar.com', ext_id: ext, cust: s([sh.first_name || bl.first_name, sh.last_name || bl.last_name].filter(Boolean).join(' '), 120) || 'Website customer',
+      mobile: s(bl.phone || sh.phone, 20).replace(/[^\d+]/g, ''), address: s([sh.address_1 || bl.address_1, sh.address_2 || bl.address_2, sh.postcode || bl.postcode].filter(Boolean).join(', '), 400), city: s(sh.city || bl.city, 60),
+      items: P.items, sub: r2(total - gst), gst, total, pay: s(w.payment_method_title || w.payment_method, 40), paid, status: st, note: s('Website order #' + (w.number || w.id) + (w.customer_note ? ' · ' + w.customer_note : ''), 600), by_name: 'govaabazaar.in', at: w.date_created_gmt ? new Date(w.date_created_gmt + 'Z').toISOString() : now() })
+    return json({ ok: true, id })
+  })
+}
