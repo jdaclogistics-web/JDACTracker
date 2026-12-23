@@ -907,7 +907,7 @@ html.in-frame #vbar{display:none!important}
 <body>
 <div id="app"></div>
 <script>
-const PANEL_BUILD='20261223143846';
+const PANEL_BUILD='20261223144652';
 
 'use strict';
 /* =================== helpers =================== */
@@ -20461,4 +20461,23 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 @media(max-width:700px){.axok{grid-template-columns:1fr 1fr 1fr}.axok b{font-size:16px}.axsrc label{grid-template-columns:1fr}}
 </style>`);
 V.money=()=>axView();
+/* ===================== Order window like the task window (23 Dec 2026) =====================
+   Right side runs the full height: Everything = the whole story of the order (proforma punched → each stage → delivery →
+   payment → final invoice from Accounts → comments), newest at the bottom; the comment box and ✨ AI quick asks sit at the bottom. */
+{const _o=A.ordOpen;A.ordOpen=e=>{_o(e);try{ordWinDeco(ORD.list.find(x=>x.id==(e.dataset&&e.dataset.id)))}catch(x){}}}
+{const _r=A.odR;A.odR=e=>{_r(e);try{ordWinDeco(ORD.list.find(x=>x.id==e.dataset.id))}catch(x){}}}
+function ordWinDeco(o){if(!o)return;const R=document.querySelector('#ov .od-r');if(!R)return;R.classList.add('odx');
+ const L=R.querySelector('.od-log');if(L&&!R.querySelector('.odx-top')){
+  const fin=o.fin_no?`<div class="odx-fin ok">🧾 Final invoice <b>${h(o.fin_no)}</b> made in Accounts</div>`:`<div class="odx-fin">🧾 Proforma <b>${h(o.inv_no)}</b> · final invoice not made yet <small>(Accounts → From orders)</small></div>`;
+  L.insertAdjacentHTML('beforebegin',`<div class="odx-top"><div class="odx-st">${ORD.st.s.filter(s=>!ORD.st.x.includes(s)).map((s,i,a)=>{const k=a.indexOf(o.status),cur=ORD.st.x.includes(o.status)?-1:k;return `<span class="${i<cur?'done':i===cur?'now':''}">${i<cur?'✓':i+1}<b>${h(s)}</b></span>`}).join('')}</div>${fin}</div>`);
+  setTimeout(()=>{L.scrollTop=L.scrollHeight},30)}
+ const C=R.querySelector('.od-c');if(C&&!R.querySelector('.odx-ai')){C.insertAdjacentHTML('beforebegin',`<div class="odx-ai">${[['📦 Delivery update','Write a short WhatsApp to the customer with the current status of this order and the next step.'],['💰 Payment reminder','Write a polite payment reminder WhatsApp for this order with the amount due.'],['📝 Summary','Summarise this order: what was ordered, status, delivery, payment, next step.']].map(([l,q])=>`<button data-a="odxAsk" data-id="${o.id}" data-q="${h(q)}">${l}</button>`).join('')}<button data-a="odR" data-t="ai" data-id="${o.id}">✨ Ask AI…</button></div>`)}}
+A.odxAsk=e=>{const id=e.dataset.id,q=e.dataset.q;A.odR({dataset:{t:'ai',id}});setTimeout(()=>{const R=document.querySelector('#ov .od-r');const ta=R&&R.querySelector('textarea');if(ta){ta.value=q;ta.dispatchEvent(new Event('input',{bubbles:true}));const b=R.querySelector('[data-a="aiGo"]');if(b)b.click()}},80)};
+document.head.insertAdjacentHTML('beforeend',`<style>
+#ov .od{align-items:stretch}#ov .od-r.odx{display:flex!important;flex-direction:column!important;min-height:min(74vh,720px);max-height:min(80vh,760px)}#ov .od-r.odx .od-log{flex:1 1 auto;overflow:auto;min-height:0;align-content:start;justify-content:flex-start}#ov .od-r.odx .od-log>*{flex:none}
+.odx-top{display:block!important;grid-template-columns:none!important;margin-bottom:10px;padding-bottom:10px;border-bottom:1px dashed var(--line,#E4E7EC)}
+.odx-st{display:flex!important;flex-direction:row!important;gap:4px;flex-wrap:wrap;margin-bottom:8px}.odx-st span{flex:none!important;width:auto!important;height:auto!important;display:flex;align-items:center;gap:5px;font-size:11.5px;color:#98A2B3;background:#F2F4F7;border-radius:999px;padding:3px 9px 3px 4px}.odx-st span::first-letter{}.odx-st span b{font-weight:600}.odx-st span.done{color:#15803D;background:#E8F7EE}.odx-st span.now{color:#fff;background:#24408E}
+.odx-fin{display:block!important;height:auto!important;font-size:12.5px;color:#92400E;background:#FFFBEB;border:1px solid #FDE68A;border-radius:10px;padding:7px 10px}.odx-fin.ok{color:#14532D;background:#ECFDF3;border-color:#ABEFC6}.odx-fin small{color:#98A2B3}
+.odx-ai{display:flex;gap:6px;flex-wrap:wrap;padding:8px 0 6px;border-top:1px solid var(--line,#E4E7EC)}.odx-ai button{border:1px solid #D1E0FF;background:#F5F8FF;color:#24408E;border-radius:999px;padding:5px 11px;font:600 12.5px Inter,sans-serif;cursor:pointer}
+</style>`);
 </script></body></html>
