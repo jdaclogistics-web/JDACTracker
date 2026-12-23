@@ -907,7 +907,7 @@ html.in-frame #vbar{display:none!important}
 <body>
 <div id="app"></div>
 <script>
-const PANEL_BUILD='20261223153515';
+const PANEL_BUILD='20261223160843';
 
 'use strict';
 /* =================== helpers =================== */
@@ -19338,7 +19338,7 @@ A.ordF=e=>{ORD.f=e.dataset.t;render()};A.ordCh=e=>{ORD.ch=e.dataset.t;render()};
 A.ordInv=e=>{const o=ORD.list.find(x=>x.id==e.dataset.id);if(!o)return;const s=ORD.seller||{},w=window.open('','_blank');if(!w)return toast('Allow pop-ups to open the invoice');
  const esc=h,rows=o.items.map((i,k)=>{const tx=i.amt-i.tax;return `<tr><td>${k+1}</td><td>${esc(i.n)}</td><td>${i.qty}</td><td>${(i.rate*100/(100+i.gst)).toFixed(2)}</td><td>${tx.toFixed(2)}</td><td>${i.gst}%</td><td>${i.tax.toFixed(2)}</td><td>${i.amt.toFixed(2)}</td></tr>`}).join('');
  w.document.write(`<!doctype html><title>${esc(o.inv_no)}</title><style>body{font:13px/1.45 system-ui,Arial,sans-serif;color:#111;margin:28px}h1{font-size:20px;margin:0}table{width:100%;border-collapse:collapse;margin-top:14px}th,td{border:1px solid #ccc;padding:6px 8px;text-align:right}th:nth-child(2),td:nth-child(2){text-align:left}th{background:#f4f4f4}.r{display:flex;justify-content:space-between;gap:20px;margin-top:14px}.b{font-weight:700}@media print{button{display:none}}</style>
- <div class="r"><div><h1>${esc(s.n||'GovaaBazaar')}</h1>${esc(s.addr||'')}<br>${s.gstin?'GSTIN '+esc(s.gstin)+'<br>':''}${esc(s.ph||'')}</div><div style="text-align:right"><h1>Tax Invoice</h1>No. <b>${esc(o.inv_no)}</b><br>Date ${new Date(o.created_at).toLocaleDateString('en-IN')}<br>${esc(o.pay||'')}${o.paid?' · Paid':''}</div></div>
+ <div class="r"><div><h1>${esc(s.n||'JDAC Sales Private Limited')}</h1>${(ORD_CO.find(x=>x[0]===o.co)||[])[1]?'<small>'+esc((ORD_CO.find(x=>x[0]===o.co)||[])[1])+'</small><br>':''}${esc(s.addr||'')}<br>${s.gstin?'GSTIN '+esc(s.gstin)+'<br>':''}${esc(s.ph||'')}</div><div style="text-align:right"><h1>Proforma Invoice</h1><small>Not a tax invoice — the final invoice comes from Accounts</small><br>No. <b>${esc(o.inv_no)}</b><br>Date ${new Date(o.created_at).toLocaleDateString('en-IN')}<br>${esc(o.pay||'')}${o.paid?' · Paid':''}</div></div>
  <div class="r"><div><b>Bill to</b><br>${esc(o.shop||'')}${o.shop?'<br>':''}${esc(o.cust)}<br>${esc(o.mobile||'')}<br>${esc([o.address,o.city].filter(Boolean).join(', '))}${o.gstin?'<br>GSTIN '+esc(o.gstin):''}</div></div>
  <table><tr><th>#</th><th>Item</th><th>Qty</th><th>Rate</th><th>Taxable</th><th>GST</th><th>GST ₹</th><th>Amount</th></tr>${rows}
  <tr><td colspan="4" class="b" style="text-align:left">Total</td><td>${o.sub.toFixed(2)}</td><td></td><td>${o.gst.toFixed(2)}</td><td class="b">${(o.total+(o.disc||0)).toFixed(2)}</td></tr>${o.disc?`<tr><td colspan="7" style="text-align:left">Discount</td><td>−${(+o.disc).toFixed(2)}</td></tr><tr><td colspan="7" class="b" style="text-align:left">Payable</td><td class="b">${o.total.toFixed(2)}</td></tr>`:''}</table>
@@ -20466,6 +20466,18 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 @media(max-width:700px){.axok{grid-template-columns:1fr 1fr 1fr}.axok b{font-size:16px}.axsrc label{grid-template-columns:1fr}}
 </style>`);
 V.money=()=>axView();
+/* ---------- one legal entity: every company bills as JDAC Sales Private Limited (23 Dec, Darshan) ---------- */
+const axLegal=()=>{D.ax=D.ax||{};D.ax.legal=D.ax.legal||{n:'JDAC Sales Private Limited',gstin:'',addr:'',ph:''};return D.ax.legal};
+const axLegalApply=()=>{try{const L=axLegal();if(L.gstin&&/^\d{2}[A-Z0-9]{13}$/.test(L.gstin))AXCO.forEach(co=>{AXGST[co]=L.gstin;AXST[co]=L.gstin.slice(0,2)})}catch(e){}};
+{const _v=axView;axView=function(){axLegalApply();return _v.apply(this,arguments)}}
+{const _o=A.axOpen;if(_o)A.axOpen=function(){const r=_o.apply(this,arguments);try{const L=axLegal(),b=document.querySelector('#ov .axinvh b');if(b&&!b.dataset.lg){const brand=b.textContent;b.dataset.lg=1;b.innerHTML=h(L.n||'JDAC Sales Private Limited')+`<small style="display:block;font-weight:600;opacity:.8">${h(brand)}</small>`}}catch(x){}return r}}
+A.axLegalEd=()=>{const L=axLegal();sheet(`<h2>🏢 Company & GSTIN</h2><div class="xs mut" style="margin:-4px 0 10px">Every company — GovaaBazaar / FMCG, JDAC Logistics, Studios, HR, Jupiter — bills under this one legal name and GSTIN. Each keeps its own invoice number series and shows as the brand on the invoice.</div><div class="of">
+ <label>Legal name<input id="lg-n" value="${h(L.n||'JDAC Sales Private Limited')}"></label><label>GSTIN<input id="lg-g" value="${h(L.gstin||'')}" placeholder="15 characters, e.g. 27ABCDE1234F1Z5" maxlength="15" style="text-transform:uppercase"></label>
+ <label>Registered address<textarea id="lg-a" rows="2">${h(L.addr||'')}</textarea></label><label>Phone<input id="lg-p" value="${h(L.ph||'')}"></label><button class="btn w" data-a="axLegalSave">Save</button></div>`)};
+A.axLegalSave=async()=>{const v={n:val('lg-n')||'JDAC Sales Private Limited',gstin:(val('lg-g')||'').toUpperCase().trim(),addr:val('lg-a'),ph:val('lg-p')};if(v.gstin&&!/^\d{2}[A-Z0-9]{13}$/.test(v.gstin))return toast('GSTIN should be 15 characters');
+ Object.assign(axLegal(),v);axLegalApply();save();try{if(typeof LIVE!=='undefined'&&LIVE&&LV.tok)await lapi('POST','/api/orders-settings',{co:'gb',legal:v})}catch(x){toast('Saved here — Orders could not be updated: '+x.message)}closeM();render();toast('Company details saved')};
+{const _s=A.axSet;A.axSet=()=>{_s();const box=document.querySelector('#ov .tkml');if(box&&!box.querySelector('[data-t="legal"]')){const L=axLegal();box.insertAdjacentHTML('afterbegin',`<button class="tkmi" data-a="axSetGo" data-t="legal"><span class="tkmic">🏢</span><span><b>Company & GSTIN</b><small>${h(L.n)} · ${L.gstin?h(L.gstin):'GSTIN not added yet'}</small></span></button>`)}}}
+{const _g=A.axSetGo;A.axSetGo=e=>{if(e.dataset.t==='legal'){closeM();setTimeout(A.axLegalEd,60);return}return _g(e)}}
 /* ===================== Order window like the task window (23 Dec 2026) =====================
    Right side runs the full height: Everything = the whole story of the order (proforma punched → each stage → delivery →
    payment → final invoice from Accounts → comments), newest at the bottom; the comment box and ✨ AI quick asks sit at the bottom. */

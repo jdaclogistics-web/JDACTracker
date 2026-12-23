@@ -90,3 +90,15 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 @media(max-width:700px){.axok{grid-template-columns:1fr 1fr 1fr}.axok b{font-size:16px}.axsrc label{grid-template-columns:1fr}}
 </style>`);
 V.money=()=>axView();
+/* ---------- one legal entity: every company bills as JDAC Sales Private Limited (23 Dec, Darshan) ---------- */
+const axLegal=()=>{D.ax=D.ax||{};D.ax.legal=D.ax.legal||{n:'JDAC Sales Private Limited',gstin:'',addr:'',ph:''};return D.ax.legal};
+const axLegalApply=()=>{try{const L=axLegal();if(L.gstin&&/^\d{2}[A-Z0-9]{13}$/.test(L.gstin))AXCO.forEach(co=>{AXGST[co]=L.gstin;AXST[co]=L.gstin.slice(0,2)})}catch(e){}};
+{const _v=axView;axView=function(){axLegalApply();return _v.apply(this,arguments)}}
+{const _o=A.axOpen;if(_o)A.axOpen=function(){const r=_o.apply(this,arguments);try{const L=axLegal(),b=document.querySelector('#ov .axinvh b');if(b&&!b.dataset.lg){const brand=b.textContent;b.dataset.lg=1;b.innerHTML=h(L.n||'JDAC Sales Private Limited')+`<small style="display:block;font-weight:600;opacity:.8">${h(brand)}</small>`}}catch(x){}return r}}
+A.axLegalEd=()=>{const L=axLegal();sheet(`<h2>🏢 Company & GSTIN</h2><div class="xs mut" style="margin:-4px 0 10px">Every company — GovaaBazaar / FMCG, JDAC Logistics, Studios, HR, Jupiter — bills under this one legal name and GSTIN. Each keeps its own invoice number series and shows as the brand on the invoice.</div><div class="of">
+ <label>Legal name<input id="lg-n" value="${h(L.n||'JDAC Sales Private Limited')}"></label><label>GSTIN<input id="lg-g" value="${h(L.gstin||'')}" placeholder="15 characters, e.g. 27ABCDE1234F1Z5" maxlength="15" style="text-transform:uppercase"></label>
+ <label>Registered address<textarea id="lg-a" rows="2">${h(L.addr||'')}</textarea></label><label>Phone<input id="lg-p" value="${h(L.ph||'')}"></label><button class="btn w" data-a="axLegalSave">Save</button></div>`)};
+A.axLegalSave=async()=>{const v={n:val('lg-n')||'JDAC Sales Private Limited',gstin:(val('lg-g')||'').toUpperCase().trim(),addr:val('lg-a'),ph:val('lg-p')};if(v.gstin&&!/^\d{2}[A-Z0-9]{13}$/.test(v.gstin))return toast('GSTIN should be 15 characters');
+ Object.assign(axLegal(),v);axLegalApply();save();try{if(typeof LIVE!=='undefined'&&LIVE&&LV.tok)await lapi('POST','/api/orders-settings',{co:'gb',legal:v})}catch(x){toast('Saved here — Orders could not be updated: '+x.message)}closeM();render();toast('Company details saved')};
+{const _s=A.axSet;A.axSet=()=>{_s();const box=document.querySelector('#ov .tkml');if(box&&!box.querySelector('[data-t="legal"]')){const L=axLegal();box.insertAdjacentHTML('afterbegin',`<button class="tkmi" data-a="axSetGo" data-t="legal"><span class="tkmic">🏢</span><span><b>Company & GSTIN</b><small>${h(L.n)} · ${L.gstin?h(L.gstin):'GSTIN not added yet'}</small></span></button>`)}}}
+{const _g=A.axSetGo;A.axSetGo=e=>{if(e.dataset.t==='legal'){closeM();setTimeout(A.axLegalEd,60);return}return _g(e)}}
