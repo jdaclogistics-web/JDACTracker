@@ -58,6 +58,31 @@ export function registerOrders(on, { authUser, json, body, HttpError, ADMIN_ROLE
     const total = r2(items.reduce((a, i) => a + i.amt, 0)), gst = r2(items.reduce((a, i) => a + i.tax, 0))
     return { items, total, gst, sub: r2(total - gst) }
   }
+  // WooCommerce Store API (public): name, price, regular price, category, first photo
+  async function importShop(base) {
+    const u = new URL(base); if (!/^https:$/.test(u.protocol)) fail(400, 'Use an https:// website')
+    const out = []
+    for (let page = 1; page <= 6; page++) {
+      const r = await fetch(u.origin + '/wp-json/wc/store/v1/products?per_page=100&page=' + page, { headers: { accept: 'application/json' } })
+      if (!r.ok) break
+      const L = await r.json().catch(() => []); if (!Array.isArray(L) || !L.length) break
+      for (const p of L) { const pr = p.prices || {}, m = 10 ** (Number(pr.currency_minor_unit) || 0), price = r2(Number(pr.price) / m), reg = r2(Number(pr.regular_price) / m)
+        if (!p.name || !(price >= 0) || p.is_purchasable === false) continue
+        out.push({ id: 'w' + p.id, n: s(String(p.name).replace(/&amp;/g, '&').replace(/&#8217;/g, '’').replace(/<[^>]+>/g, ''), 120), rate: price, mrp: reg > price ? reg : undefined, gst: 18, cat: s(((p.categories || [])[0] || {}).name || 'Other', 40).replace(/&amp;/g, '&'), img: ((p.images || [])[0] || {}).thumbnail || ((p.images || [])[0] || {}).src || undefined }) }
+      if (L.length < 100) break
+    }
+    return out.map((p) => JSON.parse(JSON.stringify(p)))
+  }
+  // a few clearly-marked test orders so the board, feed and list can be seen; Setup › "Delete test orders" removes them
+  async function seedTest(env, co) {
+    const cat = await products(env, co), P = (i) => cat[i % Math.max(1, cat.length)]
+    if (!cat.length) return
+    const shops = [['Coastal Mart', 'Mapusa', 'Punched'], ['Sea View Supermarket', 'Panaji', 'Punched'], ['Fernandes General Store', 'Margao', 'Packing'], ['Beach Corner', 'Calangute', 'Packing'], ['Shree Ganesh Kirana', 'Ponda', 'Dispatched'], ['Goa Fresh Mart', 'Vasco', 'Dispatched'], ['Om Sai Stores', 'Porvorim', 'Delivered'], ['Tasty Treats', 'Candolim', 'Delivered']]
+    for (let i = 0; i < shops.length; i++) {
+      const [shop, city, st] = shops[i], lines = [P(i * 3), P(i * 3 + 1), P(i * 3 + 2)].filter(Boolean).map((p, j) => ({ id: p.id, qty: [6, 12, 4, 24, 3][(i + j) % 5] })), Pr = price(lines, cat, false)
+      await insert(env, { co, src: 'Test', cust: 'Test · ' + shop, shop, mobile: '90000000' + String(10 + i), city, items: Pr.items, sub: Pr.sub, gst: Pr.gst, total: Pr.total, pay: i % 3 ? 'Credit (pay later)' : 'Cash', paid: st === 'Delivered' || i % 3 === 0, status: st, wh: 'Goa · Porvorim', note: 'TEST ORDER — delete anytime from Setup', by_name: 'Test', at: new Date(Date.now() - i * 5 * 3600e3).toISOString() })
+    }
+  }
   const row = (o) => ({ ...o, items: JSON.parse(o.items || '[]'), log: JSON.parse(o.log || '[]') })
   async function insert(env, o) {
     for (let k = 0; k < 4; k++) {
@@ -78,6 +103,7 @@ export function registerOrders(on, { authUser, json, body, HttpError, ADMIN_ROLE
     await setup(env); await authUser(env, req)
     const co = s(url.searchParams.get('co') || 'gb', 10), days = Math.min(400, Math.max(1, Number(url.searchParams.get('days')) || 90))
     const since = new Date(Date.now() - days * 864e5).toISOString()
+    if (co === 'gb' && !(await get(env, 'first_gb', null))) { await put(env, 'first_gb', { at: now() }); try { const L = await importShop('https://retailerbazaar.in'); if (L.length) { await put(env, 'products_gb', L); await put(env, 'imported_gb', { from: 'https://retailerbazaar.in', at: now() }) } } catch (e) { console.error('rb import', e?.message) } try { await seedTest(env, 'gb') } catch (e) { console.error('seed', e?.message) } }
     const { results } = await env.DB.prepare('SELECT * FROM sales_orders WHERE co = ? AND created_at >= ? ORDER BY id DESC LIMIT 2000').bind(co, since).all()
     const all = url.searchParams.get('all') === '1' // money view: every company, light rows
     if (all) { const { results: R } = await env.DB.prepare('SELECT id, co, status, total, gst, paid, dlv_cost, created_at, src, by_name FROM sales_orders WHERE created_at >= ? ORDER BY id DESC LIMIT 20000').bind(since).all(); return json({ rows: R, stages: STAGES }, 200, { 'Cache-Control': 'no-store' }) }
@@ -130,12 +156,14 @@ export function registerOrders(on, { authUser, json, body, HttpError, ADMIN_ROLE
     await setup(env); const me = await authUser(env, req), b = await body(req), co = s(b.co || 'gb', 10)
     if (!isAdm(me)) fail(403, 'Only an admin can change products')
     if (Array.isArray(b.products)) {
-      const L = b.products.slice(0, 200).map((p, i) => ({ id: s(p.id, 20) || 'p' + Date.now().toString(36) + i, n: s(p.n, 120), rate: r2(p.rate), gst: [0, 5, 12, 18, 28].includes(Number(p.gst)) ? Number(p.gst) : 18 })).filter((p) => p.n && p.rate >= 0)
+      const L = b.products.slice(0, 400).map((p, i) => ({ id: s(p.id, 20) || 'p' + Date.now().toString(36) + i, n: s(p.n, 120), rate: r2(p.rate), gst: [0, 5, 12, 18, 28].includes(Number(p.gst)) ? Number(p.gst) : 18, ...(p.cat ? { cat: s(p.cat, 40) } : {}), ...(p.mrp ? { mrp: r2(p.mrp) } : {}), ...(p.img && /^https:\/\//.test(p.img) ? { img: s(p.img, 300) } : {}) })).filter((p) => p.n && p.rate >= 0)
       await put(env, 'products_' + co, L); return json({ ok: true, products: L })
     }
     if (b.seller && typeof b.seller === 'object') { const v = { n: s(b.seller.n, 120), addr: s(b.seller.addr, 300), gstin: s(b.seller.gstin, 20).toUpperCase(), ph: s(b.seller.ph, 40) }; await put(env, 'seller_' + co, v); return json({ ok: true, seller: v }) }
     if (b.stages && Array.isArray(b.stages.s)) { const L = [...new Set(b.stages.s.map((x) => s(x, 40)).filter(Boolean))].slice(0, 15); if (L.length < 2) fail(400, 'At least two stages'); const v = { s: L, done: (b.stages.done || []).filter((x) => L.includes(x)), x: (b.stages.x || []).filter((x) => L.includes(x)) }; await put(env, 'stages_' + co, v); return json({ ok: true, stages: v }) }
     if (b.access && typeof b.access === 'object') { const k = (a) => [...new Set((Array.isArray(a) ? a : []).map((x) => s(x, 40)).filter(Boolean))].slice(0, 100); const v = { full: k(b.access.full), sales: k(b.access.sales) }; await put(env, 'access', v); return json({ ok: true, access: v }) }
+    if (b.importFrom) { const L = await importShop(String(b.importFrom)); if (!L.length) fail(502, 'Could not read products from that website'); await put(env, 'products_' + co, L); await put(env, 'imported_' + co, { from: String(b.importFrom), at: now() }); return json({ ok: true, products: L }) }
+    if (b.clearTest) { const r = await env.DB.prepare("DELETE FROM sales_orders WHERE co = ? AND src = 'Test'").bind(co).run(); return json({ ok: true, deleted: r.meta.changes || 0 }) }
     if (b.woo === 'new') { // a fresh secret to paste into WooCommerce → Settings → Advanced → Webhooks
       const a = new Uint8Array(24); crypto.getRandomValues(a); const sec = btoa(String.fromCharCode(...a)).replace(/[^a-zA-Z0-9]/g, '')
       await put(env, 'woo_secret_' + co, sec); return json({ ok: true, secret: sec, url: new URL(req.url).origin + '/api/orders/woo/' + co })
