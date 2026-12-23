@@ -3871,3 +3871,16 @@ export async function claudeEverywhere23Dec(env, legacyPut, nowIso) {
     await DB.prepare("UPDATE legacy_records SET data = ? WHERE tbl = 'tasks' AND legacy_id = ?").bind(JSON.stringify({ ...d, notes: (d.notes || '') + '\n\n23 Dec: Same build as the Claude API task ("Claude API inside every task and CRM lead") — the AI chat here will run on Claude; track the AI part there, keep this task for the lead-window layout.' }), x.legacy_id).run() }
   return true
 }
+
+// 23 Dec: Darshan + Nameera — ask the notice period for the Camp warehouse; we are closing it
+export async function campNotice23Dec(env, legacyPut, nowIso) {
+  const DB = env.DB
+  if (await DB.prepare("SELECT 1 AS x FROM legacy_records WHERE tbl = 'tasks' AND json_extract(data, '$.cid') = 'm23-camp-notice'").first()) return true
+  const da = await DB.prepare("SELECT id, legacy_id FROM employees WHERE active = 1 AND (role = 'boss' OR name LIKE 'Darshan%') ORDER BY CASE WHEN role = 'boss' THEN 0 ELSE 1 END LIMIT 1").first()
+  const na = await DB.prepare("SELECT id FROM employees WHERE active = 1 AND name LIKE 'Nameera%' LIMIT 1").first()
+  if (!da) return false
+  await legacyPut(env, 'tasks', { title: 'Camp warehouse — ask the notice period (we are closing this warehouse)', status: 'To do', type: 'One-time', priority: 'High', start: '2026-12-23', due: '2026-12-24', projectId: null, assigneeId: da.legacy_id ?? null, assignee_emp: da.id, cid: 'm23-camp-notice', tags: ['Warehouse', 'Closure'],
+    notes: 'We need to close the Camp warehouse. Ask the owner what notice period applies (as per the agreement), and the date from which it counts.\nThen: give the notice in writing, plan the shifting date, and settle the deposit / last rent.',
+    jp: { co: 'log', by: 'darshan', o: 'darshan', st: 'To do', tags: ['Warehouse', 'Closure'], with: ['nameera'], withEmp: na ? [na.id] : [] }, createdAt: nowIso(), createdBy_name: 'Darshan Soni' })
+  return true
+}
