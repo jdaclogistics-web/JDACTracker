@@ -907,7 +907,7 @@ html.in-frame #vbar{display:none!important}
 <body>
 <div id="app"></div>
 <script>
-const PANEL_BUILD='20261223120954';
+const PANEL_BUILD='20261223122725';
 
 'use strict';
 /* =================== helpers =================== */
@@ -19147,8 +19147,8 @@ html:not(.mob) #pmc .pm-bar{background:#F2F6FC;border-radius:14px 14px 0 0;paddi
    Salesmen (e.g. Atmaram) get only the simple order view: tap products, place the order.
    Delivery: through jdac.in (AWB) or self-delivery, with what it cost us. Stored on the server (sales_orders). */
 const ORD_ST={gb:{s:['Punched','Packing','Dispatched','Delivered','Cancelled','Returned'],done:['Delivered'],x:['Cancelled','Returned']},rb:{s:['Punched','Packing','Dispatched','Delivered','Cancelled','Returned'],done:['Delivered'],x:['Cancelled','Returned']},log:{s:['Booked','Picked up','In transit','Out for delivery','Delivered','Cancelled','RTO'],done:['Delivered'],x:['Cancelled','RTO']},jup:{s:['Booked','Delivered · on rent','Picked back','Closed','Cancelled'],done:['Picked back','Closed'],x:['Cancelled']},hr:{s:['Confirmed','Candidate joined','Invoiced','Closed','Cancelled'],done:['Closed'],x:['Cancelled']},studios:{s:['Confirmed','In progress','Delivered','Cancelled'],done:['Delivered'],x:['Cancelled']}};
-const ORD_CO=[['rb','Retailer Bazaar Goa','#B8860B'],['gb','GovaaBazaar · D2C','#7a4a26'],['log','JDAC Logistics','#02496A'],['jup','Jupiter','#139B5F'],['hr','HR Consultancy','#7A2E8E'],['studios','JDAC Studios','#0796A6']];
-const ORD={co:'rb',list:[],prod:[],st:ORD_ST.gb,seller:{},woo:false,at:0,busy:false,err:'',f:'open',ch:'all',q:'',acc:(()=>{try{return JSON.parse(localStorage.getItem('ord_acc')||'null')}catch(e){return null}})()||{full:[],sales:['atmaram']},all:null};
+const ORD_CO=[['fmcg','FMCG · Govaa','#B8860B'],['rb','RetailerBazaar.in','#B8860B'],['gb','GovaaBazaar.in','#7a4a26'],['db','DistributorBazaar.in','#4B5E2A'],['log','JDAC Logistics','#02496A'],['jup','Jupiter','#139B5F'],['hr','HR Consultancy','#7A2E8E'],['studios','JDAC Studios','#0796A6']];
+const ORD={co:'fmcg',list:[],prod:[],st:ORD_ST.gb,seller:{},woo:false,at:0,busy:false,err:'',f:'open',ch:'all',q:'',acc:(()=>{try{return JSON.parse(localStorage.getItem('ord_acc')||'null')}catch(e){return null}})()||{full:[],sales:['atmaram']},all:null};
 Object.defineProperty(ORD,'stat',{get(){return ORD.st.s}});
 const ordLive=()=>typeof LIVE!=='undefined'&&LIVE&&typeof LV!=='undefined'&&LV.tok;
 const ORD_DEMO=()=>{if(D.sord)return D.sord;const P=[['Beer',240],['Vodka',240],['Wine',240],['Cappuccino',240],['Cashew',240],['Cookie & Cream',240],['Cranberry',240],['Fruit & Nut',240],['Milk',240],['Mint',240],['Pan White',240],['Dark',240]].map(([n,r],i)=>({id:'g'+(i+1),n:n+' Choconut',rate:r,gst:18}));P.push({id:'g13',n:'Pick any 6 · gift box',rate:999,gst:18});
@@ -19209,7 +19209,7 @@ V.orders=()=>{if(!ordFull()&&!ordSales())return page('Orders')+empty('Not for yo
  const open=L0.filter(ordOpenSt),unp=L0.filter(o=>!o.paid&&!ORD.st.x.includes(o.status)),today=L0.filter(o=>new Date(o.created_at).toDateString()===new Date().toDateString());
  const sub=`${open.length} open · ${inr(unp.reduce((a,o)=>a+o.total,0))} to collect`;
  const dd=`<div class="ccdd ${S.ocdd?'open':''}">${sales?`<div class="ccbtn static" style="--cc:${co[2]}"><span class="ccav">${h(co[1].slice(0,2).toUpperCase())}</span><span class="cctx"><b>${h(co[1])} · My orders</b><small>${today.length} today</small></span></div>`:`<button class="ccbtn" data-a="ordDD" aria-haspopup="listbox" aria-expanded="${!!S.ocdd}" style="--cc:${co[2]}"><span class="ccav">${h(co[1].slice(0,2).toUpperCase())}</span><span class="cctx"><b>${h(co[1])} · Orders</b><small>${h(sub)}</small></span><span class="ccchev">▾</span></button>
-  ${S.ocdd?`<div class="ccmenu" role="listbox">${ORD_CO.map(([k,n,c])=>`<button role="option" class="${k===ORD.co?'on':''}" data-a="ordCo" data-t="${k}" style="--cc:${c}"><span class="ccav">${h(n.slice(0,2).toUpperCase())}</span><span class="cctx"><b>${h(n)}</b><small>${h((ORD_ST[k]||ORD.st).s.slice(0,4).join(' → '))}</small></span></button>`).join('')}</div>`:''}`}</div>`;
+  ${S.ocdd?`<div class="ccmenu" role="listbox">${ORD_CO.filter(([k])=>!['gb','rb','db'].includes(k)).map(([k,n,c])=>`<button role="option" class="${k===ORD.co||(k==='fmcg'&&['gb','rb','db'].includes(ORD.co))?'on':''}" data-a="ordCo" data-t="${k}" style="--cc:${c}"><span class="ccav">${h(n.slice(0,2).toUpperCase())}</span><span class="cctx"><b>${h(n)}</b><small>${h((ORD_ST[k]||ORD.st).s.slice(0,4).join(' → '))}</small></span></button>`).join('')}</div>`:''}`}</div>`;
  const setB=ordFull()&&isAdm()?`<button class="cmhb" data-a="ordSet" aria-label="Orders setup" title="Products, stages, invoice details, access">⚙</button>`:'';
  const q=`<input data-in="ordq" value="${h(ORD.q)}" placeholder="${mob?'Search orders':'Search orders — name, mobile, invoice, AWB, product…'}" autocomplete="off">`;
  const stCnt=k=>L0.filter(o=>o.status===k).length,cols=ORD.st.s;
@@ -19821,4 +19821,149 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 </style>`);
 /* Retailer Bazaar Goa runs on the JDAC price list now: no website import box there */
 {const _s=A.ordSet;A.ordSet=e=>{_s(e);if(ORD.co==='rb'&&ordHasTiers())document.querySelectorAll('#ov .os-imp').forEach(x=>x.remove())}}
+/* ===================== FMCG · three websites, one product list (23 Dec) =====================
+   One "FMCG · Govaa" company in Orders with three sub-panels — every order says which website / customer set it came from:
+   GovaaBazaar.in  = D2C customers, sold at MRP              (run by Swapnil)
+   RetailerBazaar.in = retailers, Pro / Prime / Star price    (run by Atmaram — orders + packing / dispatch / delivery board)
+   DistributorBazaar.in = distributors, Distributor DP        (DP = delivery price incl. GST; basic = before GST)
+   "All FMCG" shows every order of the three together. The channel owner assigns each order to a team person. */
+const FM=['gb','rb','db'];const isFm=c=>c==='fmcg'||FM.includes(c);
+const FM_I={fmcg:['All FMCG','every website','#B8860B'],gb:['GovaaBazaar.in','D2C customers · MRP','#7a4a26'],rb:['RetailerBazaar.in','Retailers · Pro / Prime / Star','#B8860B'],db:['DistributorBazaar.in','Distributors · DP','#4B5E2A']};
+ORD_ST.db=ORD_ST.rb;ORD_ST.fmcg=ORD_ST.rb;
+ORD.own=ORD.own||{gb:{own:['swapnil'],team:[]},rb:{own:['atmaram'],team:['yogesh']},db:{own:[],team:[]}};
+const fmNm=k=>(P[k]&&P[k].n)||(k?k[0].toUpperCase()+k.slice(1):'');
+const fmPeople=co=>{const O=ORD.own[co]||{own:[],team:[]};return [...new Set([...(O.own||[]),...(O.team||[])])]};
+const fmOwner=co=>{try{return isTop()||isAdm()||((ORD.own[co]||{}).own||[]).includes(S.me)}catch(e){return false}};
+const fmChP=(p,co)=>{const t=p.tiers||{},v=co==='gb'?p.mrp:co==='db'?t.db:t.pro;return {...p,rate:v!=null?v:p.rate}};
+/* data: owners come with every load; owners + team get the full Orders panel */
+{const _f=ordApi;ordApi=async function(m,p,b){
+ const live=typeof LIVE!=='undefined'&&LIVE&&LV&&LV.tok;
+ if(!live&&m==='GET'&&/co=(fmcg|db)\b/.test(p)){const co=p.match(/co=(\w+)/)[1],R=await _f(m,p.replace(/co=\w+/,'co=rb'),b);let O=R.orders||[];if(co==='fmcg'){for(const c of ['gb','db']){try{const x=await _f(m,p.replace(/co=\w+/,'co='+c),b);O=O.concat(x.orders||[])}catch(e){}}O.sort((a,b)=>b.id-a.id)}else O=O.filter(o=>o.co==='db');return {...R,orders:O,products:(R.products||[]).map(x=>fmChP(x,co==='fmcg'?'rb':co))}}
+ if(!live&&m==='GET'&&/co=gb\b/.test(p)){const R=await _f(m,p,b),Rb=await _f(m,p.replace(/co=gb/,'co=rb'),b);if((Rb.products||[]).some(x=>x.tiers))return {...R,products:Rb.products.map(x=>fmChP(x,'gb'))};return R}
+ if(!live&&m==='POST'&&p==='/api/orders'&&b&&b.co==='db'){const r=await _f(m,p,{...b,co:'rb'});if(r&&r.order){r.order.co='db';r.order.inv_no=r.order.inv_no.replace(/^RB/,'DB')}return r}
+ if(!live&&m==='POST'&&/^\/api\/orders\/\d+$/.test(p)&&b&&b.asg!==undefined){const o=ORD.list.find(x=>x.id==p.split('/').pop());if(o){o.asg=b.asg||null;(o.log=o.log||[]).push({at:new Date().toISOString(),by:(P[S.me]||{}).n,t:b.asg?'Assigned to '+(b.asgName||b.asg):'Unassigned'})}return {ok:true,order:o}}
+ if(!live&&p==='/api/orders-settings'&&b&&b.owners){return {ok:true,owners:{...ORD.own,...b.owners}}}
+ const r=await _f(m,p,b);
+ if(m==='GET'&&/^\/api\/orders\?co=/.test(p)&&r){if(r.owners)ORD.own=r.owners;if(isFm((p.match(/co=(\w+)/)||[])[1])&&r.access){const k=[].concat(...FM.map(fmPeople));r.access={...r.access,full:[...new Set([...(r.access.full||[]),...k])]}}}
+ return r}}
+/* owners land on their own website's panel */
+{const _l=ordLoad;ordLoad=async f=>{await _l(f);if(!ORD._fmHome&&ORD.co==='fmcg'&&!isTop()&&!isAdm()){ORD._fmHome=1;const mine=FM.filter(c=>fmPeople(c).includes(S.me));if(mine.length===1){ORD.co=mine[0];ORD.list=[];ORD.at=0;return _l(true)}}}}
+/* sub-panel bar under the header */
+{const _v=V.orders;V.orders=function(){let x=_v.apply(this,arguments);if(!isFm(ORD.co)||typeof x!=='string')return x;
+ const cnt=c=>c==='fmcg'?ORD.list.length:ORD.list.filter(o=>o.co===c).length;
+ const bar=`<div class="fm-sub" role="tablist">${['fmcg',...FM].map(c=>{const [n,d,col]=FM_I[c],own=c==='fmcg'?'':((ORD.own[c]||{}).own||[]).map(fmNm).join(', ');return `<button role="tab" class="${ORD.co===c?'on':''}" style="--fc:${col}" data-a="fmSub" data-t="${c}"><b>${h(n)}</b><small>${h(d)}${own?' · '+h(own):''}</small>${ORD.co===c?`<em>${cnt(c)}</em>`:''}</button>`}).join('')}</div>`;
+ for(const m of ['<div class="cseg"','<div class="mtabs"']){const i=x.indexOf(m);if(i>=0)return x.slice(0,i)+bar+x.slice(i)}return x}}
+A.fmSub=e=>A.ordCo({dataset:{t:e.dataset.t}});
+/* cards: which website the order came from + who it is assigned to */
+const fmTag=o=>(ORD.co==='fmcg'&&FM_I[o.co]?`<span class="fm-tag" style="--fc:${FM_I[o.co][2]}">${h(FM_I[o.co][0].replace('.in',''))}</span>`:'')+(o.asg?`<span class="fm-asg">👤 ${h(fmNm(o.asg))}</span>`:'');
+{const _k=ordKc;ordKc=function(o,mob){const x=_k(o,mob),t=fmTag(o);if(!t)return x;const i=x.indexOf('<div class="cmtg">');return i<0?x:x.slice(0,i)+`<div class="fm-tags">${t}</div>`+x.slice(i)}}
+{const _c=ordCard;ordCard=function(o){const x=_c(o),t=fmTag(o);if(!t)return x;const i=x.indexOf('<div class="oc-pics">');return i<0?x:x.slice(0,i)+`<div class="fm-tags">${t}</div>`+x.slice(i)}}
+/* order window: Website + Assigned to */
+{const _o=A.ordOpen;A.ordOpen=e=>{_o(e);const o=ORD.list.find(x=>x.id==(e.dataset&&e.dataset.id));if(!o||!isFm(o.co))return;const w=document.querySelector('#ov .od-who');if(!w)return;
+ const ppl=fmPeople(o.co).concat(typeof ordWhTeam==='function'?(ordWhTeam()||[]).map(x=>{const n=String(x.k||x).toLowerCase();return STAFF.find(k=>k===n||fmNm(k).toLowerCase()===n)||n.split(' ')[0]}):[]).filter((k,i,a)=>k&&typeof k==='string'&&a.indexOf(k)===i);
+ const I=FM_I[o.co]||FM_I.rb,can=fmOwner(o.co);
+ w.insertAdjacentHTML('afterend',`<div class="fm-od"><span class="fm-tag" style="--fc:${I[2]}">${h(I[0])}</span><small>${h(I[1])}${o.tier&&o.co==='rb'?' · '+h({pro:'Pro',prime:'Prime',star:'Star'}[o.tier]||o.tier)+' retailer':''}</small><span class="sp"></span><label>Assigned to ${can?`<select data-a="fmAsg" data-id="${o.id}"><option value="">— nobody —</option>${ppl.map(k=>`<option value="${h(k)}" ${o.asg===k?'selected':''}>${h(fmNm(k))}</option>`).join('')}</select>`:`<b>${o.asg?h(fmNm(o.asg)):'—'}</b>`}</label></div>`);
+ const sel=document.querySelector('#ov [data-a="fmAsg"]');if(sel){sel.onclick=ev=>ev.stopPropagation();sel.onchange=async()=>{const v=sel.value;try{const r=await ordApi('POST','/api/orders/'+o.id,{asg:v,asgName:fmNm(v)});const i=ORD.list.findIndex(x=>x.id===o.id);if(r&&r.order&&i>=0)ORD.list[i]=r.order;render();toast(v?'Assigned to '+fmNm(v):'Unassigned')}catch(x){toast(x.message)}}}}}
+/* New order from "All FMCG": first pick the website, then the usual screen with that website's prices */
+{const _n=A.ordNew;A.ordNew=async e=>{const id=e&&e.dataset&&e.dataset.id,o=id&&ORD.list.find(x=>x.id==id);
+ if(ORD.co==='fmcg'){if(o&&FM.includes(o.co)){ORD.co=o.co;await ordLoad(true);return _n(e)}
+  return sheet(`<h2>New order · which website?</h2><div class="fm-pick">${FM.map(c=>{const [n,d,col]=FM_I[c];return `<button style="--fc:${col}" data-a="fmNew" data-t="${c}"><b>${h(n)}</b><small>${h(d)}</small></button>`}).join('')}</div>`)}
+ return _n(e)}}
+A.fmNew=async e=>{closeM();ORD.co=e.dataset.t;ORD.list=[];ORD.at=0;render();await ordLoad(true);A.ordNew({dataset:{}})};
+/* customer type per website: retailers pick Pro / Prime / Star; distributors pay DP; D2C pays MRP */
+const fmTierDef=()=>({rb:'pro',db:'db',gb:'mrp'})[ORD.co]||'pro';
+{const _t=osTierApply;osTierApply=function(){if(!OF.c.tier||(ORD.co!=='rb'&&OF.c.tier!==fmTierDef()))OF.c.tier=fmTierDef();if(ORD.co!=='rb'){OF.rate={};return}return _t()}}
+{const _d=osDraw;osDraw=function(){_d();const w=document.getElementById('osw');if(!w)return;if(ORD.co!=='rb')w.querySelectorAll('.os-tier').forEach(x=>x.remove());else w.querySelectorAll('.os-tier button[data-t="db"]').forEach(x=>x.remove());
+ if(OS.step==='items'&&FM_I[ORD.co]){const bar=w.querySelector('.os-bar');if(bar&&!bar.querySelector('.fm-who'))bar.insertAdjacentHTML('afterbegin',`<div class="fm-who" style="--fc:${FM_I[ORD.co][2]}"><b>${h(FM_I[ORD.co][0])}</b><small>${h(FM_I[ORD.co][1])}</small></div>`)}}}
+{const _c=osCard;osCard=function(p){let x=_c(p);if(ORD.co==='db'){const r=OF.rate[p.id]!=null?OF.rate[p.id]:p.rate,bs=r*100/(100+(+p.gst||0));x=x.replace('<small class="os-moq">',`<small class="os-moq">Basic ${inr(Math.round(bs*100)/100)} + GST · `)}return x}}
+/* Products & services: one list for all three websites, each website's price side by side */
+{const _p=ordPriceTab;ordPriceTab=function(){let x=_p();if(!isFm(ORD.co))return x;
+ x=x.replace('<th>MRP</th>','<th>MRP<br><small>GovaaBazaar</small></th>').replace('<th>Distributor</th>','<th>Distributor DP<br><small>DistributorBazaar</small></th>').replace('<th>Pro</th>','<th>Pro<br><small>RetailerBazaar</small></th>');
+ return `<div class="fm-note">Same products on all three websites — only the price and the customer change. Distributor DP is the delivery price incl. GST; basic = before GST.</div>`+x}}
+/* Settings: who runs each website */
+{const _s=A.ordSet;A.ordSet=e=>{_s(e);if(!isFm(ORD.co))return;document.querySelectorAll('#ov .os-imp').forEach(x=>x.remove());const f=document.querySelector('#ov .of');if(!f||!isAdm()&&!isTop())return;
+ const all=STAFF.slice().sort((a,b)=>fmNm(a).localeCompare(fmNm(b)));
+ f.insertAdjacentHTML('afterbegin',`<div class="fm-own"><b>Who runs each website</b><small>The owner sees all its orders, moves the board (packing → dispatch → delivery) and assigns orders to the team.</small>${FM.map(c=>{const O=ORD.own[c]||{own:[],team:[]};return `<div class="fm-or" data-co="${c}"><span class="fm-tag" style="--fc:${FM_I[c][2]}">${h(FM_I[c][0])}</span><label>Owner<select data-fo="own">${['',...all].map(k=>`<option value="${h(k)}" ${(O.own||[])[0]===k?'selected':''}>${k?h(fmNm(k)):'— none —'}</option>`).join('')}</select></label><label>Team<input data-fo="team" value="${h((O.team||[]).map(fmNm).join(', '))}" placeholder="names, comma separated"></label></div>`}).join('')}<button class="btn sm" data-a="fmOwnSave" style="justify-self:start">Save owners</button></div>`)}}
+A.fmOwnSave=async()=>{const nk=n=>{const t=n.trim().toLowerCase();return STAFF.find(k=>k===t||fmNm(k).toLowerCase()===t||fmNm(k).toLowerCase().split(' ')[0]===t)||t.split(' ')[0]};const v={};
+ document.querySelectorAll('#ov .fm-or').forEach(r=>{const own=r.querySelector('[data-fo="own"]').value;v[r.dataset.co]={own:own?[own]:[],team:r.querySelector('[data-fo="team"]').value.split(',').map(x=>x.trim()).filter(Boolean).map(nk)}});
+ try{const r=await ordApi('POST','/api/orders-settings',{co:ORD.co,owners:v});ORD.own=r.owners||{...ORD.own,...v};toast('Owners saved');render()}catch(x){toast(x.message)}};
+/* Accounts: in All FMCG, money per website */
+{const _a=ordInvs;ordInvs=function(L,emp){const x=_a(L,emp);if(ORD.co!=='fmcg')return x;const live=o=>!ORD.st.x.includes(o.status);
+ const rows=FM.map(c=>{const X=L.filter(o=>o.co===c&&live(o)),s=X.reduce((a,o)=>a+o.total,0),g=X.filter(o=>o.paid).reduce((a,o)=>a+o.total,0),t=X.reduce((a,o)=>a+o.gst,0);return `<tr data-a="fmSub" data-t="${c}"><td><span class="fm-tag" style="--fc:${FM_I[c][2]}">${h(FM_I[c][0])}</span><br><small>${h(FM_I[c][1])}</small></td><td>${X.length}</td><td><b>${inr(s)}</b></td><td>${inr(t)}</td><td style="color:#15803D">${inr(g)}</td><td style="color:#B45309">${inr(s-g)}</td></tr>`}).join('');
+ return `<div class="ord-tw" style="margin-bottom:12px"><table class="ord-t"><thead><tr><th>Website</th><th>Invoices</th><th>Sales</th><th>GST</th><th>Received</th><th>To collect</th></tr></thead><tbody>${rows}</tbody></table></div>`+x}}
+document.head.insertAdjacentHTML('beforeend',`<style>
+.fm-sub{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:0 0 10px;padding:2px}.fm-sub::-webkit-scrollbar{display:none}
+.fm-sub button{flex:none;display:grid;grid-template-columns:auto auto;column-gap:8px;align-items:center;text-align:left;border:1px solid var(--line,#E4E7EC);background:#fff;border-radius:12px;padding:8px 12px;cursor:pointer;font-family:inherit;border-left:4px solid var(--fc)}
+.fm-sub button b{font-size:13.5px;color:#101828}.fm-sub button small{grid-column:1;font-size:11.5px;color:#667085}.fm-sub button em{grid-row:1/3;grid-column:2;font-style:normal;font-weight:800;font-size:12px;background:var(--fc);color:#fff;border-radius:999px;padding:2px 8px}
+.fm-sub button.on{background:color-mix(in srgb,var(--fc) 10%,#fff);border-color:var(--fc)}
+.fm-tags{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0}.fm-tag{display:inline-block;font-size:11px;font-weight:700;color:var(--fc);background:color-mix(in srgb,var(--fc) 12%,#fff);border-radius:6px;padding:2px 7px}.fm-asg{font-size:11px;font-weight:600;color:#344054;background:#F2F4F7;border-radius:6px;padding:2px 7px}
+.fm-od{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:8px 0;padding:8px 10px;background:#F9FAFB;border:1px solid var(--line,#E4E7EC);border-radius:10px}.fm-od small{color:#667085}.fm-od label{display:flex;align-items:center;gap:6px;font-size:12.5px;font-weight:600}.fm-od select{border:1px solid #D0D5DD;border-radius:8px;padding:5px 8px;font:inherit}
+.fm-pick{display:grid;gap:8px}.fm-pick button{display:grid;text-align:left;gap:2px;padding:14px;border:1px solid var(--line,#E4E7EC);border-left:5px solid var(--fc);border-radius:12px;background:#fff;cursor:pointer;font-family:inherit}.fm-pick b{font-size:15px}.fm-pick small{color:#667085}
+.fm-who{display:flex;align-items:baseline;gap:8px;padding:2px 2px 6px}.fm-who b{color:var(--fc);font-size:13px}.fm-who small{color:#667085;font-size:12px}
+.fm-note{font-size:12.5px;color:#475467;background:#FFFBEB;border:1px solid #FDE68A;border-radius:10px;padding:8px 10px;margin-bottom:10px}
+.fm-own{display:grid;gap:8px;background:#F9FAFB;border:1px solid var(--line,#E4E7EC);border-radius:12px;padding:12px;margin-bottom:14px}.fm-own>small{color:#667085;font-size:12px}
+.fm-or{display:grid;grid-template-columns:150px 1fr 1.4fr;gap:8px;align-items:end}.fm-or label{display:grid;gap:3px;font-size:12px;color:#475467}.fm-or select,.fm-or input{border:1px solid #D0D5DD;border-radius:8px;padding:7px 8px;font:inherit}
+@media(max-width:700px){.fm-or{grid-template-columns:1fr}}
+</style>`);
+/* ===================== Orders · date filter + List "Group by" (23 Dec) =====================
+   Same as the CRM date filter (All time · Today · Yesterday · Last 7 / 30 days · This month · Last month · Custom dates),
+   by the date the order was placed — board, list, customers and accounts all follow it.
+   List view gets the Tasks-style "Group by" bar: Stage, Website, Customer, Salesman, Assigned to, Payment, Date, City,
+   Delivery, Warehouse — several levels, tap a group heading to fold it. */
+const ORDG=[['status','Stage'],['co','Website'],['cust','Customer'],['by','Salesman'],['asg','Assigned to'],['pay','Payment'],['day','Date'],['city','City'],['mode','Delivery'],['wh','Warehouse']];
+const ordgGet=()=>{try{return JSON.parse(localStorage.getItem('ordg')||'null')||['status']}catch(e){return ['status']}};
+const ordgSet=L=>{try{localStorage.setItem('ordg',JSON.stringify(L))}catch(e){}};
+ORD.fold=ORD.fold||{};
+function ordDtRange(){const x=S.ordDt||{k:'all'};switch(x.k){case 'today':return [TODAY,TODAY];case 'yest':{const y=addD(TODAY,-1);return [y,y]}case '7':return [addD(TODAY,-6),TODAY];case '30':return [addD(TODAY,-29),TODAY];
+ case 'month':return [cmdMonth(0)[0],TODAY];case 'lmonth':return cmdMonth(-1);case 'custom':return x.f||x.t?[x.f||'0000-00-00',x.t||'9999-12-31']:null;default:return null}}
+const ordDtLabel=()=>{const x=S.ordDt||{k:'all'};if(x.k==='custom'){const r=ordDtRange();return r?`${r[0]>'0000'?fmt(r[0]):'…'} – ${r[1]<'9999'?fmt(r[1]):'…'}`:'All time'}return (CMD_P.find(p=>p[0]===x.k)||CMD_P[0])[1]};
+const ordDay=o=>{const d=new Date(new Date(o.created_at).getTime()+330*60000);return d.toISOString().slice(0,10)};
+const ordInDt=o=>{const r=ordDtRange();if(!r)return true;const d=ordDay(o);return d>=r[0]&&d<=r[1]};
+/* the date filter applies to everything that lists orders */
+{const _f=ordFilt;ordFilt=function(){return _f.apply(this,arguments).filter(ordInDt)}}
+{const _i=ordInvs;ordInvs=function(L,emp){return _i(L.filter(ordInDt),emp)}}
+if(typeof ordShops==='function'){const _s=ordShops;ordShops=function(){const keep=ORD.list;ORD.list=keep.filter(ordInDt);try{return _s.apply(this,arguments)}finally{ORD.list=keep}}}
+A.ordDt=()=>{const x=S.ordDt||{k:'all'};sheet(`<div class="cmdtf"><h2>Show orders from</h2><div class="cmdp">${CMD_P.filter(p=>p[0]!=='custom').map(([k,l])=>`<button class="${x.k===k?'on':''}" data-a="ordDtSet" data-k="${k}">${l}</button>`).join('')}</div>
+ <div class="cmdc"><b>Custom dates</b><div class="row" style="gap:8px"><div style="flex:1"><label for="odtF">From</label><input id="odtF" type="date" value="${x.k==='custom'&&x.f||''}" max="${TODAY}"></div><div style="flex:1"><label for="odtT">To</label><input id="odtT" type="date" value="${x.k==='custom'&&x.t||''}" max="${TODAY}"></div></div><button class="btn w" style="margin-top:10px" data-a="ordDtCustom">Apply dates</button></div></div>`)};
+A.ordDtSet=e=>{S.ordDt={k:e.dataset.k};try{saveS()}catch(x){}closeM();render()};
+A.ordDtCustom=()=>{const f=val('odtF'),t=val('odtT');if(!f&&!t)return toast('Pick a from or to date');if(f&&t&&f>t)return toast('From date is after the To date');S.ordDt={k:'custom',f,t};try{saveS()}catch(x){}closeM();render()};
+/* date button next to the Open / Unpaid / All filters */
+{const _v=V.orders;V.orders=function(){const x=_v.apply(this,arguments);if(typeof x!=='string')return x;const on=(S.ordDt||{k:'all'}).k!=='all';
+ const b=isMob()?`<button class="cmdm ${on?'on':''}" data-a="ordDt" aria-label="Order date: ${h(ordDtLabel())}" title="${h(ordDtLabel())}">📅</button>`:`<button class="btn sm sec ord-dt ${on?'on':''}" data-a="ordDt" title="Filter by order date">📅 ${h(ordDtLabel())}</button>${on&&!isMob()?`<button class="btn sm sec" data-a="ordDtSet" data-k="all" aria-label="Clear date filter">✕</button>`:''}`;
+ const i=x.indexOf('data-a="ordF"');if(i<0)return x;const j=x.lastIndexOf('<button',i);return j<0?x:x.slice(0,j)+b+x.slice(j)}}
+/* ---------- List with Group by ---------- */
+const ordgVal=(o,g)=>{switch(g){case 'status':return [o.status,o.status,ordTag(o.status)];
+ case 'co':{const I=typeof FM_I!=='undefined'&&FM_I[o.co];const c=ordCoI(o.co);return [o.co,I?I[0]+' · '+I[1]:c[1],I?I[2]:c[2]]}
+ case 'cust':{const n=o.shop||o.cust||'—';return [n.toLowerCase(),n,'#475467']}
+ case 'by':{const n=o.by_name||'Website / not known';return [n,n,'#2F6BE0']}
+ case 'asg':return o.asg?[o.asg,typeof fmNm==='function'?fmNm(o.asg):o.asg,'#0E7490']:['_','Not assigned','#98A2B3'];
+ case 'pay':return o.paid?['1','Paid','#15803D']:['0','Unpaid','#B45309'];
+ case 'day':{const d=ordDay(o);return [d,d===TODAY?'Today':d===addD(TODAY,-1)?'Yesterday':new Date(d+'T12:00:00').toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'}),'#7C3AED']}
+ case 'city':{const c=(o.city||'').trim();return c?[c.toLowerCase(),c,'#0E7490']:['_','No city','#98A2B3']}
+ case 'mode':return o.mode==='jdac'?['jdac','🚚 jdac.in','#1D4ED8']:o.mode==='self'?['self','🛵 Self-delivery','#C2410C']:['_','Not booked yet','#98A2B3'];
+ case 'wh':{const w=(o.wh||'').trim();return w?[w.toLowerCase(),'🏭 '+w,'#4B5E2A']:['_','No warehouse','#98A2B3']}}return ['_','—','#98A2B3']};
+const ordgName=g=>(ORDG.find(x=>x[0]===g)||[g,g])[1];
+{const _l=ordList;ordList=function(L,emp){const GL=ordgGet().filter(g=>ORDG.some(x=>x[0]===g));
+ const bar=`<div class="tkg-bar ordg-bar" aria-label="Group by"><span class="tkg-l">Group by</span>
+  ${GL.length?GL.map((k,i)=>`${i?'<span class="tkg-then" aria-hidden="true">›</span>':''}<span class="tkg-pill"><i class="tkg-n">${i+1}</i>${ordgName(k)}<button data-a="ordgRm" data-g="${k}" aria-label="Stop grouping by ${ordgName(k)}">✕</button></span>`).join(''):`<span class="tkg-empty">Pick a level to group the list — add more for sub-groups</span>`}
+  <span class="sp"></span>${GL.length?`<button class="tkg-x" data-a="ordgClear">Clear</button>`:''}
+  <span class="tkg-add"><select data-ch="ordgPick" aria-label="Add a group level"><option value="">＋ Add level</option>${ORDG.filter(([k])=>!GL.includes(k)&&(k!=='co'||ORD.co==='fmcg')).map(([k,l])=>`<option value="${k}">${l}</option>`).join('')}</select></span></div>`;
+ if(!L.length||!GL.length)return bar+_l(L,emp);
+ const full=_l(L,emp),th=(full.match(/<thead>[\s\S]*?<\/thead>/)||[''])[0],cols=(th.match(/<th/g)||[]).length||9;
+ const rowOf=new Map();L.forEach(o=>{const m=_l([o],emp).match(/<tbody>([\s\S]*)<\/tbody>/);rowOf.set(o.id,m?m[1]:'')});
+ const ord=g=>g==='day'?(a,b)=>b.k.localeCompare(a.k):g==='status'?(a,b)=>ORD.st.s.indexOf(a.k)-ORD.st.s.indexOf(b.k):(a,b)=>b.T.length-a.T.length||String(a.l).localeCompare(String(b.l));
+ const nest=(T,lv,pre)=>{if(lv>=GL.length)return T.map(o=>rowOf.get(o.id)).join('');const g=GL[lv],M=new Map();
+  T.forEach(o=>{const [k,l,c]=ordgVal(o,g);if(!M.has(k))M.set(k,{k,l,c,T:[]});M.get(k).T.push(o)});
+  return [...M.values()].sort(ord(g)).map(x=>{const id=pre+'|'+g+':'+x.k,shut=!!ORD.fold[id],sum=x.T.reduce((a,o)=>a+o.total,0),unp=x.T.filter(o=>!o.paid&&!ORD.st.x.includes(o.status)).length;
+   return `<tr class="tkl-g tkg-h tkg-l${lv}" data-a="ordgFold" data-k="${h(id)}" style="--lv:${lv};--gc:${x.c}"><td colspan="${cols}"><span class="tkg-ar">${shut?'▸':'▾'}</span>${lv?'':`<small class="tkg-lab">${ordgName(g)}</small>`}<i style="background:${x.c}"></i><b>${h(x.l)}</b> <span>${x.T.length}</span><small>${inr(sum)}</small>${unp?`<small class="bad">${unp} unpaid</small>`:''}</td></tr>${shut?'':nest(x.T,lv+1,id)}`}).join('')};
+ return bar+`<div class="ord-tw tkg-t ordg-t"><table class="ord-t">${th}<tbody>${nest(L,0,'')}</tbody></table></div>`}}
+A.ordgRm=e=>{ordgSet(ordgGet().filter(g=>g!==e.dataset.g));render()};
+A.ordgClear=()=>{ordgSet([]);render()};
+A.ordgFold=e=>{const k=e.dataset.k;ORD.fold[k]=!ORD.fold[k];render()};
+document.addEventListener('change',e=>{const t=e.target;if(t&&t.dataset&&t.dataset.ch==='ordgPick'&&t.value){const L=ordgGet();if(!L.includes(t.value))L.push(t.value);ordgSet(L);render()}});
+document.head.insertAdjacentHTML('beforeend',`<style>
+.ordg-bar{margin-bottom:8px}.ordg-t tr.tkg-h td{background:color-mix(in srgb,var(--gc) 7%,#fff);cursor:pointer;padding-left:calc(10px + var(--lv)*18px)}
+.ordg-t tr.tkg-h td i{display:inline-block;width:9px;height:9px;border-radius:3px;margin:0 6px 0 4px}.ordg-t tr.tkg-h td>span:not(.tkg-ar){font-weight:700;color:#667085;margin-left:4px}.ordg-t tr.tkg-h td small{margin-left:8px;color:#667085}.ordg-t tr.tkg-h td small.bad{color:#B45309}
+.ord-dt.on{background:#EEF2FB;border-color:#2F6BE0;color:#1D4ED8}
+</style>`);
 </script></body></html>
