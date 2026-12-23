@@ -166,25 +166,27 @@ function go(t, a = null, b = null, c = null) {
 }
 // ── Tasks = the same JDAC Parent panel as the website (panel.html, bundled in the app; login shared) ──
 var pfr = null, pready = false
-function showPanel(v) {
+function showPanel(v, mode) {
   document.body.classList.add('pmode')
   if (!pfr) {
-    pfr = document.createElement('iframe'); pfr.id = 'pfr'; pfr.title = 'Tasks'; pfr.src = './panel.html?app=1'
+    pfr = document.createElement('iframe'); pfr.id = 'pfr'; pfr.title = 'Tasks'; pfr.src = './panel.html?app=1' + (mode === 'mail' ? '&open=mail' : '')
     pfr.setAttribute('allow', 'clipboard-write; fullscreen; autoplay')
     document.body.appendChild(pfr)
     window.addEventListener('message', (e) => { if (e.data && e.data.jdacPanel === 'ready') pready = true })
-  } else { try { pfr.contentWindow.postMessage({ jdacGo: 'tasks', jdacReload: 1 }, '*') } catch {} tellPanelDay() }
+  } else { try { pfr.contentWindow.postMessage({ jdacGo: mode === 'mail' ? 'mail' : 'tasks', jdacReload: 1 }, '*') } catch {} tellPanelDay() }
   pfr.style.display = 'block'
-  v.innerHTML = `<div class="pwait">Opening tasks…<br><button class="lnk" id="pold">Simple list instead</button></div>`
+  v.innerHTML = mode === 'mail' ? '<div class="pwait">Opening mail…</div>' : `<div class="pwait">Opening tasks…<br><button class="lnk" id="pold">Simple list instead</button></div>`
   const o = document.getElementById('pold'); if (o) o.onclick = () => go('tasklist')
   setTimeout(() => { if (!pready && tab === 'tasks') { const w = document.querySelector('.pwait'); if (w) w.style.visibility = 'visible' } }, 4000)
 }
+// 23 Dec: the Mail button in the app opens the company mailbox inside the panel (same as the website)
+window.jdacOpenMail = () => go('mail')
 function hidePanel() { document.body.classList.remove('pmode'); if (pfr) pfr.style.display = 'none' }
 window.addEventListener('jdac-logout', () => { if (pfr) { pfr.remove(); pfr = null; pready = false } document.body.classList.remove('pmode') })
 
 function render() {
   clearInterval(tick)
-  if (tab !== 'tasks') hidePanel()
+  if (tab !== 'tasks' && tab !== 'mail') hidePanel()
   if (!me) return renderLogin()
   app.innerHTML = header() + '<main class="main" id="view"></main>' + nav()
   app.querySelectorAll('.nav button').forEach((b) => (b.onclick = () => go(b.dataset.tab)))
@@ -196,6 +198,7 @@ function render() {
   if (tab === 'month') return renderMonth(v)
   if (tab === 'me') return renderMe(v)
   if (tab === 'tasks') return showPanel(v)
+  if (tab === 'mail') return showPanel(v, 'mail')
   if (tab === 'tasklist') return renderTasks(v, go)
   if (tab === 'orders') return renderOrdersPage(v, go)
   if (tab === 'chat') return renderChat(v, tabArg || '')

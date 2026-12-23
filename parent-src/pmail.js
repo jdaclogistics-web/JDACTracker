@@ -146,13 +146,15 @@ function pmCompose(o){document.getElementById('pmc')&&document.getElementById('p
 {const _mm=mMail;mMail=function(){if(!pmOn())return _mm.apply(this,arguments);return '<div id="pm-slot"></div>'}}
 {const _mt=mTabs;mTabs=function(){const o=_mt.apply(this,arguments);if(!pmOn())return o;return o.replace(/(data-t="email"[^>]*>[\s\S]*?Mail(?:<\/span>)?)<em>\d+<\/em>/,'$1')}}
 /* company-mail.js already signs in on every render; on a phone drop its extra nav buttons (Mail lives under Chat) */
-const pmInstall=()=>{if(isMob())document.querySelectorAll('.bnav [data-company-mail],nav [data-company-mail]').forEach(b=>b.remove())};
+const pmInstall=()=>{if(isMob()&&!document.documentElement.classList.contains('inapp'))document.querySelectorAll('.bnav [data-company-mail],nav [data-company-mail]').forEach(b=>b.remove());document.querySelectorAll('.sb-nav [data-company-mail]').forEach(b=>b.classList.toggle('on',S.v==='chat'&&S.chm==='email'))};
 new MutationObserver(()=>{pmInstall();const s=document.getElementById('pm-slot');if(s&&!s.contains(PM.root)){s.append(pmEl());pmBadge()}}).observe(document.body,{childList:true,subtree:true});
 /* the mailbox status arrives a moment after sign-in: repaint once it does */
 {let tries=0;const iv=setInterval(()=>{tries++;if(pmOn()&&S.chm==='email'&&!document.getElementById('pm-slot')&&typeof render==='function')render();if(tries>40||(window.jdMail&&jdMail.acc()))clearInterval(iv)},700)}
 /* Tracker messages screen: one tap back to the company mailbox */
 {const _mm2=mMail;mMail=function(){const o=_mm2.apply(this,arguments);if(isMob()&&S.pmOld&&window.jdMail&&jdMail.acc()&&jdMail.acc().email)return `<button class="pm-back" data-a="pmBackReal">${ic('mail')}Back to ${h(jdMail.acc().email)}</button>`+o;return o}}
 A.pmBackReal=()=>{S.pmOld=0;render()};
+/* the Mail button (web sidebar, app nav) opens this same screen: Communication › Mail */
+window.jdacOpenMail=()=>{S.v='chat';S.chm='email';S.pmOld=0;S.mid=null;try{closeM()}catch(e){}render();scrollTo(0,0)};
 /* the in-app Compose button opens the real compose when the company mailbox is on */
 {const _mn=A.mNew;A.mNew=e=>{if(pmOn()&&!(e&&e.dataset&&e.dataset.id))return pmCompose({});return _mn(e)}}
 

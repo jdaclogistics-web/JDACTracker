@@ -49,8 +49,8 @@
     root.innerHTML=`<div class="mside"><button class="btn w" data-compose>${ico('edit')}Compose</button>
     ${tabs.map(([k,n,i])=>`<button class="mf" data-folder="${k}">${ico(i)}<span>${n}</span></button>`).join('')}
     <div class="xs mut" style="padding:10px 6px;overflow-wrap:anywhere">${escape(mailbox)}</div>
-    <button class="mf" data-settings>${ico('users')}<span>Mail Settings</span></button>
-    <button class="mf" data-all>All Employee Mail</button>
+    ${access.admin?`<button class="mf" data-settings>${ico('users')}<span>Mail Settings</span></button>
+    <button class="mf" data-all>All Employee Mail</button>`:''}
     <button class="mf" data-old>Tracker messages</button></div>
     <div class="mlist"><div class="search" style="margin-bottom:8px">${ico('search')}<input aria-label="Search mail" placeholder="Search mail" maxlength="120"></div>
     <div class="row" style="padding:4px;gap:5px"><span class="xs mut" style="flex:1" role="status"></span><button class="cbtn" aria-label="Refresh" data-refresh>↻</button></div>
@@ -63,8 +63,8 @@
     function button(el,text,fn,cls='btn sm sec'){
       const b=document.createElement('button');b.className=cls;b.textContent=text;b.onclick=fn;el.append(b);return b
     }
-    q('[data-settings]').onclick=()=>openMail('settings')
-    q('[data-all]').onclick=()=>openMail('all')
+    if(q('[data-settings]'))q('[data-settings]').onclick=()=>openMail('settings')
+    if(q('[data-all]'))q('[data-all]').onclick=()=>openMail('all')
     q('[data-old]').onclick=()=>{internal=true;inline=null;root.replaceWith(old);mountMail()}
     q('[data-compose]').onclick=()=>openMail('compose')
     q('[data-refresh]').onclick=()=>load()
@@ -160,12 +160,15 @@
       }
       return
     }
+    // 23 Dec: staff with a company mailbox get the same inline Inbox in Communication › Mail (web) and
+    // the same phone mailbox (pmail.js); the Mail button opens that screen instead of a separate pop-up
+    mountMail()
     document.querySelectorAll('.sb-nav [data-v="tasks"],nav.nav [data-tab="tasks"],.bnav [data-v="tasks"]').forEach(task=>{
       if(task.parentNode.querySelector('[data-company-mail]'))return
       const btn=document.createElement('button')
       btn.type='button';btn.title='Mail';btn.dataset.companyMail='true'
       btn.innerHTML=icon+'<span>Mail</span>'
-      btn.onclick=e=>{e.stopPropagation();openMail()}
+      btn.onclick=e=>{e.stopPropagation();if(typeof window.jdacOpenMail==='function')window.jdacOpenMail();else openMail()}
       task.after(btn)
     })
   }

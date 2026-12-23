@@ -907,7 +907,7 @@ html.in-frame #vbar{display:none!important}
 <body>
 <div id="app"></div>
 <script>
-const PANEL_BUILD='20261223061027';
+const PANEL_BUILD='20261223085228';
 
 'use strict';
 /* =================== helpers =================== */
@@ -12902,14 +12902,18 @@ document.addEventListener('change',e=>{const k=e.target&&e.target.dataset&&e.tar
    The app keeps its own Home (attendance, GPS, selfie), Chat and Me; here only Tasks is shown, without the
    panel's own bottom bar / sidebar. Login is shared with the app (same saved token). */
 const APPM=/[?&]app=1/.test(location.search);
-if(APPM){document.documentElement.classList.add('inapp');S.v='tasks';setTimeout(()=>{try{render()}catch(x){}},0);
- {const _r=render;render=function(){if(S.v!=='tasks'&&(!LIVE||LV.ok))S.v='tasks';return _r.apply(this,arguments)}}
- window.addEventListener('message',e=>{const d=e.data||{};if(d.jdacGo==='tasks'){S.v='tasks';try{closeM()}catch(x){}render()}if(d.jdacReload){try{if(typeof tsPull==='function')tsPull()}catch(x){}}});
+if(APPM){document.documentElement.classList.add('inapp');S.v='tasks';
+ /* 23 Dec: the app's Mail button opens the company mailbox here (same screen as the website) */
+ if(/[?&]open=mail/.test(location.search)){S.appMail=1;S.v='chat';S.chm='email';document.documentElement.classList.add('inapp-mail')}
+setTimeout(()=>{try{render()}catch(x){}},0);
+ {const _r=render;render=function(){if(S.appMail){S.v='chat';S.chm='email'}else if(S.v!=='tasks'&&(!LIVE||LV.ok))S.v='tasks';return _r.apply(this,arguments)}}
+ window.addEventListener('message',e=>{const d=e.data||{};if(d.jdacGo==='tasks'){S.appMail=0;document.documentElement.classList.remove('inapp-mail');S.v='tasks';try{closeM()}catch(x){}render()}if(d.jdacGo==='mail'){S.appMail=1;document.documentElement.classList.add('inapp-mail');S.v='chat';S.chm='email';S.pmOld=0;try{closeM()}catch(x){}render()}if(d.jdacReload){try{if(typeof tsPull==='function')tsPull()}catch(x){}}});
  const tell=()=>{try{parent.postMessage({jdacPanel:'ready',open:(myTasks()||[]).filter(t=>t.st!=='Done'&&(t.o===S.me||(t.with||[]).includes(S.me))).length},'*')}catch(x){}};
  setTimeout(tell,1500);setInterval(tell,30000);
  document.head.insertAdjacentHTML('beforeend',`<style>
  html.inapp .bnav,html.inapp .mnav,html.inapp .sb,html.inapp .sidebar,html.inapp .mtopbar,html.inapp .mhead{display:none!important}
  html.inapp body{padding-bottom:0!important}
+ html.inapp-mail .mctop3,html.inapp-mail .mctabs,html.inapp-mail .pm-back{display:none!important}
  html.inapp .mtkfab,html.inapp .mtfab{bottom:calc(18px + env(safe-area-inset-bottom))!important}
  </style>`)}
 /* ===================== "Get the app" on phones (website only, not inside the APK) =====================
@@ -18380,8 +18384,8 @@ html:not(.mob) .cmbar::-webkit-scrollbar{height:4px}html:not(.mob) .cmbar::-webk
     root.innerHTML=`<div class="mside"><button class="btn w" data-compose>${ico('edit')}Compose</button>
     ${tabs.map(([k,n,i])=>`<button class="mf" data-folder="${k}">${ico(i)}<span>${n}</span></button>`).join('')}
     <div class="xs mut" style="padding:10px 6px;overflow-wrap:anywhere">${escape(mailbox)}</div>
-    <button class="mf" data-settings>${ico('users')}<span>Mail Settings</span></button>
-    <button class="mf" data-all>All Employee Mail</button>
+    ${access.admin?`<button class="mf" data-settings>${ico('users')}<span>Mail Settings</span></button>
+    <button class="mf" data-all>All Employee Mail</button>`:''}
     <button class="mf" data-old>Tracker messages</button></div>
     <div class="mlist"><div class="search" style="margin-bottom:8px">${ico('search')}<input aria-label="Search mail" placeholder="Search mail" maxlength="120"></div>
     <div class="row" style="padding:4px;gap:5px"><span class="xs mut" style="flex:1" role="status"></span><button class="cbtn" aria-label="Refresh" data-refresh>↻</button></div>
@@ -18394,8 +18398,8 @@ html:not(.mob) .cmbar::-webkit-scrollbar{height:4px}html:not(.mob) .cmbar::-webk
     function button(el,text,fn,cls='btn sm sec'){
       const b=document.createElement('button');b.className=cls;b.textContent=text;b.onclick=fn;el.append(b);return b
     }
-    q('[data-settings]').onclick=()=>openMail('settings')
-    q('[data-all]').onclick=()=>openMail('all')
+    if(q('[data-settings]'))q('[data-settings]').onclick=()=>openMail('settings')
+    if(q('[data-all]'))q('[data-all]').onclick=()=>openMail('all')
     q('[data-old]').onclick=()=>{internal=true;inline=null;root.replaceWith(old);mountMail()}
     q('[data-compose]').onclick=()=>openMail('compose')
     q('[data-refresh]').onclick=()=>load()
@@ -18491,12 +18495,15 @@ html:not(.mob) .cmbar::-webkit-scrollbar{height:4px}html:not(.mob) .cmbar::-webk
       }
       return
     }
+    // 23 Dec: staff with a company mailbox get the same inline Inbox in Communication › Mail (web) and
+    // the same phone mailbox (pmail.js); the Mail button opens that screen instead of a separate pop-up
+    mountMail()
     document.querySelectorAll('.sb-nav [data-v="tasks"],nav.nav [data-tab="tasks"],.bnav [data-v="tasks"]').forEach(task=>{
       if(task.parentNode.querySelector('[data-company-mail]'))return
       const btn=document.createElement('button')
       btn.type='button';btn.title='Mail';btn.dataset.companyMail='true'
       btn.innerHTML=icon+'<span>Mail</span>'
-      btn.onclick=e=>{e.stopPropagation();openMail()}
+      btn.onclick=e=>{e.stopPropagation();if(typeof window.jdacOpenMail==='function')window.jdacOpenMail();else openMail()}
       task.after(btn)
     })
   }
@@ -19050,13 +19057,15 @@ function pmCompose(o){document.getElementById('pmc')&&document.getElementById('p
 {const _mm=mMail;mMail=function(){if(!pmOn())return _mm.apply(this,arguments);return '<div id="pm-slot"></div>'}}
 {const _mt=mTabs;mTabs=function(){const o=_mt.apply(this,arguments);if(!pmOn())return o;return o.replace(/(data-t="email"[^>]*>[\s\S]*?Mail(?:<\/span>)?)<em>\d+<\/em>/,'$1')}}
 /* company-mail.js already signs in on every render; on a phone drop its extra nav buttons (Mail lives under Chat) */
-const pmInstall=()=>{if(isMob())document.querySelectorAll('.bnav [data-company-mail],nav [data-company-mail]').forEach(b=>b.remove())};
+const pmInstall=()=>{if(isMob()&&!document.documentElement.classList.contains('inapp'))document.querySelectorAll('.bnav [data-company-mail],nav [data-company-mail]').forEach(b=>b.remove());document.querySelectorAll('.sb-nav [data-company-mail]').forEach(b=>b.classList.toggle('on',S.v==='chat'&&S.chm==='email'))};
 new MutationObserver(()=>{pmInstall();const s=document.getElementById('pm-slot');if(s&&!s.contains(PM.root)){s.append(pmEl());pmBadge()}}).observe(document.body,{childList:true,subtree:true});
 /* the mailbox status arrives a moment after sign-in: repaint once it does */
 {let tries=0;const iv=setInterval(()=>{tries++;if(pmOn()&&S.chm==='email'&&!document.getElementById('pm-slot')&&typeof render==='function')render();if(tries>40||(window.jdMail&&jdMail.acc()))clearInterval(iv)},700)}
 /* Tracker messages screen: one tap back to the company mailbox */
 {const _mm2=mMail;mMail=function(){const o=_mm2.apply(this,arguments);if(isMob()&&S.pmOld&&window.jdMail&&jdMail.acc()&&jdMail.acc().email)return `<button class="pm-back" data-a="pmBackReal">${ic('mail')}Back to ${h(jdMail.acc().email)}</button>`+o;return o}}
 A.pmBackReal=()=>{S.pmOld=0;render()};
+/* the Mail button (web sidebar, app nav) opens this same screen: Communication › Mail */
+window.jdacOpenMail=()=>{S.v='chat';S.chm='email';S.pmOld=0;S.mid=null;try{closeM()}catch(e){}render();scrollTo(0,0)};
 /* the in-app Compose button opens the real compose when the company mailbox is on */
 {const _mn=A.mNew;A.mNew=e=>{if(pmOn()&&!(e&&e.dataset&&e.dataset.id))return pmCompose({});return _mn(e)}}
 
