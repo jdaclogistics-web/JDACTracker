@@ -238,3 +238,6 @@ function save(){try{localStorage.setItem(KEY,JSON.stringify(D))}catch(e){}}
 /* person filter: owner, working with, cc, or has a subtask */
 /* 15 Dec (Darshan): picking a person shows only tasks they are assigned to (owner or working with) — not tasks they only gave, and not where they have just a subtask */
 function tkWhoHas(t,k){return !!t&&(t.o===k||(t.with||[]).includes(k))}
+/* 23 Dec: fast lead lookup by id — the CRM looked up each card with D.wa.find() (1,500 cards × 1,500 leads on every redraw) */
+const WAIX={a:null,n:-1,m:null};
+function waGet(id){const a=D.wa||[];if(WAIX.a!==a||WAIX.n!==a.length){WAIX.a=a;WAIX.n=a.length;WAIX.m=new Map();for(const c of a)WAIX.m.set(c.id,c)}const c=WAIX.m.get(id);if(c&&c.id===id)return c;const f=a.find(x=>x.id===id);if(f)WAIX.m.set(id,f);return f}

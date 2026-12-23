@@ -117,14 +117,14 @@ function cmDrawer(c){const ci=coOfTeam(c.team),own=STAFF.filter(k=>isAdm()?!isZe
   <div class="cmdt" role="tablist">${tabs.map(([k,l])=>`<button class="${tab===k?'on':''}" data-a="cmTab" data-t="${k}">${l}</button>`).join('')}</div>${body}</aside>`}
 function crmView(){const T=myWaTeams(),v=S.cmv||'board';
  if(S.cmq)return searchView()+(()=>{const d=S.cmd&&D.wa.find(x=>x.id===S.cmd&&T.includes(x.team));return d?`<div class="cmover">${cmDrawer(d)}</div>`:''})();
- if(v==='calls')return cmTools(cmWA())+callsView2()+(()=>{const d=S.cmd&&D.wa.find(x=>x.id===S.cmd);return d?`<div class="cmover">${cmDrawer(d)}</div>`:''})();
+ if(v==='calls')return cmTools(cmWA())+callsView2()+(()=>{const d=S.cmd&&waGet(S.cmd);return d?`<div class="cmover">${cmDrawer(d)}</div>`:''})();
  if(!T.length)return cmTools([])+`<div class="list">${empty('No customer inbox for this company yet','Customers show here once this company has its WhatsApp number')}</div>`;
  const all=cmWA(),L=cmFilt(all);const d=S.cmd&&D.wa.find(x=>x.id===S.cmd&&T.includes(x.team));if(!d)S.cmd=null;
  return cmTools(all,v==='board'?'<span class="xs mut hide-m">Drag a card to change its stage</span>':'')+`<div class="cmlay ${d?'open':''} ${v}">${v==='board'?boardView(L):inboxView(L)}${d?cmDrawer(d):''}</div>`}
 
 A.cmV=e=>{S.cmv=e.dataset.t;render()};
 A.cmCr=e=>{S.cmcr=e.dataset.t;render()};
-A.cmOpen=e=>{const id=e.dataset.id;S.cmtab=e.dataset.tab||(S.cmd===id?S.cmtab:'sum');S.cmd=id;const c=D.wa.find(x=>x.id===id);if(c)c.unread=0;save();render();cmScroll()};
+A.cmOpen=e=>{const id=e.dataset.id;S.cmtab=e.dataset.tab||(S.cmd===id?S.cmtab:'sum');S.cmd=id;const c=waGet(id);if(c)c.unread=0;save();render();cmScroll()};
 const cmScroll=()=>setTimeout(()=>{const t=document.getElementById('cmthr');if(t)t.scrollTop=t.scrollHeight},20);
 A.cmTab=e=>{S.cmtab=e.dataset.t;render();cmScroll()};
 A.cmX=()=>{S.cmd=null;render()};
@@ -136,19 +136,19 @@ A.cmSend=e=>{const c=D.wa.find(x=>x.id===(e&&e.dataset&&e.dataset.id||S.cmd));co
  save();render();cmScroll();if(!S.waNote)toast('Sent on WhatsApp'+((cmNum(WACO[c.team])||{}).wa?'':' · goes out once the WhatsApp API is connected'))};
 const cmDoCall=(co,to,ph,c)=>{const n=cmNum(co);D.callLog.push({id:nid('cl'),k:S.me,co,to,ph,dir:'out',at:nowT(),d:TODAY,dur:'—',st:'Calling'});if(c)waLog(c,'Call to customer from '+(n.n||'company number'));save();render();
  toast(`Calling ${to} from ${n.n||'company'}${n.vn?' ('+n.vn+')':''} — the call connects once the calling service is linked`)};
-A.cmCall=e=>{const c=D.wa.find(x=>x.id===e.dataset.id);if(c)cmDoCall(WACO[c.team]||'log',c.n,c.ph,c)};
+A.cmCall=e=>{const c=waGet(e.dataset.id);if(c)cmDoCall(WACO[c.team]||'log',c.n,c.ph,c)};
 A.cmCallNo=e=>{const c=cmWA().find(x=>telN(x.ph)===telN(e.dataset.ph));cmDoCall(e.dataset.co||'log',c?c.n:e.dataset.ph,e.dataset.ph,c)};
 A.cmDial=()=>{const p=val('cmdial');if(telN(p).length<10)return toast('Enter a 10-digit number');const c=cmWA().find(x=>telN(x.ph)===telN(p)),co=cmCo()==='all'?'log':cmCo();cmDoCall(co,c?c.n:p,p,c)};
 const cmSetStg=(c,s)=>{if(!c||c.stg===s)return;c.stg=s;waLog(c,'Stage → '+s);save();render();toast(`${c.n} → ${s}`)};
 /* a new chat started from "New customer" opens in the panel */
 const _waNewGoCM=A.waNewGo;A.waNewGo=()=>{_waNewGoCM();if((S.v==='chat'||S.v==='crm')&&S.wac){S.cmd=S.wac;S.cmtab='chat';render();cmScroll()}};
-document.addEventListener('change',e=>{const d=e.target&&e.target.dataset;if(!d)return;if(d.ch==='cmw'){S.cmw=e.target.value;render()}if(d.ch==='cmStg'){cmSetStg(D.wa.find(x=>x.id===d.id),e.target.value)}});
+document.addEventListener('change',e=>{const d=e.target&&e.target.dataset;if(!d)return;if(d.ch==='cmw'){S.cmw=e.target.value;render()}if(d.ch==='cmStg'){cmSetStg(waGet(d.id),e.target.value)}});
 document.addEventListener('input',e=>{if(e.target.id==='cmq'){S.cmq=e.target.value;const p=e.target.selectionStart;render();const i=document.getElementById('cmq');if(i){i.focus();i.setSelectionRange(p,p)}}});
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&e.target&&e.target.id==='msg'&&(S.v==='chat'||S.v==='crm')&&S.cmd){e.preventDefault();A.cmSend({dataset:{id:S.cmd}})}if(e.key==='Escape'&&(S.v==='chat'||S.v==='crm')&&S.cmd){S.cmd=null;render()}});
 document.addEventListener('dragstart',e=>{const c=e.target.closest&&e.target.closest('.cmc');if(c){e.dataTransfer.setData('text/plain',c.dataset.cid);c.classList.add('drag')}});
 document.addEventListener('dragend',e=>{const c=e.target.closest&&e.target.closest('.cmc');if(c)c.classList.remove('drag');document.querySelectorAll('.cmcol.over').forEach(x=>x.classList.remove('over'))});
 document.addEventListener('dragover',e=>{const col=e.target.closest&&e.target.closest('.cmcol');if(col){e.preventDefault();document.querySelectorAll('.cmcol.over').forEach(x=>x!==col&&x.classList.remove('over'));col.classList.add('over')}});
-document.addEventListener('drop',e=>{const col=e.target.closest&&e.target.closest('.cmcol');if(!col)return;e.preventDefault();const id=e.dataTransfer.getData('text/plain'),c=D.wa.find(x=>x.id===id),k=col.dataset.col,stg=(CM_COL.find(x=>x[0]===k)||[])[2];if(c&&stg&&cmColOf(c)!==k)cmSetStg(c,stg[0]);else render()});
+document.addEventListener('drop',e=>{const col=e.target.closest&&e.target.closest('.cmcol');if(!col)return;e.preventDefault();const id=e.dataTransfer.getData('text/plain'),c=waGet(id),k=col.dataset.col,stg=(CM_COL.find(x=>x[0]===k)||[])[2];if(c&&stg&&cmColOf(c)!==k)cmSetStg(c,stg[0]);else render()});
 
 const _vChatCM=V.chat;V.chat=()=>{if(['meet','notes'].includes(S.chm)||!S.chm)S.chm='crm';if(S.chm==='wa'){S.chm='crm';S.cmv='inbox'}if(S.chm==='call'){S.chm='crm';S.cmv='calls'}
  S.cco=cmCo()==='all'?'log':cmCo();

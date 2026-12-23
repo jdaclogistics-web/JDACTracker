@@ -3884,3 +3884,24 @@ export async function campNotice23Dec(env, legacyPut, nowIso) {
     jp: { co: 'log', by: 'darshan', o: 'darshan', st: 'To do', tags: ['Warehouse', 'Closure'], with: ['nameera'], withEmp: na ? [na.id] : [] }, createdAt: nowIso(), createdBy_name: 'Darshan Soni' })
   return true
 }
+
+// 23 Dec (Darshan): BigShip onboarding — B2B rates negotiated, panel KYC-verified, all done; only B2C rates pending (expected this evening); due 23 Dec
+export async function bigship23Dec(env, legacyPut, nowIso) {
+  const DB = env.DB
+  const r = await DB.prepare("SELECT legacy_id, data FROM legacy_records WHERE tbl = 'tasks' AND json_extract(data, '$.cid') = 'd15-bigship'").all()
+  if (!r.results.length) return true
+  const add = '\n\n23 Dec update (Darshan): B2B rates are negotiated. Our BigShip panel is KYC verified and everything else is done — nothing else pending. Only the B2C rates are left; they should come this evening.'
+  for (const x of r.results) {
+    const d = JSON.parse(x.data); if (d.deleted) continue
+    if (!String(d.notes || '').includes('23 Dec update (Darshan): B2B rates are negotiated')) {
+      const jp = d.jp || {}, log = [...(jp.log || []), { at: nowIso(), by: 'Darshan Soni', t: 'B2B rates negotiated · KYC verified · only B2C rates pending · due moved to 23 Dec' }]
+      await DB.prepare("UPDATE legacy_records SET data = ? WHERE tbl = 'tasks' AND legacy_id = ?").bind(JSON.stringify({ ...d, due: '2026-12-23', notes: (d.notes || '') + add, jp: { ...jp, log } }), x.legacy_id).run()
+    }
+    const sub = await DB.prepare("SELECT legacy_id, data FROM legacy_records WHERE tbl = 'task_checklist' AND (json_extract(data, '$.taskId') = ? OR json_extract(data, '$.taskId') = ?)").bind(String(x.legacy_id), Number(x.legacy_id) || -1).all()
+    let has = false
+    for (const c of sub.results) { const s = JSON.parse(c.data); if (/B2C rates/i.test(s.title || '') && /evening/i.test(s.title || '')) { has = true; continue }
+      if (!s.done) await DB.prepare("UPDATE legacy_records SET data = ? WHERE tbl = 'task_checklist' AND legacy_id = ?").bind(JSON.stringify({ ...s, done: 1 }), c.legacy_id).run() }
+    if (!has) await legacyPut(env, 'task_checklist', { taskId: Number(x.legacy_id) || x.legacy_id, title: 'Get the final B2C rates from BigShip (expected this evening)', done: 0, pos: 99, due: '2026-12-23', assignee_emp: d.assignee_emp ?? null, createdAt: nowIso() })
+  }
+  return true
+}

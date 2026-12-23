@@ -16,7 +16,7 @@ const cmSrcOf=c=>c.src||'WhatsApp';
 const cmSrcTag=c=>{const s=cmSrcOf(c),x=CM_SRC_C[s]||CM_SRC_C.Other;return `<span class="cmsrc" style="--sc:${x[0]}" title="Source: ${h(s)}${c.camp&&typeof wcName==='function'?' · '+h(wcName(c.camp)):''}"><i>${x[1]}</i>${h(s)}${c.camp&&typeof wcName==='function'?' · '+h(wcName(c.camp)):''}</span>`};
 /* 2 · tags on cards / rows after every render */
 {const _r=render;render=function(){const o=_r.apply(this,arguments);try{if(S.v==='crm'){document.querySelectorAll('.cmc[data-cid],#main [data-a="cmOpen"][data-id],#main [data-a="waPick"][data-id],#main [data-a="kcPick"][data-id]').forEach(el=>{if(el.querySelector('.cmsrc'))return;if(!el.matches('.cmc')&&el.closest('.cmc[data-cid],.cmf,button.cmb'))return;if(el.matches('button.cmb'))return;
- const c=D.wa.find(x=>x.id===(el.dataset.cid||el.dataset.id));if(!c)return;const t=el.querySelector('.cmtg')||el.querySelector('.cmt2')||el.querySelector('.cmsrb')||el.querySelector('.wa3lm,.kcrc')||el.querySelector('small')||el;
+ const c=waGet(el.dataset.cid||el.dataset.id);if(!c)return;const t=el.querySelector('.cmtg')||el.querySelector('.cmt2')||el.querySelector('.cmsrb')||el.querySelector('.wa3lm,.kcrc')||el.querySelector('small')||el;
  if(t===el)el.insertAdjacentHTML('beforeend',cmSrcTag(c));else if(t.classList.contains('cmtg'))t.insertAdjacentHTML('afterbegin',cmSrcTag(c));else t.insertAdjacentHTML('afterend',`<div class="cmsrcw">${cmSrcTag(c)}</div>`)})}}catch(x){}return o}}
 /* 3 · source filter */
 const cmSrcList=()=>{const C={};(typeof cmWA==='function'?cmWA():D.wa).forEach(c=>{const s=cmSrcOf(c);C[s]=(C[s]||0)+1});return Object.entries(C).sort((a,b)=>b[1]-a[1])};

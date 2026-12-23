@@ -24,7 +24,7 @@ const crmAwayTxt=k=>crmAvail(k)[1];
 /* covering person sees the lead */
 {const _l=cmList;cmList=function(){const L=_l.apply(this,arguments);if(!cmJunior||!cmJunior())return L;const ex=(D.wa||[]).filter(c=>c.cover===S.me&&!L.includes(c));return ex.length?[...L,...ex]:L}}
 /* cover badge + owner dropdown absence: after every render */
-{const _r=render;render=function(){const o=_r.apply(this,arguments);try{if(S.v==='crm'){document.querySelectorAll('.cmc[data-cid]').forEach(el=>{const c=D.wa.find(x=>x.id===el.dataset.cid);if(c&&c.cover&&!el.querySelector('.cmcov')){const l=el.querySelector('.cml')||el.querySelector('.cmt2')||el.querySelector('.cmt');l&&l.insertAdjacentHTML(l.classList.contains('cml')?'beforebegin':'afterend',`<div class="cmcov">🤝 ${h(nmF(c.cover))} covering for ${h(nmF(c.to))}</div>`)}});
+{const _r=render;render=function(){const o=_r.apply(this,arguments);try{if(S.v==='crm'){document.querySelectorAll('.cmc[data-cid]').forEach(el=>{const c=waGet(el.dataset.cid);if(c&&c.cover&&!el.querySelector('.cmcov')){const l=el.querySelector('.cml')||el.querySelector('.cmt2')||el.querySelector('.cmt');l&&l.insertAdjacentHTML(l.classList.contains('cml')?'beforebegin':'afterend',`<div class="cmcov">🤝 ${h(nmF(c.cover))} covering for ${h(nmF(c.to))}</div>`)}});
  document.querySelectorAll('select[data-ch="waTo"] option[value]').forEach(op=>{const k=op.value;if(k&&P[k]&&crmAway(k)&&!op.dataset.aw){op.dataset.aw=1;op.textContent+=' · '+crmAwayTxt(k)}})}}catch(x){}return o}}
 /* 3 · owner dropdown + bulk assign show absence; warn */
 document.addEventListener('change',e=>{const t=e.target;if(t.dataset&&t.dataset.ch==='waTo'&&t.value&&crmAway(t.value))setTimeout(()=>toast('⚠ '+nmF(t.value)+' is not at work today ('+crmAwayTxt(t.value)+')'),400)});

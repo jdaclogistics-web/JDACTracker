@@ -43,7 +43,7 @@ function cmListView(L0){const GL=cmgGet(),L=L0.filter(c=>cmcfPass(c)),srt=cmgSor
   const [o,l,col]=cmgDay(g==='added'?(c.created||c.at):c.at);return [[l,l,col,o]]};
  const sv=c=>srt.k==='added'?String(c.created||''):srt.k==='name'?String((typeof cxName==='function'?cxName(c):c.n)||'').toLowerCase():cmLastAt(c);
  const sorter=(a,b)=>{const x=sv(a),y=sv(b);return (x<y?-1:x>y?1:0)*srt.d};
- const nest=(T,lv,path,cs=[])=>{if(lv>=GL.length)return T.slice().sort(sorter).map(c=>row(c,lv,cs)).join('');const g=GL[lv],G=[];
+ const nest=(T,lv,path,cs=[])=>{if(lv>=GL.length){const Q=T.slice().sort(sorter),lk='l:'+path,lim=(S.cmLim&&S.cmLim[lk])||100;return Q.slice(0,lim).map(c=>row(c,lv,cs)).join('')+(Q.length>lim?`<tr class="cml-more"><td colspan="${cols.length}"><button class="cmmore" data-a="cmMoreL" data-t="${h(lk)}">Show ${Math.min(100,Q.length-lim)} more · ${Q.length-lim} left</button></td></tr>`:'')}const g=GL[lv],G=[];
   T.forEach(c=>keyOf(g,c).forEach(([k,l,col,o])=>{let x=G.find(y=>y.k===k);if(!x){x={k,l,c:col,o,T:[]};G.push(x)}x.T.push(c)}));
   G.sort((a,b)=>typeof a.o==='number'&&typeof b.o==='number'?a.o-b.o:String(a.o).localeCompare(String(b.o)));
   return G.map(x=>{const id=path+'/'+g+':'+x.k,shut=S.cmgx[id],un=x.T.filter(c=>!c.to).length,gc=/^#[0-9a-f]{6}$/i.test(x.c||'')?x.c:'#2F6BE0';
@@ -73,7 +73,7 @@ A.cmgSort=e=>{e.stopPropagation&&e.stopPropagation();const s=cmgSortGet(),k=e.da
 A.cmcfClear=()=>{S.cmcf={};cmcfSave();render()};
 document.addEventListener('change',e=>{const t=e.target;if(!t||!t.dataset)return;
  if(t.dataset.ch==='cmgPick'&&t.value){cmgAdd(t.value);render()}
- if(t.dataset.ch==='cmlStg'){const c=D.wa.find(x=>x.id===t.dataset.id),x=CM_COL.find(y=>y[0]===t.value);if(c&&x)cmSetStg(c,x[2][0])}},true);
+ if(t.dataset.ch==='cmlStg'){const c=waGet(t.dataset.id),x=CM_COL.find(y=>y[0]===t.value);if(c&&x)cmSetStg(c,x[2][0])}},true);
 /* drag: column heading / pill → Group by bar;  a customer row → a group heading */
 let CMGD=null,CMRD=null;
 document.addEventListener('dragstart',e=>{const th=e.target.closest&&e.target.closest('th[data-cmg],.tkg-pill[data-cmgp]');if(th){CMGD=th.dataset.cmg||th.dataset.cmgp;e.dataTransfer.setData('text/plain',CMGD);e.dataTransfer.effectAllowed='move';document.body.classList.add('tkg-dragging');return}
@@ -84,7 +84,7 @@ document.addEventListener('dragover',e=>{const b=e.target.closest&&e.target.clos
 document.addEventListener('drop',e=>{const b=e.target.closest&&e.target.closest('#cmgbar');if(b&&CMGD){e.preventDefault();e.stopPropagation();const k=CMGD;CMGD=null;
   const pills=[...b.querySelectorAll('.tkg-pill')].filter(p=>p.dataset.cmgp!==k);let at=pills.length;for(let i=0;i<pills.length;i++){const r=pills[i].getBoundingClientRect();if(e.clientX<r.left+r.width/2){at=i;break}}
   cmgAdd(k,at);document.body.classList.remove('tkg-dragging');render();toast('Grouped by '+cmgGet().map(cmgName).join(' › '));return}
- const g=e.target.closest&&e.target.closest('tr.cml-g');if(g&&CMRD){e.preventDefault();e.stopPropagation();const c=D.wa.find(x=>x.id===CMRD);CMRD=null;if(!c)return;
+ const g=e.target.closest&&e.target.closest('tr.cml-g');if(g&&CMRD){e.preventDefault();e.stopPropagation();const c=waGet(CMRD);CMRD=null;if(!c)return;
   if(g.dataset.gg==='stage'){const x=CM_COL.find(y=>y[0]===g.dataset.gv);if(x&&cmColOf(c)!==x[0])cmSetStg(c,x[2][0]);else render()}
   else if(g.dataset.gg==='who'){if(typeof cmJunior==='function'&&cmJunior())return toast('Only a manager can change the owner');const k=g.dataset.gv==='_'?null:g.dataset.gv;if(c.to!==k){c.to=k;waLog(c,k?'Assigned to '+nmF(k):'Unassigned');save();render();toast(k?'Given to '+nmF(k):'Unassigned')}}}},true);
 document.addEventListener('dragleave',e=>{const b=e.target.closest&&e.target.closest('#cmgbar,.cml-g');if(b&&!b.contains(e.relatedTarget))b.classList.remove('over')});
@@ -110,3 +110,5 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 .cmlv tr.cml-r td:first-child{box-shadow:inset 3px 0 0 var(--sc)}.cmlv th{white-space:nowrap}.cmlv select.tkg-who{min-width:120px}.cml-tip{margin:8px 2px 0}
 @media(max-width:820px){.cml-ph{max-width:200px}.cml-tip{display:none}}
 </style>`);
+
+A.cmMoreL=e=>{S.cmLim=S.cmLim||{};const k=e.dataset.t;S.cmLim[k]=((S.cmLim[k])||100)+100;render()};

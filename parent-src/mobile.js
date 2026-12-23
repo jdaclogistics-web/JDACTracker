@@ -35,7 +35,7 @@ const _boardMob=boardView;boardView=function(L){if(!isMob())return _boardMob(L);
  const sorted=show.slice().sort((a,b)=>(b.at>a.at?1:b.at<a.at?-1:(waLast(b).at||'').localeCompare(waLast(a).at||'')));
  const lbl=k=>(CM_COL.find(x=>x[0]===k)||[k,k])[1],col=k=>(CM_COL.find(x=>x[0]===k)||[,,,'#999'])[3];
  return `<div class="mstg">${[['all','All',L.length,'#24408E'],...CM_COL.map(([k,l,,c])=>[k,l,cnt(k),c])].map(([k,l,n,c])=>`<button class="${st===k?'on':''}" data-a="mStg" data-t="${k}" style="--c:${c}"><i></i>${h(l)}<b>${n}</b></button>`).join('')}</div>
- <div class="mleads">${sorted.map(c=>cmCard2(c).replace('<div class="cmt2">',`<div class="mstgtag" style="--c:${col(cmColOf(c))}">${h(lbl(cmColOf(c)))}</div><div class="cmt2">`)).join('')||`<div class="empty">No leads here</div>`}</div>`};
+ <div class="mleads">${sorted.slice(0,cmLim('m')).map(c=>cmCard2(c).replace('<div class="cmt2">',`<div class="mstgtag" style="--c:${col(cmColOf(c))}">${h(lbl(cmColOf(c)))}</div><div class="cmt2">`)).join('')||`<div class="empty">No leads here</div>`}${sorted.length>cmLim('m')?`<button class="cmmore" data-a="cmMore" data-t="m">Show ${Math.min(60,sorted.length-cmLim('m'))} more · ${sorted.length-cmLim('m')} left</button>`:''}</div>`};
 A.mStg=e=>{S.cmMs=e.dataset.t;render()};
 
 /* ---------- after every render: phone class, bottom bar, no drag on touch ---------- */

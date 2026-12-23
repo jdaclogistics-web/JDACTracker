@@ -75,11 +75,11 @@ A.crmSetSave=e=>{const fk=e.dataset.fk,cfg=crmCfgOf(fk),q=s=>document.querySelec
 document.addEventListener('change',e=>{if(e.target.name==='crsA'||e.target.name==='crsR'){document.querySelectorAll(`input[name="${e.target.name}"]`).forEach(i=>i.closest('.crs-r').classList.toggle('on',i.checked))}});
 /* CRM settings open from the company picker (⚙ Settings) — no extra toolbar button */
 /* Owner lists: only the people of that CRM */
-function crmOwnerFix(root){(root||document).querySelectorAll('select[data-ch="waTo"]').forEach(sel=>{const c=D.wa.find(x=>x.id===sel.dataset.id);if(!c)return;const T=crmTeamOf(crmFkOf(c)),L=[...T];if(!T.length)return;if(c.to&&!L.includes(c.to))L.push(c.to);
+function crmOwnerFix(root){(root||document).querySelectorAll('select[data-ch="waTo"]').forEach(sel=>{const c=waGet(sel.dataset.id);if(!c)return;const T=crmTeamOf(crmFkOf(c)),L=[...T];if(!T.length)return;if(c.to&&!L.includes(c.to))L.push(c.to);
  const first=sel.options[0]?sel.options[0].textContent:'Unassigned';sel.innerHTML=`<option value="">${h(first)}</option>`+L.map(k=>`<option value="${k}" ${c.to===k?'selected':''}>${h(nmF(k))}${T.includes(k)?'':CRM_ADM.includes(k)?' (admin)':' (not in this CRM)'}</option>`).join('')})}
 const _rOWN=render;render=function(){const r=_rOWN.apply(this,arguments);try{crmOwnerFix()}catch(x){}return r};
 {const _sh=sheet;sheet=function(){const r=_sh.apply(this,arguments);try{crmOwnerFix()}catch(x){}return r}}
-document.addEventListener('change',e=>{const t=e.target;if(!t.dataset||t.dataset.ch!=='waTo'||!t.value)return;const c=D.wa.find(x=>x.id===t.dataset.id);if(!c)return;if(crmTeamOf(crmFkOf(c)).length&&!crmTeamOf(crmFkOf(c)).includes(t.value)&&t.value!==c.to){e.stopImmediatePropagation();t.value=c.to||'';toast('Only people in this CRM can own its leads')}},true);
+document.addEventListener('change',e=>{const t=e.target;if(!t.dataset||t.dataset.ch!=='waTo'||!t.value)return;const c=waGet(t.dataset.id);if(!c)return;if(crmTeamOf(crmFkOf(c)).length&&!crmTeamOf(crmFkOf(c)).includes(t.value)&&t.value!==c.to){e.stopImmediatePropagation();t.value=c.to||'';toast('Only people in this CRM can own its leads')}},true);
 /* lead card: show who it was handed to */
 document.head.insertAdjacentHTML('beforeend',`<style>
 .sheet:has(.crs){max-width:760px!important;width:min(760px,96vw)!important}

@@ -5,8 +5,8 @@
 function crmDial(c,ph,co){ph=telN(ph||(c&&c.ph)||'').slice(-10);if(ph.length<10)return toast('No valid number');
  D.callLog.push({id:nid('cl'),k:S.me,co:co||(c?WACO[c.team]:'')||'log',to:c?c.n:ph,ph,dir:'out',at:nowT(),d:TODAY,dur:'—',st:'Calling'});if(c){waLog(c,'Called by '+nmF(S.me));if(!c.to)c.to=S.me}save();
  try{const a=document.createElement('a');a.href='tel:+91'+ph;document.body.appendChild(a);a.click();a.remove()}catch(x){}setTimeout(()=>{render();toast('Calling '+(c?c.n:ph)+' · note the result in Calls')},300)}
-A.cmCall=e=>{const c=D.wa.find(x=>x.id===e.dataset.id);if(c)crmDial(c)};
-A.kcCall=e=>{const c=D.wa.find(x=>x.id===e.dataset.id);if(!c)return;if(typeof kcKeep==='function')kcKeep();crmDial(c)};
+A.cmCall=e=>{const c=waGet(e.dataset.id);if(c)crmDial(c)};
+A.kcCall=e=>{const c=waGet(e.dataset.id);if(!c)return;if(typeof kcKeep==='function')kcKeep();crmDial(c)};
 A.cmCallNo=e=>{const c=D.wa.find(x=>telN(x.ph)===telN(e.dataset.ph));crmDial(c,e.dataset.ph,e.dataset.co)};
 /* ---------- person filter ---------- */
 const cfPeople=()=>{const save0=S.cmw;S.cmw='all';const L=cmList();S.cmw=save0;const ppl=[...new Set([...(typeof crmTeamOf==='function'?crmTeamOf(cmFk()):[]),...L.map(c=>c.to).filter(Boolean)])].filter(k=>P[k]);return {L,ppl}};

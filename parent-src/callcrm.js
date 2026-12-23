@@ -49,7 +49,7 @@ function kcView(all){const L=kcList(all),f=S.kcf||'now',d=S.cmd&&all.find(x=>x.i
  const list=`<div class="wa3l kcl">${stats}<div class="kcq">${ic('search')}<input id="kcq" placeholder="Search name, number, owner…" value="${h(S.kcq||'')}" autocomplete="off"></div>
   <div class="kcchips">${[['now','📞 Call now'],['miss','Missed'],['fu','Follow-ups'],['never','Never called'],['today','Called today'],['all','All']].map(([k,l])=>`<button class="${f===k?'on':''}" data-a="kcF" data-t="${k}">${l} <span>${cnt(k)}</span></button>`).join('')}</div>
   <div class="kcfun">${CM_COL.map(x=>{const n=all.filter(c=>cmColOf(c)===x[0]).length;return `<button class="${S.kccol===x[0]?'on':''}" style="--c:${x[3]}" data-a="kcCol" data-t="${x[0]}" title="${h(x[1])}"><i></i>${h(x[1].split(/ [·&/]/)[0])} <span>${n}</span></button>`}).join('')}</div>
-  <div class="kclist">${L.map(kcRow).join('')}${L.length?'<button class="kcloglink" data-a="kcLog">Open full call log ›</button>':''}${L.length?'':`<div class="wclempty"><b>${f==='now'?'Nobody waiting for a call 🎉':'Nothing here'}</b><small>${f==='now'?'Missed calls, due follow-ups and new leads show here':'Try another filter'}</small></div>`}</div></div>`;
+  <div class="kclist">${L.slice(0,cmLim('kc')).map(kcRow).join('')}${L.length>cmLim('kc')?`<button class="cmmore" data-a="cmMore" data-t="kc">Show ${Math.min(60,L.length-cmLim('kc'))} more · ${L.length-cmLim('kc')} left</button>`:''}${L.length?'<button class="kcloglink" data-a="kcLog">Open full call log ›</button>':''}${L.length?'':`<div class="wclempty"><b>${f==='now'?'Nobody waiting for a call 🎉':'Nothing here'}</b><small>${f==='now'?'Missed calls, due follow-ups and new leads show here':'Try another filter'}</small></div>`}</div></div>`;
  const mid=d?kcDesk(d):`<div class="wa3c kcemp"><div class="wclw"><div class="wclwi">${ic('phone')}</div><b>Calling desk</b><p>Pick a customer on the left. “Call now” lists who to call first: missed calls, follow-ups due today and new leads nobody has called yet.</p><button class="btn sm sec" data-a="kcLog" style="margin-top:12px">Open full call log</button></div></div>`;
  return `<div class="wa3 kc ${d?'sel':''}">${list}${d?`<div class="wa3c">${mid}</div>`:mid}${d?kcSide(d):''}</div>`}
 /* hook into the CRM: Calls tab = this view; the old register = "Call log" */
@@ -60,8 +60,8 @@ A.kcF=e=>{S.kcf=e.dataset.t;render()};A.kcCol=e=>{S.kccol=S.kccol===e.dataset.t?
 A.kcLog=()=>{S.kcLog=1;S.cmd=null;render()};A.kcLogX=()=>{S.kcLog=0;render()};
 const kcKeep=()=>{const n=document.getElementById('kcnote'),d=document.getElementById('kcdur'),t=document.getElementById('kcfut');if(n)S.kcnote=n.value;if(d)S.kcdur=d.value;if(t)S.kcfut=t.value};
 A.kcOut=e=>{kcKeep();S.kco=S.kco===e.dataset.t?'':e.dataset.t;render()};A.kcFu=e=>{kcKeep();S.kcfu=e.dataset.d;render()};
-A.kcCall=e=>{const c=D.wa.find(x=>x.id===e.dataset.id);if(!c)return;kcKeep();cmDoCall(WACO[c.team]||'log',c.n,c.ph,c);if(isMob())try{location.href='tel:+91'+telN(c.ph).slice(-10)}catch(x){}};
-A.kcSave=e=>{const c=D.wa.find(x=>x.id===e.dataset.id);if(!c)return;kcKeep();const o=KC_OUT.find(x=>x[0]===S.kco);if(!o)return toast('Pick how the call went');
+A.kcCall=e=>{const c=waGet(e.dataset.id);if(!c)return;kcKeep();cmDoCall(WACO[c.team]||'log',c.n,c.ph,c);if(isMob())try{location.href='tel:+91'+telN(c.ph).slice(-10)}catch(x){}};
+A.kcSave=e=>{const c=waGet(e.dataset.id);if(!c)return;kcKeep();const o=KC_OUT.find(x=>x[0]===S.kco);if(!o)return toast('Pick how the call went');
  const note=(S.kcnote||'').trim(),dur=(S.kcdur||'').trim()||'—',stg=val('kcstg'),fu=S.kcfu??(['cb','na','busy'].includes(o[0])?addD(TODAY,1):''),fut=S.kcfut||'11:00';
  let x=kcCalls(c).find(y=>y.st==='Calling'&&y.k===S.me&&y.d===TODAY);if(!x){x={id:nid('cl'),k:S.me,co:WACO[c.team]||'log',to:c.n,ph:c.ph,dir:'out',at:nowT(),d:TODAY};D.callLog.push(x)}
  Object.assign(x,{st:o[2],out:o[0],dur,note});if(!c.to)c.to=S.me;c.at=TODAY;

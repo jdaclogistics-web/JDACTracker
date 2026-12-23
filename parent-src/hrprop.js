@@ -118,13 +118,13 @@ A.hrpCopy=async()=>{const html=hrpHtmlNow(),txt=(document.getElementById('hrpEd'
  try{if(window.ClipboardItem){await navigator.clipboard.write([new ClipboardItem({'text/html':new Blob([html],{type:'text/html'}),'text/plain':new Blob([txt],{type:'text/plain'})})])}else throw 0;toast('Email copied ✓ — now step 2: Open in Gmail, then Ctrl+V')}
  catch(x){const ed=document.getElementById('hrpEd'),r=document.createRange();r.selectNodeContents(ed);const s=getSelection();s.removeAllRanges();s.addRange(r);try{document.execCommand('copy');toast('Email copied ✓ — now Open in Gmail and paste')}catch(y){toast('Select the email and copy it (Ctrl+C)')}s.removeAllRanges()}};
 A.hrpGmail=()=>{const to=((document.getElementById('hrpTo')||{}).value||'').trim(),su=(document.getElementById('hrpSu')||{}).value||'';
- if(to&&!/^[\w.+-]+@[\w-]+(\.[\w-]+)+$/.test(to))return toast('Check the email address');const c=hrpCur();if(c.k.startsWith('ld:')&&to){const l=(D.wa||[]).find(x=>x.id===c.id);if(l&&!l.email){l.email=to;save()}}
+ if(to&&!/^[\w.+-]+@[\w-]+(\.[\w-]+)+$/.test(to))return toast('Check the email address');const c=hrpCur();if(c.k.startsWith('ld:')&&to){const l=waGet(c.id);if(l&&!l.email){l.email=to;save()}}
  const u='https://mail.google.com/mail/?authuser='+encodeURIComponent(HRP.from)+'&view=cm&fs=1&to='+encodeURIComponent(to)+'&su='+encodeURIComponent(su);
  if(typeof ctOpenTab==='function')ctOpenTab(u);else window.open(u,'_blank','noopener');toast('Gmail opened — click in the message and press Ctrl+V')};
 A.hrpSent=()=>{const c=hrpCur();if(!c.k)return toast('Pick a company first');D.hrpSent=D.hrpSent||{};D.hrpSent[c.k]={d:TODAY,by:S.me,to:((document.getElementById('hrpTo')||{}).value||'').trim()};
- if(c.k.startsWith('ld:')){const l=(D.wa||[]).find(x=>x.id===c.id);if(l)try{waLog(l,'📧 Partnership proposal emailed to '+(D.hrpSent[c.k].to||'client'))}catch(x){}}
+ if(c.k.startsWith('ld:')){const l=waGet(c.id);if(l)try{waLog(l,'📧 Partnership proposal emailed to '+(D.hrpSent[c.k].to||'client'))}catch(x){}}
  try{logA('HR proposal sent · '+c.company)}catch(x){}save();toast('Marked as sent ✓');hrpDraw()};
-A.hrpWa=()=>{const c=hrpCur(),n=((document.getElementById('hrpNm')||{}).value||'').trim();const l=c.k.startsWith('ld:')?(D.wa||[]).find(x=>x.id===c.id):null,ph=l&&typeof ctPh==='function'?ctPh(l):'';
+A.hrpWa=()=>{const c=hrpCur(),n=((document.getElementById('hrpNm')||{}).value||'').trim();const l=c.k.startsWith('ld:')?waGet(c.id):null,ph=l&&typeof ctPh==='function'?ctPh(l):'';
  S.hrtCtx={name:n,company:c.company||'',ph:String(ph||'').replace(/\D/g,'')};closeM();S.v='co';S.co='hr';S.tab='tpl';S.hrtK='wa';render();window.scrollTo&&window.scrollTo(0,0)};
 A.hrpReset=()=>{const ed=document.getElementById('hrpEd'),c=hrpCur();if(ed&&confirmReset())ed.innerHTML=hrpFill(hrpTpl(),{company:c.company,name:(document.getElementById('hrpNm')||{}).value||c.name})};
 const confirmReset=()=>true;

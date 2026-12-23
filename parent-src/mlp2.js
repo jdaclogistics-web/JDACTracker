@@ -5,7 +5,7 @@
    • Note box is one line; the long last-note preview is gone (it is in Notes already).
    • New ✨ AI tab — the same AI as the web window: quotations (WhatsApp / mail), replies, follow-ups, summary.
    Task window on the phone: smaller type, one-line action buttons, tighter details grid, subtasks that use the full width. */
-function mlpFix(){if(!(typeof isMob==='function'&&isMob()))return;const a=document.querySelector('.cmd.lp');if(!a||a.classList.contains('lpw2'))return;const c=(D.wa||[]).find(x=>x.id===a.dataset.lid);if(!c)return;
+function mlpFix(){if(!(typeof isMob==='function'&&isMob()))return;const a=document.querySelector('.cmd.lp');if(!a||a.classList.contains('lpw2'))return;const c=waGet(a.dataset.lid);if(!c)return;
  const parts=[...a.querySelectorAll(':scope>.cmdg,:scope>.cmsegbtn,:scope>.lpad')];let d=a.querySelector(':scope>details.mlpx');
  if(parts.length){if(!d){d=document.createElement('details');d.className='mlpx';parts[0].before(d);d.addEventListener('toggle',()=>{S.mlpOpen=d.open})}if(S.mlpOpen)d.open=true;parts.forEach(p=>d.appendChild(p))}
  if(d){const sm=`<summary><span class="mlpl">Stage · owner · source · campaign · value</span><em>Edit</em></summary>`;

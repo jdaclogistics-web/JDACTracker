@@ -53,18 +53,18 @@ const ctMailOn=co=>{try{return cmhState(co,{k:'mail',f:[]})[0]==='live'&&!!D.mai
 const ctCan=()=>isAdm()||/^(nameera|snehal)/i.test(String(S.me||''))||/^(nameera|snehal)/i.test(String((P[S.me]||{}).n||''));
 /* ---- panel buttons ---- */
 function ctBtns(root){(root||document).querySelectorAll('.cmda:not([data-ct])').forEach(b=>{const cb=b.querySelector('[data-a="cmCall"],[data-call]'),pane=b.closest('[data-lid]');
- const id=(pane&&pane.dataset.lid)||(cb&&(cb.dataset.id||cb.dataset.call));if(!id)return;const c=(D.wa||[]).find(x=>x.id===id);if(!c)return;b.dataset.ct=1;
+ const id=(pane&&pane.dataset.lid)||(cb&&(cb.dataset.id||cb.dataset.call));if(!id)return;const c=waGet(id);if(!c)return;b.dataset.ct=1;
  const wa=b.querySelector('[data-t="chat"]');if(wa&&!ctWaOn(ctCo(c))){wa.dataset.a='ctWa';wa.dataset.id=id;delete wa.dataset.t}
  const lp=b.classList.contains('lpa');b.insertAdjacentHTML('beforeend',lp?`<button class="lpwa ctem" data-a="ctMail" data-id="${id}">Email</button>`:`<button class="btn sm sec" data-a="ctMail" data-id="${id}">✉️ Email</button>`)})}
 new MutationObserver(()=>{try{ctBtns()}catch(x){}}).observe(document.body,{childList:true,subtree:true});
 /* ---- WhatsApp sheet ---- */
-A.ctWa=e=>{const c=(D.wa||[]).find(x=>x.id===e.dataset.id);if(!c)return;S.ctId=c.id;const co=ctCo(c),L=ctFor(c,'wa');
+A.ctWa=e=>{const c=waGet(e.dataset.id);if(!c)return;S.ctId=c.id;const co=ctCo(c),L=ctFor(c,'wa');
  sheet(`<div class="ctsh"><h2>WhatsApp ${h(c.n||'')}</h2><p class="ctnote">+91 ${h(c.ph||'')} · WhatsApp Business isn't connected for ${h(cmInfo(co)[1])} yet — pick a message and WhatsApp opens on this customer with it typed in.</p>
  <div class="ctl">${L.map((t,i)=>`<div class="ctc"><div class="ctch"><b>${h(t.n)}</b>${t.img?'<span class="ctimg">🖼 image</span>':''}</div><pre>${h(ctFill(t.t,c))}</pre>
   <div class="ctca"><button class="btn sm" style="background:#1F9D55;border-color:#1F9D55" data-a="ctWaGo" data-i="${i}">Open WhatsApp</button><button class="btn sm sec" data-a="ctCopy" data-k="wa" data-i="${i}">Copy</button>${t.img?`<button class="btn sm sec" data-a="ctImg" data-i="${i}">Share image</button>`:''}</div></div>`).join('')}
  <div class="ctc"><b>Write your own</b><textarea id="ctOwn" rows="3" placeholder="Type a message…"></textarea><div class="ctca"><button class="btn sm" style="background:#1F9D55;border-color:#1F9D55" data-a="ctWaGo" data-i="own">Open WhatsApp</button></div></div></div>
  ${ctCan()?`<button class="lnk" data-a="ctEdit" data-k="wa" data-co="${h(L[0]?L[0]._co:co)}">✎ Edit ${h(cmInfo(co)[1])} WhatsApp templates</button>`:''}</div>`)};
-const ctC=()=>(D.wa||[]).find(x=>x.id===S.ctId);
+const ctC=()=>waGet(S.ctId);
 const ctLog=(c,t)=>{try{waLog(c,t)}catch(x){}save()};
 async function ctImgBlob(fid){const r=await fetch(API+'/api/task-files/'+fid,{headers:{Authorization:'Bearer '+LV.tok}});if(!r.ok)throw new Error('Image not found');return r.blob()}
 A.ctWaGo=async e=>{const c=ctC();if(!c)return;const co=ctCo(c),own=e.dataset.i==='own',t=own?null:ctFor(c,'wa')[+e.dataset.i];
@@ -79,7 +79,7 @@ A.ctCopy=async e=>{const c=ctC();if(!c)return;const k=e.dataset.k,t=ctFor(c,k)[+
 /* ---- Email sheet (14 Dec v2): template list on the left with a count, full preview on the right (editable),
    "Open in Gmail" opens a new Gmail tab in the account you are logged into with To, Subject and the filled message ---- */
 const ctAcct=()=>{try{return localStorage.getItem('ct_gacct')||''}catch(e){return ''}};
-A.ctMail=e=>{const c=(D.wa||[]).find(x=>x.id===e.dataset.id);if(!c)return;S.ctId=c.id;const L=ctFor(c,'mail'),em=ctEm(c);let i=S.ctMi!=null&&S.ctMi<L.length&&S.ctMid===c.id?S.ctMi:0;S.ctMi=i;S.ctMid=c.id;const t=L[i]||{n:'',s:'',b:''};
+A.ctMail=e=>{const c=waGet(e.dataset.id);if(!c)return;S.ctId=c.id;const L=ctFor(c,'mail'),em=ctEm(c);let i=S.ctMi!=null&&S.ctMi<L.length&&S.ctMid===c.id?S.ctMi:0;S.ctMi=i;S.ctMid=c.id;const t=L[i]||{n:'',s:'',b:''};
  const grp=co=>co==='fr'?'Franchise':cmInfo(co)[1];let last='';
  sheet(`<div class="ctsh ctm"><div class="ctmh"><h2>Email ${h(c.n||'')}</h2><span class="ctcount">${L.length} template${L.length===1?'':'s'}</span></div>
  <div class="ctmg"><div class="ctml">${L.length>6?'<input class="ctms" placeholder="Search templates…" oninput="const v=this.value.toLowerCase();this.parentElement.querySelectorAll(\'.ctmi\').forEach(b=>b.style.display=b.textContent.toLowerCase().includes(v)?\'\':\'none\')">':''}
