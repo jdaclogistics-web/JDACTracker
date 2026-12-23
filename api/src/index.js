@@ -1,5 +1,6 @@
 import { registerCompanyMail } from './company-mail.js'
 import { registerOrders } from './orders.js'
+import { aiAsk, aiStt } from './aiask.js'
 // JDAC Tracker API — Cloudflare Worker + D1
 // Mobile ऐप और Web panels दोनों यही API use करते हैं.
 import { registerTrips } from './trips.js'
@@ -954,6 +955,14 @@ const cleanData = (d) => {
 on('POST', '/api/ai/crm', async (env, req) => {
   await authUser(env, req)
   try { return json(await crmAi(env, await body(req))) } catch (e) { console.error('crm-ai', e?.message); const st = e.status && e.status !== 500 ? e.status : 502; throw new HttpError(st, String(e?.message || 'AI failed').slice(0, 220)) }
+})
+on('POST', '/api/ai/ask', async (env, req) => {
+  await authUser(env, req)
+  try { return json(await aiAsk(env, await body(req))) } catch (e) { console.error('ai-ask', e?.message); const st = e.status && e.status !== 500 ? e.status : 502; throw new HttpError(st, String(e?.message || 'AI failed').slice(0, 220)) }
+})
+on('POST', '/api/ai/stt', async (env, req) => {
+  await authUser(env, req)
+  try { return json(await aiStt(env, await body(req))) } catch (e) { console.error('ai-stt', e?.message); const st = e.status && e.status !== 500 ? e.status : 502; throw new HttpError(st, String(e?.message || 'Could not hear that').slice(0, 220)) }
 })
 on('POST', '/api/ai/voice-task', async (env, req) => {
   const me = await authUser(env, req); needAdmin(me)

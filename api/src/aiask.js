@@ -1,0 +1,103 @@
+// 23 Dec (Darshan): one AI helper for CRM leads and Tasks — like Claude: type or speak, attach files,
+// it reads the lead / task and writes the quotation, mail, WhatsApp, reply, plan or summary.
+// Uses Claude when the server has a Claude API key (secret ANTHROPIC_API_KEY); otherwise Cloudflare Workers AI.
+const LLM = '@cf/meta/llama-3.3-70b-instruct-fp8-fast'
+const VISION = '@cf/meta/llama-3.2-11b-vision-instruct'
+const STT = '@cf/openai/whisper-large-v3-turbo'
+const fail = (status, m) => { throw Object.assign(new Error(m), { status }) }
+const b64ToBytes = (b64) => { const s = atob(b64); const a = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) a[i] = s.charCodeAt(i); return a }
+const clip = (v, n) => String(v ?? '').slice(0, n)
+
+export async function aiStt(env, b) {
+  if (!env.AI) fail(503, 'AI is not switched on on the server yet')
+  const audio = String(b.audio || '').replace(/^data:[^,]*,/, '')
+  if (!audio) fail(400, 'No recording')
+  if (audio.length > 6_000_000) fail(413, 'Recording is too long — keep it under 2 minutes')
+  let r, err1
+  try { r = await env.AI.run(STT, { audio, task: 'transcribe', vad_filter: true, ...(['en', 'hi', 'mr'].includes(b.lang) ? { language: b.lang } : {}) }) } catch (e) { err1 = e }
+  if (!r || !r.text) { try { r = await env.AI.run('@cf/openai/whisper', { audio: [...b64ToBytes(audio)] }) } catch (e) { fail(502, 'Could not turn the recording into text: ' + clip((err1 || e)?.message || e, 140)) } }
+  const text = String(r?.text || '').trim()
+  if (!text) fail(400, 'Could not hear anything — please try again')
+  return { text }
+}
+
+function sysFor(kind, c) {
+  const base = `Reply in the language the user writes in (English, Hindi or Hinglish). Keep answers short, clear and ready to copy. No long explanations unless asked.
+Use only numbers and facts that appear in the context, the attached files or the user's request. If a rate, weight, pincode, date or name is missing, put a clear placeholder like [rate ₹__] — never invent it.
+For WhatsApp: short lines, a few emojis, *bold* with stars. For an email: first line "Subject: ...", then a proper email with greeting and sign-off.`
+  if (kind === 'task') {
+    return `You are the AI helper inside the JDAC Tracker task window for ${c.company || 'JDAC'} (India). You help the employee finish this task: draft messages, emails, WhatsApps, quotations, checklists, plans, replies, and summaries.
+Task: "${clip(c.title, 300)}" · status ${c.status || '—'} · priority ${c.priority || '—'} · due ${c.due || '—'} · owner ${c.owner || '—'} · with ${clip((c.with || []).join(', '), 200) || '—'} · company ${c.company || '—'} · project ${c.project || '—'}.
+Description: ${clip(c.notes, 3000) || '—'}
+Subtasks: ${clip((c.subtasks || []).map((s) => (s.done ? '[x] ' : '[ ] ') + s.t + (s.due ? ' (due ' + s.due + ')' : '')).join('; '), 2500) || '—'}
+When asked for a SUMMARY: 3 short parts — Done · Pending · Next step (with who and when if known).
+Sender: ${c.me || 'JDAC team'}.
+${base}`
+  }
+  return `You help a sales person of ${c.company || 'JDAC Logistics'} (India) with one customer lead inside their CRM.
+Facts you may use: customer name ${c.name || '—'}, phone ${c.phone || '—'}, stage ${c.stage || '—'}, city ${c.city || '—'}, business ${c.biz || '—'}, notes: ${clip(c.notes, 1500)}.
+Company facts: ${c.cofacts || 'JDAC Logistics — courier, cargo and part-truck across India; check rates at jdac.in, no login, no advance, pay after pickup.'}
+Sender: ${c.me || 'JDAC team'}${c.myphone ? ', ' + c.myphone : ''}.
+When asked for a QUOTATION: write a clean, ready-to-send quotation.
+${base}`
+}
+
+// files: [{name, type, data(base64)}] — text / PDF / Word / Excel become text; images are read by the model
+async function readFiles(env, files, claude) {
+  const parts = [], blocks = []
+  let total = 0
+  for (const f of (Array.isArray(files) ? files : []).slice(0, 5)) {
+    const name = clip(f.name || 'file', 120), type = String(f.type || '').toLowerCase(), data = String(f.data || '').replace(/^data:[^,]*,/, '')
+    if (!data) continue
+    total += data.length; if (total > 8_000_000) fail(413, 'Files are too big — up to 5 MB in all')
+    if (/^image\//.test(type)) {
+      if (claude) { blocks.push({ type: 'image', source: { type: 'base64', media_type: /png|gif|webp/.test(type) ? type : 'image/jpeg', data } }); parts.push(`[Image attached: ${name}]`); continue }
+      let desc = ''
+      const ask = { messages: [{ role: 'user', content: 'Read this image carefully. Write out all text, numbers, tables, names, addresses and amounts you can see, then one line on what it is.' }], image: [...b64ToBytes(data)], max_tokens: 700 }
+      try { desc = (await env.AI.run(VISION, ask))?.response || '' } catch (e) {
+        if (/agree|licen/i.test(String(e?.message || ''))) { try { await env.AI.run(VISION, { prompt: 'agree' }); desc = (await env.AI.run(VISION, ask))?.response || '' } catch { desc = '' } }
+      }
+      parts.push(`--- Image "${name}" (read by AI) ---\n${clip(desc, 4000) || '(could not read this image)'}`); continue
+    }
+    if (claude && type === 'application/pdf') { blocks.push({ type: 'document', source: { type: 'base64', media_type: 'application/pdf', data } }); parts.push(`[PDF attached: ${name}]`); continue }
+    if (/^text\/|json|csv|xml/.test(type) || /\.(txt|csv|md|json)$/i.test(name)) { parts.push(`--- File "${name}" ---\n${clip(new TextDecoder().decode(b64ToBytes(data)), 20000)}`); continue }
+    let text = ''
+    try { if (env.AI.toMarkdown) { const r = await env.AI.toMarkdown([{ name, blob: new Blob([b64ToBytes(data)], { type: type || 'application/octet-stream' }) }]); text = (Array.isArray(r) ? r[0] : r)?.data || '' } } catch { text = '' }
+    parts.push(`--- File "${name}" ---\n${clip(text, 20000) || '(could not read this file — ask the user to paste the important part)'}`)
+  }
+  return { text: parts.join('\n\n'), blocks }
+}
+
+export async function aiAsk(env, b) {
+  const kind = b.kind === 'task' ? 'task' : 'lead', c = b.ctx && typeof b.ctx === 'object' ? b.ctx : {}
+  const ask = clip(b.ask, 3000).trim()
+  const files = Array.isArray(b.files) ? b.files : []
+  if (!ask && !files.length) fail(400, 'Type what you need')
+  const claude = !!env.ANTHROPIC_API_KEY
+  if (!claude && !env.AI) fail(503, 'AI is not switched on on the server yet')
+  const F = await readFiles(env, files, claude)
+  const hist = (Array.isArray(c.msgs) ? c.msgs : []).slice(-40).map((m) => `${clip(m.who, 40)}: ${clip(m.t, 500)}`).join('\n')
+  const prev = (Array.isArray(b.chat) ? b.chat : []).slice(-10).map((m) => ({ role: m.r === 'ai' ? 'assistant' : 'user', content: clip(m.t, 2000) || '…' }))
+  const sys = sysFor(kind, c)
+  const ctxMsg = (kind === 'task' ? 'Comments and history of this task:\n' : 'Recent chat with this customer:\n') + (hist || '(nothing yet)')
+  const userText = (ask || 'Please read the attached file(s) and tell me what to do.') + (F.text ? '\n\nAttached:\n' + F.text : '')
+  if (claude) {
+    const msgs = [{ role: 'user', content: ctxMsg }, { role: 'assistant', content: 'Understood.' }, ...prev, { role: 'user', content: [...F.blocks, { type: 'text', text: userText }] }]
+    // merge consecutive same-role messages (the API needs them alternating)
+    const M = []; for (const m of msgs) { const l = M[M.length - 1]; if (l && l.role === m.role) { l.content = [...(Array.isArray(l.content) ? l.content : [{ type: 'text', text: l.content }]), ...(Array.isArray(m.content) ? m.content : [{ type: 'text', text: m.content }])] } else M.push({ ...m }) }
+    const r = await fetch('https://api.anthropic.com/v1/messages', { method: 'POST', headers: { 'content-type': 'application/json', 'x-api-key': env.ANTHROPIC_API_KEY, 'anthropic-version': '2023-06-01' },
+      body: JSON.stringify({ model: env.CLAUDE_MODEL || 'claude-sonnet-5-5', max_tokens: 1800, system: sys, messages: M }) })
+    const j = await r.json().catch(() => ({}))
+    if (!r.ok) fail(502, 'Claude: ' + clip(j?.error?.message || r.status, 160))
+    const out = (j.content || []).filter((x) => x.type === 'text').map((x) => x.text).join('\n').trim()
+    if (!out) fail(502, 'AI gave no answer — try again')
+    return { text: out.slice(0, 8000), by: 'claude' }
+  }
+  const messages = [{ role: 'system', content: sys }, { role: 'user', content: ctxMsg }, { role: 'assistant', content: 'Understood.' }, ...prev, { role: 'user', content: userText }]
+  let r
+  try { r = await env.AI.run(LLM, { messages, max_tokens: 1200, temperature: 0.3 }) }
+  catch (e) { try { r = await env.AI.run('@cf/meta/llama-3.1-8b-instruct', { messages, max_tokens: 1000, temperature: 0.3 }) } catch (e2) { fail(502, 'AI failed: ' + clip(e?.message || e, 140)) } }
+  const out = r?.response ?? r?.result?.response ?? (typeof r === 'string' ? r : '')
+  if (!out || typeof out !== 'string') fail(502, 'AI gave no answer — try again')
+  return { text: out.trim().slice(0, 8000), by: 'cloudflare' }
+}
