@@ -907,7 +907,7 @@ html.in-frame #vbar{display:none!important}
 <body>
 <div id="app"></div>
 <script>
-const PANEL_BUILD='20261223051407';
+const PANEL_BUILD='20261223053808';
 
 'use strict';
 /* =================== helpers =================== */
@@ -19247,7 +19247,7 @@ A.ordSave=async()=>{const v=id=>((document.getElementById(id)||{}).value||'').tr
 
 /* ---------- order detail ---------- */
 A.ordOpen=e=>{if(e.dataset.stop)return;const o=ORD.list.find(x=>x.id==e.dataset.id);if(!o)return;const wa=ordWa(o);
- sheet(`<h2>${h(o.shop||o.cust)} <small class="mut" style="font-weight:500">${h(o.inv_no)}</small></h2><div class="od">
+ sheet(`<h2>${h(o.shop||o.cust)} <small class="mut" style="font-weight:500">${h(o.inv_no)}</small></h2><div class="od"><div class="od-l">
  <div class="od-who">${h(o.cust)}${o.mobile?' · '+h(o.mobile):''}${o.city?' · '+h(o.city):''}${o.address?'<br><small>'+h(o.address)+'</small>':''}${o.gstin?'<br><small>GSTIN '+h(o.gstin)+'</small>':''}<br><small>${ordCh(o).join(' ')} · ${new Date(o.created_at).toLocaleString('en-IN',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'})} · ships from ${h(o.wh||'—')}${o.by_name?' · by '+h(o.by_name):''}</small></div>
  <div class="od-st">${ordSales()?`<span class="oc-st" style="--c:${ordTag(o.status)}">${h(o.status)}</span>`:ORD.stat.map(s=>`<button class="${o.status===s?'on':''}" style="--c:${ordTag(s)}" data-a="ordSt" data-id="${o.id}" data-t="${s}">${s}</button>`).join('')}</div>
  <table class="od-t">${o.items.map(i=>`<tr><td>${ordIco(i.n)} ${h(i.n)}</td><td>${i.qty} × ${inr(i.rate)}</td><td>${inr(i.amt)}</td></tr>`).join('')}<tr class="s"><td>Taxable value</td><td></td><td>${inr(o.sub)}</td></tr><tr class="s"><td>GST</td><td></td><td>${inr(o.gst)}</td></tr>${o.disc?`<tr class="s"><td>Discount</td><td></td><td>−${inr(o.disc)}</td></tr>`:''}<tr class="g"><td>Total</td><td></td><td>${inr(o.total)}</td></tr></table>
@@ -19256,8 +19256,8 @@ A.ordOpen=e=>{if(e.dataset.stop)return;const o=ORD.list.find(x=>x.id==e.dataset.
  ${o.mode?`<div class="of2">${o.mode==='jdac'?`<label>AWB / booking no.<input id="od-awb" value="${h(o.awb||'')}" placeholder="from jdac.in"></label><label>Carrier<input id="od-car" value="${h(o.carrier||'')}" placeholder="e.g. Delhivery"></label>`:`<label>Delivered by<input id="od-who" list="od-ppl" value="${h(o.dlv_name||'')}" placeholder="name"></label><datalist id="od-ppl">${(typeof STAFF!=='undefined'?STAFF:[]).map(k=>`<option value="${h(nm(k)||k)}">`).join('')}</datalist>`}<label>Cost to us ₹<input id="od-cost" inputmode="decimal" value="${o.dlv_cost||''}" placeholder="0"></label></div><button class="btn sm" data-a="odDlv" data-id="${o.id}" data-t="${o.mode}" style="justify-self:start">Save delivery</button>`:'<div class="xs mut">Choose how this order goes out. The cost goes into Accounts as a delivery expense.</div>'}</div>`}
  <div class="od-acts">${wa?`<a class="btn sm sec" href="${wa}" target="_blank" rel="noopener">${ic('chat')} WhatsApp</a>`:''}${o.mobile?`<a class="btn sm sec" href="tel:${h(o.mobile)}">${ic('phone')} Call</a>`:''}<button class="btn sm sec" data-a="ordInv" data-id="${o.id}">${ic('doc')} Invoice</button><button class="btn sm sec" data-a="ordNew" data-id="${o.id}">✎ Edit</button></div>
  ${o.note?`<div class="note">${h(o.note)}</div>`:''}
- <div class="od-log"><b>Timeline</b>${(o.log||[]).slice().reverse().map(l=>`<div><i></i><span>${h(l.t)}</span><small>${h(l.by||'')} · ${new Date(l.at).toLocaleString('en-IN',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'})}</small></div>`).join('')}</div>
- <div class="od-c"><input id="od-cm" placeholder="Add a comment (courier, AWB, call notes…)"><button class="btn sm" data-a="ordCm" data-id="${o.id}">Add</button></div></div>`)};
+</div><div class="od-r"><div class="od-rh"><b>Everything</b><small>${(o.log||[]).length} updates</small></div><div class="od-log">${(o.log||[]).slice().reverse().map(l=>`<div><i></i><span>${h(l.t)}</span><small>${h(l.by||'')} · ${new Date(l.at).toLocaleString('en-IN',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'})}</small></div>`).join('')}</div>
+ <div class="od-c"><input id="od-cm" placeholder="Add a comment (courier, AWB, call notes…)"><button class="btn sm" data-a="ordCm" data-id="${o.id}">Add</button></div></div></div>`);const sh=document.querySelector('#ov .sheet');if(sh)sh.classList.add('odws');const lg=document.querySelector('.od-log');if(lg)lg.scrollTop=0;const cm=document.getElementById('od-cm');if(cm)cm.onkeydown=ev=>{if(ev.key==='Enter'){ev.preventDefault();A.ordCm({dataset:{id:o.id}})}}};
 async function ordUp(id,b,msg){try{const r=await ordApi('POST','/api/orders/'+id,b);const i=ORD.list.findIndex(x=>x.id===r.order.id);if(i>=0)ORD.list[i]=r.order;render();if(document.getElementById('ov')&&document.querySelector('.od'))A.ordOpen({dataset:{id}});if(msg)toast(msg)}catch(e){toast(e.message||'Could not save')}}
 A.odMode=e=>{const o=ORD.list.find(x=>x.id==e.dataset.id);if(!o)return;o.mode=e.dataset.t;A.ordOpen({dataset:{id:o.id}})};
 A.odDlv=e=>ordUp(e.dataset.id,{dlv:{mode:e.dataset.t,awb:val('od-awb'),carrier:val('od-car'),name:val('od-who'),cost:+val('od-cost')||0}},'Delivery saved');
@@ -19334,7 +19334,13 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 .of-q{display:grid;grid-template-columns:34px 1fr 34px;border-top:1px solid var(--line)}.of-q button{border:0;background:#F8F5F2;font-size:18px;font-weight:700;color:#7a4a26;cursor:pointer;height:34px}.of .of-q input{border:0;border-radius:0;text-align:center;padding:4px;font-weight:700;font-size:15px}
 .of-more summary{cursor:pointer;font-size:13px;color:#1D4ED8;font-weight:600;padding:4px 0}.of-more[open]{display:grid;gap:8px}.of-rates{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:6px}
 .of-sum{background:#F9FAFB;border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:grid;gap:3px;font-size:13.5px}.of-sum div{display:flex;justify-content:space-between;gap:10px}.of-sum .t{color:#475467;border-top:1px dashed var(--line);padding-top:3px}.of-sum .g{font-size:16px;border-top:1px solid var(--line);padding-top:5px;margin-top:2px}
-.od{display:grid;gap:12px}.od-who{font-size:14px}.od-who small{color:var(--mut)}.od-st{display:flex;flex-wrap:wrap;gap:6px}.od-st button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:5px 11px;font:inherit;font-size:12.5px;cursor:pointer}.od-st button.on{background:var(--c);border-color:var(--c);color:#fff;font-weight:700}
+.od{display:grid;gap:12px}.od-l{display:grid;gap:12px;align-content:start;min-width:0}.od-r{display:grid;gap:8px;align-content:start;min-width:0}
+.od-rh{display:flex;align-items:baseline;gap:8px}.od-rh small{color:var(--mut);font-size:12px}
+#ov .sheet.odws{width:min(1120px,96vw);max-width:none}
+html:not(.mob) .od{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:18px;align-items:start}
+html:not(.mob) .od-r{position:sticky;top:0;background:#F9FAFB;border:1px solid var(--line);border-radius:14px;padding:12px;max-height:72vh;grid-template-rows:auto 1fr auto}
+html:not(.mob) .od-r .od-log{overflow:auto;padding-right:4px}
+.od-who{font-size:14px}.od-who small{color:var(--mut)}.od-st{display:flex;flex-wrap:wrap;gap:6px}.od-st button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:5px 11px;font:inherit;font-size:12.5px;cursor:pointer}.od-st button.on{background:var(--c);border-color:var(--c);color:#fff;font-weight:700}
 .od-t{width:100%;border-collapse:collapse;font-size:13.5px}.od-t td{padding:5px 4px;border-bottom:1px solid #F2F4F7}.od-t td:nth-child(2),.od-t td:nth-child(3){text-align:right;white-space:nowrap}.od-t .s td{color:#475467}.od-t .g td{font-weight:800;font-size:15px;border-bottom:0}
 .od-pay,.od-acts,.od-c{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.od-pay select{font:inherit;border:1px solid var(--line);border-radius:8px;padding:5px 8px}.od-c input{flex:1;min-width:160px;font:inherit;border:1px solid var(--line);border-radius:10px;padding:8px 10px}
 .od-log{display:grid;gap:6px;font-size:13px}.od-log>div{display:grid;grid-template-columns:10px 1fr;gap:2px 8px}.od-log i{width:8px;height:8px;border-radius:50%;background:#7a4a26;margin-top:5px;grid-row:span 2}.od-log small{color:var(--mut);font-size:11.5px}
