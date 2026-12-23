@@ -170,6 +170,8 @@
     })
   }
   window.installCompanyMail=install
+  // 23 Dec: the phone mailbox (pmail.js) uses the same signed-in company mailbox
+  window.jdMail={req:request,acc:()=>access}
   function refreshAccess(){
     if(endpoint&&authKey&&token()===authKey&&!document.hidden)install(endpoint)
   }
@@ -178,6 +180,8 @@
   window.addEventListener('jdac-logout',()=>{resetInline();dialog?.close();access=null;authKey=null;last=0;document.querySelectorAll('[data-company-mail]').forEach(b=>b.remove())})
   window.addEventListener('storage',e=>{if(e.key==='jdac_token'||!e.key){resetInline();dialog?.close()}})
   function openMail(mode,msg){
+    // 23 Dec: writing mail uses the new compose window (To/Cc with suggestions, several files)
+    if(window.pmComposeFrom&&['compose','reply','forward','draft'].includes(mode)&&access?.email){dialog?.close();window.pmComposeFrom(mode,msg);return}
     if(dialog?.open)return
     const d=dialog=document.createElement('dialog')
     d.className='jd-mail'

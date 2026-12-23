@@ -79,7 +79,7 @@ await call(1,'list',{emp:2,mailbox})
 const logs=await call(1,'activity')
 assert(logs.rows.some(r=>r.action==='open requested'&&r.actor==='Person 0'&&r.owner==='Person 1'))
 assert(!JSON.stringify(logs).includes(pw))
-const stub=async cmd=>cmd==='EXAMINE INBOX'?{rows:['* 1 EXISTS','* OK [UIDVALIDITY 14]']}:{blocks:[{head:'* 1 FETCH (UID 12 BODY[]',data:new TextEncoder().encode(delivered)}]}
+const stub=async cmd=>/^(EXAMINE|SELECT) INBOX$/.test(cmd)?{rows:['* 1 EXISTS','* OK [UIDVALIDITY 14]']}:{blocks:[{head:'* 1 FETCH (UID 12 BODY[]',data:new TextEncoder().encode(delivered)}]}
 const first=await readBox(stub,{folder:'inbox'})
 assert.equal(first.items[0].uid,12)
 const opened=await readBox(stub,{folder:'inbox',uid:12,validity:'14'})
@@ -89,4 +89,7 @@ await append(async cmd=>{if(cmd.startsWith('LIST'))return {rows:['* LIST (\\Sent
 await DB.prepare("UPDATE employees SET role='boss' WHERE id=3").run()
 assert.equal((await call(1,'status')).admin,false)
 await assert.rejects(call(1,'directory'),{status:403})
+{const m2=compose(mailbox,{to:'a@x.com, b@y.com',cc:'c@z.com',subject:'Hi',text:'t',attachments:[{name:'a.txt',data:'YQ=='},{name:'b.txt',data:'Yg=='}]})
+assert.deepEqual(m2.rcpt,['a@x.com','b@y.com','c@z.com']);assert(/\r\nCc: c@z.com\r\n/.test(m2.raw));assert.equal((m2.raw.match(/Content-Disposition: attachment/g)||[]).length,2)
+assert.throws(()=>compose(mailbox,{to:'a@x.com, bad',subject:'',text:''}))}
 console.log('Mail access, encryption, audit, MIME and folder tests passed. No external mail sent.')

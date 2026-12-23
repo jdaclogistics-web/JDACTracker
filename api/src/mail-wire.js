@@ -92,7 +92,7 @@ export async function readBox(cmd,{folder:key,uid,page=0,validity,query='',actio
       if(value)unread=Number(value[1])
     }catch{/* Keep the folder usable when STATUS is unavailable. */}
   }
-  const {rows}=await cmd((editing?'SELECT ':'EXAMINE ')+await folder(cmd,key))
+  const {rows}=await cmd((editing||uid!=null?'SELECT ':'EXAMINE ')+await folder(cmd,key))
   let count=Number(rows.join(' ').match(/\* (\d+) EXISTS/i)?.[1]||0)
   const epoch=rows.join(' ').match(/UIDVALIDITY (\d+)/i)?.[1]
   if(uid!=null||editing){
@@ -108,7 +108,8 @@ export async function readBox(cmd,{folder:key,uid,page=0,validity,query='',actio
     const {blocks}=await cmd('UID FETCH '+uid+' (UID BODY.PEEK[])')
     ensure(blocks.length===1)
     const m=await PostalMime.parse(blocks[0].data)
-    return {subject:m.subject,from:m.from?.address,to:m.to?.map(a=>a.address).join(', '),date:m.date,
+    try{await cmd('UID STORE '+uid+' +FLAGS.SILENT (\\Seen)')}catch{/* opened mail shows as read; keep reading if the server refuses */}
+    return {subject:m.subject,from:m.from?.address,to:m.to?.map(a=>a.address).join(', '),cc:(m.cc||[]).map(a=>a.address).join(', '),fromName:m.from?.name||'',date:m.date,html:m.html?String(m.html).slice(0,400000):'',
       text:m.text||'',attachments:m.attachments.map(a=>({name:a.filename||'attachment',data:b64(new Uint8Array(a.content))}))}
   }
   ensure(Number.isSafeInteger(page)&&page>=0)
@@ -128,28 +129,33 @@ export async function readBox(cmd,{folder:key,uid,page=0,validity,query='',actio
     const id=Number(block.head.match(/UID (\d+)/i)?.[1])
     ensure(id && epoch)
     const m=await PostalMime.parse(block.data)
-    items.push({uid:id,validity:epoch,subject:m.subject,date:m.date,star:/\\Flagged\b/i.test(block.head),seen:/\\Seen\b/i.test(block.head),contact:key==='inbox'||key==='trash'?m.from?.address:m.to?.[0]?.address})
+    items.push({uid:id,validity:epoch,subject:m.subject,date:m.date,star:/\\Flagged\b/i.test(block.head),seen:/\\Seen\b/i.test(block.head),contact:key==='inbox'||key==='trash'?m.from?.address:m.to?.[0]?.address,name:(key==='inbox'||key==='trash'?m.from?.name:m.to?.[0]?.name)||''})
   }
   return {items,count,unread}
 }
 
 export function compose(from,b){
-  const to=String(b.to||'').trim()
-  ensure(address(from)&&address(to)&&typeof b.subject==='string'&&b.subject.length<=180&&!/[\r\n]/.test(b.subject))
+  // 23 Dec: several To and Cc addresses (comma separated), like any mail app
+  const list=v=>String(v||'').split(/[,;]/).map(x=>x.trim()).filter(Boolean)
+  const toL=list(b.to),ccL=list(b.cc),to=toL.join(', '),cc=ccL.join(', ')
+  ensure(toL.length>=1&&toL.length+ccL.length<=20&&[...toL,...ccL].every(address))
+  ensure(address(from)&&typeof b.subject==='string'&&b.subject.length<=180&&!/[\r\n]/.test(b.subject))
   ensure(typeof b.text==='string'&&b.text.length<=150000)
   const id=crypto.randomUUID(), boundary='mail_'+id
   const fold=s=>s.match(/.{1,76}/g)?.join('\r\n')||''
   const subject=(Array.from(b.subject).join('').match(/.{1,14}/gu)||[]).map(s=>'=?UTF-8?B?'+encode(s)+'?=').join('\r\n ')
-  const lines=['From: '+from,'To: '+to,'Subject: '+subject,'Date: '+new Date().toUTCString(),
+  const lines=['From: '+from,'To: '+to,...(cc?['Cc: '+cc]:[]),'Subject: '+subject,'Date: '+new Date().toUTCString(),
     'Message-ID: <'+id+'@jdac.in>','MIME-Version: 1.0','Content-Type: multipart/mixed; boundary="'+boundary+'"','',
     '--'+boundary,'Content-Type: text/plain; charset=utf-8','Content-Transfer-Encoding: base64','',fold(encode(b.text))]
-  if(b.attachment){
-    const {name,data}=b.attachment
+  const files=b.attachments?(Array.isArray(b.attachments)?b.attachments:[]):(b.attachment?[b.attachment]:[])
+  ensure(files.length<=5&&files.reduce((n,f)=>n+String(f&&f.data||'').length,0)<=4200000)
+  for(const f of files){
+    const {name,data}=f
     ensure(typeof data==='string' && data.length<=4200000 && /^[A-Za-z0-9+/]*={0,2}$/.test(data))
     lines.push('--'+boundary,'Content-Type: application/octet-stream','Content-Disposition: attachment; filename="'+String(name).replace(/[^a-zA-Z0-9_. -]/g,'_').slice(0,100)+'"','Content-Transfer-Encoding: base64','',fold(data))
   }
   lines.push('--'+boundary+'--','')
-  return {to,raw:lines.join('\r\n')}
+  return {to,rcpt:[...new Set([...toL,...ccL])],raw:lines.join('\r\n')}
 }
 
 export async function smtp(account,message){
@@ -163,7 +169,7 @@ export async function smtp(account,message){
     await send(encode(account.password));await expect(235)
     if(!message)return
     await send('MAIL FROM:<'+account.email+'>');await expect(250)
-    await send('RCPT TO:<'+message.to+'>');await expect(250)
+    for(const r of message.rcpt||[message.to]){await send('RCPT TO:<'+r+'>');await expect(250)}
     await send('DATA');await expect(354)
     await send(message.raw.replace(/^\./gm,'..')+'.');await expect(250)
   })
