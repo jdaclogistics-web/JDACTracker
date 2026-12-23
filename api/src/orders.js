@@ -34,7 +34,7 @@ export function registerOrders(on, { authUser, json, body, HttpError, ADMIN_ROLE
   const setup = async (env) => { if (ready) return; for (const s of TABLES) await env.DB.prepare(s).run(); try { await env.DB.prepare('ALTER TABLE sales_orders ADD COLUMN dlv_more TEXT').run() } catch { /* already there */ } ready = true }
   const get = async (env, k, d) => { const r = await env.DB.prepare('SELECT v FROM sales_settings WHERE k = ?').bind(k).first(); return r ? JSON.parse(r.v) : d }
   const put = (env, k, v) => env.DB.prepare('INSERT INTO sales_settings (k, v) VALUES (?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v').bind(k, JSON.stringify(v)).run()
-  const products = async (env, co) => get(env, 'products_' + co, co === 'gb' ? SEED : [])
+  const products = async (env, co) => get(env, 'products_' + co, co === 'gb' || co === 'rb' ? SEED : [])
   const stages = async (env, co) => get(env, 'stages_' + co, STAGES[co] || STAGES.gb)
   const isAdm = (me) => ADMIN_ROLES.includes(me.role) || /director|manager/i.test(me.designation || '') || /^(darshan|nameera)/i.test(me.name || '')
   const fail = (s, m) => { throw new HttpError(s, m) }
