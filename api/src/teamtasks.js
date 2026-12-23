@@ -3833,3 +3833,41 @@ export async function smartSurface23Dec(env, legacyPut, nowIso) {
   for (let k = 0; k < C.length; k++) await legacyPut(env, 'task_checklist', { taskId: tid, title: C[k][0], done: 0, pos: k, due: C[k][1], assignee_emp: da.id, createdAt: nowIso() })
   return true
 }
+
+// 23 Dec (Darshan, voice): Claude API inside every task and CRM lead — update the existing Claude API task (no new task)
+export async function claudeEverywhere23Dec(env, legacyPut, nowIso) {
+  const DB = env.DB
+  const r = await DB.prepare("SELECT legacy_id, data FROM legacy_records WHERE tbl = 'tasks' AND json_extract(data, '$.cid') = 'm21-claude-chat'").all()
+  if (!r.results.length) return true
+  const emp = (q) => DB.prepare('SELECT id FROM employees WHERE active = 1 AND name LIKE ? ORDER BY id LIMIT 1').bind(q).first()
+  const ny = await emp('Nayan%'), kr = await emp('Kris%')
+  const da = await DB.prepare("SELECT id FROM employees WHERE active = 1 AND (role = 'boss' OR name LIKE 'Darshan%') ORDER BY CASE WHEN role = 'boss' THEN 0 ELSE 1 END LIMIT 1").first()
+  const add = '\n\nUPDATE 23 Dec (Darshan) — scope is now bigger: Claude inside EVERY task and EVERY CRM lead, not only the chat section.\n' +
+    '1. One AI box in the right-hand Everything / comments panel of every task and lead.\n' +
+    '2. Type or speak: mic button (dictation) — e.g. "make a quotation for 25 kg Pune to Delhi", "mail him the KYC steps".\n' +
+    '3. Claude reads that task or lead (chat, history, notes) and writes the mail, WhatsApp message or quotation.\n' +
+    '4. One-tap send: WhatsApp, Gmail or straight from company mail — every send logged on the timeline.\n' +
+    '5. It can update the task too: tick subtasks, move the stage, post a comment.\n' +
+    '6. Auto-summary at the top of every task / lead — 3 lines: what was done, what is pending — so anyone can see it at a glance.\n\n' +
+    'Notes: the Claude subscription does not include the API — it is billed separately, pay per use (API key from console.anthropic.com). Key stays only on our server (Cloudflare secret), never in the app; set a monthly spend cap. The CRM AI tab already exists on Cloudflare\'s free AI — switch it to Claude and add the same to tasks. CRM side of this is also task "CRM lead window like the task window … AI chat" (m22-crm-ai-chat) — same build, do it once.'
+  let tid = null
+  for (const x of r.results) { const d = JSON.parse(x.data); if (d.deleted) continue; tid = tid || x.legacy_id
+    if (String(d.notes || '').includes('UPDATE 23 Dec (Darshan) — scope is now bigger')) continue
+    const jp = d.jp || {}, w = new Set([...(jp.with || []), 'nayan', 'krishna']), we = new Set([...(jp.withEmp || []), ...[ny, kr].filter(Boolean).map((e) => e.id)])
+    await DB.prepare("UPDATE legacy_records SET data = ? WHERE tbl = 'tasks' AND legacy_id = ?").bind(JSON.stringify({ ...d,
+      title: 'Claude API inside every task and CRM lead — AI box (type or speak) that writes mail / WhatsApp / quotation, sends it, updates the task and keeps a summary',
+      priority: 'High', due: '2026-12-31', notes: (d.notes || '') + add,
+      jp: { ...jp, tags: [...new Set([...(jp.tags || []), 'AI', 'CRM', 'XENMAG'])], with: [...w], withEmp: [...we] } }), x.legacy_id).run()
+  }
+  if (tid) {
+    const have = await DB.prepare("SELECT 1 AS x FROM legacy_records WHERE tbl = 'task_checklist' AND json_extract(data, '$.taskId') = ? AND json_extract(data, '$.title') LIKE 'AI box in the right-hand panel%'").bind(tid).first()
+    if (!have) {
+      const C = [['AI box in the right-hand panel of every task and lead (next to comments)', '2026-12-26'], ['Mic / dictation button — speak instead of typing', '2026-12-26'], ['Claude reads the task/lead and drafts mail, WhatsApp, quotation', '2026-12-29'], ['One-tap send: WhatsApp / Gmail / company mail, logged on the timeline', '2026-12-29'], ['AI can tick subtasks, move the stage, post a comment', '2026-12-30'], ['Auto-summary (3 lines) at the top of every task and lead', '2026-12-31'], ['Switch the CRM AI tab from Cloudflare AI to Claude; monthly spend cap', '2026-12-31']]
+      for (let k = 0; k < C.length; k++) await legacyPut(env, 'task_checklist', { taskId: Number(tid) || tid, title: C[k][0], done: 0, pos: 10 + k, due: C[k][1], assignee_emp: da ? da.id : null, createdAt: nowIso() })
+    }
+  }
+  const c = await DB.prepare("SELECT legacy_id, data FROM legacy_records WHERE tbl = 'tasks' AND json_extract(data, '$.cid') = 'm22-crm-ai-chat'").all()
+  for (const x of c.results) { const d = JSON.parse(x.data); if (d.deleted || String(d.notes || '').includes('Same build as the Claude API task')) continue
+    await DB.prepare("UPDATE legacy_records SET data = ? WHERE tbl = 'tasks' AND legacy_id = ?").bind(JSON.stringify({ ...d, notes: (d.notes || '') + '\n\n23 Dec: Same build as the Claude API task ("Claude API inside every task and CRM lead") — the AI chat here will run on Claude; track the AI part there, keep this task for the lead-window layout.' }), x.legacy_id).run() }
+  return true
+}
