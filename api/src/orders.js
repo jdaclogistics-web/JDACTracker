@@ -41,7 +41,11 @@ export function registerOrders(on, { authUser, json, body, HttpError, ADMIN_ROLE
   const get = async (env, k, d) => { const r = await env.DB.prepare('SELECT v FROM sales_settings WHERE k = ?').bind(k).first(); return r ? JSON.parse(r.v) : d }
   const put = (env, k, v) => env.DB.prepare('INSERT INTO sales_settings (k, v) VALUES (?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v').bind(k, JSON.stringify(v)).run()
   // the shared FMCG list (official JDAC price list, photos carried over from the websites) priced per channel
-  const fmcgBase = async (env) => { let L = await get(env, 'products_fmcg', null); if (L) return L
+  const FMCG_CATS = new Set(PRICE_LIST_RB.map((p) => p.cat))
+  const fmcgBase = async (env) => { let L = await get(env, 'products_fmcg', null)
+    // 23 Dec (Darshan): sell only Snackups, Choconuts, Liqueur Choconuts, Cookies, Fruit Bars — everything else erased from the list
+    if (L && !(await get(env, 'pl_fmcg_v2', null))) { L = L.filter((p) => FMCG_CATS.has(p.cat)); await put(env, 'products_fmcg', L); await put(env, 'cats_fmcg', []); await put(env, 'pl_fmcg_v2', { at: now() }) }
+    if (L) return L
     const norm = (x) => String(x || '').toLowerCase().replace(/[^a-z0-9]/g, ''), pics = new Map()
     for (const k of ['products_rb', 'products_gb']) { const o = await get(env, k, []); for (const p of Array.isArray(o) ? o : []) if (p.img && !pics.has(norm(p.n))) pics.set(norm(p.n), p.img) }
     L = PRICE_LIST_RB.map((p) => { const k = norm(p.n); let img = pics.get(k); if (!img) for (const [n, u] of pics) { if (n.length > 5 && (k.startsWith(n) || n.startsWith(k.replace(/\d+(g|ml|units?)$/, '')))) { img = u; break } } return img ? { ...p, img } : p })
@@ -140,7 +144,7 @@ export function registerOrders(on, { authUser, json, body, HttpError, ADMIN_ROLE
     const { results } = co === 'fmcg' ? await env.DB.prepare("SELECT * FROM sales_orders WHERE co IN ('gb', 'rb', 'db') AND created_at >= ? ORDER BY id DESC LIMIT 3000").bind(since).all() : await env.DB.prepare('SELECT * FROM sales_orders WHERE co = ? AND created_at >= ? ORDER BY id DESC LIMIT 2000').bind(co, since).all()
     const all = url.searchParams.get('all') === '1' // money view: every company, light rows
     if (all) { const { results: R } = await env.DB.prepare('SELECT id, co, status, total, gst, paid, dlv_cost, created_at, src, by_name FROM sales_orders WHERE created_at >= ? ORDER BY id DESC LIMIT 20000').bind(since).all(); return json({ rows: R, stages: STAGES }, 200, { 'Cache-Control': 'no-store' }) }
-    return json({ orders: results.map(row), products: await products(env, co), stages: await stages(env, co), access: await get(env, 'access', { full: [], sales: ['atmaram'] }), woo: !!(await get(env, 'woo_secret_' + co, null)), cos: await customCos(env), imported: FMCG.includes(co) || co === 'fmcg' ? { from: 'JDAC Sales price list · ACTIVE' } : await get(env, 'imported_' + co, null), cats: await get(env, 'cats_' + (FMCG.includes(co) || co === 'fmcg' ? 'fmcg' : co), null), owners: await owners(env), seller: await get(env, 'seller_' + co, co === 'gb' ? { n: 'GovaaBazaar', addr: 'Porvorim, Goa', gstin: '', ph: '+91 90962 77701' } : {}) }, 200, { 'Cache-Control': 'no-store' })
+    return json({ orders: results.map(row), products: await products(env, co), stages: await stages(env, co), access: await get(env, 'access', { full: [], sales: ['atmaram'] }), woo: !!(await get(env, 'woo_secret_' + co, null)), cos: await customCos(env), imported: FMCG.includes(co) || co === 'fmcg' ? { from: 'JDAC Sales price list · 5 categories in work' } : await get(env, 'imported_' + co, null), cats: await get(env, 'cats_' + (FMCG.includes(co) || co === 'fmcg' ? 'fmcg' : co), null), owners: await owners(env), seller: await get(env, 'seller_' + co, co === 'gb' ? { n: 'GovaaBazaar', addr: 'Porvorim, Goa', gstin: '', ph: '+91 90962 77701' } : {}) }, 200, { 'Cache-Control': 'no-store' })
   })
 
   on('POST', '/api/orders', async (env, req) => {
