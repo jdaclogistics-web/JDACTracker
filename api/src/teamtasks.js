@@ -4115,3 +4115,26 @@ export async function razorpaySms24Dec(env, legacyPut, nowIso) {
   for (const e of [own, ...W]) if (!da || e.id !== da.id) await pushNewTask(env, { title, due: '2026-12-26', assignee_emp: e.id, id: 'm24-rzp-sms' }, 'Darshan sir')
   return true
 }
+
+// 24 Dec (Darshan): Delhivery landing page live on delivery.jdac.in — Himanshu hands over the dummy page code, Nayan (owner) puts it live, showing only Delhivery rates
+export async function delhiveryLp24Dec(env, legacyPut, nowIso) {
+  const DB = env.DB
+  if (await DB.prepare("SELECT 1 AS x FROM legacy_records WHERE tbl = 'tasks' AND json_extract(data, '$.cid') = 'm24-delhivery-lp'").first()) return true
+  const emp = (q) => DB.prepare('SELECT id, legacy_id FROM employees WHERE active = 1 AND name LIKE ? ORDER BY id LIMIT 1').bind(q).first()
+  const ny = await emp('Nayan%'), hi = await emp('Himanshu%'), da = await DB.prepare("SELECT id, legacy_id FROM employees WHERE active = 1 AND (role = 'boss' OR name LIKE 'Darshan%') ORDER BY CASE WHEN role = 'boss' THEN 0 ELSE 1 END LIMIT 1").first()
+  const own = ny || da; if (!own) return false
+  const W = [hi, da].filter((e) => e && e.id !== own.id)
+  const title = 'Delhivery landing page live on delivery.jdac.in — only Delhivery rates'
+  const notes = 'Darshan sir (24 Dec): the landing page we built as a dummy page is only for Delhivery bookings.\n\n' +
+    '1. Himanshu sends Nayan the full code / files of the dummy Delhivery landing page — first step, today.\n' +
+    '2. Nayan (owner) puts it live on the subdomain delivery.jdac.in (DNS + SSL, booking flow connected to the jdac.in panel).\n' +
+    '3. On this page the rate check / booking shows ONLY Delhivery rates — no other carriers.\n' +
+    '4. Test a full booking on phone + laptop, then Darshan sir approves before the ads point to it.'
+  const id = await legacyPut(env, 'tasks', { title, status: 'To do', type: 'One-time', priority: 'High', start: '2026-12-24', due: '2026-12-27', notes, assigneeId: own.legacy_id ?? null, assignee_emp: own.id, cid: 'm24-delhivery-lp', tags: ['Delhivery', 'Landing page', 'Website'],
+    jp: { co: 'log', by: 'darshan', o: ny ? 'nayan' : 'darshan', cc: ['darshan'], st: 'To do', tags: ['Delhivery', 'Landing page', 'Website'], withEmp: W.map((e) => e.id) }, createdAt: nowIso(), createdBy_name: 'Darshan Soni' })
+  const S = [['Send Nayan the full code / files of the dummy Delhivery landing page', '2026-12-24', hi], ['Put it live on delivery.jdac.in — subdomain, DNS, SSL', '2026-12-26', ny], ['Rates on the page: only Delhivery (rate check + booking from the jdac.in panel)', '2026-12-26', ny],
+    ['Test a full booking on phone + laptop', '2026-12-27', ny], ['Darshan sir approves → page goes live for ads', '2026-12-27', da]]
+  for (let k = 0; k < S.length; k++) await legacyPut(env, 'task_checklist', { taskId: id, title: S[k][0], done: 0, pos: k, due: S[k][1], assignee_emp: (S[k][2] || own).id, createdAt: nowIso() })
+  for (const e of [own, ...W]) if (!da || e.id !== da.id) await pushNewTask(env, { title, due: '2026-12-27', assignee_emp: e.id, id: 'm24-delhivery-lp' }, 'Darshan sir')
+  return true
+}
