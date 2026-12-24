@@ -901,7 +901,7 @@ try{document.head.insertAdjacentHTML('beforeend',`<style>
 .orb-t.lg{background:#fff center 38%/68% no-repeat;color:#0F172A}
 .orb-t.lg b{position:absolute;bottom:-26px;left:50%;transform:translateX(-50%);white-space:nowrap;background:var(--oc);color:#fff;padding:3px 10px;border-radius:99px;font-size:11.5px;box-shadow:0 6px 14px -4px rgba(0,0,0,.5)}
 .orb-t.lg-gb{background-image:url("${CO_LOGO.gb[0]}");background-size:80%;background-position:center}
-.orb-t.lg-log{background-image:url("${typeof LOGLOGO!=='undefined'?LOGLOGO:''}"),url("${(CO_LOGO.jup||[''])[0]}");background-size:62% auto,42% auto;background-position:center 26%,center 72%;background-repeat:no-repeat}
+.orb-t.lg-log{background-image:url("${typeof LOGLOGO!=='undefined'?LOGLOGO:''}");background-size:78% auto;background-position:center;background-repeat:no-repeat}
 </style>`)}catch(x){}
 
 /* 24 Dec: Directors in the orbit zoom with a gold flash on hover */
