@@ -907,7 +907,7 @@ html.in-frame #vbar{display:none!important}
 <body>
 <div id="app"></div>
 <script>
-const PANEL_BUILD='20261224070200';
+const PANEL_BUILD='20261224070617';
 
 'use strict';
 /* =================== helpers =================== */
@@ -17947,8 +17947,10 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 .hrdate em b{font-family:'Playfair Display',Georgia,serif;font-size:19px!important;color:#16225A}
 .hrdate span b{color:#F7E7B4}
 </style>`);
+/* 24 Dec (Darshan): Krisam is spelt with a K and sits in IT with Nayan */
+function orgKris(L){const ny=L.find(e=>/^nayan\b/i.test(e.n||''));return L.map(e=>/^(kris|chris)/i.test(e.n||'')?Object.assign({},e,{n:'Krisam'+String(e.n).replace(/^\S+/,''),unit:ny?ny.unit:e.unit}):e)}
 {const _prevOrg=pOrg;
- const build=function(){const A0=(D.emp||[]).filter(e=>e.st==='Active'),DC=Object.fromEntries(typeof DEPTS!=='undefined'?DEPTS:[]),LBL=typeof ORG_LBL!=='undefined'?ORG_LBL:{};
+ const build=function(){const A0=orgKris((D.emp||[]).filter(e=>e.st==='Active')),DC=Object.fromEntries(typeof DEPTS!=='undefined'?DEPTS:[]),LBL=typeof ORG_LBL!=='undefined'?ORG_LBL:{};
   const ICON={'Operations':'⚙️','Customer Success':'🎧','Marketing':'📣','Accounts':'💼','Warehouse · Pune':'📦','Goa Team':'🌴','HR':'🧭'};
   const ORD=['nameera','snehalb','omadsul','mohin','neetu','balaji','imran','omparvate','swapnil','himanshu','zubair','shubham','abrar','mustafa','samadhan','atmaram','yogesh','snehalz'],rk=e=>{const i=ORD.indexOf(e.k);return i<0?99:i};
   const ini=n=>String(n||'?').split(/\s+/).slice(0,2).map(w=>w[0]).join('').toUpperCase();
@@ -17956,7 +17958,7 @@ document.head.insertAdjacentHTML('beforeend',`<style>
   const order=Object.keys(DC);const units=Object.keys(by).sort((a,b)=>{const i=order.indexOf(a),j=order.indexOf(b);return (i<0?99:i)-(j<0?99:j)||by[b].length-by[a].length});
   const offices=[...new Set(A0.map(e=>e.city).filter(Boolean))];
   const dir=(n,r)=>`<div class="og-dir"><span class="og-dav">${ini(n)}</span><div><b>${h(n)}</b><small>${r}</small></div></div>`;
-  {const ny=A0.find(e=>/^nayan\b/i.test(e.n||''));if(ny&&!A0.some(e=>/^kris/i.test(e.n||''))){const u=ny.unit||'Team';(by[u]=by[u]||[]).push({n:'Krisam',desig:'Founder · XENMAG (IT)',id:'XENMAG',k:'krishna'})}}
+  {const ny=A0.find(e=>/^nayan\b/i.test(e.n||''));if(ny&&!A0.some(e=>/^(kris|chris)/i.test(e.n||''))){const u=ny.unit||'Team';(by[u]=by[u]||[]).push({n:'Krisam',desig:'Founder · XENMAG (IT)',id:'XENMAG',k:'krishna'})}}
   const pod=u=>{const L=by[u].sort((a,b)=>rk(a)-rk(b)||String(a.id).localeCompare(String(b.id))),c=DC[u]||'#334155',noLead=u==='Customer Success',lead=noLead?null:L[0],rest=noLead?L:L.slice(1);
    return `<section class="og-pod" style="--oc:${c}"><header><span class="og-ic">${ICON[u]||'👥'}</span><div><b>${h(LBL[u]||u)}</b><small>${L.length} ${L.length===1?'person':'people'}</small></div></header>
     ${lead?`<button class="og-lead" data-a="empView" data-id="${h(lead.id)}"><span class="og-av big">${ini(lead.n)}</span><div><em>Team lead</em><b>${h(lead.n)}</b><small>${h(lead.desig||'')}</small></div><code>${h(lead.id)}</code></button>`:''}
@@ -18026,14 +18028,14 @@ body.atthd #main table thead th[data-hk=pay]{background:linear-gradient(180deg,#
 </style>`);
 /* 24 Dec (Darshan): Org chart "Orbit" — Directors at the centre, each team a planet, its people as moons. Teams view kept as a switch. */
 {const _podOrg=pOrg;
- const orbit=function(){const A0=(D.emp||[]).filter(e=>e.st==='Active'),DC=Object.fromEntries(typeof DEPTS!=='undefined'?DEPTS:[]),LBL=typeof ORG_LBL!=='undefined'?ORG_LBL:{};
+ const orbit=function(){const A0=orgKris((D.emp||[]).filter(e=>e.st==='Active')),DC=Object.fromEntries(typeof DEPTS!=='undefined'?DEPTS:[]),LBL=typeof ORG_LBL!=='undefined'?ORG_LBL:{};
   const ICON={'Operations':'⚙️','Customer Success':'🎧','Marketing':'📣','Accounts':'💼','Warehouse · Pune':'📦','Goa Team':'🌴','HR':'🧭'};
   const ORD=['nameera','snehalb','omadsul','mohin','neetu','balaji','imran','omparvate','swapnil','himanshu','zubair','shubham','abrar','mustafa','samadhan','atmaram','yogesh','snehalz'],rk=e=>{const i=ORD.indexOf(e.k);return i<0?99:i};
   const ini=n=>String(n||'?').split(/\s+/).slice(0,2).map(w=>w[0]).join('').toUpperCase();
   const by={};A0.forEach(e=>{const u=e.unit||'Team';(by[u]=by[u]||[]).push(e)});
   /* IT: Krisam (XENMAG founder) sits with Nayan */
   {const ny=A0.find(e=>/^nayan\b/i.test(e.n||''));const itU=ny?(ny.unit||'Team'):Object.keys(by).find(u=>/\bIT\b|tech/i.test(u));
-   if(!A0.some(e=>/^kris/i.test(e.n||''))){const u=itU||'IT Tech';(by[u]=by[u]||[]).push({n:'Krisam',desig:'Founder · XENMAG (IT)',id:'XENMAG',k:'krishna',virt:1})}}
+   if(!A0.some(e=>/^(kris|chris)/i.test(e.n||''))){const u=itU||'IT Tech';(by[u]=by[u]||[]).push({n:'Krisam',desig:'Founder · XENMAG (IT)',id:'XENMAG',k:'krishna',virt:1})}}
   const isIT=u=>/\bIT\b|tech/i.test(u)||(by[u]||[]).some(e=>/^(nayan|kris)/i.test(e.n||''));
   const keys=Object.keys(by),pick=f=>keys.filter(f);
   const top=pick(u=>u==='HR'),bot=pick(u=>u==='Accounts'),
