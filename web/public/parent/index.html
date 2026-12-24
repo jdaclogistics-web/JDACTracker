@@ -907,7 +907,7 @@ html.in-frame #vbar{display:none!important}
 <body>
 <div id="app"></div>
 <script>
-const PANEL_BUILD='20261224074908';
+const PANEL_BUILD='20261224075033';
 
 'use strict';
 /* =================== helpers =================== */
@@ -17951,7 +17951,7 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 function orgKris(L){const ny=L.find(e=>/^nayan\b/i.test(e.n||''));return L.map(e=>/^(kris|chris)/i.test(e.n||'')?Object.assign({},e,{n:'Krisam'+String(e.n).replace(/^\S+/,''),unit:ny?ny.unit:e.unit}):e)}
 {const _prevOrg=pOrg;
  const build=function(){const A0=orgKris((D.emp||[]).filter(e=>e.st==='Active')),DC=Object.fromEntries(typeof DEPTS!=='undefined'?DEPTS:[]),LBL=typeof ORG_LBL!=='undefined'?ORG_LBL:{};
-  const ICON={'Operations':'⚙️','Customer Success':'🎧','Marketing':'📣','Accounts':'<i class="rs">₹</i>','Warehouse · Pune':'📦','Goa Team':'🍫','HR':'🧑‍💼'};
+  const ICON={'Operations':'⚙️','Customer Success':'🎧','Marketing':'📈','Accounts':'<i class="rs">₹</i>','Warehouse · Pune':'📦','Goa Team':'🍫','HR':'🧑‍💼'};
   const ORD=['nameera','snehalb','omadsul','mohin','neetu','balaji','imran','omparvate','swapnil','himanshu','zubair','shubham','abrar','mustafa','samadhan','atmaram','yogesh','snehalz'],rk=e=>{const i=ORD.indexOf(e.k);return i<0?99:i};
   const ini=n=>String(n||'?').split(/\s+/).slice(0,2).map(w=>w[0]).join('').toUpperCase();
   const by={};A0.forEach(e=>{const u=e.unit||'Team';(by[u]=by[u]||[]).push(e)});
@@ -18029,7 +18029,7 @@ body.atthd #main table thead th[data-hk=pay]{background:linear-gradient(180deg,#
 /* 24 Dec (Darshan): Org chart "Orbit" — Directors at the centre, each team a planet, its people as moons. Teams view kept as a switch. */
 {const _podOrg=pOrg;
  const orbit=function(){const A0=orgKris((D.emp||[]).filter(e=>e.st==='Active')),DC=Object.fromEntries(typeof DEPTS!=='undefined'?DEPTS:[]),LBL=typeof ORG_LBL!=='undefined'?ORG_LBL:{};
-  const ICON={'Operations':'⚙️','Customer Success':'🎧','Marketing':'📣','Accounts':'<i class="rs">₹</i>','Warehouse · Pune':'📦','Goa Team':'🍫','HR':'🧑‍💼'};
+  const ICON={'Operations':'⚙️','Customer Success':'🎧','Marketing':'📈','Accounts':'<i class="rs">₹</i>','Warehouse · Pune':'📦','Goa Team':'🍫','HR':'🧑‍💼'};
   const ORD=['nameera','snehalb','omadsul','mohin','neetu','balaji','imran','omparvate','swapnil','himanshu','zubair','shubham','abrar','mustafa','samadhan','atmaram','yogesh','snehalz'],rk=e=>{const i=ORD.indexOf(e.k);return i<0?99:i};
   const ini=n=>String(n||'?').split(/\s+/).slice(0,2).map(w=>w[0]).join('').toUpperCase();
   const by={};A0.forEach(e=>{const u=e.unit||'Team';(by[u]=by[u]||[]).push(e)});
@@ -18058,7 +18058,7 @@ body.atthd #main table thead th[data-hk=pay]{background:linear-gradient(180deg,#
   return `<div class="orb-wrap"><div class="orb-top"><div class="orb-sw"><button class="on" data-a="orgV" data-v="orbit">🪐 Orbit</button><button data-a="orgV" data-v="pods">▦ Teams</button></div><div class="orb-st"><span><b>${A0.length}</b> people</span><span><b>${units.length}</b> teams</span><span><b>${offices.length||1}</b> offices</span></div></div>
    <div class="orb"><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><defs><radialGradient id="orbG"><stop offset="0" stop-color="#E9C46A" stop-opacity=".35"/><stop offset="1" stop-color="#E9C46A" stop-opacity="0"/></radialGradient></defs>
     <ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" class="orb-ring"/><ellipse cx="${cx}" cy="${cy}" rx="${rx*.55}" ry="${ry*.55}" class="orb-ring r2"/><circle cx="${cx}" cy="${cy}" r="150" fill="url(#orbG)"/>${lines}</svg>
-    <div class="orb-sun" style="${P(cx,cy)}"><small>Directors</small><div class="orb-dirs"><span title="Darshan Soni · Managing Director"><i>DS</i><b>Darshan Soni</b></span><span title="Meetal Soni · Director"><i>MS</i><b>Meetal Soni</b></span></div></div>
+    <div class="orb-sun" style="${P(cx,cy)}"><small>Directors</small><div class="orb-dirs"><span title="Darshan Soni · Managing Director"><i>DS<em>💼</em></i><b>Darshan Soni</b><u class="orb-own">Managing Director</u></span><span title="Meetal Soni · Director"><i>MS<em>💼</em></i><b>Meetal Soni</b><u class="orb-own">Director</u></span></div></div>
     ${nodes}</div><p class="og-note">👑 = team lead. Hover a team to light it up; tap anyone to open their profile.</p></div>`};
  pOrg=function(){if((S.orgV||'orbit')==='pods'||isMob())return _podOrg.apply(this,arguments).replace('<div class="og">','<div class="og"><div class="orb-top"><div class="orb-sw"><button data-a="orgV" data-v="orbit">🪐 Orbit</button><button class="on" data-a="orgV" data-v="pods">▦ Teams</button></div></div>');try{_podOrg.apply(this,arguments)}catch(x){}return withActive(orbit)()};
  A.orgV=e=>{S.orgV=e.dataset.v;render()};
@@ -18151,6 +18151,16 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 .orb-m.lead .orb-av i{top:-14px;right:auto;left:50%;transform:translateX(-50%);font-size:15px}
 .orb-lt{text-decoration:none;font-size:8.5px;font-weight:900;letter-spacing:.12em;text-transform:uppercase;color:#16225A;background:linear-gradient(90deg,#F7E7B4,#E9C46A);padding:1px 7px;border-radius:99px;margin-top:-2px;box-shadow:0 3px 8px rgba(0,0,0,.35)}
 .orb-m.lead b{color:#F7E7B4}
+</style>`);
+
+/* 24 Dec (Darshan): Directors — their own look (rotating platinum-gold ring, small 💼 owner badge, title tag) */
+document.head.insertAdjacentHTML('beforeend',`<style>
+.orb-dirs i{overflow:visible!important;position:relative;border:3.5px solid transparent;background:radial-gradient(circle at 35% 30%,#3A50B0,#16225A 70%) padding-box,conic-gradient(from 30deg,#E9C46A,#FFFFFF,#9AA8F0,#E9C46A,#FFFFFF,#9AA8F0,#E9C46A) border-box!important;color:#F7E7B4!important;font-family:"Playfair Display",Georgia,serif;font-size:18px}
+.orb-dirs i:before{display:none}
+.orb-dirs i:after{display:none}
+.orb-dirs i em{position:absolute;right:-6px;bottom:-4px;font-style:normal;font-size:12px;width:20px;height:20px;border-radius:50%;display:grid;place-items:center;background:#16225A;box-shadow:0 0 0 2px #E9C46A}
+.orb-own{text-decoration:none;font-size:8.5px;font-weight:900;letter-spacing:.1em;text-transform:uppercase;color:#E9C46A;border:1px solid rgba(233,196,106,.6);padding:1px 7px;border-radius:99px;background:rgba(22,34,90,.6)}
+@keyframes orbSpin{to{transform:rotate(360deg)}}
 </style>`);
 /* ===================== Exit plan (Darshan, 18 Dec) =====================
    When someone leaves, their work is settled BEFORE the login is switched off — the same way as a leave plan.
