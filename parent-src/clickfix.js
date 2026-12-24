@@ -850,23 +850,23 @@ body.atthd #main table thead th[data-hk=pay]{background:linear-gradient(180deg,#
    left=keys.filter(u=>!top.includes(u)&&!bot.includes(u)&&!right.includes(u));
   const ang={};top.forEach(u=>ang[u]=-90);bot.forEach(u=>ang[u]=90);right.forEach((u,i)=>ang[u]=-90+180*(i+1)/(right.length+1));left.forEach((u,i)=>ang[u]=90+180*(i+1)/(left.length+1));
   const units=[...top,...right,...bot,...left];
-  const W=1100,H=720,cx=550,cy=365,rx=318,ry=178,P=(x,y)=>`left:${(x/W*100).toFixed(2)}%;top:${(y/H*100).toFixed(2)}%`;
+  const W=1100,H=720,cx=550,cy=362,rx=318,ry=162,P=(x,y)=>`left:${(x/W*100).toFixed(2)}%;top:${(y/H*100).toFixed(2)}%`;
   let lines='',nodes='';
   units.forEach((u,i)=>{const a=ang[u]*Math.PI/180,tx=cx+rx*Math.cos(a),ty=cy+ry*Math.sin(a),c=u==='Goa Team'?'#D6246E':u==='HR'?'#6B2577':u==='Customer Success'?'#1E3A8A':(DC[u]||'#334155'),br=u==='Goa Team'?' br-gb':u==='HR'?' br-hr':u==='Customer Success'?' br-log':'';
    const L=by[u].sort((p,q)=>rk(p)-rk(q)||String(p.id).localeCompare(String(q.id)));
    lines+=`<path class="orb-ln" d="M${cx},${cy} Q${(cx+tx)/2+(ty-cy)*.18},${(cy+ty)/2-(tx-cx)*.18} ${tx},${ty}" stroke="${c}"/>`;
    const m=L.length,step=Math.min(48,200/Math.max(1,m-1))*Math.PI/180,r=m===1?120:112;
-   const vert=Math.abs(Math.sin(a))>.9;const moons=L.map((e,j)=>{const b=vert?(j%2?Math.PI:0)+(j%2?1:-1)*Math.sign(Math.sin(a))*(0.35+Math.floor(j/2)*0.55)*(m===1?0.6:1):a+(j-(m-1)/2)*step,mx=tx+r*Math.cos(b),my=Math.max(48,Math.min(H-44,ty+r*.95*Math.sin(b)));lines+=`<line class="orb-ml" x1="${tx}" y1="${ty}" x2="${mx}" y2="${my}" stroke="${c}"/>`;
+   const vert=false;const moons=L.map((e,j)=>{const b=vert?(j%2?Math.PI:0)+(j%2?1:-1)*Math.sign(Math.sin(a))*(0.35+Math.floor(j/2)*0.55)*(m===1?0.6:1):a+(j-(m-1)/2)*step,mx=tx+r*1.42*Math.cos(b),my=Math.max(48,Math.min(H-44,ty+r*1.02*Math.sin(b)));lines+=`<line class="orb-ml" x1="${tx}" y1="${ty}" x2="${mx}" y2="${my}" stroke="${c}"/>`;
     const ld=j===0&&u!=='Customer Success'&&!e.virt;
-    return `<button class="orb-m${ld?' lead':''}" ${e.virt?'':`data-a="empView" data-id="${h(e.id)}"`} data-t="${h(u)}" style="${P(mx,my)};--oc:${c};--d:${(i*0.15+j*0.07).toFixed(2)}s"><span class="orb-av">${ini(e.n)}${ld?'<i>★</i>':''}</span><b>${h(typeof awNm==='function'?awNm(e):String(e.n).split(' ')[0])}</b><small>${h(e.desig||'')}</small><em>${h(e.id)}</em></button>`}).join('');
-   const wm='',/* 24 Dec: Darshan — no watermarks on the org chart */nm=u==='HR'?'HR Manager &amp; Recruiter':h(LBL[u]||u);
+    return `<button class="orb-m${ld?' lead':''}" ${e.virt?'':`data-a="empView" data-id="${h(e.id)}"`} data-t="${h(u)}" style="${P(mx,my)};--oc:${c};--d:${(i*0.15+j*0.07).toFixed(2)}s"><span class="orb-av">${ini(e.n)}${ld?'<i>👑</i>':''}</span>${ld?'<u class="orb-lt">Team lead</u>':''}<b>${h(typeof awNm==='function'?awNm(e):String(e.n).split(' ')[0])}</b><small>${h(e.desig||'')}</small><em>${h(e.id)}</em></button>`}).join('');
+   const wm='',/* 24 Dec: Darshan — no watermarks on the org chart */nm=u==='HR'?'HR &amp; Admin':h(LBL[u]||u);
    nodes+=`<div class="orb-t${br}${wm?' wm wm-'+wm:''}" data-t="${h(u)}" style="${P(tx,ty)};--oc:${c};--d:${(i*0.15).toFixed(2)}s">${wm?'':`<span>${ICON[u]||'👥'}</span>`}<b>${nm}</b><small>${m}</small></div>${moons}`});
   const offices=[...new Set(A0.map(e=>e.city).filter(Boolean))];
   return `<div class="orb-wrap"><div class="orb-top"><div class="orb-sw"><button class="on" data-a="orgV" data-v="orbit">🪐 Orbit</button><button data-a="orgV" data-v="pods">▦ Teams</button></div><div class="orb-st"><span><b>${A0.length}</b> people</span><span><b>${units.length}</b> teams</span><span><b>${offices.length||1}</b> offices</span></div></div>
    <div class="orb"><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><defs><radialGradient id="orbG"><stop offset="0" stop-color="#E9C46A" stop-opacity=".35"/><stop offset="1" stop-color="#E9C46A" stop-opacity="0"/></radialGradient></defs>
     <ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" class="orb-ring"/><ellipse cx="${cx}" cy="${cy}" rx="${rx*.55}" ry="${ry*.55}" class="orb-ring r2"/><circle cx="${cx}" cy="${cy}" r="150" fill="url(#orbG)"/>${lines}</svg>
     <div class="orb-sun" style="${P(cx,cy)}"><small>Directors</small><div class="orb-dirs"><span title="Darshan Soni · Managing Director"><i>DS</i><b>Darshan Soni</b></span><span title="Meetal Soni · Director"><i>MS</i><b>Meetal Soni</b></span></div></div>
-    ${nodes}</div><p class="og-note">★ = team lead. Hover a team to light it up; tap anyone to open their profile.</p></div>`};
+    ${nodes}</div><p class="og-note">👑 = team lead. Hover a team to light it up; tap anyone to open their profile.</p></div>`};
  pOrg=function(){if((S.orgV||'orbit')==='pods'||isMob())return _podOrg.apply(this,arguments).replace('<div class="og">','<div class="og"><div class="orb-top"><div class="orb-sw"><button data-a="orgV" data-v="orbit">🪐 Orbit</button><button class="on" data-a="orgV" data-v="pods">▦ Teams</button></div></div>');try{_podOrg.apply(this,arguments)}catch(x){}return withActive(orbit)()};
  A.orgV=e=>{S.orgV=e.dataset.v;render()};
  document.addEventListener('mouseover',ev=>{const t=ev.target.closest&&ev.target.closest('.orb-t,.orb-m');const o=document.querySelector('.orb');if(!o)return;o.querySelectorAll('.hot').forEach(x=>x.classList.remove('hot'));if(t){o.classList.add('dim');o.querySelectorAll(`[data-t="${CSS.escape(t.dataset.t)}"]`).forEach(x=>x.classList.add('hot'))}else o.classList.remove('dim')});
@@ -940,3 +940,22 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 </style>`);
 
 document.head.insertAdjacentHTML('beforeend',`<style>.orb-t .rs,.og-ic .rs{font-style:normal;font-weight:900;font-size:24px;line-height:1;color:#fff;text-shadow:0 2px 8px rgba(0,0,0,.35)}.og-ic .rs{color:#139B5F;font-size:19px;text-shadow:none}</style>`);
+
+/* 24 Dec (Darshan): Orbit — departments as glossy badges (not circles), team leads with a gold crown + label, members stay round */
+document.head.insertAdjacentHTML('beforeend',`<style>
+.orb .orb-t{width:auto;height:auto;min-width:128px;padding:10px 16px 10px 12px;border-radius:18px;flex-direction:row;gap:9px;justify-content:flex-start;
+ background:linear-gradient(135deg,color-mix(in srgb,var(--oc) 80%,#fff) 0%,var(--oc) 55%,color-mix(in srgb,var(--oc) 70%,#000) 100%);
+ border:1px solid rgba(255,255,255,.28);box-shadow:0 14px 30px -12px var(--oc),inset 0 1px 0 rgba(255,255,255,.35)}
+.orb .orb-t:after{content:'';position:absolute;inset:0;border-radius:inherit;background:linear-gradient(180deg,rgba(255,255,255,.22),transparent 55%);pointer-events:none}
+.orb .orb-t>span{flex:none;width:34px;height:34px;border-radius:11px;display:grid;place-items:center;font-size:18px;background:rgba(255,255,255,.2);box-shadow:inset 0 0 0 1px rgba(255,255,255,.25)}
+.orb .orb-t b{margin:0;font-size:13.5px;font-weight:800;letter-spacing:.02em;text-align:left;white-space:nowrap}
+.orb .orb-t small{top:-9px;right:-9px}
+.orb .orb-t.br-gb{background:linear-gradient(135deg,#FF7EB3,#D6246E 55%,#9E1450);box-shadow:0 0 0 3px rgba(122,184,63,.6),0 14px 30px -12px #D6246E}
+.orb .orb-t.br-hr{background:linear-gradient(135deg,#B65BC4,#6B2577 55%,#3E0F48);box-shadow:0 0 0 3px rgba(7,150,166,.65),0 14px 30px -12px #6B2577}
+.orb .orb-t.br-log{background:linear-gradient(135deg,#4F6FD6,#1E3A8A 58%,#0F1F55);box-shadow:0 0 0 3px rgba(242,101,34,.7),0 14px 30px -12px #1E3A8A}
+.orb .orb-t:hover{transform:translate(-50%,-50%) scale(1.07)}
+.orb-m.lead .orb-av{width:48px;height:48px;border-radius:50%;background:linear-gradient(135deg,#FFF3C4,#E9C46A 45%,var(--oc) 100%);color:#16225A;box-shadow:0 0 0 3px #E9C46A,0 0 0 6px rgba(233,196,106,.25),0 0 22px rgba(233,196,106,.55)}
+.orb-m.lead .orb-av i{top:-14px;right:auto;left:50%;transform:translateX(-50%);font-size:15px}
+.orb-lt{text-decoration:none;font-size:8.5px;font-weight:900;letter-spacing:.12em;text-transform:uppercase;color:#16225A;background:linear-gradient(90deg,#F7E7B4,#E9C46A);padding:1px 7px;border-radius:99px;margin-top:-2px;box-shadow:0 3px 8px rgba(0,0,0,.35)}
+.orb-m.lead b{color:#F7E7B4}
+</style>`);
