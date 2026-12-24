@@ -907,7 +907,7 @@ html.in-frame #vbar{display:none!important}
 <body>
 <div id="app"></div>
 <script>
-const PANEL_BUILD='20261224071609';
+const PANEL_BUILD='20261224071727';
 
 'use strict';
 /* =================== helpers =================== */
@@ -17951,7 +17951,7 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 function orgKris(L){const ny=L.find(e=>/^nayan\b/i.test(e.n||''));return L.map(e=>/^(kris|chris)/i.test(e.n||'')?Object.assign({},e,{n:'Krisam'+String(e.n).replace(/^\S+/,''),unit:ny?ny.unit:e.unit}):e)}
 {const _prevOrg=pOrg;
  const build=function(){const A0=orgKris((D.emp||[]).filter(e=>e.st==='Active')),DC=Object.fromEntries(typeof DEPTS!=='undefined'?DEPTS:[]),LBL=typeof ORG_LBL!=='undefined'?ORG_LBL:{};
-  const ICON={'Operations':'⚙️','Customer Success':'🎧','Marketing':'📣','Accounts':'💼','Warehouse · Pune':'📦','Goa Team':'🌴','HR':'🧭'};
+  const ICON={'Operations':'⚙️','Customer Success':'🎧','Marketing':'📣','Accounts':'<i class="rs">₹</i>','Warehouse · Pune':'📦','Goa Team':'🌴','HR':'🧭'};
   const ORD=['nameera','snehalb','omadsul','mohin','neetu','balaji','imran','omparvate','swapnil','himanshu','zubair','shubham','abrar','mustafa','samadhan','atmaram','yogesh','snehalz'],rk=e=>{const i=ORD.indexOf(e.k);return i<0?99:i};
   const ini=n=>String(n||'?').split(/\s+/).slice(0,2).map(w=>w[0]).join('').toUpperCase();
   const by={};A0.forEach(e=>{const u=e.unit||'Team';(by[u]=by[u]||[]).push(e)});
@@ -17959,7 +17959,7 @@ function orgKris(L){const ny=L.find(e=>/^nayan\b/i.test(e.n||''));return L.map(e
   const offices=[...new Set(A0.map(e=>e.city).filter(Boolean))];
   const dir=(n,r)=>`<div class="og-dir"><span class="og-dav">${ini(n)}</span><div><b>${h(n)}</b><small>${r}</small></div></div>`;
   {const ny=A0.find(e=>/^nayan\b/i.test(e.n||''));if(ny&&!A0.some(e=>/^(kris|chris)/i.test(e.n||''))){const u=ny.unit||'Team';(by[u]=by[u]||[]).push({n:'Krisam',desig:'Founder · XENMAG (IT)',id:'XENMAG',k:'krishna'})}}
-  const pod=u=>{const L=by[u].sort((a,b)=>rk(a)-rk(b)||String(a.id).localeCompare(String(b.id))),c=DC[u]||'#334155',noLead=u==='Customer Success',lead=noLead?null:L[0],rest=noLead?L:L.slice(1);
+  const pod=u=>{const L=by[u].sort((a,b)=>rk(a)-rk(b)||String(a.id).localeCompare(String(b.id))),c=u==='Goa Team'?'#D6246E':u==='HR'?'#6B2577':u==='Customer Success'?'#1E3A8A':(DC[u]||'#334155'),noLead=u==='Customer Success',lead=noLead?null:L[0],rest=noLead?L:L.slice(1);
    return `<section class="og-pod" style="--oc:${c}"><header><span class="og-ic">${ICON[u]||'👥'}</span><div><b>${h(LBL[u]||u)}</b><small>${L.length} ${L.length===1?'person':'people'}</small></div></header>
     ${lead?`<button class="og-lead" data-a="empView" data-id="${h(lead.id)}"><span class="og-av big">${ini(lead.n)}</span><div><em>Team lead</em><b>${h(lead.n)}</b><small>${h(lead.desig||'')}</small></div><code>${h(lead.id)}</code></button>`:''}
     ${rest.length?`<div class="og-mem">${rest.map(e=>`<button class="og-m" data-a="empView" data-id="${h(e.id)}" title="${h(e.n)} · ${h(e.desig||'')} · ${h(e.id)}"><span class="og-av">${ini(e.n)}</span><span class="og-mt"><b>${h(String(e.n).split(' ').slice(0,2).join(' '))}</b><small>${h(e.desig||'')}</small></span></button>`).join('')}</div>`:''}</section>`};
@@ -18029,7 +18029,7 @@ body.atthd #main table thead th[data-hk=pay]{background:linear-gradient(180deg,#
 /* 24 Dec (Darshan): Org chart "Orbit" — Directors at the centre, each team a planet, its people as moons. Teams view kept as a switch. */
 {const _podOrg=pOrg;
  const orbit=function(){const A0=orgKris((D.emp||[]).filter(e=>e.st==='Active')),DC=Object.fromEntries(typeof DEPTS!=='undefined'?DEPTS:[]),LBL=typeof ORG_LBL!=='undefined'?ORG_LBL:{};
-  const ICON={'Operations':'⚙️','Customer Success':'🎧','Marketing':'📣','Accounts':'💼','Warehouse · Pune':'📦','Goa Team':'🌴','HR':'🧭'};
+  const ICON={'Operations':'⚙️','Customer Success':'🎧','Marketing':'📣','Accounts':'<i class="rs">₹</i>','Warehouse · Pune':'📦','Goa Team':'🌴','HR':'🧭'};
   const ORD=['nameera','snehalb','omadsul','mohin','neetu','balaji','imran','omparvate','swapnil','himanshu','zubair','shubham','abrar','mustafa','samadhan','atmaram','yogesh','snehalz'],rk=e=>{const i=ORD.indexOf(e.k);return i<0?99:i};
   const ini=n=>String(n||'?').split(/\s+/).slice(0,2).map(w=>w[0]).join('').toUpperCase();
   const by={};A0.forEach(e=>{const u=e.unit||'Team';(by[u]=by[u]||[]).push(e)});
@@ -18043,17 +18043,17 @@ body.atthd #main table thead th[data-hk=pay]{background:linear-gradient(180deg,#
    left=keys.filter(u=>!top.includes(u)&&!bot.includes(u)&&!right.includes(u));
   const ang={};top.forEach(u=>ang[u]=-90);bot.forEach(u=>ang[u]=90);right.forEach((u,i)=>ang[u]=-90+180*(i+1)/(right.length+1));left.forEach((u,i)=>ang[u]=90+180*(i+1)/(left.length+1));
   const units=[...top,...right,...bot,...left];
-  const W=1100,H=720,cx=550,cy=350,rx=360,ry=190,P=(x,y)=>`left:${(x/W*100).toFixed(2)}%;top:${(y/H*100).toFixed(2)}%`;
+  const W=1100,H=720,cx=550,cy=365,rx=318,ry=178,P=(x,y)=>`left:${(x/W*100).toFixed(2)}%;top:${(y/H*100).toFixed(2)}%`;
   let lines='',nodes='';
-  units.forEach((u,i)=>{const a=ang[u]*Math.PI/180,tx=cx+rx*Math.cos(a),ty=cy+ry*Math.sin(a),c=DC[u]||'#334155';
+  units.forEach((u,i)=>{const a=ang[u]*Math.PI/180,tx=cx+rx*Math.cos(a),ty=cy+ry*Math.sin(a),c=u==='Goa Team'?'#D6246E':u==='HR'?'#6B2577':u==='Customer Success'?'#1E3A8A':(DC[u]||'#334155'),br=u==='Goa Team'?' br-gb':u==='HR'?' br-hr':u==='Customer Success'?' br-log':'';
    const L=by[u].sort((p,q)=>rk(p)-rk(q)||String(p.id).localeCompare(String(q.id)));
    lines+=`<path class="orb-ln" d="M${cx},${cy} Q${(cx+tx)/2+(ty-cy)*.18},${(cy+ty)/2-(tx-cx)*.18} ${tx},${ty}" stroke="${c}"/>`;
-   const m=L.length,step=Math.min(48,200/Math.max(1,m-1))*Math.PI/180,r=m===1?135:126;
-   const moons=L.map((e,j)=>{const b=(m===1&&Math.abs(Math.sin(a))>.9)?a-Math.sign(Math.sin(a))*0.95:a+(j-(m-1)/2)*step,mx=tx+r*Math.cos(b),my=Math.max(48,Math.min(H-44,ty+r*.95*Math.sin(b)));lines+=`<line class="orb-ml" x1="${tx}" y1="${ty}" x2="${mx}" y2="${my}" stroke="${c}"/>`;
+   const m=L.length,step=Math.min(48,200/Math.max(1,m-1))*Math.PI/180,r=m===1?120:112;
+   const vert=Math.abs(Math.sin(a))>.9;const moons=L.map((e,j)=>{const b=vert?(j%2?Math.PI:0)+(j%2?1:-1)*Math.sign(Math.sin(a))*(0.35+Math.floor(j/2)*0.55)*(m===1?0.6:1):a+(j-(m-1)/2)*step,mx=tx+r*Math.cos(b),my=Math.max(48,Math.min(H-44,ty+r*.95*Math.sin(b)));lines+=`<line class="orb-ml" x1="${tx}" y1="${ty}" x2="${mx}" y2="${my}" stroke="${c}"/>`;
     const ld=j===0&&u!=='Customer Success'&&!e.virt;
     return `<button class="orb-m${ld?' lead':''}" ${e.virt?'':`data-a="empView" data-id="${h(e.id)}"`} data-t="${h(u)}" style="${P(mx,my)};--oc:${c};--d:${(i*0.15+j*0.07).toFixed(2)}s"><span class="orb-av">${ini(e.n)}${ld?'<i>★</i>':''}</span><b>${h(typeof awNm==='function'?awNm(e):String(e.n).split(' ')[0])}</b><small>${h(e.desig||'')}</small><em>${h(e.id)}</em></button>`}).join('');
    const wm='',/* 24 Dec: Darshan — no watermarks on the org chart */nm=u==='HR'?'HR Manager &amp; Recruiter':h(LBL[u]||u);
-   nodes+=`<div class="orb-t${wm?' wm wm-'+wm:''}" data-t="${h(u)}" style="${P(tx,ty)};--oc:${c};--d:${(i*0.15).toFixed(2)}s">${wm?'':`<span>${ICON[u]||'👥'}</span>`}<b>${nm}</b><small>${m}</small></div>${moons}`});
+   nodes+=`<div class="orb-t${br}${wm?' wm wm-'+wm:''}" data-t="${h(u)}" style="${P(tx,ty)};--oc:${c};--d:${(i*0.15).toFixed(2)}s">${wm?'':`<span>${ICON[u]||'👥'}</span>`}<b>${nm}</b><small>${m}</small></div>${moons}`});
   const offices=[...new Set(A0.map(e=>e.city).filter(Boolean))];
   return `<div class="orb-wrap"><div class="orb-top"><div class="orb-sw"><button class="on" data-a="orgV" data-v="orbit">🪐 Orbit</button><button data-a="orgV" data-v="pods">▦ Teams</button></div><div class="orb-st"><span><b>${A0.length}</b> people</span><span><b>${units.length}</b> teams</span><span><b>${offices.length||1}</b> offices</span></div></div>
    <div class="orb"><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><defs><radialGradient id="orbG"><stop offset="0" stop-color="#E9C46A" stop-opacity=".35"/><stop offset="1" stop-color="#E9C46A" stop-opacity="0"/></radialGradient></defs>
@@ -18123,6 +18123,16 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 .orb-t.wm-arrow:before{background-image:url("${ARW}");background-size:70%;opacity:.35}
 .orb-t.wm-hr b{font-size:11px;max-width:80px}
 </style>`)}catch(x){}
+
+/* 24 Dec (Darshan): brand colours on the Orbit planets — GovaaBazaar pink/green, HR Consultancy purple/teal, JDAC Logistics navy/orange */
+document.head.insertAdjacentHTML('beforeend',`<style>
+.orb-t.br-gb{background:radial-gradient(circle at 30% 25%,#FF7EB3 0%,#D6246E 55%,#9E1450 100%);box-shadow:0 0 0 5px rgba(122,184,63,.55),0 14px 34px -10px #D6246E}
+.orb-t.br-hr{background:radial-gradient(circle at 30% 25%,#B65BC4 0%,#6B2577 55%,#3E0F48 100%);box-shadow:0 0 0 5px rgba(7,150,166,.6),0 14px 34px -10px #6B2577}
+.orb-t.br-log{background:radial-gradient(circle at 30% 25%,#4F6FD6 0%,#1E3A8A 58%,#0F1F55 100%);box-shadow:0 0 0 5px rgba(242,101,34,.65),0 14px 34px -10px #1E3A8A}
+.orb-t.br-gb small{color:#D6246E}.orb-t.br-hr small{color:#6B2577}.orb-t.br-log small{color:#F26522}
+</style>`);
+
+document.head.insertAdjacentHTML('beforeend',`<style>.orb-t .rs,.og-ic .rs{font-style:normal;font-weight:900;font-size:24px;line-height:1;color:#fff;text-shadow:0 2px 8px rgba(0,0,0,.35)}.og-ic .rs{color:#139B5F;font-size:19px;text-shadow:none}</style>`);
 /* ===================== Exit plan (Darshan, 18 Dec) =====================
    When someone leaves, their work is settled BEFORE the login is switched off — the same way as a leave plan.
    Employee Master → Status → "Exited" opens the Exit plan when the person still has work:
