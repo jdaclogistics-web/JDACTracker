@@ -302,7 +302,7 @@ function atWall(d,R){const grp=s=>s==='P'?'P':s==='HD'?'HD':['L','WO','H','LV'].
   <div class="aw-mini-leg">${['P','HD','L','A','NS'].map(k=>`<button class="${f===k?'on':''}" style="--c:${C[k][1]}" data-a="adF" data-f="${f===k?'all':k}" title="${C[k][0]} — tap to show only them"><i></i>${C[k][0]} <b>${cnt(k)}</b></button>`).join('')}</div>
   </div><div class="aw-kpi"><button class="aw-k on-t ${f==='ON'?'sel':''}" data-a="adF" data-f="ON" aria-pressed="${f==='ON'}"><b>${inP-late}</b><span>on time</span><i>View list →</i></button><button class="aw-k late-t ${f==='LATE'?'sel':''}" data-a="adF" data-f="LATE" aria-pressed="${f==='LATE'}"><b>${late}</b><span>came late</span><i>View list →</i></button></div></div>`;
  const V=f==='all'?S0:f==='ON'?S0.filter(x=>(x.g==='P'||x.g==='HD')&&!x.late):f==='LATE'?S0.filter(x=>x.late):S0.filter(x=>x.g===f),view=(S.awV&&S.awV!=='day')?S.awV:'office';
- const face=x=>`<button class="aw-f g-${x.g}${x.late?' late':''}" style="--c:${C[x.g][1]}" data-a="awOpen" data-id="${x.e.id}" data-d="${d}" title="${h(x.e.n)} · ${C[x.g][0]}${x.a.in?' · in '+x.a.in:''}"><span class="aw-av">${h(ini(x.e.n))}${x.late?'<em>Late</em>':''}</span><b>${h(String(x.e.n).split(' ')[0])}</b><small>${x.a.in?x.a.in:x.g==='NS'?'not in':C[x.g][0]}</small></button>`;
+ const face=x=>`<button class="aw-f g-${x.g}${x.late?' late':''}" style="--c:${C[x.g][1]}" data-a="awOpen" data-id="${x.e.id}" data-d="${d}" title="${h(x.e.n)} · ${C[x.g][0]}${x.a.in?' · in '+x.a.in:''}"><span class="aw-av">${h(ini(x.e.n))}${x.late?'<em>Late</em>':''}</span><b>${h(awNm(x.e))}</b><small>${x.a.in?x.a.in:x.g==='NS'?'not in':C[x.g][0]}</small></button>`;
  let body='';
  if(view==='day'){const by={};V.forEach(x=>{const k=x.e.city||'Office';(by[k]=by[k]||[]).push(x)});const ord=['NS','A','HD','L','P'];
   const lo=8*60,hi=20*60,pos=m=>Math.max(0,Math.min(100,(m-lo)/(hi-lo)*100)),nowM=(()=>{const t=new Date();return t.getHours()*60+t.getMinutes()})();
@@ -334,9 +334,12 @@ function atWall(d,R){const grp=s=>s==='P'?'P':s==='HD'?'HD':['L','WO','H','LV'].
    <i class="aw-zone e" style="left:0;width:${pos(ss)}%"></i><i class="aw-zone g" style="left:${pos(ss)}%;width:${pos(ss+15)-pos(ss)}%"></i><i class="aw-zone l" style="left:${pos(ss+15)}%;right:0"></i>
    <i class="aw-ss" style="left:${pos(ss)}%"><span>Shift starts · 10:00</span><em></em></i>
    ${ticks.map(m=>`<span class="aw-tick" style="left:${pos(m)}%">${hm(m).replace(':00','')}</span>`).join('')}
-   ${IN.map(x=>`<button class="aw-pill ${zone(x)}" style="left:${x._p}%;top:${x._row*46+30}px" data-a="awOpen" data-id="${x.e.id}" data-d="${d}"><i></i><b>${h(String(x.e.n).split(' ')[0])}</b><span>${x.a.in}${x.a.out?` → ${x.a.out}`:''}</span></button>`).join('')}</div></div>
+   ${IN.map(x=>`<button class="aw-pill ${zone(x)}" style="left:${x._p}%;top:${x._row*46+30}px" data-a="awOpen" data-id="${x.e.id}" data-d="${d}"><i></i><b>${h(awNm(x.e))}</b><span>${x.a.in}${x.a.out?` → ${x.a.out}`:''}</span></button>`).join('')}</div></div>
    ${OUT.length?`<div class="aw-wait"><b>Not clocked in · on leave / off</b><div class="aw-faces">${OUT.map(face).join('')}</div></div>`:''}</div>`}
  return `<div class="aw">${hero}<div class="aw-sw"><button class="${view==='office'?'on':''}" data-a="awV" data-v="office">🏢 Offices</button><button class="${view==='tl'?'on':''}" data-a="awV" data-v="tl">⏱ Arrival timeline</button>${f!=='all'?`<button class="aw-clr" data-a="adF" data-f="all">✕ Showing ${h((C[f]||[f==='ON'?'On time':f==='LATE'?'Came late':f])[0])} · show everyone</button>`:''}<span>Tap a name to see details or change it</span></div>${body}</div>`}
+/* 24 Dec (Darshan): two people with the same first name → "Snehal Accounts" / "Snehal HR" */
+function awNm(e){const f=String(e.n||'').split(/\s+/)[0];const dup=(D.emp||[]).filter(y=>y.st!=='Exited'&&y.id!==e.id&&String(y.n||'').split(/\s+/)[0].toLowerCase()===f.toLowerCase()).length;if(!dup)return f;
+ const d=String(e.desig||'')+' '+String(e.unit||'');return f+' '+(/account/i.test(d)?'Accounts':/\bhr\b|recruit/i.test(d)?'HR':(String(e.n).split(/\s+/)[1]||''))}
 A.awV=e=>{S.awV=e.dataset.v;render()};
 A.awOpen=e=>{const x=(D.emp||[]).find(y=>y.id===e.dataset.id),d=e.dataset.d;if(!x)return;const s=attOf(x,d),a=d===TODAY?attRow(x)||{}:{},tel=telOf(x.ph||'');
  const lab={P:'Present',HD:'Half day',A:'Absent',L:'Leave',LV:'Leave',WO:'Weekly off',H:'Holiday'}[s]||'Not marked yet';
@@ -378,7 +381,7 @@ document.head.insertAdjacentHTML('beforeend',`<style>
  out=out.replace(/<div class="bdnote" role="status">[\s\S]*?<\/small><\/div><\/div>/,'');
  const mon=TODAY.slice(5,7),A=(D.emp||[]).filter(e=>e.st==='Active'&&e.dob&&e.dob.length>=10),L=A.map(e=>({e,n:empBdayIn(e.dob)})).filter(x=>x.n>=0&&(x.n<=1||addD(TODAY,x.n).slice(5,7)===mon)).sort((a,b)=>a.n-b.n);
  /* 18 Dec (later): the header pills (same as Employee Master) show birthdays on every HR tab — no separate strip */return out;const when=n=>n===0?'today':n===1?'tomorrow':new Date(addD(TODAY,n)+'T12:00:00').toLocaleDateString('en-IN',{day:'numeric',month:'short'});
- const strip=`<div class="bdstrip" role="status"><span class="bds-i">🎂</span><span class="bds-l">Birthdays</span>${L.map(x=>`<span class="bds-c ${x.n<=1?'soon':''}"><b>${h(String(x.e.n).split(' ')[0])}${x.e.n.split(' ')[1]?' '+h(x.e.n.split(' ')[1][0]):''}</b> ${when(x.n)}${x.n<=1?` · turns ${empAge(x.e.dob)+(x.n===0?0:1)}`:''}</span>`).join('')}</div>`;
+ const strip=`<div class="bdstrip" role="status"><span class="bds-i">🎂</span><span class="bds-l">Birthdays</span>${L.map(x=>`<span class="bds-c ${x.n<=1?'soon':''}"><b>${h(awNm(x.e))}${x.e.n.split(' ')[1]?' '+h(x.e.n.split(' ')[1][0]):''}</b> ${when(x.n)}${x.n<=1?` · turns ${empAge(x.e.dob)+(x.n===0?0:1)}`:''}</span>`).join('')}</div>`;
  const i=out.indexOf('<div class="hrxh-t">');const j=i>=0?out.indexOf('</div></div>',out.indexOf('<button class="btn hrxh-add"',i)):-1;
  const k=out.indexOf('<button class="btn hrxh-add"');const end=k>=0?out.indexOf('</button></div>',k):-1;
  return end>0?out.slice(0,end+15)+strip+out.slice(end+15):strip+out}catch(x){return out}};
