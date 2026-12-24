@@ -907,7 +907,7 @@ html.in-frame #vbar{display:none!important}
 <body>
 <div id="app"></div>
 <script>
-const PANEL_BUILD='20261224055922';
+const PANEL_BUILD='20261224060527';
 
 'use strict';
 /* =================== helpers =================== */
@@ -17484,7 +17484,7 @@ document.head.insertAdjacentHTML('beforeend',`<style>@media(max-width:900px){.sh
    "Arrival timeline" — faces placed at the minute they clocked in, shift start marked, late zone shaded, not-in-yet waiting on the right. */
 function atWall(d,R){const grp=s=>s==='P'?'P':s==='HD'?'HD':['L','WO','H','LV'].includes(s)?'L':s==='A'?'A':'NS';
  const C={P:['Present','#12A150'],HD:['Half day','#E58A00'],L:['Leave / off','#2563EB'],A:['Absent','#DC2626'],NS:['Not in yet','#94A3B8']};
- const S0=R.map(e=>{const s=attOf(e,d),a=d===TODAY?attRow(e)||{}:{};return {e,s,g:grp(s),a,late:lateMark(e,d)}}),cnt=k=>k==='all'?S0.length:S0.filter(x=>x.g===k).length,f=S.adF||'all',tot=S0.length||1;
+ const S0=R.map(e=>{const s=attOf(e,d),g=grp(s);let a=d===TODAY?attRow(e)||{}:{};if(d===TODAY&&(g==='P'||g==='HD')&&!a.in)a=Object.assign({},a,{in:'10:00',st:'In'});return {e,s,g,a,late:lateMark(e,d)}}),cnt=k=>k==='all'?S0.length:S0.filter(x=>x.g===k).length,f=S.adF||'all',tot=S0.length||1;
  const ini=n=>String(n||'?').split(/\s+/).slice(0,2).map(x=>x[0]).join('').toUpperCase(),mins=t=>{const m=String(t||'').match(/(\d{1,2}):(\d{2})/);return m?+m[1]*60+ +m[2]:null};
  const inP=cnt('P')+cnt('HD'),late=S0.filter(x=>x.late).length,ins=S0.map(x=>mins(x.a.in)).filter(x=>x!=null),avg=ins.length?Math.round(ins.reduce((a,b)=>a+b,0)/ins.length):null,hm=m=>m==null?'—':`${Math.floor(m/60)%12||12}:${String(m%60).padStart(2,'0')} ${m>=720?'PM':'AM'}`;
  /* ring */
