@@ -816,3 +816,17 @@ document.head.insertAdjacentHTML('beforeend',`<style>
  .lcv td:nth-child(3) code.jwid{background:linear-gradient(135deg,#FFFBEB,#FDF3D0);border-color:#E9D8A6;color:#7A5B12}
  .lcv .btn.sm{transition:transform .15s,box-shadow .15s}.lcv .btn.sm:hover{transform:translateY(-2px) scale(1.04);box-shadow:0 8px 16px -8px rgba(22,34,90,.5)}
  </style>`)}
+/* 24 Dec (Darshan): attendance sheet — only the header row redesigned (navy/gold, coloured P/HD/L/A/Pay days, zoom + shadow on hover) */
+{const _r=render;render=function(){const o=_r.apply(this,arguments);try{document.body.classList.toggle('atthd',S.v==='people'&&S.ptab==='att'&&S.av!=='day');
+  if(document.body.classList.contains('atthd'))document.querySelectorAll('#main table thead th').forEach(th=>{const t=th.textContent.trim().toUpperCase();const k=t==='P'?'p':t==='HD'||t==='H'?'hd':t==='L'?'l':t==='A'?'a':/PAY/.test(t)?'pay':/SUN/.test(t)?'sun':'';if(k)th.setAttribute('data-hk',k)})}catch(x){}return o}}
+document.head.insertAdjacentHTML('beforeend',`<style>
+body.atthd #main table thead th{position:sticky;top:0;z-index:3;background:linear-gradient(180deg,#1B2A6B,#24408E)!important;color:#F7E7B4!important;font-weight:800!important;font-size:11px!important;letter-spacing:.05em;border:0!important;border-right:1px solid rgba(255,255,255,.08)!important;box-shadow:inset 0 -3px 0 #C9A24B;transition:transform .18s,box-shadow .18s,background .18s;cursor:default}
+body.atthd #main table thead th:first-child{border-top-left-radius:14px}body.atthd #main table thead th:last-child{border-top-right-radius:14px}
+body.atthd #main table thead th:hover{transform:scale(1.12);z-index:5;background:linear-gradient(180deg,#2B3C8F,#3A50B0)!important;box-shadow:0 10px 22px -8px rgba(22,34,90,.7),inset 0 -3px 0 #E9C46A}
+body.atthd #main table thead th[data-hk=sun]{color:#FCA5A5!important}
+body.atthd #main table thead th[data-hk=p]{background:linear-gradient(180deg,#047857,#10B981)!important;color:#fff!important}
+body.atthd #main table thead th[data-hk=hd]{background:linear-gradient(180deg,#B45309,#F59E0B)!important;color:#fff!important}
+body.atthd #main table thead th[data-hk=l]{background:linear-gradient(180deg,#1D4ED8,#60A5FA)!important;color:#fff!important}
+body.atthd #main table thead th[data-hk=a]{background:linear-gradient(180deg,#BE123C,#FB7185)!important;color:#fff!important}
+body.atthd #main table thead th[data-hk=pay]{background:linear-gradient(180deg,#8A6A1E,#C9A24B)!important;color:#fff!important}
+</style>`);
