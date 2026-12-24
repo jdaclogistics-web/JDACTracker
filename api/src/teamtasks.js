@@ -4051,3 +4051,27 @@ export async function nayanCheckout24Dec(env, legacyPut, nowIso) {
   await pushNewTask(env, { title, due: '2026-12-24', assignee_emp: ny.id, id: 'm24-gb-checkout' }, 'Darshan sir')
   return true
 }
+
+// 24 Dec (Darshan, talk with Om): HR Consultancy — charge the CANDIDATE a placement fee (~₹3,000–5,000 per job), only after he gets the job; offer letter goes through JDAC
+export async function candFee24Dec(env, legacyPut, nowIso) {
+  const DB = env.DB
+  if (await DB.prepare("SELECT 1 AS x FROM legacy_records WHERE tbl = 'tasks' AND json_extract(data, '$.cid') = 'm24-cand-fee'").first()) return true
+  const emp = (q) => DB.prepare('SELECT id, legacy_id FROM employees WHERE active = 1 AND name LIKE ? ORDER BY id LIMIT 1').bind(q).first()
+  const om = await emp('Om Parvate%') || await emp('Om P%'), sb = await emp('Snehal B%'), da = await DB.prepare("SELECT id FROM employees WHERE active = 1 AND (role = 'boss' OR name LIKE 'Darshan%') ORDER BY CASE WHEN role = 'boss' THEN 0 ELSE 1 END LIMIT 1").first()
+  const own = om || sb; if (!own) return false
+  const W = [sb, da].filter((e) => e && e.id !== own.id)
+  const title = 'HR Consultancy: charge candidates a placement fee (₹3,000–5,000 per job) — paid only after they get the job'
+  const notes = 'From the talk with Darshan sir (24 Dec):\n\n' +
+    'New model for JDAC HR Consultancy — the CANDIDATE (employee) also pays us, as a consultancy:\n' +
+    '• Fee: about ₹3,000 or ₹5,000 per job (final amount to be fixed with Darshan sir — maybe by salary slab).\n' +
+    '• When we call candidates we tell them clearly: JDAC is a placement consultancy; there is NO fee now — you pay only when you get the job.\n' +
+    '• Offer letter flow: the client company (the one that enrolled with us) does NOT give the offer letter to the selected candidate directly — it gives the offer letter to JDAC. We hand the offer letter to the candidate only after he pays our fee.\n\n' +
+    'To do: fix the fee, write the call script + WhatsApp message for candidates, add the rule to the client agreement / proposal ("offer letters come through JDAC"), set up payment (Razorpay link / UPI QR of JDAC Sales Pvt Ltd) and a receipt, and track each candidate: selected → offer letter received → fee paid → offer letter handed over.'
+  const id = await legacyPut(env, 'tasks', { title, status: 'To do', type: 'One-time', priority: 'High', start: '2026-12-24', due: '2026-12-27', notes, assigneeId: own.legacy_id ?? null, assignee_emp: own.id, cid: 'm24-cand-fee', tags: ['HR Consultancy', 'Revenue'],
+    jp: { co: 'hr', by: 'darshan', o: om ? 'om' : 'snehal', cc: ['darshan'], st: 'To do', tags: ['HR Consultancy', 'Revenue'], withEmp: W.map((e) => e.id) }, createdAt: nowIso(), createdBy_name: 'Darshan Soni' })
+  const S = [['Fix the candidate fee with Darshan sir (₹3,000 / ₹5,000, by salary slab?)', '2026-12-25', da], ['Call script + WhatsApp message for candidates: "no fee now, pay only when you get the job"', '2026-12-26', om], ['Client agreement / proposal: the offer letter comes to JDAC, not to the candidate', '2026-12-26', sb],
+    ['Payment link / UPI QR (JDAC Sales Pvt Ltd) + receipt for the candidate fee', '2026-12-26', sb], ['Track each candidate: selected → offer letter with us → fee paid → offer letter handed over', '2026-12-27', sb]]
+  for (let k = 0; k < S.length; k++) await legacyPut(env, 'task_checklist', { taskId: id, title: S[k][0], done: 0, pos: k, due: S[k][1], assignee_emp: (S[k][2] || own).id, createdAt: nowIso() })
+  for (const e of [own, ...W]) if (!da || e.id !== da.id) await pushNewTask(env, { title, due: '2026-12-27', assignee_emp: e.id, id: 'm24-cand-fee' }, 'Darshan sir')
+  return true
+}
