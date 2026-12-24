@@ -4075,3 +4075,23 @@ export async function candFee24Dec(env, legacyPut, nowIso) {
   for (const e of [own, ...W]) if (!da || e.id !== da.id) await pushNewTask(env, { title, due: '2026-12-27', assignee_emp: e.id, id: 'm24-cand-fee' }, 'Darshan sir')
   return true
 }
+
+// 24 Dec (Darshan, call): candidate fee model made clear — one payment per job, only after selection + joining; amount still being finalised (₹2,999 proposed)
+export async function candFee24DecB(env, legacyPut, nowIso) {
+  const DB = env.DB
+  const r = await DB.prepare("SELECT legacy_id, data FROM legacy_records WHERE tbl = 'tasks' AND json_extract(data, '$.cid') = 'm24-cand-fee'").first()
+  if (!r) return false
+  const d = JSON.parse(r.data); const M = 'Update (24 Dec call, Darshan sir)'
+  if (String(d.notes || '').includes(M)) return true
+  const add = M + ' — how the candidate fee works:\n' +
+    '• ONE payment per job, no registration fee before. The candidate pays only when he is selected and joins — "you are on the company payroll, so we get paid". Not before the interview, and not from the first month\'s salary.\n' +
+    '• Per job, not one-time per person: if he leaves and comes back for another job (e.g. WNS → Concentrix), he pays again for the new job.\n' +
+    '• Keep it simple: one fixed amount that already includes the offer letter — no separate charges for letters.\n' +
+    '• Amount: ₹2,999 proposed (not final). Market check: other consultancies take about ₹1,500 registration + separate charges for offer / appointment letters. Darshan sir is confirming the final amount (also checking with Sindhu).\n' +
+    '• Example: the client (interior company) needs an interior sales person → we run the ad → filter candidates → interview → selected + joins → candidate pays the fee → we hand over the offer letter.'
+  const jp = d.jp || {}, log = [...(jp.log || []), { at: nowIso(), by: 'Darshan Soni', t: 'Fee model: one payment per job after joining; ₹2,999 proposed, not final' }]
+  await DB.prepare("UPDATE legacy_records SET data = ? WHERE tbl = 'tasks' AND legacy_id = ?").bind(JSON.stringify({ ...d, title: 'HR Consultancy: candidate placement fee — one payment per job, only after selection + joining (₹2,999 proposed)', notes: (d.notes || '') + '\n\n' + add, jp: { ...jp, log }, updatedAt: nowIso(), updatedBy_name: 'Darshan Soni' }), r.legacy_id).run()
+  const sub = await DB.prepare("SELECT legacy_id, data FROM legacy_records WHERE tbl = 'task_checklist' AND (json_extract(data, '$.taskId') = ? OR json_extract(data, '$.taskId') = ?)").bind(String(r.legacy_id), Number(r.legacy_id) || -1).all()
+  for (const c of sub.results) { const s = JSON.parse(c.data); if (/^Fix the candidate fee/.test(s.title || '')) await DB.prepare("UPDATE legacy_records SET data = ? WHERE tbl = 'task_checklist' AND legacy_id = ?").bind(JSON.stringify({ ...s, title: 'Final candidate fee — ₹2,999 proposed, one payment per job after joining (Darshan sir confirms, checking with Sindhu)' }), c.legacy_id).run() }
+  return true
+}
