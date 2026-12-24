@@ -3986,3 +3986,29 @@ export async function call23Dec(env, legacyPut, nowIso) {
   }
   return true
 }
+
+// 24 Dec (Darshan): clear Jupiter's outstanding ENTIRELY by 31 Dec — properly calculated (links to m22-jup-accounts, no duplicate of its steps)
+export async function jupOutstanding24Dec(env, legacyPut, nowIso) {
+  const DB = env.DB
+  if (await DB.prepare("SELECT 1 AS x FROM legacy_records WHERE tbl = 'tasks' AND json_extract(data, '$.cid') = 'm24-jup-outstanding'").first()) return true
+  const da = await DB.prepare("SELECT id, legacy_id FROM employees WHERE active = 1 AND (role = 'boss' OR name LIKE 'Darshan%') ORDER BY CASE WHEN role = 'boss' THEN 0 ELSE 1 END LIMIT 1").first()
+  const sz = await DB.prepare("SELECT id FROM employees WHERE active = 1 AND name LIKE 'Snehal%' LIMIT 1").first()
+  if (!da) return false
+  const pj = await DB.prepare("SELECT json_extract(data, '$.projectId') AS p FROM legacy_records WHERE tbl = 'tasks' AND json_extract(data, '$.cid') = 'm22-jup-accounts' LIMIT 1").first()
+  const notes = 'Goal: by 31 Dec the full Jupiter outstanding is CLEARED — calculated properly, agreed with Jupiter, money received, books closed. Nothing left open.\n\n' +
+    'How to calculate (one sheet, every line with proof):\n' +
+    '1. Every unpaid JDAC invoice to Jupiter, month by month (warehouse, staff / HR billing, marketing retainer, any other services) — invoice no., date, amount, GST.\n' +
+    '2. Minus every payment already received (date, UTR) and any credit notes.\n' +
+    '3. Minus the agreed cut for the two missing items, and the settlement amount for the police-matter item if it is not cleared.\n' +
+    '4. Plus / minus anything still open for December up to the notice date (pro-rata) and the deposit, if any.\n' +
+    '5. = Final amount due. Snehal prepares it, Darshan checks it line by line, then it goes to Jupiter (Sagar) for sign-off.\n\n' +
+    'Then: collect the payment, mark every invoice paid in Accounts, take Jupiter\'s written confirmation that nothing is due either way, and close the Jupiter account.\n\n' +
+    'Related task: "Jupiter: send the final accounts — dispute amount + all pending amounts" (this one is the final close by 31 Dec).'
+  const id = await legacyPut(env, 'tasks', { title: 'Jupiter: clear the entire outstanding by 31 Dec — properly calculated, agreed, received and closed', status: 'To do', type: 'One-time', priority: 'High', start: '2026-12-24', due: '2026-12-31', projectId: pj && pj.p || null, assigneeId: da.legacy_id ?? null, assignee_emp: da.id, cid: 'm24-jup-outstanding', tags: ['Jupiter', 'Accounts', 'Collection'], notes,
+    jp: { co: 'jupiter', pj: 'pj_jupclose', by: 'darshan', o: 'darshan', st: 'To do', tags: ['Jupiter', 'Accounts', 'Collection'], with: sz ? ['snehal'] : [], withEmp: sz ? [sz.id] : [] }, createdAt: nowIso(), createdBy_name: 'Darshan Soni' })
+  const subs = [['List every unpaid Jupiter invoice month by month (no., date, amount, GST)', sz, '2026-12-26'], ['Minus payments received (date, UTR) and credit notes', sz, '2026-12-26'], ['Apply the agreed cut (2 missing items) + police-matter settlement + December pro-rata / deposit', da, '2026-12-27'],
+    ['Darshan checks the final calculation line by line', da, '2026-12-27'], ['Send the final statement to Jupiter (Sagar) and get sign-off on the amount', da, '2026-12-29'], ['Payment received in full (UTR noted)', sz, '2026-12-31'],
+    ['Mark all Jupiter invoices paid in Accounts + written "nothing due" confirmation — account closed', sz, '2026-12-31']]
+  for (let k = 0; k < subs.length; k++) await legacyPut(env, 'task_checklist', { taskId: id, title: subs[k][0], done: 0, pos: k, due: subs[k][2], assignee_emp: (subs[k][1] || da).id, createdAt: nowIso() })
+  return true
+}
