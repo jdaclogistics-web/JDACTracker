@@ -4095,3 +4095,23 @@ export async function candFee24DecB(env, legacyPut, nowIso) {
   for (const c of sub.results) { const s = JSON.parse(c.data); if (/^Fix the candidate fee/.test(s.title || '')) await DB.prepare("UPDATE legacy_records SET data = ? WHERE tbl = 'task_checklist' AND legacy_id = ?").bind(JSON.stringify({ ...s, title: 'Final candidate fee — ₹2,999 proposed, one payment per job after joining (Darshan sir confirms, checking with Sindhu)' }), c.legacy_id).run() }
   return true
 }
+
+// 24 Dec (Darshan): Razorpay SMS / payment link shows our rates to self-booking customers and franchisees — stop sharing rates (Mohin, Darshan, Nayan)
+export async function razorpaySms24Dec(env, legacyPut, nowIso) {
+  const DB = env.DB
+  if (await DB.prepare("SELECT 1 AS x FROM legacy_records WHERE tbl = 'tasks' AND json_extract(data, '$.cid') = 'm24-rzp-sms'").first()) return true
+  const emp = (q) => DB.prepare('SELECT id, legacy_id FROM employees WHERE active = 1 AND name LIKE ? ORDER BY id LIMIT 1').bind(q).first()
+  const mo = await emp('Mohin%'), ny = await emp('Nayan%'), da = await DB.prepare("SELECT id, legacy_id FROM employees WHERE active = 1 AND (role = 'boss' OR name LIKE 'Darshan%') ORDER BY CASE WHEN role = 'boss' THEN 0 ELSE 1 END LIMIT 1").first()
+  const own = mo || da; if (!own) return false
+  const W = [da, ny].filter((e) => e && e.id !== own.id)
+  const title = 'Razorpay SMS / payment link shows our rates to customers — stop it'
+  const notes = 'Darshan sir (24 Dec): when a customer self-books on jdac.in, or a franchisee books and sends the Razorpay payment link, the Razorpay SMS / link goes to the customer WITH the rates (our cost / carrier rates). We do not want any rates shared with the customer through Razorpay.\n\n' +
+    'Check: which SMS / link text Razorpay sends (payment link description, notes, line items, notify SMS / email), for self-booking AND for franchisee bookings. Change it so the customer sees only the amount to pay + booking / AWB reference — no rate breakup, no carrier cost, no margin.\n\nNayan does the website / API side (what jdac.in sends to Razorpay), Mohin checks real bookings and confirms with test links, Darshan sir approves the final message.'
+  const id = await legacyPut(env, 'tasks', { title, status: 'To do', type: 'One-time', priority: 'Urgent', start: '2026-12-24', due: '2026-12-26', notes, assigneeId: own.legacy_id ?? null, assignee_emp: own.id, cid: 'm24-rzp-sms', tags: ['Razorpay', 'Website', 'Franchise'],
+    jp: { co: 'log', by: 'darshan', o: mo ? 'mohin' : 'darshan', cc: ['darshan'], st: 'To do', tags: ['Razorpay', 'Website', 'Franchise'], withEmp: W.map((e) => e.id) }, createdAt: nowIso(), createdBy_name: 'Darshan Soni' })
+  const S = [['Collect real examples: Razorpay SMS / link a self-booking customer and a franchisee customer received', '2026-12-25', mo], ['Find where the rates come from (payment link description / notes / line items sent by jdac.in)', '2026-12-25', ny],
+    ['Change it: customer sees only the amount + booking / AWB reference — no rates', '2026-12-26', ny], ['Test links for self-booking + franchisee booking — confirm no rates show', '2026-12-26', mo], ['Darshan sir approves the final message', '2026-12-26', da]]
+  for (let k = 0; k < S.length; k++) await legacyPut(env, 'task_checklist', { taskId: id, title: S[k][0], done: 0, pos: k, due: S[k][1], assignee_emp: (S[k][2] || own).id, createdAt: nowIso() })
+  for (const e of [own, ...W]) if (!da || e.id !== da.id) await pushNewTask(env, { title, due: '2026-12-26', assignee_emp: e.id, id: 'm24-rzp-sms' }, 'Darshan sir')
+  return true
+}
