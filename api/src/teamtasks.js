@@ -4012,3 +4012,26 @@ export async function jupOutstanding24Dec(env, legacyPut, nowIso) {
   for (let k = 0; k < subs.length; k++) await legacyPut(env, 'task_checklist', { taskId: id, title: subs[k][0], done: 0, pos: k, due: subs[k][2], assignee_emp: (subs[k][1] || da).id, createdAt: nowIso() })
   return true
 }
+
+// 24 Dec (Darshan, voice): two subtasks for Himanshu inside the Bahiram combo landing-page task — subdomain + right photos (1 hour)
+export async function bahiramFix24Dec(env, legacyPut, nowIso) {
+  const DB = env.DB
+  const hi = await DB.prepare("SELECT id, legacy_id FROM employees WHERE active = 1 AND name LIKE 'Himanshu%' ORDER BY id LIMIT 1").first()
+  let r = await DB.prepare("SELECT legacy_id, data FROM legacy_records WHERE tbl = 'tasks' AND json_extract(data, '$.cid') = 'bh-combo-site'").first()
+  if (r && JSON.parse(r.data).deleted) r = null
+  let tid
+  const note = '24 Dec (Darshan sir): 1) Make the subdomain bahiram.jdac.in properly (DNS + SSL, the combo landing page opens on it). 2) Change the wrong photos on the landing page to the best ones and make the small changes the client asked for — within 1 hour today.'
+  if (r) { const d = JSON.parse(r.data); tid = Number(r.legacy_id) || r.legacy_id
+    if (String(d.notes || '').includes('24 Dec (Darshan sir): 1) Make the subdomain')) return true
+    const jp = d.jp || {}, log = [...(jp.log || []), { at: nowIso(), by: 'Darshan Soni', t: '2 new subtasks: subdomain bahiram.jdac.in · fix the photos (1 hour) · due today' }]
+    await DB.prepare("UPDATE legacy_records SET data = ? WHERE tbl = 'tasks' AND legacy_id = ?").bind(JSON.stringify({ ...d, due: '2026-12-24', status: d.status === 'Done' ? 'In progress' : d.status, notes: (d.notes || '') + '\n\n' + note, jp: { ...jp, st: jp.st === 'Done' ? 'In progress' : jp.st, log }, updatedAt: nowIso(), updatedBy_name: 'Darshan Soni' }), r.legacy_id).run()
+  } else {
+    if (!hi) return false
+    tid = await legacyPut(env, 'tasks', { title: 'Bahiram: subdomain + fix the landing page photos', status: 'To do', type: 'One-time', priority: 'High', start: '2026-12-24', due: '2026-12-24', notes: note, assigneeId: hi.legacy_id ?? null, assignee_emp: hi.id, cid: 'bh-fix-24dec', tags: [{ n: 'Bahiram', c: '#B54708' }],
+      jp: { co: 'studios', by: 'darshan', o: 'himanshu', cc: ['darshan'], tags: ['Bahiram'], st: 'To do' }, createdAt: nowIso(), createdBy_name: 'Darshan Soni' })
+  }
+  const S = [['Make the subdomain bahiram.jdac.in properly — DNS, SSL, the landing page opens on it', '2026-12-24'], ['Landing page: replace the wrong photos with the best ones + the client\'s small changes (within 1 hour)', '2026-12-24']]
+  for (let k = 0; k < S.length; k++) await legacyPut(env, 'task_checklist', { taskId: tid, title: S[k][0], done: 0, pos: 90 + k, due: S[k][1], assignee_emp: hi ? hi.id : null, createdAt: nowIso() })
+  if (hi) await pushNewTask(env, { title: 'Bahiram: subdomain bahiram.jdac.in + fix the landing page photos (1 hour)', due: '2026-12-24', assignee_emp: hi.id, id: 'bh-combo-site' }, 'Darshan sir')
+  return true
+}
