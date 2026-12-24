@@ -4035,3 +4035,19 @@ export async function bahiramFix24Dec(env, legacyPut, nowIso) {
   if (hi) await pushNewTask(env, { title: 'Bahiram: subdomain bahiram.jdac.in + fix the landing page photos (1 hour)', due: '2026-12-24', assignee_emp: hi.id, id: 'bh-combo-site' }, 'Darshan sir')
   return true
 }
+
+// 24 Dec (Darshan, voice): Nayan — finish the GovaaBazaar checkout time-lapse (delay) today, top priority; notify him
+export async function nayanCheckout24Dec(env, legacyPut, nowIso) {
+  const DB = env.DB
+  if (await DB.prepare("SELECT 1 AS x FROM legacy_records WHERE tbl = 'tasks' AND json_extract(data, '$.cid') = 'm24-gb-checkout'").first()) return true
+  const ny = await DB.prepare("SELECT id, legacy_id FROM employees WHERE active = 1 AND name LIKE 'Nayan%' ORDER BY id LIMIT 1").first()
+  if (!ny) return false
+  const title = 'GovaaBazaar: fix the checkout time lapse (delay) — finish TODAY, top priority'
+  const id = await legacyPut(env, 'tasks', { title, status: 'To do', type: 'One-time', priority: 'Urgent', start: '2026-12-24', due: '2026-12-24', assigneeId: ny.legacy_id ?? null, assignee_emp: ny.id, cid: 'm24-gb-checkout', tags: ['GovaaBazaar', 'Website', 'Urgent'],
+    notes: 'Darshan sir (24 Dec): the checkout on govaabazaar.in has a time lapse — it takes too long. Finish it today, this is the priority.\n\nCheck the whole checkout: cart → address → payment → order confirmation, on phone and laptop. Find what is slow (plugins, payment gateway, scripts, server), fix it, and make one real test order to confirm it is fast and the order reaches us.',
+    jp: { co: 'gb', by: 'darshan', o: 'nayan', cc: ['darshan'], st: 'To do', tags: ['GovaaBazaar', 'Website', 'Urgent'] }, createdAt: nowIso(), createdBy_name: 'Darshan Soni' })
+  const S = ['Find what makes the checkout slow (cart → address → payment → confirmation)', 'Fix it — plugins / payment gateway / scripts / server', 'Test a full order on phone + laptop — fast, and the order reaches us', 'Tell Darshan sir it is done']
+  for (let k = 0; k < S.length; k++) await legacyPut(env, 'task_checklist', { taskId: id, title: S[k], done: 0, pos: k, due: '2026-12-24', assignee_emp: ny.id, createdAt: nowIso() })
+  await pushNewTask(env, { title, due: '2026-12-24', assignee_emp: ny.id, id: 'm24-gb-checkout' }, 'Darshan sir')
+  return true
+}
