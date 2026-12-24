@@ -300,7 +300,7 @@ function atWall(d,R){const grp=s=>s==='P'?'P':s==='HD'?'HD':['L','WO','H','LV'].
   <div class="aw-side">
   <div class="aw-mini-leg">${['P','HD','L','A','NS'].map(k=>`<button class="${f===k?'on':''}" style="--c:${C[k][1]}" data-a="adF" data-f="${f===k?'all':k}" title="${C[k][0]} — tap to show only them"><i></i>${C[k][0]} <b>${cnt(k)}</b></button>`).join('')}</div>
   </div><div class="aw-kpi"><button class="aw-k on-t ${f==='ON'?'sel':''}" data-a="adF" data-f="ON" aria-pressed="${f==='ON'}"><b>${inP-late}</b><span>on time</span><i>View list →</i></button><button class="aw-k late-t ${f==='LATE'?'sel':''}" data-a="adF" data-f="LATE" aria-pressed="${f==='LATE'}"><b>${late}</b><span>came late</span><i>View list →</i></button></div></div>`;
- const V=f==='all'?S0:f==='ON'?S0.filter(x=>(x.g==='P'||x.g==='HD')&&!x.late):f==='LATE'?S0.filter(x=>x.late):S0.filter(x=>x.g===f),view=S.awV||'day';
+ const V=f==='all'?S0:f==='ON'?S0.filter(x=>(x.g==='P'||x.g==='HD')&&!x.late):f==='LATE'?S0.filter(x=>x.late):S0.filter(x=>x.g===f),view=S.awV||'office';
  const face=x=>`<button class="aw-f g-${x.g}${x.late?' late':''}" style="--c:${C[x.g][1]}" data-a="awOpen" data-id="${x.e.id}" data-d="${d}" title="${h(x.e.n)} · ${C[x.g][0]}${x.a.in?' · in '+x.a.in:''}"><span class="aw-av">${h(ini(x.e.n))}${x.late?'<em>Late</em>':''}</span><b>${h(String(x.e.n).split(' ')[0])}</b><small>${x.a.in?x.a.in:x.g==='NS'?'not in':C[x.g][0]}</small></button>`;
  let body='';
  if(view==='day'){const by={};V.forEach(x=>{const k=x.e.city||'Office';(by[k]=by[k]||[]).push(x)});const ord=['NS','A','HD','L','P'];
@@ -314,6 +314,13 @@ function atWall(d,R){const grp=s=>s==='P'?'P':s==='HD'?'HD':['L','WO','H','LV'].
     <span class="td-t">${x.a.in?`<b class="${x.late?'bad':''}">${x.a.in}</b>${x.a.out?` → ${x.a.out}`:d===TODAY?' → now':''}`:'—'}</span></button>`};
   body=Object.entries(by).sort((a,b)=>b[1].length-a[1].length).map(([loc,L])=>{const n=L.filter(x=>x.g==='P'||x.g==='HD').length;L.sort((a,b)=>ord.indexOf(a.g)-ord.indexOf(b.g)||(mins(a.a.in)||9999)-(mins(b.a.in)||9999));
    return `<section class="td-room"><header><b>📍 ${h(loc)}</b><span>${n} of ${L.length} in</span><div class="td-axis">${ticks.map(t=>`<i style="left:${pos(t*60)}%">${t>12?t-12:t}${t>=12?'pm':'am'}</i>`).join('')}${d===TODAY&&nowM>lo&&nowM<hi?`<u style="left:${pos(nowM)}%">now</u>`:''}</div><span class="td-tt">In → Out</span></header>${L.map(row).join('')}</section>`}).join('')||'<div class="atd-none">No one here 🎉</div>'}
+ else if(view==='office'){const by={};V.forEach(x=>{const k=x.e.city||'Office';(by[k]=by[k]||[]).push(x)});
+  const tile=x=>`<button class="ob-p g-${x.g}${x.late?' late':''}" style="--c:${C[x.g][1]}" data-a="awOpen" data-id="${x.e.id}" data-d="${d}" title="${h(x.e.n)} · ${C[x.g][0]}${x.a.in?' · in '+x.a.in:''}"><span class="ob-av">${h(ini(x.e.n))}</span><span class="ob-tx"><b>${h(String(x.e.n).split(' ').slice(0,2).join(' '))}</b><small>${x.a.in?(x.late?'⏰ ':'')+x.a.in+(x.a.out?' → '+x.a.out:''):x.g==='NS'?'Not in yet':C[x.g][0]}</small></span></button>`;
+  const grp=(t,L,cls)=>L.length?`<div class="ob-g ${cls}"><h4>${t} <em>${L.length}</em></h4><div class="ob-ps">${L.map(tile).join('')}</div></div>`:'';
+  body=`<div class="ob-grid">${Object.entries(by).sort((a,b)=>b[1].length-a[1].length).map(([loc,L])=>{const n=L.filter(x=>x.g==='P'||x.g==='HD').length,pc=L.length?Math.round(n/L.length*100):0,lt=L.filter(x=>x.late).length;
+   const ontime=L.filter(x=>(x.g==='P'||x.g==='HD')&&!x.late).sort((a,b)=>(mins(a.a.in)||0)-(mins(b.a.in)||0)),latel=L.filter(x=>x.late),off=L.filter(x=>x.g==='L'||x.g==='A'),ns=L.filter(x=>x.g==='NS');
+   return `<section class="ob-card"><header><div><b>${h(loc)}</b><span>${n} of ${L.length} in${lt?` · <i>${lt} late</i>`:''}</span></div><svg viewBox="0 0 44 44" class="ob-ring"><circle r="18" cx="22" cy="22" fill="none" stroke="rgba(255,255,255,.18)" stroke-width="5"/><circle r="18" cx="22" cy="22" fill="none" stroke="#E9C46A" stroke-width="5" stroke-linecap="round" stroke-dasharray="${pc/100*113.1} 113.1" transform="rotate(-90 22 22)"/><text x="22" y="26" text-anchor="middle">${pc}%</text></svg></header>
+    ${grp('✅ In on time',ontime,'on')}${grp('⏰ Came late',latel,'lt')}${grp('🕒 Not in yet',ns,'ns')}${grp('🌴 Leave / absent',off,'of')}</section>`}).join('')}</div>`||'<div class="atd-none">No one here 🎉</div>'}
  else if(view==='faces'){const by={};V.forEach(x=>{const k=x.e.city||'Office';(by[k]=by[k]||[]).push(x)});const ord=['NS','A','HD','L','P'];
   body=Object.entries(by).sort((a,b)=>b[1].length-a[1].length).map(([loc,L])=>{const n=L.filter(x=>x.g==='P'||x.g==='HD').length;L.sort((a,b)=>ord.indexOf(a.g)-ord.indexOf(b.g)||String(a.e.n).localeCompare(b.e.n));
    return `<section class="aw-room"><header><b>📍 ${h(loc)}</b><span>${n} of ${L.length} in</span><i class="aw-mini"><em style="width:${L.length?n/L.length*100:0}%"></em></i></header><div class="aw-faces">${L.map(face).join('')}</div></section>`}).join('')||'<div class="atd-none">No one here 🎉</div>'}
@@ -328,7 +335,7 @@ function atWall(d,R){const grp=s=>s==='P'?'P':s==='HD'?'HD':['L','WO','H','LV'].
    ${ticks.map(m=>`<span class="aw-tick" style="left:${pos(m)}%">${hm(m).replace(':00','')}</span>`).join('')}
    ${IN.map(x=>`<button class="aw-pill ${zone(x)}" style="left:${x._p}%;top:${x._row*46+30}px" data-a="awOpen" data-id="${x.e.id}" data-d="${d}"><i></i><b>${h(String(x.e.n).split(' ')[0])}</b><span>${x.a.in}${x.a.out?` → ${x.a.out}`:''}</span></button>`).join('')}</div></div>
    ${OUT.length?`<div class="aw-wait"><b>Not clocked in · on leave / off</b><div class="aw-faces">${OUT.map(face).join('')}</div></div>`:''}</div>`}
- return `<div class="aw">${hero}<div class="aw-sw"><button class="${view==='day'?'on':''}" data-a="awV" data-v="day">☀️ Team day</button><button class="${view==='tl'?'on':''}" data-a="awV" data-v="tl">⏱ Arrival timeline</button>${f!=='all'?`<button class="aw-clr" data-a="adF" data-f="all">✕ Showing ${h((C[f]||[f==='ON'?'On time':f==='LATE'?'Came late':f])[0])} · show everyone</button>`:''}<span>Tap a name to see details or change it</span></div>${body}</div>`}
+ return `<div class="aw">${hero}<div class="aw-sw"><button class="${view==='office'?'on':''}" data-a="awV" data-v="office">🏢 Offices</button><button class="${view==='day'?'on':''}" data-a="awV" data-v="day">☀️ Team day</button><button class="${view==='tl'?'on':''}" data-a="awV" data-v="tl">⏱ Arrival timeline</button>${f!=='all'?`<button class="aw-clr" data-a="adF" data-f="all">✕ Showing ${h((C[f]||[f==='ON'?'On time':f==='LATE'?'Came late':f])[0])} · show everyone</button>`:''}<span>Tap a name to see details or change it</span></div>${body}</div>`}
 A.awV=e=>{S.awV=e.dataset.v;render()};
 A.awOpen=e=>{const x=(D.emp||[]).find(y=>y.id===e.dataset.id),d=e.dataset.d;if(!x)return;const s=attOf(x,d),a=d===TODAY?attRow(x)||{}:{},tel=telOf(x.ph||'');
  const lab={P:'Present',HD:'Half day',A:'Absent',L:'Leave',LV:'Leave',WO:'Weekly off',H:'Holiday'}[s]||'Not marked yet';
@@ -701,3 +708,23 @@ body.payv #main .card,body.payv #main .kpi,body.payv #main .stat{transition:tran
  /* "done today" tile gets a click too */
  const _r=render;render=function(){const o=_r.apply(this,arguments);try{if(S.v==='home')document.querySelectorAll('#main .d7strip > *:not([data-a])').forEach(el=>{if(/done today/i.test(el.textContent||'')){el.setAttribute('data-a','d7Go');el.setAttribute('data-v','tasks');el.setAttribute('data-f','done');el.style.cursor='pointer'}})}catch(x){}return o};
  document.head.insertAdjacentHTML('beforeend',`<style>.hlflash{outline:2.5px solid transparent;outline-offset:2px;border-radius:12px}</style>`)}
+
+/* 24 Dec (Darshan): Today page — office board (Pune HO / Camp / Goa side by side, people as tiles, not a list) */
+document.head.insertAdjacentHTML('beforeend',`<style>
+.aw>.ob-grid{grid-column:1/-1;width:100%}
+.ob-grid{display:grid;align-items:start;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px;margin-top:10px}
+.ob-card{background:#fff;border:1px solid #E5E7EB;border-radius:18px;overflow:hidden;box-shadow:0 6px 22px rgba(22,34,90,.08);transition:transform .2s,box-shadow .2s}
+.ob-card:hover{transform:translateY(-3px);box-shadow:0 14px 34px rgba(22,34,90,.16)}
+.ob-card>header{display:flex;align-items:center;justify-content:space-between;padding:14px 16px;background:linear-gradient(135deg,#16225A,#2B3C8F);color:#fff}
+.ob-card>header b{display:block;font-size:17px;letter-spacing:.2px}.ob-card>header span{font-size:12px;color:#C7D2FE}.ob-card>header span i{color:#FCA5A5;font-style:normal;font-weight:700}
+.ob-ring{width:52px;height:52px}.ob-ring text{fill:#fff;font-size:10.5px;font-weight:800}
+.ob-g{padding:10px 14px 4px}.ob-g+.ob-g{border-top:1px dashed #E5E7EB}
+.ob-g h4{margin:0 0 8px;font-size:11.5px;text-transform:uppercase;letter-spacing:.6px;color:#64748B;display:flex;align-items:center;gap:6px}.ob-g h4 em{font-style:normal;background:#F1F5F9;border-radius:99px;padding:1px 8px;color:#0F172A}
+.ob-ps{display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:8px;padding-bottom:8px}
+.ob-p{display:flex;align-items:center;gap:8px;padding:7px 9px;border-radius:12px;border:1px solid color-mix(in srgb,var(--c) 30%,#fff);background:color-mix(in srgb,var(--c) 8%,#fff);cursor:pointer;text-align:left;transition:transform .15s,box-shadow .15s;min-width:0}
+.ob-p:hover{transform:scale(1.05);box-shadow:0 8px 18px color-mix(in srgb,var(--c) 30%,transparent);z-index:2}
+.ob-av{flex:none;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;font-size:11.5px;font-weight:800;color:#fff;background:linear-gradient(135deg,color-mix(in srgb,var(--c) 70%,#fff),var(--c));box-shadow:0 0 0 2px #fff,0 0 0 3.5px color-mix(in srgb,var(--c) 45%,transparent)}
+.ob-p.late .ob-av{box-shadow:0 0 0 2px #fff,0 0 0 3.5px #E11D48}
+.ob-tx{min-width:0;display:flex;flex-direction:column}.ob-tx b{font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#0F172A}.ob-tx small{font-size:11px;color:#64748B;white-space:nowrap}
+.ob-g.lt .ob-tx small{color:#BE123C;font-weight:700}.ob-g.ns .ob-p{opacity:.8}
+</style>`);
