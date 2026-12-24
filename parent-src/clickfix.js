@@ -758,7 +758,7 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 function orgKris(L){const ny=L.find(e=>/^nayan\b/i.test(e.n||''));return L.map(e=>/^(kris|chris)/i.test(e.n||'')?Object.assign({},e,{n:'Krisam'+String(e.n).replace(/^\S+/,''),unit:ny?ny.unit:e.unit}):e)}
 {const _prevOrg=pOrg;
  const build=function(){const A0=orgKris((D.emp||[]).filter(e=>e.st==='Active')),DC=Object.fromEntries(typeof DEPTS!=='undefined'?DEPTS:[]),LBL=typeof ORG_LBL!=='undefined'?ORG_LBL:{};
-  const ICON={'Operations':'⚙️','Customer Success':'🎧','Marketing':'📣','Accounts':'<i class="rs">₹</i>','Warehouse · Pune':'📦','Goa Team':'🌴','HR':'🧭'};
+  const ICON={'Operations':'⚙️','Customer Success':'🎧','Marketing':'📣','Accounts':'<i class="rs">₹</i>','Warehouse · Pune':'📦','Goa Team':'🍫','HR':'🧑‍💼'};
   const ORD=['nameera','snehalb','omadsul','mohin','neetu','balaji','imran','omparvate','swapnil','himanshu','zubair','shubham','abrar','mustafa','samadhan','atmaram','yogesh','snehalz'],rk=e=>{const i=ORD.indexOf(e.k);return i<0?99:i};
   const ini=n=>String(n||'?').split(/\s+/).slice(0,2).map(w=>w[0]).join('').toUpperCase();
   const by={};A0.forEach(e=>{const u=e.unit||'Team';(by[u]=by[u]||[]).push(e)});
@@ -836,7 +836,7 @@ body.atthd #main table thead th[data-hk=pay]{background:linear-gradient(180deg,#
 /* 24 Dec (Darshan): Org chart "Orbit" — Directors at the centre, each team a planet, its people as moons. Teams view kept as a switch. */
 {const _podOrg=pOrg;
  const orbit=function(){const A0=orgKris((D.emp||[]).filter(e=>e.st==='Active')),DC=Object.fromEntries(typeof DEPTS!=='undefined'?DEPTS:[]),LBL=typeof ORG_LBL!=='undefined'?ORG_LBL:{};
-  const ICON={'Operations':'⚙️','Customer Success':'🎧','Marketing':'📣','Accounts':'<i class="rs">₹</i>','Warehouse · Pune':'📦','Goa Team':'🌴','HR':'🧭'};
+  const ICON={'Operations':'⚙️','Customer Success':'🎧','Marketing':'📣','Accounts':'<i class="rs">₹</i>','Warehouse · Pune':'📦','Goa Team':'🍫','HR':'🧑‍💼'};
   const ORD=['nameera','snehalb','omadsul','mohin','neetu','balaji','imran','omparvate','swapnil','himanshu','zubair','shubham','abrar','mustafa','samadhan','atmaram','yogesh','snehalz'],rk=e=>{const i=ORD.indexOf(e.k);return i<0?99:i};
   const ini=n=>String(n||'?').split(/\s+/).slice(0,2).map(w=>w[0]).join('').toUpperCase();
   const by={};A0.forEach(e=>{const u=e.unit||'Team';(by[u]=by[u]||[]).push(e)});
