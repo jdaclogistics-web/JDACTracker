@@ -907,7 +907,7 @@ html.in-frame #vbar{display:none!important}
 <body>
 <div id="app"></div>
 <script>
-const PANEL_BUILD='20261224070618';
+const PANEL_BUILD='20261224071600';
 
 'use strict';
 /* =================== helpers =================== */
@@ -18052,7 +18052,7 @@ body.atthd #main table thead th[data-hk=pay]{background:linear-gradient(180deg,#
    const moons=L.map((e,j)=>{const b=(m===1&&Math.abs(Math.sin(a))>.9)?a-Math.sign(Math.sin(a))*0.95:a+(j-(m-1)/2)*step,mx=tx+r*Math.cos(b),my=Math.max(48,Math.min(H-44,ty+r*.95*Math.sin(b)));lines+=`<line class="orb-ml" x1="${tx}" y1="${ty}" x2="${mx}" y2="${my}" stroke="${c}"/>`;
     const ld=j===0&&u!=='Customer Success'&&!e.virt;
     return `<button class="orb-m${ld?' lead':''}" ${e.virt?'':`data-a="empView" data-id="${h(e.id)}"`} data-t="${h(u)}" style="${P(mx,my)};--oc:${c};--d:${(i*0.15+j*0.07).toFixed(2)}s"><span class="orb-av">${ini(e.n)}${ld?'<i>★</i>':''}</span><b>${h(typeof awNm==='function'?awNm(e):String(e.n).split(' ')[0])}</b><small>${h(e.desig||'')}</small><em>${h(e.id)}</em></button>`}).join('');
-   const wm=u==='Goa Team'?'gb':u==='Customer Success'?'arrow':u==='HR'?'hr':'',nm=u==='HR'?'HR Manager &amp; Recruiter':h(LBL[u]||u);
+   const wm='',/* 24 Dec: Darshan — no watermarks on the org chart */nm=u==='HR'?'HR Manager &amp; Recruiter':h(LBL[u]||u);
    nodes+=`<div class="orb-t${wm?' wm wm-'+wm:''}" data-t="${h(u)}" style="${P(tx,ty)};--oc:${c};--d:${(i*0.15).toFixed(2)}s">${wm?'':`<span>${ICON[u]||'👥'}</span>`}<b>${nm}</b><small>${m}</small></div>${moons}`});
   const offices=[...new Set(A0.map(e=>e.city).filter(Boolean))];
   return `<div class="orb-wrap"><div class="orb-top"><div class="orb-sw"><button class="on" data-a="orgV" data-v="orbit">🪐 Orbit</button><button data-a="orgV" data-v="pods">▦ Teams</button></div><div class="orb-st"><span><b>${A0.length}</b> people</span><span><b>${units.length}</b> teams</span><span><b>${offices.length||1}</b> offices</span></div></div>
