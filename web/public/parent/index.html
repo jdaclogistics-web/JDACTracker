@@ -907,7 +907,7 @@ html.in-frame #vbar{display:none!important}
 <body>
 <div id="app"></div>
 <script>
-const PANEL_BUILD='20261224064423';
+const PANEL_BUILD='20261224065020';
 
 'use strict';
 /* =================== helpers =================== */
@@ -17532,7 +17532,7 @@ function atWall(d,R){const grp=s=>s==='P'?'P':s==='HD'?'HD':['L','WO','H','LV'].
  return `<div class="aw">${hero}<div class="aw-sw"><button class="${view==='office'?'on':''}" data-a="awV" data-v="office">🏢 Offices</button><button class="${view==='tl'?'on':''}" data-a="awV" data-v="tl">⏱ Arrival timeline</button>${f!=='all'?`<button class="aw-clr" data-a="adF" data-f="all">✕ Showing ${h((C[f]||[f==='ON'?'On time':f==='LATE'?'Came late':f])[0])} · show everyone</button>`:''}<span>Tap a name to see details or change it</span></div>${body}</div>`}
 /* 24 Dec (Darshan): two people with the same first name → "Snehal Accounts" / "Snehal HR" */
 function awNm(e){const f=String(e.n||'').split(/\s+/)[0];const dup=(D.emp||[]).filter(y=>y.st!=='Exited'&&y.id!==e.id&&String(y.n||'').split(/\s+/)[0].toLowerCase()===f.toLowerCase()).length;if(!dup)return f;
- const d=String(e.desig||'')+' '+String(e.unit||'');return f+' '+(/account/i.test(d)?'Accounts':/\bhr\b|recruit/i.test(d)?'HR':(String(e.n).split(/\s+/)[1]||''))}
+ const d=String(e.desig||'')+' '+String(e.unit||'');return f+' '+(/account/i.test(d)?'A/C':/\bhr\b|recruit/i.test(d)?'B':(String(e.n).split(/\s+/)[1]||''))}
 A.awV=e=>{S.awV=e.dataset.v;render()};
 A.awOpen=e=>{const x=(D.emp||[]).find(y=>y.id===e.dataset.id),d=e.dataset.d;if(!x)return;const s=attOf(x,d),a=d===TODAY?attRow(x)||{}:{},tel=telOf(x.ph||'');
  const lab={P:'Present',HD:'Half day',A:'Absent',L:'Leave',LV:'Leave',WO:'Weekly off',H:'Holiday'}[s]||'Not marked yet';
@@ -18039,7 +18039,8 @@ body.atthd #main table thead th[data-hk=pay]{background:linear-gradient(180deg,#
    const m=L.length,step=Math.min(48,200/Math.max(1,m-1))*Math.PI/180,r=118;
    const moons=L.map((e,j)=>{const b=a+(j-(m-1)/2)*step,mx=tx+r*Math.cos(b),my=ty+r*.9*Math.sin(b);lines+=`<line class="orb-ml" x1="${tx}" y1="${ty}" x2="${mx}" y2="${my}" stroke="${c}"/>`;
     return `<button class="orb-m${j===0?' lead':''}" data-a="empView" data-id="${h(e.id)}" data-t="${h(u)}" style="${P(mx,my)};--oc:${c};--d:${(i*0.15+j*0.07).toFixed(2)}s"><span class="orb-av">${ini(e.n)}${j===0?'<i>★</i>':''}</span><b>${h(typeof awNm==='function'?awNm(e):String(e.n).split(' ')[0])}</b><small>${h(e.desig||'')}</small><em>${h(e.id)}</em></button>`}).join('');
-   nodes+=`<div class="orb-t" data-t="${h(u)}" style="${P(tx,ty)};--oc:${c};--d:${(i*0.15).toFixed(2)}s"><span>${ICON[u]||'👥'}</span><b>${h(LBL[u]||u)}</b><small>${m}</small></div>${moons}`});
+   const lg=u==='Goa Team'?'gb':u==='Customer Success'?'log':'';
+   nodes+=`<div class="orb-t${lg?' lg lg-'+lg:''}" data-t="${h(u)}" style="${P(tx,ty)};--oc:${c};--d:${(i*0.15).toFixed(2)}s">${lg?'':`<span>${ICON[u]||'👥'}</span>`}<b>${h(LBL[u]||u)}</b><small>${m}</small></div>${moons}`});
   const offices=[...new Set(A0.map(e=>e.city).filter(Boolean))];
   return `<div class="orb-wrap"><div class="orb-top"><div class="orb-sw"><button class="on" data-a="orgV" data-v="orbit">🪐 Orbit</button><button data-a="orgV" data-v="pods">▦ Teams</button></div><div class="orb-st"><span><b>${A0.length}</b> people</span><span><b>${units.length}</b> teams</span><span><b>${offices.length||1}</b> offices</span></div></div>
    <div class="orb"><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><defs><radialGradient id="orbG"><stop offset="0" stop-color="#E9C46A" stop-opacity=".35"/><stop offset="1" stop-color="#E9C46A" stop-opacity="0"/></radialGradient></defs>
@@ -18077,6 +18078,14 @@ body.atthd #main table thead th[data-hk=pay]{background:linear-gradient(180deg,#
  .orb-t,.orb-m{transition:transform .2s,opacity .25s,filter .25s,box-shadow .25s}
  @keyframes orbIn{from{opacity:0;transform:translate(-50%,-50%) scale(.3)}}
  </style>`)}
+
+/* 24 Dec (Darshan): Orbit — Goa Team planet carries the GovaaBazaar logo, CSE the JDAC logo; plain first names */
+try{document.head.insertAdjacentHTML('beforeend',`<style>
+.orb-t.lg{background:#fff center 38%/68% no-repeat;color:#0F172A}
+.orb-t.lg b{position:absolute;bottom:-26px;left:50%;transform:translateX(-50%);white-space:nowrap;background:var(--oc);color:#fff;padding:3px 10px;border-radius:99px;font-size:11.5px;box-shadow:0 6px 14px -4px rgba(0,0,0,.5)}
+.orb-t.lg-gb{background-image:url("${CO_LOGO.gb[0]}");background-size:80%;background-position:center}
+.orb-t.lg-log{background-image:url("${typeof LOGLOGO!=='undefined'?LOGLOGO:''}"),url("${(CO_LOGO.jup||[''])[0]}");background-size:62% auto,42% auto;background-position:center 26%,center 72%;background-repeat:no-repeat}
+</style>`)}catch(x){}
 /* ===================== Exit plan (Darshan, 18 Dec) =====================
    When someone leaves, their work is settled BEFORE the login is switched off — the same way as a leave plan.
    Employee Master → Status → "Exited" opens the Exit plan when the person still has work:
