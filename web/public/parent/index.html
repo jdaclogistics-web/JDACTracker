@@ -907,7 +907,7 @@ html.in-frame #vbar{display:none!important}
 <body>
 <div id="app"></div>
 <script>
-const PANEL_BUILD='20261224075047';
+const PANEL_BUILD='20261224111542';
 
 'use strict';
 /* =================== helpers =================== */
@@ -18058,7 +18058,7 @@ body.atthd #main table thead th[data-hk=pay]{background:linear-gradient(180deg,#
   return `<div class="orb-wrap"><div class="orb-top"><div class="orb-sw"><button class="on" data-a="orgV" data-v="orbit">🪐 Orbit</button><button data-a="orgV" data-v="pods">▦ Teams</button></div><div class="orb-st"><span><b>${A0.length}</b> people</span><span><b>${units.length}</b> teams</span><span><b>${offices.length||1}</b> offices</span></div></div>
    <div class="orb"><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><defs><radialGradient id="orbG"><stop offset="0" stop-color="#E9C46A" stop-opacity=".35"/><stop offset="1" stop-color="#E9C46A" stop-opacity="0"/></radialGradient></defs>
     <ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" class="orb-ring"/><ellipse cx="${cx}" cy="${cy}" rx="${rx*.55}" ry="${ry*.55}" class="orb-ring r2"/><circle cx="${cx}" cy="${cy}" r="150" fill="url(#orbG)"/>${lines}</svg>
-    <div class="orb-sun" style="${P(cx,cy)}"><small>Directors</small><div class="orb-dirs"><span title="Darshan Soni · Managing Director"><i>DS<em>💼</em></i><b>Darshan Soni</b><u class="orb-own">Managing Director</u></span><span title="Meetal Soni · Director"><i>MS<em>💼</em></i><b>Meetal Soni</b><u class="orb-own">Director</u></span></div></div>
+    <div class="orb-sun" style="${P(cx,cy)}"><small>Directors</small><div class="orb-dirs"><span title="Darshan Soni · Managing Director"><i>DS</i><b>Darshan Soni</b><u class="orb-own">Managing Director</u></span><span title="Meetal Soni · Director"><i>MS</i><b>Meetal Soni</b><u class="orb-own">Director</u></span></div></div>
     ${nodes}</div><p class="og-note">👑 = team lead. Hover a team to light it up; tap anyone to open their profile.</p></div>`};
  pOrg=function(){if((S.orgV||'orbit')==='pods'||isMob())return _podOrg.apply(this,arguments).replace('<div class="og">','<div class="og"><div class="orb-top"><div class="orb-sw"><button data-a="orgV" data-v="orbit">🪐 Orbit</button><button class="on" data-a="orgV" data-v="pods">▦ Teams</button></div></div>');try{_podOrg.apply(this,arguments)}catch(x){}return withActive(orbit)()};
  A.orgV=e=>{S.orgV=e.dataset.v;render()};
