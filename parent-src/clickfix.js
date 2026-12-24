@@ -969,3 +969,5 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 .orb-own{text-decoration:none;font-size:8.5px;font-weight:900;letter-spacing:.1em;text-transform:uppercase;color:#E9C46A;border:1px solid rgba(233,196,106,.6);padding:1px 7px;border-radius:99px;background:rgba(22,34,90,.6)}
 @keyframes orbSpin{to{transform:rotate(360deg)}}
 </style>`);
+/* 24 Dec (Darshan): Directors get the same gold glow as the team leads */
+document.head.insertAdjacentHTML('beforeend',`<style>.orb-dirs i{animation:none!important;box-shadow:0 0 0 3px #E9C46A,0 0 0 6px rgba(233,196,106,.25),0 0 22px rgba(233,196,106,.55)!important}.orb-dirs span:hover i{box-shadow:0 0 0 3px #F7E7B4,0 0 0 8px rgba(233,196,106,.35),0 0 40px rgba(233,196,106,.9)!important}</style>`);
