@@ -907,7 +907,7 @@ html.in-frame #vbar{display:none!important}
 <body>
 <div id="app"></div>
 <script>
-const PANEL_BUILD='20261224063731';
+const PANEL_BUILD='20261224064410';
 
 'use strict';
 /* =================== helpers =================== */
@@ -18023,6 +18023,60 @@ body.atthd #main table thead th[data-hk=l]{background:linear-gradient(180deg,#1D
 body.atthd #main table thead th[data-hk=a]{background:linear-gradient(180deg,#BE123C,#FB7185)!important;color:#fff!important}
 body.atthd #main table thead th[data-hk=pay]{background:linear-gradient(180deg,#8A6A1E,#C9A24B)!important;color:#fff!important}
 </style>`);
+/* 24 Dec (Darshan): Org chart "Orbit" — Directors at the centre, each team a planet, its people as moons. Teams view kept as a switch. */
+{const _podOrg=pOrg;
+ const orbit=function(){const A0=(D.emp||[]).filter(e=>e.st==='Active'),DC=Object.fromEntries(typeof DEPTS!=='undefined'?DEPTS:[]),LBL=typeof ORG_LBL!=='undefined'?ORG_LBL:{};
+  const ICON={'Operations':'⚙️','Customer Success':'🎧','Marketing':'📣','Accounts':'💼','Warehouse · Pune':'📦','Goa Team':'🌴','HR':'🧭'};
+  const ORD=['nameera','snehalb','omadsul','mohin','neetu','balaji','imran','swapnil','omparvate','himanshu','zubair','shubham','abrar','mustafa','samadhan','atmaram','yogesh','snehalz'],rk=e=>{const i=ORD.indexOf(e.k);return i<0?99:i};
+  const ini=n=>String(n||'?').split(/\s+/).slice(0,2).map(w=>w[0]).join('').toUpperCase();
+  const by={};A0.forEach(e=>{const u=e.unit||'Team';(by[u]=by[u]||[]).push(e)});const order=Object.keys(DC);
+  const units=Object.keys(by).sort((a,b)=>{const i=order.indexOf(a),j=order.indexOf(b);return (i<0?99:i)-(j<0?99:j)});
+  const W=1100,H=720,cx=550,cy=360,rx=360,ry=200,P=(x,y)=>`left:${(x/W*100).toFixed(2)}%;top:${(y/H*100).toFixed(2)}%`;
+  let lines='',nodes='';
+  units.forEach((u,i)=>{const a=(-90+i*360/units.length)*Math.PI/180,tx=cx+rx*Math.cos(a),ty=cy+ry*Math.sin(a),c=DC[u]||'#334155';
+   const L=by[u].sort((p,q)=>rk(p)-rk(q)||String(p.id).localeCompare(String(q.id)));
+   lines+=`<path class="orb-ln" d="M${cx},${cy} Q${(cx+tx)/2+(ty-cy)*.18},${(cy+ty)/2-(tx-cx)*.18} ${tx},${ty}" stroke="${c}"/>`;
+   const m=L.length,step=Math.min(48,200/Math.max(1,m-1))*Math.PI/180,r=118;
+   const moons=L.map((e,j)=>{const b=a+(j-(m-1)/2)*step,mx=tx+r*Math.cos(b),my=ty+r*.9*Math.sin(b);lines+=`<line class="orb-ml" x1="${tx}" y1="${ty}" x2="${mx}" y2="${my}" stroke="${c}"/>`;
+    return `<button class="orb-m${j===0?' lead':''}" data-a="empView" data-id="${h(e.id)}" data-t="${h(u)}" style="${P(mx,my)};--oc:${c};--d:${(i*0.15+j*0.07).toFixed(2)}s"><span class="orb-av">${ini(e.n)}${j===0?'<i>★</i>':''}</span><b>${h(typeof awNm==='function'?awNm(e):String(e.n).split(' ')[0])}</b><small>${h(e.desig||'')}</small><em>${h(e.id)}</em></button>`}).join('');
+   nodes+=`<div class="orb-t" data-t="${h(u)}" style="${P(tx,ty)};--oc:${c};--d:${(i*0.15).toFixed(2)}s"><span>${ICON[u]||'👥'}</span><b>${h(LBL[u]||u)}</b><small>${m}</small></div>${moons}`});
+  const offices=[...new Set(A0.map(e=>e.city).filter(Boolean))];
+  return `<div class="orb-wrap"><div class="orb-top"><div class="orb-sw"><button class="on" data-a="orgV" data-v="orbit">🪐 Orbit</button><button data-a="orgV" data-v="pods">▦ Teams</button></div><div class="orb-st"><span><b>${A0.length}</b> people</span><span><b>${units.length}</b> teams</span><span><b>${offices.length||1}</b> offices</span></div></div>
+   <div class="orb"><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><defs><radialGradient id="orbG"><stop offset="0" stop-color="#E9C46A" stop-opacity=".35"/><stop offset="1" stop-color="#E9C46A" stop-opacity="0"/></radialGradient></defs>
+    <ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" class="orb-ring"/><ellipse cx="${cx}" cy="${cy}" rx="${rx*.55}" ry="${ry*.55}" class="orb-ring r2"/><circle cx="${cx}" cy="${cy}" r="150" fill="url(#orbG)"/>${lines}</svg>
+    <div class="orb-sun" style="${P(cx,cy)}"><small>Directors</small><div class="orb-dirs"><span title="Darshan Soni · Managing Director"><i>DS</i><b>Darshan Soni</b></span><span title="Meetal Soni · Director"><i>MS</i><b>Meetal Soni</b></span></div></div>
+    ${nodes}</div><p class="og-note">★ = team lead. Hover a team to light it up; tap anyone to open their profile.</p></div>`};
+ pOrg=function(){if((S.orgV||'orbit')==='pods'||isMob())return _podOrg.apply(this,arguments).replace('<div class="og">','<div class="og"><div class="orb-top"><div class="orb-sw"><button data-a="orgV" data-v="orbit">🪐 Orbit</button><button class="on" data-a="orgV" data-v="pods">▦ Teams</button></div></div>');try{_podOrg.apply(this,arguments)}catch(x){}return withActive(orbit)()};
+ A.orgV=e=>{S.orgV=e.dataset.v;render()};
+ document.addEventListener('mouseover',ev=>{const t=ev.target.closest&&ev.target.closest('.orb-t,.orb-m');const o=document.querySelector('.orb');if(!o)return;o.querySelectorAll('.hot').forEach(x=>x.classList.remove('hot'));if(t){o.classList.add('dim');o.querySelectorAll(`[data-t="${CSS.escape(t.dataset.t)}"]`).forEach(x=>x.classList.add('hot'))}else o.classList.remove('dim')});
+ document.head.insertAdjacentHTML('beforeend',`<style>
+ .orb-top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
+ .orb-sw{display:inline-flex;padding:4px;border-radius:12px;background:#EEF2FF;gap:4px}.orb-sw button{border:0;background:none;padding:7px 14px;border-radius:9px;font-weight:700;color:#475569;cursor:pointer}.orb-sw button.on{background:linear-gradient(135deg,#16225A,#2B3C8F);color:#F7E7B4;box-shadow:0 6px 14px -6px rgba(22,34,90,.6)}
+ .orb-st{display:flex;gap:8px}.orb-st span{padding:6px 12px;border-radius:99px;background:#fff;border:1px solid #E0E7FF;font-size:12px;color:#64748B}.orb-st b{color:#16225A;font-size:15px}
+ .orb{position:relative;width:100%;aspect-ratio:1100/720;max-height:calc(100vh - 230px);min-height:560px;border-radius:26px;overflow:hidden;background:radial-gradient(90% 90% at 50% 50%,#1E2B6E 0%,#121B4A 55%,#0A1033 100%);box-shadow:0 24px 60px -24px rgba(10,16,51,.8),inset 0 0 0 1px rgba(233,196,106,.18)}
+ .orb:before{content:'';position:absolute;inset:0;background-image:radial-gradient(1px 1px at 12% 18%,#fff8,transparent),radial-gradient(1px 1px at 82% 22%,#fff6,transparent),radial-gradient(1.5px 1.5px at 66% 78%,#fff7,transparent),radial-gradient(1px 1px at 28% 84%,#fff5,transparent),radial-gradient(1px 1px at 92% 64%,#fff6,transparent),radial-gradient(1px 1px at 6% 56%,#fff5,transparent),radial-gradient(1.2px 1.2px at 44% 8%,#fff6,transparent);pointer-events:none}
+ .orb svg{position:absolute;inset:0;width:100%;height:100%}
+ .orb-ring{fill:none;stroke:rgba(233,196,106,.22);stroke-width:1.2;stroke-dasharray:4 7}.orb-ring.r2{stroke:rgba(199,210,254,.14)}
+ .orb-ln{fill:none;stroke-width:2;opacity:.55;stroke-dasharray:6 8;animation:orbFlow 3s linear infinite}.orb-ml{stroke-width:1.2;opacity:.35}
+ @keyframes orbFlow{to{stroke-dashoffset:-56}}
+ .orb-sun,.orb-t,.orb-m{position:absolute;transform:translate(-50%,-50%)}
+ .orb-sun{display:flex;flex-direction:column;align-items:center;gap:6px;padding:14px 18px;border-radius:24px;background:linear-gradient(160deg,rgba(255,255,255,.14),rgba(255,255,255,.04));border:1px solid rgba(233,196,106,.5);backdrop-filter:blur(8px);box-shadow:0 0 60px rgba(233,196,106,.25)}
+ .orb-sun>small{font-size:10px;letter-spacing:.18em;text-transform:uppercase;color:#E9C46A;font-weight:800}
+ .orb-dirs{display:flex;gap:14px}.orb-dirs span{display:flex;flex-direction:column;align-items:center;gap:5px}.orb-dirs i{font-style:normal;width:56px;height:56px;border-radius:50%;display:grid;place-items:center;font-weight:900;color:#16225A;background:linear-gradient(135deg,#FFF3C4,#C9A24B);box-shadow:0 0 0 3px rgba(233,196,106,.35),0 0 26px rgba(233,196,106,.55);animation:orbPulse 3.2s ease-in-out infinite}
+ .orb-dirs b{font-size:12.5px;color:#fff;font-family:'Playfair Display',Georgia,serif;font-style:italic}
+ @keyframes orbPulse{50%{box-shadow:0 0 0 6px rgba(233,196,106,.15),0 0 40px rgba(233,196,106,.7)}}
+ .orb-t{display:flex;flex-direction:column;align-items:center;justify-content:center;width:96px;height:96px;border-radius:50%;background:radial-gradient(circle at 30% 25%,color-mix(in srgb,var(--oc) 45%,#fff),var(--oc) 70%);color:#fff;box-shadow:0 0 0 5px color-mix(in srgb,var(--oc) 30%,transparent),0 14px 34px -10px var(--oc);animation:orbIn .6s cubic-bezier(.2,.9,.3,1.3) both;animation-delay:var(--d);transition:transform .25s,box-shadow .25s;z-index:2}
+ .orb-t span{font-size:22px;line-height:1}.orb-t b{font-size:12.5px;margin-top:3px;text-align:center;line-height:1.1}.orb-t small{position:absolute;top:-4px;right:-2px;background:#fff;color:var(--oc);font-weight:900;font-size:11px;border-radius:99px;padding:2px 7px;box-shadow:0 4px 10px rgba(0,0,0,.3)}
+ .orb-m{display:flex;flex-direction:column;align-items:center;gap:2px;border:0;background:none;cursor:pointer;color:#fff;width:96px;animation:orbIn .6s cubic-bezier(.2,.9,.3,1.3) both;animation-delay:var(--d);transition:transform .2s;z-index:3}
+ .orb-av{position:relative;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:800;background:linear-gradient(135deg,color-mix(in srgb,var(--oc) 55%,#fff),var(--oc));box-shadow:0 0 0 2px rgba(255,255,255,.85),0 6px 16px -4px var(--oc)}
+ .orb-m.lead .orb-av{width:44px;height:44px;box-shadow:0 0 0 2.5px #E9C46A,0 0 18px rgba(233,196,106,.6)}.orb-av i{position:absolute;top:-7px;right:-7px;font-style:normal;font-size:12px;color:#E9C46A;text-shadow:0 0 6px rgba(0,0,0,.6)}
+ .orb-m b{font-size:11.5px;text-shadow:0 1px 4px rgba(0,0,0,.6)}.orb-m small{font-size:9.5px;color:#C7D2FE;max-width:96px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:0;transition:opacity .2s}.orb-m em{font-style:normal;font-size:9px;color:#E9C46A;opacity:0;transition:opacity .2s}
+ .orb-m:hover{transform:translate(-50%,-50%) scale(1.25);z-index:9}.orb-m:hover small,.orb-m:hover em,.orb-m.hot small{opacity:1}
+ .orb-t:hover{transform:translate(-50%,-50%) scale(1.08)}
+ .orb.dim .orb-t,.orb.dim .orb-m{opacity:.28;filter:saturate(.5)}.orb.dim .hot{opacity:1!important;filter:none!important}.orb.dim .orb-t.hot{box-shadow:0 0 0 8px color-mix(in srgb,var(--oc) 40%,transparent),0 0 40px var(--oc)}
+ .orb-t,.orb-m{transition:transform .2s,opacity .25s,filter .25s,box-shadow .25s}
+ @keyframes orbIn{from{opacity:0;transform:translate(-50%,-50%) scale(.3)}}
+ </style>`)}
 /* ===================== Exit plan (Darshan, 18 Dec) =====================
    When someone leaves, their work is settled BEFORE the login is switched off — the same way as a leave plan.
    Employee Master → Status → "Exited" opens the Exit plan when the person still has work:
