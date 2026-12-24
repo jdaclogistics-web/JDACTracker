@@ -2331,6 +2331,7 @@ async function runMigrations(env) {
   // 22 Dec (Darshan): Nayan works at Pune HO, not Pune Camp
   // 23 Dec (Darshan): a second mobile number per employee — either number (or the User ID) logs in
   if (!(await done('mig_phone2_23dec'))) { try { await env.DB.prepare('ALTER TABLE employees ADD COLUMN phone2 TEXT').run() } catch (e) {} await mark('mig_phone2_23dec'); dropCache() }
+  if (!(await done('mig_zubair_camp_24dec'))) { try { await env.DB.prepare("UPDATE employees SET work_location = 'Pune Camp' WHERE name LIKE 'Zubair%' AND active = 1").run(); await mark('mig_zubair_camp_24dec'); dropCache() } catch (e) { console.error('zubair loc', e?.message) } }
   if (!(await done('mig_nayan_pune_ho_22dec'))) { try { await env.DB.prepare("UPDATE employees SET work_location = 'Pune HO' WHERE name LIKE 'Nayan%' AND active = 1").run(); await mark('mig_nayan_pune_ho_22dec'); dropCache() } catch (e) { console.error('nayan loc', e?.message) } }
   if (!(await done('mig_kyc_doc_task_18dec'))) { try { if (await seedKycDocTask18Dec(env, legacyPut, nowIso)) { await mark('mig_kyc_doc_task_18dec'); dropCache() } } catch (e) { console.error('kyc task', e?.message) } }
   if (!(await done('mig_cse_notes_16dec'))) { try { if (await cseNotes16Dec(env)) { await mark('mig_cse_notes_16dec'); dropCache() } } catch (e) { console.error('cse notes', e?.message) } }
