@@ -4138,3 +4138,20 @@ export async function delhiveryLp24Dec(env, legacyPut, nowIso) {
   for (const e of [own, ...W]) if (!da || e.id !== da.id) await pushNewTask(env, { title, due: '2026-12-27', assignee_emp: e.id, id: 'm24-delhivery-lp' }, 'Darshan sir')
   return true
 }
+
+// 25 Dec (Darshan): recover payments — Punji Distributor, RN Distributor, Fruitos (Satara jam manufacturer): payment, case, MSME + GST — first week of January
+export async function recovery25Dec(env, legacyPut, nowIso) {
+  const DB = env.DB
+  if (await DB.prepare("SELECT 1 AS x FROM legacy_records WHERE tbl = 'tasks' AND json_extract(data, '$.cid') = 'm25-recovery'").first()) return true
+  const da = await DB.prepare("SELECT id, legacy_id FROM employees WHERE active = 1 AND (role = 'boss' OR name LIKE 'Darshan%') ORDER BY CASE WHEN role = 'boss' THEN 0 ELSE 1 END LIMIT 1").first()
+  if (!da) return false
+  const title = 'Recover payments: Punji Distributor, RN Distributor, Fruitos (Satara jam) — payment, case, MSME + GST'
+  const notes = 'Darshan sir (25 Dec): get our payment from these three — Punji Distributor, RN Distributor and Fruitos (jam manufacturer, Satara). Due first week of January.\n\n' +
+    'For each one:\n1. Final statement of what is due (invoices, dates, amounts) — last reminder for payment.\n2. If not paid: file a case against them (legal notice first, then the case).\n3. File the MSME complaint (MSME Samadhaan — delayed payment to a registered MSME).\n4. GST: file / check the GST returns for these invoices (what is reported and the GST to claim or reverse on the unpaid bills).'
+  const id = await legacyPut(env, 'tasks', { title, status: 'To do', type: 'One-time', priority: 'High', start: '2026-12-26', due: '2027-01-07', notes, assigneeId: da.legacy_id ?? null, assignee_emp: da.id, cid: 'm25-recovery', tags: ['Recovery', 'Legal', 'Accounts'],
+    jp: { co: 'gb', by: 'darshan', o: 'darshan', st: 'To do', tags: ['Recovery', 'Legal', 'Accounts'] }, createdAt: nowIso(), createdBy_name: 'Darshan Soni' })
+  const S = []
+  for (const p of ['Punji Distributor', 'RN Distributor', 'Fruitos (Satara)']) S.push(['' + p + ': get the payment — final statement + last reminder', '2027-01-03'], [p + ': file the case (legal notice → case)', '2027-01-07'], [p + ': file the MSME complaint + GST returns', '2027-01-07'])
+  for (let k = 0; k < S.length; k++) await legacyPut(env, 'task_checklist', { taskId: id, title: S[k][0], done: 0, pos: k, due: S[k][1], assignee_emp: da.id, createdAt: nowIso() })
+  return true
+}
