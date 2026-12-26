@@ -4389,3 +4389,28 @@ export async function rzpSmsOff26Dec(env, legacyPut, nowIso) {
   if (ny) await pushNewTask(env, { title, due: '2026-12-26', assignee_emp: ny.id, id: 'm26-rzp-smsoff' }, 'Darshan sir')
   return true
 }
+
+// 26 Dec (Darshan): jdac.in booking — attach the invoice and every detail is read and linked to the right boxes (Nayan + Darshan, Monday)
+export async function invoiceAuto26Dec(env, legacyPut, nowIso) {
+  const DB = env.DB
+  if (await DB.prepare("SELECT 1 AS x FROM legacy_records WHERE tbl = 'tasks' AND json_extract(data, '$.cid') = 'm26-invoice-auto'").first()) return true
+  const emp = (q) => DB.prepare('SELECT id, legacy_id FROM employees WHERE active = 1 AND name LIKE ? ORDER BY id LIMIT 1').bind(q).first()
+  const ny = await emp('Nayan%'), da = await DB.prepare("SELECT id, legacy_id FROM employees WHERE active = 1 AND (role = 'boss' OR name LIKE 'Darshan%') ORDER BY CASE WHEN role = 'boss' THEN 0 ELSE 1 END LIMIT 1").first()
+  const own = ny || da; if (!own) return false
+  const title = 'jdac.in booking: attach the invoice → all details filled in automatically and linked to the right boxes'
+  const id = await legacyPut(env, 'tasks', { title, status: 'To do', type: 'One-time', priority: 'High', start: '2026-12-28', due: '2026-12-28',
+    notes: 'Darshan sir (26 Dec): in the jdac.in panel, while booking, when the invoice is attached, every detail should be read from it automatically and linked to the correct boxes — no typing again.',
+    assigneeId: own.legacy_id ?? null, assignee_emp: own.id, cid: 'm26-invoice-auto', tags: [{ n: 'Tech', c: '#24408E' }],
+    jp: { co: 'log', by: 'darshan', o: ny ? 'nayan' : 'darshan', cc: ['darshan'], st: 'To do', tags: ['Tech'], withEmp: da && da.id !== own.id ? [da.id] : [] }, createdAt: nowIso(), createdBy_name: 'Darshan Soni' })
+  const steps = [
+    'Invoice upload in the booking form (PDF / photo)',
+    'Read the invoice automatically: invoice no., date, value, GSTIN, consignor / consignee, items, quantities, E-way bill no.',
+    'Fill these into the booking fields by themselves (editable before booking)',
+    'Link the invoice items to the correct boxes (which items go in which box; box count matches)',
+    'Send the invoice details with the booking to the carrier API',
+    'Test with 3 real invoices with Darshan sir and close',
+  ]
+  for (let k = 0; k < steps.length; k++) await legacyPut(env, 'task_checklist', { taskId: id, title: steps[k], done: 0, pos: k, due: '2026-12-28', assignee_emp: (k === 5 && da ? da : own).id, createdAt: nowIso() })
+  if (ny) await pushNewTask(env, { title, due: '2026-12-28', assignee_emp: ny.id, id: 'm26-invoice-auto' }, 'Darshan sir')
+  return true
+}
