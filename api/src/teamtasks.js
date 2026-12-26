@@ -4223,3 +4223,62 @@ export async function bigshipServices26Dec(env, legacyPut, nowIso) {
   for (const e of W) await pushNewTask(env, { title, due: D, assignee_emp: e.id, id: CID }, 'Darshan sir')
   return true
 }
+
+// 26 Dec (Darshan): project "Mission: 60-second booking" — plan → build → test → campaign. Everything starts with Darshan sir as owner
+// (no alerts to staff); he assigns each task from the Tracker once the plan is locked. Suggested person is in each task's notes.
+export async function mission60_26Dec(env, legacyPut, nowIso) {
+  const DB = env.DB, PJ = 'pj_book60'
+  const da = await DB.prepare("SELECT id, legacy_id FROM employees WHERE active = 1 AND (role = 'boss' OR name LIKE 'Darshan%') ORDER BY CASE WHEN role = 'boss' THEN 0 ELSE 1 END LIMIT 1").first()
+  if (!da) return false
+  const { results: P } = await DB.prepare("SELECT legacy_id, data FROM legacy_records WHERE tbl = 'projects'").all()
+  const L = P.map((r) => ({ rid: r.legacy_id, d: JSON.parse(r.data) })).filter((x) => !/archiv|closed/i.test(String(x.d.status || '')) && !x.d.mergedInto)
+  const team = (re) => L.find((x) => re.test(String(x.d.name || '').trim())), pid = (x) => (x ? (Number(x.rid) || x.rid) : null)
+  const adm = team(/^admin/i), it = team(/xenmag|^it\b|it team/i), cse = team(/^cse/i), mkt = team(/^(marketing|smm)/i)
+  const r = await DB.prepare("SELECT data FROM legacy_records WHERE tbl = 'team_settings' AND legacy_id = 'main'").first(); if (!r) return false
+  const cur = JSON.parse(r.data); cur.tkProj = Array.isArray(cur.tkProj) ? cur.tkProj : []
+  if (!cur.tkProj.some((x) => x.id === PJ)) {
+    const tms = [adm, it, cse, mkt].filter(Boolean).map((x) => String(x.rid))
+    cur.tkProj.push({ id: PJ, by: 'darshan', at: '2026-12-26', n: 'Mission: 60-second booking', team: tms[0] || '', teams: tms, co: 'log', st: 'Active', due: '2026-12-31', ownEmp: da.id,
+      goal: 'A customer compares 100+ transporters, books in 60 seconds with a full pickup address, completes KYC and pays, without a CSE chasing him. Genuine orders only. Live and tested by 31 Dec, then the campaign.' })
+    cur.updatedAt = nowIso(); cur.updatedBy = 'Darshan Soni'
+    await DB.prepare("UPDATE legacy_records SET data = ? WHERE tbl = 'team_settings' AND legacy_id = 'main'").bind(JSON.stringify(cur)).run()
+  }
+  const mk = async ({ cid, title, tm, start, due, pri = 'High', notes, tags, dep = [], subs }) => {
+    if (await DB.prepare("SELECT 1 AS x FROM legacy_records WHERE tbl = 'tasks' AND json_extract(data, '$.cid') = ?").bind(cid).first()) return
+    const id = await legacyPut(env, 'tasks', { title, status: 'To do', type: 'One-time', priority: pri, start, due, notes, projectId: pid(tm || adm), assigneeId: da.legacy_id ?? null, assignee_emp: da.id, cid,
+      jp: { co: 'log', pj: PJ, by: 'darshan', o: 'darshan', st: 'To do', tags, with: [], withEmp: [], ...(dep.length ? { dep } : {}) }, createdAt: nowIso(), createdBy_name: 'Darshan Soni' })
+    for (let k = 0; k < subs.length; k++) await legacyPut(env, 'task_checklist', { taskId: id, title: subs[k][0], done: 0, pos: k, due: subs[k][1] || due, assignee_emp: da.id, createdAt: nowIso() })
+  }
+  const D26 = '2026-12-26', D28 = '2026-12-28', D29 = '2026-12-29', D30 = '2026-12-30', D31 = '2026-12-31'
+  await mk({ cid: 'ms60-plan', title: 'Plan: lock the rules for the 60-second booking', tm: adm, start: D26, due: D28, pri: 'Urgent', tags: ['Mission', 'Plan'],
+    notes: 'Do this first. The other tasks wait for it.\n\nThe problem: people booked only as a trial, because nothing asked for a proper pickup address or KYC.\n\n' +
+      'The idea: booking stays 60 seconds, but the carrier is sent for pickup only when the order is confirmed.\n\nA confirmed order = mobile OTP + full pickup address + KYC done.\nA genuine order = confirmed + picked up + paid.\n\n' +
+      'Customer journey:\n• Compare rates and pick a transporter\n• Add details: invoice photo or type them, with the full pickup address\n• Choose prepaid or pay after pickup, then OTP\n• KYC on the next screen, one ID, one time\n• Pickup is booked with the carrier\n• Payment link goes by itself after pickup\n\n' +
+      'Tick each decision below, then open the other tasks and assign them.',
+    subs: [['Decide the 5%: prepaid gets 5% off, or pay after pickup costs 5% more', D26], ['Decide the KYC rule: pickup only after KYC, and cancel the booking if not done in how many hours', D26],
+      ['Decide who checks the KYC (any one ID: Aadhaar, PAN or GST, as agreed on 17 Dec)', D26], ['Confirm unpaid orders: reminders at 6, 12 and 24 hours, then hold; decide when to call it back', D26],
+      ['Decide the pass mark for the campaign and the test budget', D28], ['Assign the other tasks in this project', D28]] })
+  await mk({ cid: 'ms60-page', title: 'Booking page: full pickup address, invoice photo, and two ways to pay', tm: it, start: D28, due: D30, pri: 'Urgent', tags: ['Mission', 'JDAC.in'], dep: ['ms60-plan'],
+    notes: 'Suggested person: Nayan. Improve the current Shipment Booking on jdac.in; do not build a second booking system.\n\nSeen on the page on 26 Dec:\n• The first form asks only for city or pincode, not the full pickup address.\n• A guide pop-up covers the form when the page opens.\n• Prepaid, pay after pickup and KYC are not mentioned near the form.\n• One place says 100+ carriers, another says 12. Show one true number.\n\n' +
+      'Pickup address must have: shop / building, area, landmark, pincode, contact name, mobile and pickup time.\n\nInvoice photo: the customer clicks the invoice, the page reads sender, receiver, item, value, boxes and weight, and he only fills what is missing. He must check and confirm the details before booking. If this is not ready by 30 Dec, go live with typing and add the photo next.\n\n' +
+      'The item name must be the actual goods, never just "goods".\n\nDone when: a new customer books on a phone in about 60 seconds with a complete address.',
+    subs: [['Clean page for ads: rates and booking first, no pop-up', D28], ['Full pickup address: required fields + map location', D28], ['Two payment options with the 5% shown clearly', D29], ['OTP, then "Booking received: complete KYC to confirm pickup"', D29],
+      ['Invoice photo reads the details, customer confirms', D30], ['Track each step: rate checked, details added, OTP, KYC done, picked up, paid', D30]] })
+  await mk({ cid: 'ms60-kyc-pay', title: 'KYC and payment run by themselves: links, reminders, pickup only after KYC', tm: it, start: D28, due: D30, pri: 'Urgent', tags: ['Mission', 'KYC', 'Payment'], dep: ['ms60-plan'],
+    notes: 'Suggested person: Krisam. This is what removes the CSE from the chasing.\n\nKYC: shown on the screen right after booking, and sent by SMS and email. One ID, one time, free. When KYC is done, the pickup is booked with the carrier by itself. No KYC = no pickup.\n\n' +
+      'Payment:\n• Prepaid: paid at booking.\n• Pay after pickup: when the carrier marks it picked up, the payment link goes by itself. Reminders at 6, 12 and 24 hours. Unpaid = shipment on hold.\n\n' +
+      'Check first:\n• New SMS messages need approved templates. Apply on 28 Dec.\n• Our WhatsApp API is tied to Superfone, so automatic WhatsApp is not possible yet. Use SMS, email and an AI call.\n• The payment message must show only the amount and booking number, never our rates (see the Razorpay task).\n\n' +
+      'Done when: one test order goes from booking to KYC to pickup to payment without anyone calling the customer.',
+    subs: [['Apply for the SMS templates: KYC link, reminder, payment link', D28], ['KYC screen after booking + the same link by SMS and email', D28], ['KYC reminders, then auto-cancel as per the plan', D29], ['Pickup request goes to the carrier only after KYC', D29],
+      ['Picked up → payment link → reminders → hold if unpaid', D30], ['Returning customer: KYC already done, no second KYC', D30]] })
+  await mk({ cid: 'ms60-videos', title: 'Videos and winning ads: same promise, new link to the booking page', tm: mkt, start: D28, due: D30, tags: ['Mission', 'Video', 'Meta ads'], dep: ['ms60-plan'],
+    notes: 'Suggested people: Swapnil (videos) and Om Parvate (ads).\n\nOne promise in every video: compare 100+ transporters, book in 60 seconds, pay after pickup. Say clearly that a one-time KYC is needed, so trial bookings drop.\n\nUse the ads that already win: keep the video, change only the button link to the new page. Change the link only after the test task passes.',
+    subs: [['List the winning ads from the last campaigns', D28], ['Scripts for the new videos: compare, 60 seconds, pay after pickup, invoice photo', D28], ['Shoot and edit', D30], ['Ads prepared with the new link, kept off until the test passes', D30]] })
+  await mk({ cid: 'ms60-test', title: 'Test: real bookings from start to payment before any ad money', tm: cse, start: D30, due: D31, pri: 'Urgent', tags: ['Mission', 'Testing'], dep: ['ms60-page', 'ms60-kyc-pay'],
+    notes: 'Suggested people: Mohin and Nameera. Write every problem in this task\'s chat with a screenshot.\n\nTest on normal phones with mobile data, not only on the office laptop. Cancel test pickups before the carrier comes.\n\nDone when: every check below passes and Darshan sir says go.',
+    subs: [['10 full bookings on different phones: time each one', D30], ['Prepaid booking: paid, KYC, pickup booked', D30], ['Pay after pickup booking: KYC, pickup, payment link, reminder', D30], ['Booking without KYC: no pickup goes to the carrier', D30], ['Wrong or half address is stopped', D30], ['5 invoice photos: are the details right?', D31], ['Darshan sir approves: ready for the campaign', D31]] })
+  await mk({ cid: 'ms60-campaign', title: 'Campaign: small test first, then the good budget', tm: mkt, start: D31, due: D31, tags: ['Mission', 'Meta ads', 'Campaign'], dep: ['ms60-test', 'ms60-videos'],
+    notes: 'Suggested person: Om Parvate.\n\nStart small. Raise the budget only when the pass mark from the Plan task is met.\n\nTell Meta to find people who complete KYC or pay, not people who only click or check rates. That is what brings genuine orders.\n\nWatch every day: ad spend, rates checked, bookings, KYC done, picked up, paid, cost per paid order.',
+    subs: [['Meta tracks KYC done and paid as the result', D31], ['Test campaign live with the small budget', D31], ['Winning ads: button link changed to this page', D31], ['Daily numbers to Darshan sir: booked, KYC done, picked up, paid, cost per paid order', D31], ['Raise the budget only when the pass mark is met', D31]] })
+  return true
+}
