@@ -4193,3 +4193,33 @@ export async function cseToday26DecFix(env) {
   await env.DB.prepare("UPDATE legacy_records SET data = ? WHERE tbl = 'tasks' AND legacy_id = ?").bind(JSON.stringify(d), r.legacy_id).run()
   return true
 }
+
+// 26 Dec (Darshan): BigShip API — check hyperlocal, and To Pay + Third Party in PTL (B2B) booking, for jdac.in (Darshan, Nayan, Krisam)
+export async function bigshipServices26Dec(env, legacyPut, nowIso) {
+  const DB = env.DB, CID = 'm26-bigship-services'
+  if (await DB.prepare("SELECT 1 AS x FROM legacy_records WHERE tbl = 'tasks' AND json_extract(data, '$.cid') = ?").bind(CID).first()) return true
+  const emp = (q) => DB.prepare('SELECT id, legacy_id FROM employees WHERE active = 1 AND name LIKE ? ORDER BY id LIMIT 1').bind(q).first()
+  const da = await DB.prepare("SELECT id, legacy_id FROM employees WHERE active = 1 AND (role = 'boss' OR name LIKE 'Darshan%') ORDER BY CASE WHEN role = 'boss' THEN 0 ELSE 1 END LIMIT 1").first()
+  if (!da) return false
+  const ny = await emp('Nayan%'), kr = await emp('Krisam%')
+  const { results: P } = await DB.prepare("SELECT legacy_id, data FROM legacy_records WHERE tbl = 'projects'").all()
+  const it = P.map((r) => ({ rid: r.legacy_id, d: JSON.parse(r.data) })).filter((x) => !/archiv|closed/i.test(String(x.d.status || '')) && !x.d.mergedInto).find((x) => /xenmag|^it\b|it team/i.test(String(x.d.name || '').trim()))
+  const S0 = '2026-12-28', D = '2026-12-29', title = 'BigShip API: check hyperlocal, and To Pay + Third Party in PTL booking, for jdac.in'
+  const notes = 'BigShip offers services that jdac.in does not have yet. Check if we can take them from the BigShip API and give them to our customers on our website.\n\n' +
+    '1. Hyperlocal (same-city delivery)\n• Can we start it on jdac.in through the BigShip API?\n• Public API notes list "hyperlocal" as its own shipment type. It needs the map location (latitude / longitude) of pickup and delivery, and a package type.\n• To check: which cities are live (Pune, Mumbai, Goa, Delhi), our rates, and if the rate can be shown before the order is created.\n\n' +
+    '2. PTL (B2B) booking: To Pay and Third Party\n• To Pay = the receiver pays the freight at delivery. Third Party = someone other than the sender or receiver pays.\n• Public API notes list payment modes 1 Prepaid, 2 COD, 3 To Pay. Third Party is not listed there, so ask BigShip.\n• To check: which carriers and pincodes allow it, the extra charge, how BigShip pays us our margin on To Pay, and who pays if the receiver refuses.\n\n' +
+    'Confirm everything on our own BigShip account: the API notes above are from a public developer page, not from BigShip.\n\nDone when: Darshan sir has a clear yes / no for each service, with cost, margin and the days needed to put it live.\n\nWho: Darshan, Nayan, Krisam'
+  const W = [ny, kr].filter(Boolean)
+  const tid = await legacyPut(env, 'tasks', { title, status: 'To do', type: 'One-time', priority: 'High', start: S0, due: D, notes,
+    projectId: it ? (Number(it.rid) || it.rid) : null, assigneeId: da.legacy_id ?? null, assignee_emp: da.id, cid: CID,
+    jp: { co: 'log', by: 'darshan', o: 'darshan', st: 'To do', tags: ['BigShip', 'API', 'JDAC.in'], with: ['nayan', 'krishna'], withEmp: W.map((e) => e.id) }, createdAt: nowIso(), createdBy_name: 'Darshan Soni' })
+  const C = [['Ask BigShip (Ashish Rawat): are hyperlocal, To Pay and Third Party open on our account and in the API? Get the documents', S0, da],
+    ['Hyperlocal: test in the API — cities, rates, booking, tracking', S0, ny],
+    ['To Pay in PTL: test in the API — carriers, pincodes, extra charge', S0, kr],
+    ['Third Party in PTL: is it in the API, and how is it billed', S0, kr],
+    ['Settle the money side: our margin on To Pay, and who pays if the receiver refuses', D, da],
+    ['Yes / no for each service, with days needed to put it live on jdac.in', D, ny]]
+  for (let k = 0; k < C.length; k++) await legacyPut(env, 'task_checklist', { taskId: tid, title: C[k][0], done: 0, pos: k, due: C[k][1], assignee_emp: (C[k][2] || da).id, createdAt: nowIso() })
+  for (const e of W) await pushNewTask(env, { title, due: D, assignee_emp: e.id, id: CID }, 'Darshan sir')
+  return true
+}
