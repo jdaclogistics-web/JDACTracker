@@ -14,6 +14,7 @@ import { DESK_TABLES, migrateDesks, registerDesks, seedHrOnboardForm, seedHrComp
 import { registerIt } from './it.js'
 import { registerGdrive } from './gdrive.js'
 import { savePushToken, pushToEmployees, pushNewTask } from './push.js'
+import { registerBrief, runDigests } from './brief.js'
 import { registerEncRead, logErr } from './encread.js'
 import { cseNotes16Dec, seedKycDocTask18Dec } from './csenotes.js'
 import { vapidKeys, inboxList, inboxSeen } from './webpush.js'
@@ -1355,6 +1356,7 @@ registerOrders(on, { authUser, json, body, HttpError, ADMIN_ROLES })
 registerTrips(on, { authUser, needAdmin, json, body, bad, audit, HttpError })
 registerIt(on, { json, body, bad, HttpError, audit, ADMIN_ROLES, hashPassword, verifyPassword, signToken, verifyToken, nowIso, istDate, TOKEN_DAYS })
 registerTeamTasks(on, { json, body, bad, HttpError, ADMIN_ROLES, verifyToken, nowIso, legacyPut, dropCache, audit })
+registerBrief(on, { json, body, bad, HttpError, authUser, nowIso, dropCache })
 registerPChat(on, { json, body, bad, HttpError, ADMIN_ROLES, verifyToken })
 registerLeads(on, { json, body, bad, HttpError, authUser, needAdmin })
 registerGdrive(on, { json, body, HttpError, authUser })
@@ -1517,6 +1519,7 @@ export async function runCron(env) {
   const today = istDate()
   try { await syncReturnsSheet(env, legacyPut, nowIso, today) } catch (e) { console.error('returns sheet', e?.message) }
   try { await repeatSweep(env, legacyPut, nowIso, today, pushNewTask) } catch (e) { console.error('repeat sweep', e?.message) }
+  try { await runDigests(env) } catch (e) { console.error('digests', e?.message) }
   try { await pollMetaLeads(env) } catch (e) { console.error('meta leads', e?.message) }
   try { await leadSummary(env, istDate()) } catch (e) { console.error('lead summary', e?.message) }
   try { await monthlyPayrollTasks(env, legacyPut, nowIso, today) } catch (e) { console.error('payroll tasks', e?.message) }

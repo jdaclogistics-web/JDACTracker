@@ -27,6 +27,26 @@ async function tasksVer(env) {
   } catch { return null }
 }
 const TT_CACHE = {}
+// 26 Dec (Darshan): a task given to people rings each of their phones, and the giver gets a "sent to …" confirmation
+// saying who has the app with alerts on (📱) and who does not (only sees it when they open the app).
+async function notifyTasks(env, alerts, w, myId) {
+  const ids = [...new Set(alerts.flatMap((a) => a.to))]; if (!ids.length) return []
+  const ph = ids.map(() => '?').join(',')
+  const { results: E } = await env.DB.prepare(`SELECT id, name FROM employees WHERE id IN (${ph})`).bind(...ids).all()
+  let withApp = new Set(); try { withApp = new Set((await env.DB.prepare(`SELECT DISTINCT emp_id FROM push_tokens WHERE emp_id IN (${ph})`).bind(...ids).all()).results.map((x) => x.emp_id)) } catch { /* */ }
+  const nm = (id) => { const e = E.find((x) => x.id === id); return e ? String(e.name).trim().split(/\s+/)[0] : 'someone' }
+  const by = w.me && /^\W*darshan/i.test(String(w.me.name || '')) ? 'Darshan sir' : (w.name || 'JDAC')
+  const out = []
+  for (const a of alerts) {
+    const t = a.t, due = t.due ? ` · due ${String(t.due).slice(8, 10)}/${String(t.due).slice(5, 7)}` : '', pri = /urgent|high/i.test(String(t.priority || '')) ? '🔴 ' : ''
+    await pushToEmployees(env, a.to, { title: `${pri}📌 ${a.isNew ? 'New task' : 'Task added for you'} from ${by}`, body: `${t.title || 'Task'}${due}`, data: { tab: 'tasks', taskId: String(t.cid || t.id || '') }, tag: 'task-' + String(t.cid || t.id || '') })
+    const list = a.to.map((id) => ({ id, name: nm(id), app: withApp.has(id) }))
+    out.push({ cid: String(t.cid || ''), title: String(t.title || '').slice(0, 80), to: list })
+    if (myId) await pushToEmployees(env, [myId], { title: `✅ Sent: ${String(t.title || 'Task').slice(0, 70)}`, body: list.map((x) => `${x.name} ${x.app ? '📱 notified' : '— no app alerts'}`).join(' · '), data: { tab: 'tasks', taskId: String(t.cid || t.id || ''), noInbox: true }, tag: 'sent-' + String(t.cid || t.id || '') })
+  }
+  return out
+}
+
 export function registerTeamTasks(on, X) {
   const { json, body, bad, HttpError, ADMIN_ROLES, verifyToken, nowIso, legacyPut, dropCache, audit } = X
   async function who(env, req) {
@@ -247,11 +267,15 @@ export function registerTeamTasks(on, X) {
         if (DONE.test(String(nd.status)) && !cur.closedAt) nd.closedAt = nowIso()
         if (!DONE.test(String(nd.status))) nd.closedAt = null
         await env.DB.prepare("UPDATE legacy_records SET data = ? WHERE tbl = 'tasks' AND legacy_id = ?").bind(JSON.stringify(nd), rid).run()
-        if (nd.assignee_emp != null && Number(nd.assignee_emp) !== Number(cur.assignee_emp) && Number(nd.assignee_emp) !== Number(myId) && !DONE.test(String(nd.status))) alerts.push(nd)
+        if (!DONE.test(String(nd.status))) { // 26 Dec: tell every person newly put on the task (owner or added with them)
+          const was = new Set([cur.assignee_emp, ...(((cur.jp || {}).withEmp) || [])].filter((x) => x != null).map(Number))
+          const to = [nd.assignee_emp, ...(((nd.jp || {}).withEmp) || [])].filter((x) => x != null).map(Number).filter((x) => !was.has(x) && x !== Number(myId))
+          if (to.length) alerts.push({ t: nd, to: [...new Set(to)], isNew: false }) }
       } else {
         rid = await legacyPut(env, 'tasks', { ...clean, createdAt: nowIso(), createdBy_name: w.name, ...(DONE.test(String(clean.status)) ? { closedAt: nowIso() } : {}) }); tid = rid
         all.push({ ...clean, id: rid, _rid: rid })
-        if (clean.assignee_emp != null && Number(clean.assignee_emp) !== Number(myId) && !DONE.test(String(clean.status))) alerts.push({ ...clean, id: rid })
+        if (!DONE.test(String(clean.status))) { const to = [clean.assignee_emp, ...(((clean.jp || {}).withEmp) || [])].filter((x) => x != null).map(Number).filter((x) => x !== Number(myId))
+          if (to.length) alerts.push({ t: { ...clean, id: rid }, to: [...new Set(to)], isNew: true }) }
       }
       if (Array.isArray(it.checklist)) {
         // keep a subtask's date / person when an older app sends only title + done
@@ -273,8 +297,8 @@ export function registerTeamTasks(on, X) {
       out[cid || rid] = rid
     }
     dropCache()
-    for (const t of alerts.slice(0, 20)) await pushNewTask(env, t, w.name)
-    return json({ ok: true, rids: out, now: nowIso(), ...(stale.length ? { stale, reload: true } : {}) })
+    const notified = alerts.length ? await notifyTasks(env, alerts.slice(0, 20), w, myId) : []
+    return json({ ok: true, rids: out, now: nowIso(), ...(notified.length ? { notified } : {}), ...(stale.length ? { stale, reload: true } : {}) })
   })
 
   // New team (project) from JDAC Parent → a real project with members

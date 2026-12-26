@@ -379,4 +379,33 @@ console.log('Orders (GovaaBazaar)')
   ok((await call('POST', '/api/orders-settings', { co: 'rb', clearTest: 1 }, DEV)).data.deleted === 8, 'admin deletes test orders')
   ok(g2.length === 1 && g2[0].total === 999 && g2[0].paid === 1 && g2[0].cust === 'Asha K', 'website order once, paid, right total') }
 
+console.log('Task brief + alerts')
+{ const mk = async (name, phone) => { const c = await call('POST', '/api/admin/employees', { name, phone, password: 'abcdef' }, HR); return { id: c.data.id || (c.data.employee || {}).id, tok: (await call('POST', '/api/login', { username: c.data.username, password: 'abcdef', device_id: 'd-' + phone })).data.token } }
+  const A = await mk('Mohin Brief', '9444444441'), B = await mk('Imran Brief', '9444444442')
+  const me = async (tk) => (await call('GET', '/api/me', null, tk)).data
+  const aid = A.id || (await me(A.tok)).me.id, bid = B.id || (await me(B.tok)).me.id
+  const s = await call('POST', '/api/team/tasks', { tasks: [{ data: { cid: 'kBr1', title: 'Shift ShipMozo to BigShip', status: 'To do', due: istDate(), assignee_emp: aid, jp: { o: 'mohin', withEmp: [bid] } } }] }, HR)
+  ok(s.status === 200 && s.data.notified && s.data.notified[0].to.length === 2, 'new task tells the owner and the people added, and says who was told')
+  const b1 = await call('GET', '/api/tasks/brief', null, B.tok)
+  ok(b1.status === 200 && b1.data.me.today.some((x) => x.t === 'Shift ShipMozo to BigShip') && b1.data.me.fresh.length >= 1 && !b1.data.team, 'person added to a task sees it in today\'s brief; staff get no team view')
+  const hb = await call('GET', '/api/tasks/brief', null, HR)
+  ok(hb.data.top && hb.data.team.some((x) => x.open >= 1), 'Nameera sees who is doing what')
+  const rid = b1.data.me.today.find((x) => x.t === 'Shift ShipMozo to BigShip').rid
+  const mv = await call('POST', '/api/tasks/move', { rid, to: 'tomorrow' }, A.tok)
+  const b2 = await call('GET', '/api/tasks/brief', null, A.tok)
+  ok(mv.status === 200 && !b2.data.me.today.some((x) => x.rid === rid) && b2.data.me.later.some((x) => x.rid === rid), 'end-of-day card moves a task to tomorrow')
+  const C = await mk('Other Staff', '9444444443')
+  ok((await call('POST', '/api/tasks/move', { rid, done: 1 }, C.tok)).status === 403, 'only people on the task can move it')
+  ok((await call('POST', '/api/tasks/move', { rid, done: 1 }, B.tok)).status === 200 && !(await call('GET', '/api/tasks/brief', null, B.tok)).data.me.later.some((x) => x.rid === rid), 'marked done leaves the brief')
+  const av = await call('GET', '/api/admin/app-versions', null, HR)
+  ok(av.status === 200 && av.data.people.some((p) => p.name === 'Mohin Brief' && !p.ok && p.need.includes('Install the phone app')), 'HR desk shows who has no app / old app')
+  ok((await call('GET', '/api/admin/app-versions', null, A.tok)).status === 403, 'staff cannot see app versions')
+  ok((await call('POST', '/api/admin/app-remind', { ids: [aid] }, HR)).status === 200, 'HR sends "please update" reminder')
+  await call('POST', '/api/team/tasks', { tasks: [{ data: { cid: 'kBr2', title: 'Call yesterday AI leads', status: 'To do', due: istDate(), assignee_emp: aid } }] }, HR)
+  const { runDigests } = await import('../src/brief.js')
+  await DB.prepare("DELETE FROM app_settings WHERE key LIKE 'digest_%'").run()
+  const am = await runDigests(env, 'am'), again = await runDigests(env, 'am'), pm = await runDigests(env, 'pm')
+  ok(am && am.people >= 1 && again === undefined && pm && pm.people >= 1, 'morning + evening task alerts go out once a day')
+}
+
 console.log(`\nALL ${pass} CHECKS PASSED`)
