@@ -1092,3 +1092,7 @@ document.head.insertAdjacentHTML('beforeend',`<style>
  .orb3.dim .oc-m,.orb3.dim .oc-p{opacity:.28;filter:saturate(.4)}.orb3.dim .hot{opacity:1!important;filter:none!important}
  .orb3.dim .oc-halo{fill-opacity:.04;stroke-opacity:.2}.orb3.dim .oc-halo.hot{fill-opacity:.22;stroke-opacity:1}
  </style>`)}
+/* 26 Dec (Darshan): Orbit clusters — compact: drawn at a fixed size and scaled down to fit the screen (no longer fills the whole page) */
+{const fit=()=>{const o=document.querySelector('.orb3');if(!o)return;const w=(o.parentElement||document.body).clientWidth||1100,top=o.getBoundingClientRect().top+scrollY,z=Math.max(.45,Math.min(.68,w/1100,(innerHeight-Math.min(top,320)-50)/880));o.style.zoom=z};
+ const _r=render;render=function(){const x=_r.apply(this,arguments);try{fit()}catch(e){}return x};addEventListener('resize',()=>{try{fit()}catch(e){}});
+ document.head.insertAdjacentHTML('beforeend',`<style>.orb.orb3{width:1100px;height:880px;aspect-ratio:auto;min-height:0;margin:0 auto}.orb-wrap .og-note{text-align:center}</style>`)}
