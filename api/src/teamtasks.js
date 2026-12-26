@@ -4187,9 +4187,9 @@ export async function cseToday26Dec(env, legacyPut, nowIso) {
 
 // 26 Dec: drop an unconfirmed line from the ShipMozo→BigShip task notes
 export async function cseToday26DecFix(env) {
-  const r = await env.DB.prepare("SELECT id, data FROM legacy_records WHERE tbl = 'tasks' AND json_extract(data, '$.cid') = 'm26-shipmozo-bigship'").first()
+  const r = await env.DB.prepare("SELECT legacy_id, data FROM legacy_records WHERE tbl = 'tasks' AND json_extract(data, '$.cid') = 'm26-shipmozo-bigship'").first()
   if (!r) return false
   const d = JSON.parse(r.data); d.notes = String(d.notes || '').replace(' (B2B rates + KYC already done on BigShip)', '')
-  await env.DB.prepare('UPDATE legacy_records SET data = ? WHERE id = ?').bind(JSON.stringify(d), r.id).run()
+  await env.DB.prepare('UPDATE legacy_records SET data = ? WHERE tbl = 'tasks' AND legacy_id = ?').bind(JSON.stringify(d), r.legacy_id).run()
   return true
 }
