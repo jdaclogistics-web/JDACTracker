@@ -4355,3 +4355,19 @@ export async function adminBooking26Dec(env, legacyPut, nowIso) {
   if (ny) await pushNewTask(env, { title, due: '2026-12-28', assignee_emp: ny.id, id: 'm26-adminbook' }, 'Darshan sir')
   return true
 }
+
+// 26 Dec (Darshan): Monday — BigShip to switch off the OTP for adding / receiving a warehouse address in their panel (Ashish, WhatsApp)
+export async function bigshipOtp26Dec(env, legacyPut, nowIso) {
+  const DB = env.DB
+  if (await DB.prepare("SELECT 1 AS x FROM legacy_records WHERE tbl = 'tasks' AND json_extract(data, '$.cid') = 'm26-bigship-otp'").first()) return true
+  const da = await DB.prepare("SELECT id, legacy_id FROM employees WHERE active = 1 AND (role = 'boss' OR name LIKE 'Darshan%') ORDER BY CASE WHEN role = 'boss' THEN 0 ELSE 1 END LIMIT 1").first()
+  if (!da) return false
+  const title = 'BigShip: get the warehouse-address OTP switched off in their panel — follow up with Ashish on WhatsApp'
+  const id = await legacyPut(env, 'tasks', { title, status: 'To do', type: 'One-time', priority: 'High', start: '2026-12-28', due: '2026-12-28',
+    notes: 'Darshan sir (26 Dec): already spoke to Ashish (BigShip). He said it will be done from Monday morning. On Monday check whether the OTP for adding / receiving the warehouse address is off in the BigShip panel; if not, message Ashish on WhatsApp.',
+    assigneeId: da.legacy_id ?? null, assignee_emp: da.id, cid: 'm26-bigship-otp', tags: [{ n: 'BigShip', c: '#24408E' }],
+    jp: { co: 'log', by: 'darshan', o: 'darshan', cc: [], st: 'To do', tags: ['BigShip'], withEmp: [] }, createdAt: nowIso(), createdBy_name: 'Darshan Soni' })
+  const steps = ['Monday morning: open the BigShip panel and add a warehouse address — does it still ask for an OTP?', 'If the OTP is still there, WhatsApp Ashish and get it switched off', 'Confirm it is done and close']
+  for (let k = 0; k < steps.length; k++) await legacyPut(env, 'task_checklist', { taskId: id, title: steps[k], done: 0, pos: k, due: '2026-12-28', assignee_emp: da.id, createdAt: nowIso() })
+  return true
+}
