@@ -4440,3 +4440,26 @@ export async function mission60Price26Dec(env, nowIso) {
   }
   return n > 0
 }
+
+// 26 Dec (Darshan): new franchisee-panel booking UI — simple, good-looking, 60-second booking (Darshan himself, Admin team, tomorrow)
+export async function franchiseBookUi26Dec(env, legacyPut, nowIso) {
+  const DB = env.DB
+  if (await DB.prepare("SELECT 1 AS x FROM legacy_records WHERE tbl = 'tasks' AND json_extract(data, '$.cid') = 'm26-franbook-ui'").first()) return true
+  const da = await DB.prepare("SELECT id, legacy_id FROM employees WHERE active = 1 AND (role = 'boss' OR name LIKE 'Darshan%') ORDER BY CASE WHEN role = 'boss' THEN 0 ELSE 1 END LIMIT 1").first()
+  if (!da) return false
+  const { results: P } = await DB.prepare("SELECT legacy_id, data FROM legacy_records WHERE tbl = 'projects'").all()
+  const adm = P.map((r) => ({ rid: r.legacy_id, d: JSON.parse(r.data) })).filter((x) => !/archiv|closed/i.test(String(x.d.status || '')) && !x.d.mergedInto).find((x) => /^admin/i.test(String(x.d.name || '').trim()))
+  const D = '2026-12-27', title = 'New franchisee panel booking UI — simple, clean, 60-second booking'
+  const id = await legacyPut(env, 'tasks', { title, status: 'To do', type: 'One-time', priority: 'High', start: D, due: D,
+    notes: 'Darshan sir (26 Dec): make a new UI for booking in the franchisee panel — very simple, with a good look, so a franchisee can book in 60 seconds (same goal as the jdac.in 60-second booking).',
+    projectId: adm ? (Number(adm.rid) || adm.rid) : null, assigneeId: da.legacy_id ?? null, assignee_emp: da.id, cid: 'm26-franbook-ui', tags: [{ n: '60-sec booking', c: '#F15922' }, { n: 'Franchise', c: '#24408E' }],
+    jp: { co: 'log', by: 'darshan', o: 'darshan', st: 'To do', tags: ['60-sec booking', 'Franchise'] }, createdAt: nowIso(), createdBy_name: 'Darshan Soni' })
+  const steps = [
+    'List today\'s franchisee booking steps and time it (where does it get slow?)',
+    'Design the new flow: pickup & drop pincode → weight/boxes → carrier + price → confirm',
+    'Make the screens simple and clean (phone + computer)',
+    'Test a real booking end to end in under 60 seconds',
+  ]
+  for (let k = 0; k < steps.length; k++) await legacyPut(env, 'task_checklist', { taskId: id, title: steps[k], done: 0, pos: k, due: D, assignee_emp: da.id, createdAt: nowIso() })
+  return true
+}
