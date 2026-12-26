@@ -27,6 +27,10 @@ async function tasksVer(env) {
   } catch { return null }
 }
 const TT_CACHE = {}
+export const isDirPj = (p) => /^directors?(\s*team)?$/i.test(String(p && (p.name || p.n) || '').trim())
+// Darshan (boss role or his name) and every member of the Directors Team
+export const isDirector = (w, members, dirIds) => !!w && !w.partner && !!w.me && (w.me.role === 'boss' || /^\W*darshan/i.test(String(w.me.name || '')) ||
+  (members || []).some((m) => dirIds.has(String(m.projectId)) && Number(m.emp_id) === Number(w.me.id)))
 // 26 Dec (Darshan): a task given to people rings each of their phones, and the giver gets a "sent to …" confirmation
 // saying who has the app with alerts on (📱) and who does not (only sees it when they open the app).
 async function notifyTasks(env, alerts, w, myId) {
@@ -168,6 +172,9 @@ export function registerTeamTasks(on, X) {
     const byTask = {}; for (const c of checks) (byTask[String(c.taskId)] = byTask[String(c.taskId)] || []).push(c)
     const total = T.length
     if (!w.partner) { const sees = seeRule(w.me, tasks, projects, emps); T = T.filter((t) => sees(t, byTask[String(t.id)])) }
+    // 26 Dec (Darshan): the Directors Team is private — only Darshan and Meetal (its members) see it and its tasks; not Nameera, not anyone else
+    { const dirIds = new Set(projects.filter(isDirPj).map((p) => String(p.id)))
+      if (dirIds.size && !isDirector(w, members, dirIds)) { T = T.filter((t) => !dirIds.has(String(t.projectId))); P = P.filter((p) => !dirIds.has(String(p.id))) } }
     return json({
       v: vOut, now: nowIso(), emps,
       diag: { login: w.partner ? 'retainer ' + (w.pkey || '') : (w.me ? w.me.name : '?'), role: w.partner ? 'retainer' : (w.me ? w.me.role : ''), all: !w.partner && isTopEmp(w.me), total, sent: T.length },

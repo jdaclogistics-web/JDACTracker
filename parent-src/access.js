@@ -12,6 +12,8 @@ const _tabsAC=tabsFor;tabsFor=function(who){const T=_tabsAC(who);if(TOP.includes
 const _renderAC=render;render=function(){accNorm();if(!isTop()&&!isZen()&&S.v&&!allowed(S.v))S.v='home';return _renderAC.apply(this,arguments)};
 /* Tasks: only projects they are a member of */
 const _myPAC=myProjects;myProjects=function(){if(isTop()||isZen())return _myPAC();return D.projects.filter(p=>(p.m||[]).includes(S.me))};
+/* 26 Dec (Darshan): Directors Team is private — only Darshan and its members (Meetal) see it, not Nameera */
+{const _myPD=myProjects;myProjects=function(){const L=_myPD.apply(this,arguments);return L.filter(p=>!/^directors?(\s*team)?$/i.test(String(p.n||'').trim())||S.me==='darshan'||(p.m||[]).includes(S.me))}}
 /* Contacts: no internal team, HR employers or partners */
 const _myCAC=myContacts;myContacts=function(){const L=_myCAC();if(isTop())return L;return L.filter(c=>!['Team','Employer','Partner'].includes(c.type))};
 /* side menu: fixed in place, never scrolls; tighter on short screens so everything fits */

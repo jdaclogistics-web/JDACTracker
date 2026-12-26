@@ -23,6 +23,11 @@ async function load(env) {
     env.DB.prepare("SELECT data FROM legacy_records WHERE tbl = 'task_checklist'").all(),
     env.DB.prepare('SELECT id, name, username, role, designation, department, active FROM employees').all(),
   ])
+  // 26 Dec: Directors Team is private (Darshan + Meetal) — kept out of team summaries others get
+  let dirIds = new Set(), dirMem = new Set()
+  try { const { results: PR } = await env.DB.prepare("SELECT data FROM legacy_records WHERE tbl IN ('projects','project_members')").all()
+    const L = PR.map((r) => JSON.parse(r.data)); dirIds = new Set(L.filter((x) => x.name && /^directors?(\s*team)?$/i.test(String(x.name).trim())).map((x) => String(x.id)))
+    for (const m of L) if (m.projectId != null && dirIds.has(String(m.projectId)) && m.emp_id != null) dirMem.add(Number(m.emp_id)) } catch { /* */ }
   let tasks = []
   for (const r of T) { try { const d = JSON.parse(r.data); if (d.deleted || DONE.test(String(d.status || ''))) continue; tasks.push({ ...d, _rid: r.legacy_id }) } catch { /* */ } }
   // one task per cid: newest copy wins (old duplicates)
@@ -30,7 +35,13 @@ async function load(env) {
   tasks = tasks.filter((t) => !t.cid || best[t.cid] === t)
   const sub = {}; for (const r of C) { try { const c = JSON.parse(r.data); if (c.assignee_emp == null || String(c.done) === '1' || c.done === true) continue; (sub[String(c.taskId)] = sub[String(c.taskId)] || []).push(c) } catch { /* */ } }
   const emps = E.filter((e) => e.active)
-  return { tasks, sub, emps, byId: Object.fromEntries(E.map((e) => [e.id, e])) }
+  return { tasks, sub, emps, byId: Object.fromEntries(E.map((e) => [e.id, e])), dirIds, dirMem }
+}
+const isDirE = (data, e) => !!e && (e.role === 'boss' || /^\W*darshan/i.test(String(e.name || '')) || data.dirMem.has(Number(e.id)))
+// what a non-director sees in a team summary: no Directors Team tasks, and no director-only people (Meetal)
+function forViewer(data, viewer) {
+  if (!data.dirIds.size || isDirE(data, viewer)) return data
+  return { ...data, tasks: data.tasks.filter((t) => !data.dirIds.has(String(t.projectId))), emps: data.emps.filter((e) => !(data.dirMem.has(Number(e.id)) && !/^\W*darshan/i.test(String(e.name || '')) && e.role !== 'boss')) }
 }
 // everyone who works on a task: owner, people added with them, and anyone with an open subtask
 function people(t, sub) {
@@ -95,11 +106,14 @@ export async function runDigests(env, force) {
     sent.people++
   }
   // Darshan + Nameera: who is doing what, every morning and evening
-  const T = teamOf(data, today, new Set(tops.map((e) => e.id)))
-  if (tops.length && T.length) {
+  for (const grp of [tops.filter((e) => isDirE(data, e)), tops.filter((e) => !isDirE(data, e))]) {
+  if (!grp.length) continue
+  const dv = forViewer(data, grp[0]), T = teamOf(dv, today, new Set(tops.map((e) => e.id)))
+  if (T.length) {
     const late = T.filter((x) => x.late), lateN = T.reduce((s, x) => s + x.late, 0), todayN = T.reduce((s, x) => s + x.today, 0)
     const body = T.slice(0, 6).map((x) => `${first(x.name)}: ${x.today} today${x.late ? ` · ${x.late} late` : ''}${x.top ? ' — ' + x.top.slice(0, 50) : ''}`).join('\n')
-    await pushToEmployees(env, tops.map((e) => e.id), { title: slot === 'am' ? `📋 Team today: ${todayN} due · ${lateN} late · ${late.length} people behind` : `📋 End of day: ${lateN + todayN} team tasks still open`, body, data: { tab: 'tasks', view: 'team' }, tag: 'team-' + slot })
+    await pushToEmployees(env, grp.map((e) => e.id), { title: slot === 'am' ? `📋 Team today: ${todayN} due · ${lateN} late · ${late.length} people behind` : `📋 End of day: ${lateN + todayN} team tasks still open`, body, data: { tab: 'tasks', view: 'team' }, tag: 'team-' + slot })
+  }
   }
   return sent
 }
@@ -113,7 +127,7 @@ export function registerBrief(on, X) {
     const since = new Date(Date.now() - 864e5).toISOString()
     const b = briefOf(data, me.id, today, since)
     const out = { today, name: first(me.name), me: b, top: isTop(me) }
-    if (out.top) out.team = teamOf(data, today, new Set(data.emps.filter(isTop).map((e) => e.id)))
+    if (out.top) { const dv = forViewer(data, me); out.team = teamOf(dv, today, new Set(dv.emps.filter(isTop).map((e) => e.id))) }
     return json(out)
   })
 

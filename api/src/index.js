@@ -2188,6 +2188,8 @@ async function runMigrations(env) {
       await mark('mig_transkit_mk_21dec'); dropCache()
     }
   } catch (e) { console.error('transkit mk', e?.message) } }
+  // 26 Dec (Darshan): make sure the Directors Team exists with Darshan + Meetal (re-check)
+  if (!(await done('mig_directors_v2_26dec'))) { try { if (await directors21Dec(env, legacyPut, nowIso)) { await mark('mig_directors_v2_26dec'); dropCache() } } catch (e) { console.error('directors v2', e?.message) } }
   if (!(await done('mig_directors_21dec'))) { try { if (await directors21Dec(env, legacyPut, nowIso)) { await mark('mig_directors_21dec'); dropCache() } } catch (e) { console.error('directors', e?.message) } }
   if (!(await done('mig_xenmag_21dec'))) { try { if (await xenmag21Dec(env, legacyPut, nowIso)) { await mark('mig_xenmag_21dec'); dropCache() } } catch (e) { console.error('xenmag', e?.message) } }
   if (!(await done('mig_jupiter_lp_19dec'))) { try { if (await jupiterLP19Dec(env, legacyPut, nowIso)) { await mark('mig_jupiter_lp_19dec'); dropCache() } } catch (e) { console.error('jupiter lp', e?.message) } }
