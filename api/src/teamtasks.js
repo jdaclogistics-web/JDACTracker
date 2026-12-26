@@ -4330,3 +4330,28 @@ export async function laptop26Dec(env, legacyPut, nowIso) {
   for (const e of [na, sn].filter(Boolean)) await pushNewTask(env, { title, due: '2026-12-28', assignee_emp: e.id, id: 'm26-laptop' }, 'Darshan sir')
   return true
 }
+
+// 26 Dec (Darshan): JDAC admin panel booking problems — Nayan to fix, with Darshan
+export async function adminBooking26Dec(env, legacyPut, nowIso) {
+  const DB = env.DB
+  if (await DB.prepare("SELECT 1 AS x FROM legacy_records WHERE tbl = 'tasks' AND json_extract(data, '$.cid') = 'm26-adminbook'").first()) return true
+  const emp = (q) => DB.prepare('SELECT id, legacy_id FROM employees WHERE active = 1 AND name LIKE ? ORDER BY id LIMIT 1').bind(q).first()
+  const ny = await emp('Nayan%'), da = await DB.prepare("SELECT id, legacy_id FROM employees WHERE active = 1 AND (role = 'boss' OR name LIKE 'Darshan%') ORDER BY CASE WHEN role = 'boss' THEN 0 ELSE 1 END LIMIT 1").first()
+  const own = ny || da; if (!own) return false
+  const title = 'Fix booking in the JDAC admin panel: boxes, inches, add-on services, one price list, B2B error'
+  const id = await legacyPut(env, 'tasks', { title, status: 'To do', type: 'One-time', priority: 'Urgent', start: '2026-12-26', due: '2026-12-28',
+    notes: 'Darshan sir (26 Dec): booking from the admin panel has these problems — fix all, test a real booking with Darshan sir, then close.',
+    assigneeId: own.legacy_id ?? null, assignee_emp: own.id, cid: 'm26-adminbook', tags: [{ n: 'Tech', c: '#24408E' }],
+    jp: { co: 'log', by: 'darshan', o: ny ? 'nayan' : 'darshan', cc: ['darshan'], st: 'To do', tags: ['Tech'], withEmp: da && da.id !== own.id ? [da.id] : [] }, createdAt: nowIso(), createdBy_name: 'Darshan Soni' })
+  const steps = [
+    'Boxes: allow adding more than one box with different sizes (L × B × H, weight, count) in one booking',
+    'Inches: when the size is entered in inches, convert to cm before sending to the API (today inches go as cm)',
+    'Additional services: only 2 show — show all add-on services',
+    'Prices: show ShipMozo and BigShip rates together in one list (cheapest first), not separately',
+    'Booking error "needs to be booked in B2B": find why and fix so the booking goes through',
+    'Test a real booking end-to-end with Darshan sir and close',
+  ]
+  for (let k = 0; k < steps.length; k++) await legacyPut(env, 'task_checklist', { taskId: id, title: steps[k], done: 0, pos: k, due: '2026-12-28', assignee_emp: (k === 5 && da ? da : own).id, createdAt: nowIso() })
+  if (ny) await pushNewTask(env, { title, due: '2026-12-28', assignee_emp: ny.id, id: 'm26-adminbook' }, 'Darshan sir')
+  return true
+}
