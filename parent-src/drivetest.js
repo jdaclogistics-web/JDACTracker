@@ -3,8 +3,10 @@
    Browser-only: Google sign-in gives a 1-hour access token; files go straight between the browser and Google Drive.
    Nothing is sent to the JDAC server. The Client ID (not secret) is kept in this browser. */
 const CRL_WHO=['darshan','himanshu','swapnil','omparvate'];const crlOk=()=>CRL_WHO.includes(S.me);
-const _tabsCT=tabsFor;tabsFor=function(who){let T=_tabsCT(who);if(crlOk()&&!T.some(x=>x[0]==='crlt')){const i=T.findIndex(x=>x[0]==='crl');T.splice(i>=0?i+1:T.length,0,['crlt','Creative Library (TEST)','pic'])}return T};
-const _allowedCT=allowed;allowed=function(v){if(v==='crlt')return crlOk();return _allowedCT(v)};
+/* (26 Dec) separate "Google Drive" section (connection, sync, folder browser, uploads) only for Darshan Soni */
+const gdrOk=()=>S.me==='darshan';
+const _tabsCT=tabsFor;tabsFor=function(who){let T=_tabsCT(who);if(crlOk()&&!T.some(x=>x[0]==='crlt')){const i=T.findIndex(x=>x[0]==='crl');T.splice(i>=0?i+1:T.length,0,['crlt','Creative Library (TEST)','pic'])}if(gdrOk()&&!T.some(x=>x[0]==='gdrv')){const i=T.findIndex(x=>x[0]==='crlt');T.splice(i>=0?i+1:T.length,0,['gdrv','Google Drive','folder'])}return T};
+const _allowedCT=allowed;allowed=function(v){if(v==='crlt')return crlOk();if(v==='gdrv')return gdrOk();return _allowedCT(v)};
 
 const GD={acct:'design.jdac@gmail.com',tok:null,exp:0,tc:null,busy:'',err:'',path:[{id:'root',n:'My Drive'}],items:null,tree:null,q:'',up:[],gis:false};
 const GDK='jdac-gd-cid',GDT='jdac-gd-tree';
@@ -118,7 +120,7 @@ function glWatch(){if(glIO){glIO.disconnect();glIO=null}const el=document.getEle
  glIO=new IntersectionObserver(en=>{if(en.some(x=>x.isIntersecting))glPage()},{rootMargin:'600px'});glIO.observe(el)}
 const _renderGL=render;render=function(){const r=_renderGL.apply(this,arguments);try{if(S.v==='crlt')setTimeout(glWatch,0);else if(glIO){glIO.disconnect();glIO=null}}catch(x){}return r};
 function glView(on){
- if(!on)return `<div class="card note" style="margin:4px 0 18px">Connect Google Drive above to see the library. The filters are your Drive folder names, and every card is a link to the file in Drive (nothing is copied).</div>`;
+ if(!on)return `<div class="card note" style="margin:4px 0 18px">The library shows here once Google Drive is connected. The filters are your Drive folder names, and every card is a link to the file in Drive (nothing is copied).</div>`;
  const P=glPath(),cur=glCur(),q=(S.glQ||'').trim(),key=glKey(),e=GL.c[key];
  if(!e)setTimeout(glPage,0);
  if(!GL.sub.root)setTimeout(()=>glSubs(''),0);
@@ -155,15 +157,19 @@ document.addEventListener('input',e=>{if(e.target.id!=='glq')return;clearTimeout
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='glq'){e.preventDefault();clearTimeout(glT0);S.glQ=e.target.value;render();const i=document.getElementById('glq');if(i)i.focus()}});
 document.addEventListener('change',ev=>{const t=ev.target;if(!t||!['glUp','glUpD','gdUpD'].includes(t.dataset.ch)||!t.files||!t.files.length)return;
  const to=t.dataset.ch==='gdUpD'?GD.path[GD.path.length-1].id:(glCur().id||'root');gdUploadTree(gdFromPicker(t.files),to);t.value=''});
-V.crlt=()=>{if(!GD.srv){gdStatus().then(()=>{gdAuto();render()})}else if(GD.srv.connected&&!gdOn()&&!gdTokP)setTimeout(gdAuto,0);
+V.gdrv=()=>{S._gdM='drive';const r=gdPageV();S._gdM='';return r};A.gdGoDrv=()=>{if(typeof go==='function')go('gdrv');else{S.v='gdrv';render()}};
+V.crlt=()=>{S._gdM='';return gdPageV()};
+function gdPageV(){if(!GD.srv){gdStatus().then(()=>{gdAuto();render()})}else if(GD.srv.connected&&!gdOn()&&!gdTokP)setTimeout(gdAuto,0);
  const st=GD.srv||{},cid=st.client_id,on=gdOn(),cur=GD.path[GD.path.length-1];
- if(on&&GD.items===null&&!GD.busy)setTimeout(()=>gdOpen(cur.id,true),0);
- const head=page('Creative Library (TEST)','Google Drive of '+GD.acct+' · only Darshan sir, Himanshu, Swapnil and Om see this test section');
+ if(on&&S._gdM==='drive'&&GD.items===null&&!GD.busy)setTimeout(()=>gdOpen(cur.id,true),0);
+ const lib=S._gdM!=='drive';
+ const head=lib?page('Creative Library (TEST)','Files from the company Google Drive · only Darshan sir, Himanshu, Swapnil and Om see this test section'):page('Google Drive','Google Drive of '+GD.acct+' · connection, sync, folders and uploads · only Darshan Soni sees this section');
+ const mini=`<div class="xs mut" style="margin:-4px 0 12px">${on?'<span class="gdok" style="margin:0">● Google Drive connected</span>':st.connected?'Opening Google Drive…':'<span class="gdno" style="margin:0">● Google Drive not connected</span> · '+(gdrOk()?'<button class="lnk xs" data-a="gdGoDrv">connect it once in the Google Drive section</button>':'Darshan sir connects it once, then it works here with your tracker login')}${GD.err&&!on?' · <span style="color:#B42318">'+h(GD.err)+'</span>':''}${GD.up.length?' · uploads below':''}</div>`;
  const bar=`<div class="card gdbar"><div class="row" style="gap:10px;align-items:center;flex-wrap:wrap"><span style="font-size:24px">🧪</span><div style="flex:1;min-width:220px"><b>Google Drive (Beta)</b> ${on?'<span class="gdok">● Connected</span>':'<span class="gdno">● Not connected</span>'}<div class="xs mut">${GD.acct}${!GD.srv?' · checking…':st.connected?' · connected once for the team, no Google sign-in needed':st.can_connect?(cid?' · press Connect once':' · Client ID not set yet'):' · waiting for Darshan sir to connect'}</div></div>
  ${on?`<button class="btn sec" data-a="gdSync">⟳ Sync all folders</button><label class="btn" style="cursor:pointer">⬆ Upload here<input type="file" multiple data-ch="gdUp" hidden></label><label class="btn sec" style="cursor:pointer">📁 Upload folder<input type="file" webkitdirectory multiple data-ch="gdUpD" hidden></label>`:(st.connected?`<button class="btn" data-a="gdConn">Open Google Drive</button>`:st.can_connect?`<button class="btn" data-a="gdConn">${cid?'Connect Google Drive (one time)':'Set up Google Drive'}</button>`:'')}${st.can_connect?'<button class="lnk xs" data-a="gdSet">Settings</button>':''}</div>
  ${GD.err?`<div class="gderr">⚠ ${h(GD.err)}</div>`:''}${GD.busy?`<div class="gdbusy"><i></i>${h(GD.busy)}</div>`:''}
  ${GD.up.length?`<div class="gdups">${GD.up.map((u,i)=>`<div class="gdu"><span>${h(u.n)}</span><div class="gdpb"><i data-gdu="${i}" style="width:${u.p}%;${u.st==='err'?'background:#DC2626':u.st==='ok'?'background:#1F9D55':''}"></i></div><small>${u.st==='ok'?'Done':u.st==='err'?h(u.e||'Failed'):u.p+'%'}</small></div>`).join('')}<button class="lnk xs" data-a="gdUpClr">Clear</button></div>`:''}</div>`;
- if(!on)return head+bar+glView(false)+(GD.tree?`<div class="gdwrap">${gdTreeHtml()}<div class="gdmain"><div class="note">Connect to open files. The folder list above was synced earlier.</div></div></div>`:'')+`<div class="note" style="margin-top:12px">Everything here talks straight to Google Drive from your browser. Nothing is copied to the JDAC server, and other staff can't see this section.</div>`;
+ if(!on)return lib?head+mini+glView(false):head+bar+(GD.tree?`<div class="gdwrap">${gdTreeHtml()}<div class="gdmain"><div class="note">Connect to open files. The folder list above was synced earlier.</div></div></div>`:'')+`<div class="note" style="margin-top:12px">Everything here talks straight to Google Drive from your browser. Nothing is copied to the JDAC server, and other staff can't see this section.</div>`;
  const L=GD.items||[],F=L.filter(x=>x.mimeType===FOLDER),Fi=L.filter(x=>x.mimeType!==FOLDER);
  const crumbs=`<div class="gdcr">${GD.path.map((p,i)=>i===GD.path.length-1?`<b>${h(p.n)}</b>`:`<button class="lnk" data-a="gdCr" data-i="${i}">${h(p.n)}</button> <span class="mut">/</span> `).join('')}</div>`;
  const srch=`<div class="row" style="gap:8px;margin:10px 0"><input class="gdq" placeholder="Search the whole Drive by file name" value="${h(GD.q)}" data-ch="gdQ" aria-label="Search Drive"><button class="btn sec" data-a="gdFind">Search</button>${GD.q?`<button class="lnk" data-a="gdClr">Clear</button>`:''}</div>`;
@@ -171,7 +177,8 @@ V.crlt=()=>{if(!GD.srv){gdStatus().then(()=>{gdAuto();render()})}else if(GD.srv.
   `<div class="gdc"><a href="${h(x.webViewLink||'#')}" target="_blank" rel="noopener" class="gdth2">${x.thumbnailLink?`<img src="${h(x.thumbnailLink)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">`:''}<span class="gdk">${GDI[k]}</span>${k==='video'?'<span class="gdplay">▶</span>':''}</a><div class="gdcb"><b title="${h(x.name)}">${h(x.name)}</b><small>${gdSize(+x.size)}${x.modifiedTime?' · '+fmt(x.modifiedTime.slice(0,10)):''}</small><div class="row" style="gap:10px"><a class="lnk xs" href="${h(x.webViewLink||'#')}" target="_blank" rel="noopener">Open</a><button class="lnk xs" data-a="gdCopy" data-u="${h(x.webViewLink||'')}">Copy link</button></div></div></div>`};
  const body=GD.items===null?'<div class="note">Loading…</div>':!L.length?`<div class="note">${GD.q?'No file matches “'+h(GD.q)+'”.':'This folder is empty. Use “Upload here” to add files.'}</div>`:
   `${F.length?`<div class="gdsec">Folders · ${F.length}</div><div class="gdfs">${F.map(card).join('')}</div>`:''}${Fi.length?`<div class="gdsec">Files · ${Fi.length}</div><div class="gdgrid">${Fi.slice(0,S.gdMax||120).map(card).join('')}</div>${Fi.length>(S.gdMax||120)?`<button class="btn sec w" style="margin-top:10px" data-a="gdMore">Show more (${Fi.length-(S.gdMax||120)} left)</button>`:''}`:''}`;
- return head+bar+glView(true)+`<h3 style="margin:6px 0 0">Browse folders</h3><div class="gdwrap ${GD.tree?'':'one'}">${gdTreeHtml()}<div class="gdmain" data-gddrop="1">${crumbs}${srch}${body}</div></div>`};
+ if(lib)return head+mini+(GD.up.length?bar:'')+glView(true);
+ return head+bar+`<div class="gdwrap ${GD.tree?'':'one'}">${gdTreeHtml()}<div class="gdmain" data-gddrop="1">${crumbs}${srch}${body}</div></div>`};
 
 A.gdMore=()=>{S.gdMax=(S.gdMax||120)+120;render()};A.gdConn=()=>gdConnect();A.gdSet=()=>gdSetup();A.gdSync=()=>gdSync();A.gdUpClr=()=>{GD.up=GD.up.filter(u=>u.st==='up');render()};
 A.gdSaveCid=async()=>{const v=val('gdcid').trim();if(!/\.apps\.googleusercontent\.com$/.test(v))return toast('That does not look like a Client ID (should end with .apps.googleusercontent.com)');try{await lapi('POST','/api/gdrive/client',{client_id:v});closeM();await gdStatus(true);gdConnect()}catch(e){toast(e.message)}};
