@@ -19,6 +19,7 @@ async function get(env) {
   try { return r ? JSON.parse(r.value) : {} } catch { return {} }
 }
 const put = (env, v) => env.DB.prepare('INSERT INTO app_settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value').bind(KEY, JSON.stringify(v)).run()
+const gsec = (env) => String(env.GOOGLE_CLIENT_SECRET || '').trim() // stray spaces / line breaks from copy-paste never break the connection
 const redirect = (url) => new URL(url).origin + '/api/gdrive/callback'
 
 export function registerGdrive(on, X) {
@@ -33,7 +34,7 @@ export function registerGdrive(on, X) {
   on('GET', '/api/gdrive/status', async (env, req) => {
     const me = await need(env, req)
     const c = await get(env)
-    return json({ client_id: c.client_id || '', connected: !!c.refresh_token, email: c.email || '', at: c.at || '', can_connect: isSir(me), secret_ready: !!env.GOOGLE_CLIENT_SECRET })
+    return json({ client_id: c.client_id || '', connected: !!c.refresh_token, email: c.email || '', at: c.at || '', can_connect: isSir(me), secret_ready: !!gsec(env) })
   })
 
   // Sir saves the OAuth Client ID (public value, ends with .apps.googleusercontent.com)
@@ -52,7 +53,7 @@ export function registerGdrive(on, X) {
     const me = await need(env, req, true)
     const c = await get(env)
     if (!c.client_id) throw new HttpError(400, 'Save the Client ID first')
-    if (!env.GOOGLE_CLIENT_SECRET) throw new HttpError(400, 'The server does not have GOOGLE_CLIENT_SECRET yet')
+    if (!gsec(env)) throw new HttpError(400, 'The server does not have GOOGLE_CLIENT_SECRET yet')
     const state = await signToken({ sub: me.id, k: 'gdrive', exp: Date.now() + 15 * 60000 }, env.TOKEN_SECRET)
     const u = 'https://accounts.google.com/o/oauth2/v2/auth?' + new URLSearchParams({ client_id: c.client_id, redirect_uri: redirect(req.url), response_type: 'code', scope: SCOPE, access_type: 'offline', prompt: 'consent', include_granted_scopes: 'true', login_hint: HINT, state })
     return json({ url: u, redirect_uri: redirect(req.url) })
@@ -66,7 +67,7 @@ export function registerGdrive(on, X) {
     const st = await verifyToken(url.searchParams.get('state') || '', env.TOKEN_SECRET)
     if (!st || st.k !== 'gdrive') return page('This connect link expired — press Connect again in the tracker', false)
     const c = await get(env)
-    const r = await fetch('https://oauth2.googleapis.com/token', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ code: url.searchParams.get('code') || '', client_id: c.client_id || '', client_secret: env.GOOGLE_CLIENT_SECRET || '', redirect_uri: redirect(req.url), grant_type: 'authorization_code' }) })
+    const r = await fetch('https://oauth2.googleapis.com/token', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ code: url.searchParams.get('code') || '', client_id: c.client_id || '', client_secret: gsec(env), redirect_uri: redirect(req.url), grant_type: 'authorization_code' }) })
     const j = await r.json().catch(() => ({}))
     if (!r.ok || !j.refresh_token) return page('Google did not give access (' + clean(j.error_description || j.error || 'no refresh token') + ')', false)
     let email = ''
@@ -83,7 +84,7 @@ export function registerGdrive(on, X) {
     if (TOK && TOK.exp - Date.now() > 5 * 60000) return json({ access_token: TOK.v, expires_in: Math.floor((TOK.exp - Date.now()) / 1000) })
     const c = await get(env)
     if (!c.refresh_token) throw new HttpError(409, 'Google Drive is not connected yet')
-    const r = await fetch('https://oauth2.googleapis.com/token', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ client_id: c.client_id, client_secret: env.GOOGLE_CLIENT_SECRET || '', refresh_token: c.refresh_token, grant_type: 'refresh_token' }) })
+    const r = await fetch('https://oauth2.googleapis.com/token', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ client_id: c.client_id, client_secret: gsec(env), refresh_token: c.refresh_token, grant_type: 'refresh_token' }) })
     const j = await r.json().catch(() => ({}))
     if (!r.ok || !j.access_token) {
       if (j.error === 'invalid_grant') { delete c.refresh_token; await put(env, c) }
