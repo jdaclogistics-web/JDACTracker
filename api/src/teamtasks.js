@@ -4470,3 +4470,37 @@ export async function franchiseBookUi26Dec(env, legacyPut, nowIso) {
   for (let k = 0; k < steps.length; k++) await legacyPut(env, 'task_checklist', { taskId: id, title: steps[k], done: 0, pos: k, due: D, assignee_emp: da.id, createdAt: nowIso() })
   return true
 }
+
+// 26 Dec (Darshan): jdac.in wallet — no statement for the customer + Razorpay auto-refunds uncaptured payments in 7 days.
+// Fix path: Snehal opens Cashfree → activated → Nayan moves jdac.in payments to Cashfree.
+export async function walletCashfree26Dec(env, legacyPut, nowIso) {
+  const DB = env.DB
+  if (await DB.prepare("SELECT 1 AS x FROM legacy_records WHERE tbl = 'tasks' AND json_extract(data, '$.cid') = 'm26-wallet'").first()) return true
+  const emp = (q) => DB.prepare('SELECT id, legacy_id FROM employees WHERE active = 1 AND name LIKE ? ORDER BY id LIMIT 1').bind(q).first()
+  const ny = await emp('Nayan%'), sn = await emp('Snehal%'), da = await DB.prepare("SELECT id, legacy_id FROM employees WHERE active = 1 AND (role = 'boss' OR name LIKE 'Darshan%') ORDER BY CASE WHEN role = 'boss' THEN 0 ELSE 1 END LIMIT 1").first()
+  if (!da) return false
+  const mk = async (cid, owner, okey, title, notes, pri, due, withE, steps) => {
+    const id = await legacyPut(env, 'tasks', { title, status: 'To do', type: 'One-time', priority: pri, start: '2026-12-26', due, notes,
+      assigneeId: owner.legacy_id ?? null, assignee_emp: owner.id, cid, tags: [{ n: 'Payments', c: '#24408E' }],
+      jp: { co: 'log', by: 'darshan', o: okey, cc: ['darshan'], st: 'To do', tags: ['Payments'], withEmp: withE.filter((e) => e && e.id !== owner.id).map((e) => e.id) }, createdAt: nowIso(), createdBy_name: 'Darshan Soni' })
+    for (let k = 0; k < steps.length; k++) await legacyPut(env, 'task_checklist', { taskId: id, title: steps[k][0], done: 0, pos: k, due: steps[k][2] || due, assignee_emp: (steps[k][1] || owner).id, createdAt: nowIso() })
+    if (owner.id !== da.id) await pushNewTask(env, { title, due, assignee_emp: owner.id, id: cid }, 'Darshan sir')
+  }
+  await mk('m26-wallet', da, 'darshan', 'jdac.in wallet: customer can\'t see a statement + Razorpay auto-refunds payments in 7 days',
+    'Darshan sir (26 Dec): two problems in the jdac.in wallet. 1) The customer cannot see a statement of his recharges and the payments deducted from his wallet (there is an earlier task on this too). 2) Payments are refunded to the customer automatically within 7 days when they are not captured manually in Razorpay. The fix is moving jdac.in to Cashfree — Snehal opens and activates the Cashfree account first, then Nayan moves jdac.in to it.',
+    'Urgent', '2026-12-28', [ny, sn],
+    [['Customer wallet statement: show every recharge and every deduction (date, booking / AWB, amount, balance)', ny || da],
+     ['Stop the 7-day auto-refund: capture payments automatically (Razorpay auto-capture) until we move to Cashfree', ny || da],
+     ['Check which payments were already refunded / are about to be — capture or follow up', ny || da],
+     ['Snehal: open the Cashfree account and get it activated (separate task)', sn || da, '2026-12-31'],
+     ['Nayan: after Cashfree is active, move jdac.in payments to Cashfree (separate task)', ny || da, '2027-01-03']])
+  if (sn) await mk('m26-cashfree-open', sn, 'snehal', 'Open the Cashfree account for jdac.in and get it activated',
+    'Darshan sir (26 Dec): jdac.in payments will move from Razorpay to Cashfree. Nayan can only switch once the Cashfree account is active — tell Nayan and Darshan sir the day it is activated.',
+    'High', '2026-12-31', [da, ny],
+    [['Sign up for Cashfree Payments (company account)'], ['Submit KYC / company documents and bank details'], ['Follow up until the account is activated'], ['Share the activation with Nayan and Darshan sir (Nayan takes the API keys from the dashboard)']])
+  if (ny) await mk('m26-cashfree-switch', ny, 'nayan', 'Move jdac.in payments to Cashfree (after Snehal\'s Cashfree account is active)',
+    'Darshan sir (26 Dec): waiting on Snehal\'s task "Open the Cashfree account for jdac.in and get it activated". Once active: switch jdac.in recharge / payments from Razorpay to Cashfree so payments are captured and not auto-refunded, and the customer\'s wallet statement stays correct.',
+    'High', '2027-01-03', [da, sn],
+    [['Wait for Snehal: Cashfree account activated'], ['Connect Cashfree to jdac.in (wallet recharge + booking payments)'], ['Test recharge, booking deduction and refund; check the wallet statement'], ['Switch live and stop new Razorpay payments']])
+  return true
+}
