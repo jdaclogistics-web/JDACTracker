@@ -4306,3 +4306,27 @@ export async function mission60_26Dec(env, legacyPut, nowIso) {
     subs: [['Meta tracks KYC done and paid as the result', D31], ['Test campaign live with the small budget', D31], ['Winning ads: button link changed to this page', D31], ['Daily numbers to Darshan sir: booked, KYC done, picked up, paid, cost per paid order', D31], ['Raise the budget only when the pass mark is met', D31]] })
   return true
 }
+
+// 26 Dec (Darshan): Snehal moves to Om's company laptop; Snehal's rented laptop goes back to the vendor (stop the rent)
+export async function laptop26Dec(env, legacyPut, nowIso) {
+  const DB = env.DB
+  if (await DB.prepare("SELECT 1 AS x FROM legacy_records WHERE tbl = 'tasks' AND json_extract(data, '$.cid') = 'm26-laptop'").first()) return true
+  const emp = (q) => DB.prepare('SELECT id, legacy_id FROM employees WHERE active = 1 AND name LIKE ? ORDER BY id LIMIT 1').bind(q).first()
+  const na = await emp('Nameera%') || await emp('Namira%'), sn = await emp('Snehal%')
+  const own = na || sn; if (!own) return false
+  const title = 'Snehal to use the company laptop (Om\'s) · return Snehal\'s rented laptop to the vendor and stop the rent'
+  const id = await legacyPut(env, 'tasks', { title, status: 'To do', type: 'One-time', priority: 'High', start: '2026-12-26', due: '2026-12-28',
+    notes: 'Darshan sir (26 Dec): Snehal (Accounts) starts using the company laptop — Om\'s laptop, which is free now. The laptop Snehal uses today is on rent: hand it back to the vendor and stop the rent, so we don\'t pay for it any more.',
+    assigneeId: own.legacy_id ?? null, assignee_emp: own.id, cid: 'm26-laptop', tags: [{ n: 'Admin', c: '#64748B' }],
+    jp: { co: 'log', by: 'darshan', o: na ? 'nameera' : 'snehal', cc: ['darshan'], st: 'To do', tags: ['Admin'], withEmp: sn && sn.id !== own.id ? [sn.id] : [] }, createdAt: nowIso(), createdBy_name: 'Darshan Soni' })
+  const steps = [
+    ['Get Om\'s laptop ready for Snehal: back up Om\'s files, new login, Tally / accounts software, email, printer', na || own],
+    ['Move all of Snehal\'s accounts files from the rented laptop to Om\'s laptop — check nothing is left', sn || own],
+    ['Clear the rented laptop (log out of email, bank, Tally; delete company data)', sn || own],
+    ['Hand the rented laptop back to the vendor, take a return note, and confirm the rent stops from this month', na || own],
+    ['Update the company laptop list: Om\'s laptop → Snehal', na || own],
+  ]
+  for (let k = 0; k < steps.length; k++) await legacyPut(env, 'task_checklist', { taskId: id, title: steps[k][0], done: 0, pos: k, due: '2026-12-28', assignee_emp: steps[k][1].id, createdAt: nowIso() })
+  for (const e of [na, sn].filter(Boolean)) await pushNewTask(env, { title, due: '2026-12-28', assignee_emp: e.id, id: 'm26-laptop' }, 'Darshan sir')
+  return true
+}
