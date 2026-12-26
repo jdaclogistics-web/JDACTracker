@@ -4371,3 +4371,21 @@ export async function bigshipOtp26Dec(env, legacyPut, nowIso) {
   for (let k = 0; k < steps.length; k++) await legacyPut(env, 'task_checklist', { taskId: id, title: steps[k], done: 0, pos: k, due: '2026-12-28', assignee_emp: da.id, createdAt: nowIso() })
   return true
 }
+
+// 26 Dec (Darshan): switch off Razorpay's SMS to customers until franchisee prices can be managed for the customer — Nayan + Darshan
+export async function rzpSmsOff26Dec(env, legacyPut, nowIso) {
+  const DB = env.DB
+  if (await DB.prepare("SELECT 1 AS x FROM legacy_records WHERE tbl = 'tasks' AND json_extract(data, '$.cid') = 'm26-rzp-smsoff'").first()) return true
+  const emp = (q) => DB.prepare('SELECT id, legacy_id FROM employees WHERE active = 1 AND name LIKE ? ORDER BY id LIMIT 1').bind(q).first()
+  const ny = await emp('Nayan%'), da = await DB.prepare("SELECT id, legacy_id FROM employees WHERE active = 1 AND (role = 'boss' OR name LIKE 'Darshan%') ORDER BY CASE WHEN role = 'boss' THEN 0 ELSE 1 END LIMIT 1").first()
+  const own = ny || da; if (!own) return false
+  const title = 'Switch off Razorpay SMS to customers until franchisee prices can be managed'
+  const id = await legacyPut(env, 'tasks', { title, status: 'To do', type: 'One-time', priority: 'Urgent', start: '2026-12-26', due: '2026-12-26',
+    notes: 'Darshan sir (26 Dec): the Razorpay SMS / payment link goes to the customer with the rates. Until we can manage franchisee prices shown to the customer, stop Razorpay from sending these SMS to customers. Linked to the 24 Dec task "Razorpay SMS/link showing rates".',
+    assigneeId: own.legacy_id ?? null, assignee_emp: own.id, cid: 'm26-rzp-smsoff', tags: [{ n: 'Razorpay', c: '#24408E' }],
+    jp: { co: 'log', by: 'darshan', o: ny ? 'nayan' : 'darshan', cc: ['darshan'], st: 'To do', tags: ['Razorpay'], withEmp: da && da.id !== own.id ? [da.id] : [] }, createdAt: nowIso(), createdBy_name: 'Darshan Soni' })
+  const steps = ['Turn off customer SMS / notifications for payment links in Razorpay (dashboard settings, or stop sending SMS from our code)', 'Book a test as a customer and confirm no Razorpay SMS with rates arrives', 'Keep it off until franchisee prices for the customer are ready — then switch back on']
+  for (let k = 0; k < steps.length; k++) await legacyPut(env, 'task_checklist', { taskId: id, title: steps[k], done: 0, pos: k, due: k === 2 ? null : '2026-12-26', assignee_emp: own.id, createdAt: nowIso() })
+  if (ny) await pushNewTask(env, { title, due: '2026-12-26', assignee_emp: ny.id, id: 'm26-rzp-smsoff' }, 'Darshan sir')
+  return true
+}
