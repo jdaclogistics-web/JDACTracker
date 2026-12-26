@@ -4414,3 +4414,29 @@ export async function invoiceAuto26Dec(env, legacyPut, nowIso) {
   if (ny) await pushNewTask(env, { title, due: '2026-12-28', assignee_emp: ny.id, id: 'm26-invoice-auto' }, 'Darshan sir')
   return true
 }
+
+// 26 Dec (Darshan): 60-second booking — price rule decided: 5% discount for paying right away; pay after pickup = normal price
+export async function mission60Price26Dec(env, nowIso) {
+  const DB = env.DB, at = nowIso(), M = 'Decided (Darshan sir, 26 Dec): '
+  const LINE = {
+    'ms60-plan': M + 'customers who pay right away get 5% off. Pay after pickup is at the normal price, with no extra charge.',
+    'ms60-page': M + 'show the normal price for pay after pickup, and 5% off for paying right away. Show both amounts and the rupees saved next to each other. The discount is applied only when the payment is received.',
+    'ms60-kyc-pay': M + 'pay right away = 5% off, collected at booking. Pay after pickup = normal price, and the payment link asks for the full normal amount.',
+    'ms60-videos': M + 'say "Pay now and save 5%, or pay after pickup at the normal price".',
+    'ms60-test': M + 'check that paying right away takes 5% off, and pay after pickup asks for the full normal price.' }
+  const SUB = [['ms60-plan', /^Decide the 5%/, 'Decided: 5% off for paying right away; pay after pickup at the normal price', 1],
+    ['ms60-page', /^Two payment options with the 5%/, 'Two payment options: pay now with 5% off, or pay after pickup at the normal price', null],
+    ['ms60-test', /^Prepaid booking: paid/, 'Pay now booking: 5% taken off, paid, KYC, pickup booked', null],
+    ['ms60-test', /^Pay after pickup booking: KYC/, 'Pay after pickup booking: normal price, KYC, pickup, payment link, reminder', null]]
+  let n = 0
+  for (const cid of Object.keys(LINE)) {
+    const r = await DB.prepare("SELECT legacy_id, data FROM legacy_records WHERE tbl = 'tasks' AND json_extract(data, '$.cid') = ?").bind(cid).first(); if (!r) continue
+    const d = JSON.parse(r.data); if (d.deleted) continue
+    n++
+    if (!String(d.notes || '').includes(M)) await DB.prepare("UPDATE legacy_records SET data = ? WHERE tbl = 'tasks' AND legacy_id = ?").bind(JSON.stringify({ ...d, notes: LINE[cid] + '\n\n' + String(d.notes || ''), updatedAt: at, updatedBy_name: 'Darshan Soni' }), r.legacy_id).run()
+    const { results: C } = await DB.prepare("SELECT legacy_id, data FROM legacy_records WHERE tbl = 'task_checklist' AND CAST(json_extract(data, '$.taskId') AS TEXT) IN (?, ?)").bind(String(r.legacy_id), String(d.id ?? r.legacy_id)).all()
+    for (const c of C) { const s = JSON.parse(c.data), hit = SUB.find((x) => x[0] === cid && x[1].test(String(s.title || ''))); if (!hit) continue
+      await DB.prepare("UPDATE legacy_records SET data = ? WHERE tbl = 'task_checklist' AND legacy_id = ?").bind(JSON.stringify({ ...s, title: hit[2], ...(hit[3] ? { done: 1 } : {}), updatedAt: at }), c.legacy_id).run() }
+  }
+  return n > 0
+}
