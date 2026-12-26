@@ -1031,3 +1031,64 @@ document.head.insertAdjacentHTML('beforeend',`<style>
  .oz-lead .oz-t b{font-size:13px;color:#F7E7B4}
  .orb2 .orb-ln{opacity:.4}
  </style>`)}
+/* 26 Dec (Darshan): Orbit v3 "clusters" — each team is a glowing planet with its people in a tight ring around it, inside a soft coloured halo; lead on top with a crown. */
+{const _o2=pOrg;
+ const orbit3=function(){const A0=orgKris((D.emp||[]).filter(e=>e.st==='Active')),DC=Object.fromEntries(typeof DEPTS!=='undefined'?DEPTS:[]),LBL=typeof ORG_LBL!=='undefined'?ORG_LBL:{};
+  const ICON={'Operations':'⚙️','Customer Success':'🎧','Marketing':'📈','Accounts':'<i class="rs">₹</i>','Warehouse · Pune':'📦','Goa Team':'🍫','HR':'🧑‍💼'};
+  const ORD=['nameera','snehalb','omadsul','mohin','neetu','balaji','imran','omparvate','swapnil','himanshu','zubair','shubham','abrar','mustafa','samadhan','atmaram','yogesh','snehalz'],rk=e=>{const i=ORD.indexOf(e.k);return i<0?99:i};
+  const ini=n=>String(n||'?').split(/\s+/).slice(0,2).map(w=>w[0]).join('').toUpperCase();
+  const by={};A0.forEach(e=>{const u=e.unit||'Team';(by[u]=by[u]||[]).push(e)});
+  {const ny=A0.find(e=>/^nayan\b/i.test(e.n||''));if(!A0.some(e=>/^(kris|chris)/i.test(e.n||''))){const u=ny?(ny.unit||'Team'):'IT Tech';(by[u]=by[u]||[]).push({n:'Krisam',desig:'Founder · XENMAG (IT)',id:'XENMAG',k:'krishna',virt:1})}}
+  const isIT=u=>/\bIT\b|tech/i.test(u)||(by[u]||[]).some(e=>/^(nayan|kris)/i.test(e.n||''));
+  const keys=Object.keys(by),top=keys.filter(u=>u==='HR'),bot=keys.filter(u=>u==='Accounts'),
+   right=[...keys.filter(u=>u==='Customer Success'),...keys.filter(u=>u==='Marketing'),...keys.filter(u=>!['HR','Accounts','Customer Success','Marketing'].includes(u)&&isIT(u))],
+   left=keys.filter(u=>!top.includes(u)&&!bot.includes(u)&&!right.includes(u));
+  const W=1100,H=880,cx=550,cy=440,pos={};
+  top.forEach(u=>pos[u]=[cx,140]);bot.forEach(u=>pos[u]=[cx,H-140]);
+  right.forEach((u,i)=>pos[u]=[W-200,right.length===1?cy:160+(H-320)*i/(right.length-1)]);
+  left.forEach((u,i)=>pos[u]=[200,left.length===1?cy:250+(H-500)*i/Math.max(1,left.length-1)]);
+  const P=(x,y)=>`left:${(x/W*100).toFixed(3)}%;top:${(y/H*100).toFixed(3)}%`;
+  const colr=u=>u==='Goa Team'?'#D6246E':u==='HR'?'#7B2D8B':u==='Customer Success'?'#2446A8':(DC[u]||'#334155');
+  const nm=e=>typeof awNm==='function'?awNm(e):String(e.n).split(' ')[0];
+  let svg='',html='';
+  [...top,...right,...bot,...left].forEach((u,i)=>{const [x,y]=pos[u],c=colr(u),L=by[u].sort((a,b)=>rk(a)-rk(b)||String(a.id).localeCompare(String(b.id))),m=L.length;
+   const hasLead=u!=='Customer Success'&&L[0]&&!L[0].virt,r=Math.min(100,70+m*7),halo=r+46;
+   svg+=`<path class="oc-ln" d="M${cx},${cy} L${x},${y}" stroke="${c}"/><circle class="oc-halo" data-t="${h(u)}" cx="${x}" cy="${y}" r="${halo}" fill="${c}" stroke="${c}"/><circle class="oc-orbit" cx="${x}" cy="${y}" r="${r}" stroke="${c}"/>`;
+   L.forEach((e,j)=>{const a=(-90+j*360/m)*Math.PI/180,mx=x+r*Math.cos(a),my=y+r*Math.sin(a),ld=hasLead&&j===0;
+    html+=`<button class="oc-m${ld?' lead':''}" ${e.virt?'':`data-a="empView" data-id="${h(e.id)}"`} data-t="${h(u)}" title="${h(e.n)} · ${h(e.desig||'')}${e.virt?'':' · '+h(e.id)}" style="${P(mx,my)};--oc:${c};--d:${(0.2+i*0.08+j*0.05).toFixed(2)}s"><span class="oc-av">${ini(e.n)}${ld?'<i>👑</i>':''}</span><b>${h(nm(e))}</b>${ld?'<u>Lead</u>':''}</button>`});
+   html+=`<div class="oc-p${u==='Goa Team'?' br-gb':u==='HR'?' br-hr':u==='Customer Success'?' br-log':''}" data-t="${h(u)}" style="${P(x,y)};--oc:${c};--d:${(i*0.08).toFixed(2)}s"><span class="oc-ic">${ICON[u]||'👥'}</span><b>${u==='HR'?'HR &amp; Admin':h(LBL[u]||u)}</b><em>${m}</em></div>`});
+  const offices=[...new Set(A0.map(e=>e.city).filter(Boolean))];
+  return `<div class="orb-wrap"><div class="orb-top"><div class="orb-sw"><button class="on" data-a="orgV" data-v="orbit">🪐 Orbit</button><button data-a="orgV" data-v="pods">▦ Teams</button></div><div class="orb-st"><span><b>${A0.length}</b> people</span><span><b>${keys.length}</b> teams</span><span><b>${offices.length||1}</b> offices</span></div></div>
+   <div class="orb orb3"><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet"><defs><radialGradient id="ocSun"><stop offset="0" stop-color="#E9C46A" stop-opacity=".35"/><stop offset="1" stop-color="#E9C46A" stop-opacity="0"/></radialGradient></defs><circle cx="${cx}" cy="${cy}" r="190" fill="url(#ocSun)"/><ellipse cx="${cx}" cy="${cy}" rx="360" ry="300" class="orb-ring"/>${svg}</svg>
+    <div class="orb-sun" style="${P(cx,cy)}"><small>Directors</small><div class="orb-dirs"><span title="Darshan Soni · Managing Director"><i>DS</i><b>Darshan Soni</b><u class="orb-own">Managing Director</u></span><span title="Meetal Soni · Director"><i>MS</i><b>Meetal Soni</b><u class="orb-own">Director</u></span></div></div>
+    ${html}</div><p class="og-note">Each glowing circle is one team: the team in the centre, its people around it, 👑 = team lead. Hover a team to light it up; tap anyone for their profile.</p></div>`};
+ pOrg=function(){if((S.orgV||'orbit')==='pods'||isMob())return _o2.apply(this,arguments);try{_o2.apply(this,arguments)}catch(x){}return withActive(orbit3)()};
+ document.addEventListener('mouseover',ev=>{const o=document.querySelector('.orb3');if(!o)return;const t=ev.target.closest&&ev.target.closest('.orb3 [data-t]');o.querySelectorAll('.hot').forEach(x=>x.classList.remove('hot'));if(t){o.classList.add('dim');o.querySelectorAll(`[data-t="${CSS.escape(t.dataset.t)}"]`).forEach(x=>x.classList.add('hot'))}else o.classList.remove('dim')});
+ document.head.insertAdjacentHTML('beforeend',`<style>
+ .orb.orb3{aspect-ratio:1100/880;min-height:680px;max-height:none;background:radial-gradient(80% 80% at 50% 50%,#1D2A6B 0%,#111948 55%,#090E30 100%)}
+ .orb3 svg{pointer-events:none}
+ .oc-halo{fill-opacity:.10;stroke-opacity:.55;stroke-width:1.5;stroke-dasharray:3 6;transition:fill-opacity .25s,stroke-opacity .25s}
+ .oc-orbit{fill:none;stroke-opacity:.35;stroke-width:1.2}
+ .oc-ln{fill:none;stroke-width:2;stroke-dasharray:6 8;opacity:.45;animation:orbFlow 3s linear infinite}
+ .orb3 .oc-p,.orb3 .oc-m{position:absolute;transform:translate(-50%,-50%)}
+ .oc-p{width:104px;height:104px;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;color:#fff;text-align:center;z-index:2;
+  background:radial-gradient(circle at 32% 26%,color-mix(in srgb,var(--oc) 40%,#fff) 0%,var(--oc) 58%,color-mix(in srgb,var(--oc) 60%,#000) 100%);
+  box-shadow:0 0 0 4px color-mix(in srgb,var(--oc) 35%,transparent),0 0 34px color-mix(in srgb,var(--oc) 70%,transparent),inset 0 -8px 18px rgba(0,0,0,.25),inset 0 6px 14px rgba(255,255,255,.25);
+  animation:orbIn .6s cubic-bezier(.2,.9,.3,1.3) both;animation-delay:var(--d);transition:transform .25s}
+ .oc-p.br-gb{box-shadow:0 0 0 4px rgba(122,184,63,.7),0 0 34px rgba(214,36,110,.8),inset 0 -8px 18px rgba(0,0,0,.25),inset 0 6px 14px rgba(255,255,255,.25)}
+ .oc-p.br-hr{box-shadow:0 0 0 4px rgba(7,150,166,.7),0 0 34px rgba(123,45,139,.8),inset 0 -8px 18px rgba(0,0,0,.25),inset 0 6px 14px rgba(255,255,255,.25)}
+ .oc-p.br-log{box-shadow:0 0 0 4px rgba(242,101,34,.75),0 0 34px rgba(36,70,168,.8),inset 0 -8px 18px rgba(0,0,0,.25),inset 0 6px 14px rgba(255,255,255,.25)}
+ .oc-ic{font-size:22px;line-height:1}.oc-ic .rs{font-style:normal;font-weight:900;font-size:24px}
+ .oc-p b{font-size:12px;line-height:1.1;max-width:88px;font-weight:800;text-shadow:0 1px 4px rgba(0,0,0,.4)}
+ .oc-p em{position:absolute;top:2px;right:2px;font-style:normal;font-weight:900;font-size:11px;background:#fff;color:var(--oc);border-radius:99px;padding:2px 7px;box-shadow:0 4px 10px rgba(0,0,0,.35)}
+ .oc-m{display:flex;flex-direction:column;align-items:center;gap:2px;border:0;background:none;cursor:pointer;color:#fff;width:86px;z-index:3;animation:orbIn .55s cubic-bezier(.2,.9,.3,1.3) both;animation-delay:var(--d);transition:transform .2s,opacity .25s,filter .25s}
+ .oc-av{position:relative;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:800;background:linear-gradient(135deg,color-mix(in srgb,var(--oc) 50%,#fff),var(--oc));box-shadow:0 0 0 2px rgba(255,255,255,.9),0 6px 14px -4px var(--oc)}
+ .oc-m.lead .oc-av{width:46px;height:46px;color:#16225A;background:linear-gradient(135deg,#FFF3C4,#E9C46A 50%,var(--oc));box-shadow:0 0 0 3px #E9C46A,0 0 0 6px rgba(233,196,106,.25),0 0 22px rgba(233,196,106,.6)}
+ .oc-av i{position:absolute;top:-14px;left:50%;transform:translateX(-50%);font-style:normal;font-size:14px}
+ .oc-m b{font-size:11.5px;white-space:nowrap;text-shadow:0 1px 4px rgba(0,0,0,.7);background:rgba(9,14,48,.55);padding:0 6px;border-radius:6px}
+ .oc-m.lead b{color:#F7E7B4}
+ .oc-m u{text-decoration:none;font-size:8px;font-weight:900;letter-spacing:.12em;text-transform:uppercase;color:#16225A;background:linear-gradient(90deg,#F7E7B4,#E9C46A);padding:0 6px;border-radius:99px;margin-top:-1px}
+ .oc-m:hover{transform:translate(-50%,-50%) scale(1.25);z-index:9}.oc-p:hover{transform:translate(-50%,-50%) scale(1.07)}
+ .orb3.dim .oc-m,.orb3.dim .oc-p{opacity:.28;filter:saturate(.4)}.orb3.dim .hot{opacity:1!important;filter:none!important}
+ .orb3.dim .oc-halo{fill-opacity:.04;stroke-opacity:.2}.orb3.dim .oc-halo.hot{fill-opacity:.22;stroke-opacity:1}
+ </style>`)}
