@@ -4155,3 +4155,32 @@ export async function recovery25Dec(env, legacyPut, nowIso) {
   for (let k = 0; k < S.length; k++) await legacyPut(env, 'task_checklist', { taskId: id, title: S[k][0], done: 0, pos: k, due: S[k][1], assignee_emp: da.id, createdAt: nowIso() })
   return true
 }
+
+// 26 Dec (Darshan): two priority tasks today for all CSEs + Nameera + Darshan — 1) yesterday's AI sales-agent calls → find potential buyers, call, book; 2) shift all pending ShipMozo bookings to BigShip
+export async function cseToday26Dec(env, legacyPut, nowIso) {
+  const DB = env.DB
+  if (await DB.prepare("SELECT 1 AS x FROM legacy_records WHERE tbl = 'tasks' AND json_extract(data, '$.cid') = 'm26-ai-calls'").first()) return true
+  const emp = (q) => DB.prepare('SELECT id, legacy_id FROM employees WHERE active = 1 AND name LIKE ? ORDER BY id LIMIT 1').bind(q).first()
+  const da = await DB.prepare("SELECT id, legacy_id FROM employees WHERE active = 1 AND (role = 'boss' OR name LIKE 'Darshan%') ORDER BY CASE WHEN role = 'boss' THEN 0 ELSE 1 END LIMIT 1").first()
+  const na = await emp('Nameera%'), mo = await emp('Mohin%'), ne = await emp('Neetu%'), im = await emp('Imran%')
+  const own = na || da; if (!own) return false
+  const ppl = [mo, ne, im, da].filter((e) => e && e.id !== own.id)
+  const cse = [mo, ne, im].filter(Boolean)
+  const tm = await DB.prepare("SELECT legacy_id, data FROM legacy_records WHERE tbl = 'projects'").all()
+  const cseTeam = tm.results.map((x) => ({ id: Number(x.legacy_id) || x.legacy_id, d: JSON.parse(x.data) })).find((x) => /^cse/i.test(String(x.d.name || '').trim()))
+  const rule = '\n\nFrom today: we work from the AI sales agent\'s calls. If the AI has not called a customer, call him directly yourself.'
+  const mk = async (cid, title, notes, steps) => {
+    const id = await legacyPut(env, 'tasks', { title, status: 'To do', type: 'One-time', priority: 'Urgent', start: '2026-12-26', due: '2026-12-26', notes: notes + rule, projectId: cseTeam ? cseTeam.id : null, assigneeId: own.legacy_id ?? null, assignee_emp: own.id, cid, tags: ['CSE', 'Priority'],
+      jp: { co: 'log', by: 'darshan', o: na ? 'nameera' : 'darshan', cc: ['darshan'], st: 'To do', tags: ['CSE', 'Priority'], withEmp: ppl.map((e) => e.id) }, createdAt: nowIso(), createdBy_name: 'Darshan Soni' })
+    for (let k = 0; k < steps.length; k++) await legacyPut(env, 'task_checklist', { taskId: id, title: steps[k][0], done: 0, pos: k, due: '2026-12-26', assignee_emp: (steps[k][1] || own).id, createdAt: nowIso() })
+    for (const e of [own, ...ppl]) if (!da || e.id !== da.id) await pushNewTask(env, { title, due: '2026-12-26', assignee_emp: e.id, id: cid }, 'Darshan sir')
+  }
+  const split = cse.map((e) => e)
+  await mk('m26-ai-calls', 'FIRST today: yesterday\'s AI sales-agent calls — find the potential buyers, call them and book them',
+    'Darshan sir (26 Dec) — task 1 of today, top priority. Check ONLY yesterday\'s (25 Dec) AI sales-agent calls. From them find the potential buyers (interested, asked rates, has a shipment), call each one and convert to a booking.',
+    [['Pull the list of yesterday\'s (25 Dec) AI sales-agent calls', own], ['Mark the potential buyers (interested / asked rates / has a shipment)', own], ...split.map((e) => ['Call your share of the potential buyers and book them — note the result in the CRM', e]), ['Report to Darshan sir: how many called, how many booked', own]])
+  await mk('m26-shipmozo-bigship', 'SECOND today: shift all pending ShipMozo bookings to BigShip',
+    'Darshan sir (26 Dec) — task 2 of today, after the AI-call conversions. Every pending booking on ShipMozo moves to BigShip (B2B rates + KYC already done on BigShip).',
+    [['List all pending ShipMozo bookings (customer, AWB, pickup status)', own], ...split.map((e) => ['Re-book your pending ShipMozo bookings on BigShip + tell the customer the new AWB', e]), ['Cancel the old ShipMozo bookings that moved (no double pickup)', mo || own], ['Report: all pending bookings now on BigShip', own]])
+  return true
+}
