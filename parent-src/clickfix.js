@@ -1043,10 +1043,10 @@ document.head.insertAdjacentHTML('beforeend',`<style>
   const keys=Object.keys(by),top=keys.filter(u=>u==='HR'),bot=keys.filter(u=>u==='Accounts'),
    right=[...keys.filter(u=>u==='Customer Success'),...keys.filter(u=>u==='Marketing'),...keys.filter(u=>!['HR','Accounts','Customer Success','Marketing'].includes(u)&&isIT(u))],
    left=keys.filter(u=>!top.includes(u)&&!bot.includes(u)&&!right.includes(u));
-  const W=1100,H=880,cx=550,cy=440,pos={};
+  const W=1400,H=820,cx=700,cy=410,pos={};
   top.forEach(u=>pos[u]=[cx,140]);bot.forEach(u=>pos[u]=[cx,H-140]);
-  right.forEach((u,i)=>pos[u]=[W-200,right.length===1?cy:160+(H-320)*i/(right.length-1)]);
-  left.forEach((u,i)=>pos[u]=[200,left.length===1?cy:250+(H-500)*i/Math.max(1,left.length-1)]);
+  right.forEach((u,i)=>pos[u]=[W-230,right.length===1?cy:140+(H-280)*i/(right.length-1)]);
+  left.forEach((u,i)=>pos[u]=[230,left.length===1?cy:240+(H-480)*i/Math.max(1,left.length-1)]);
   const P=(x,y)=>`left:${(x/W*100).toFixed(3)}%;top:${(y/H*100).toFixed(3)}%`;
   const colr=u=>u==='Goa Team'?'#D6246E':u==='HR'?'#7B2D8B':u==='Customer Success'?'#2446A8':(DC[u]||'#334155');
   const nm=e=>typeof awNm==='function'?awNm(e):String(e.n).split(' ')[0];
@@ -1059,7 +1059,7 @@ document.head.insertAdjacentHTML('beforeend',`<style>
    html+=`<div class="oc-p${u==='Goa Team'?' br-gb':u==='HR'?' br-hr':u==='Customer Success'?' br-log':''}" data-t="${h(u)}" style="${P(x,y)};--oc:${c};--d:${(i*0.08).toFixed(2)}s"><span class="oc-ic">${ICON[u]||'👥'}</span><b>${u==='HR'?'HR &amp; Admin':h(LBL[u]||u)}</b><em>${m}</em></div>`});
   const offices=[...new Set(A0.map(e=>e.city).filter(Boolean))];
   return `<div class="orb-wrap"><div class="orb-top"><div class="orb-sw"><button class="on" data-a="orgV" data-v="orbit">🪐 Orbit</button><button data-a="orgV" data-v="pods">▦ Teams</button></div><div class="orb-st"><span><b>${A0.length}</b> people</span><span><b>${keys.length}</b> teams</span><span><b>${offices.length||1}</b> offices</span></div></div>
-   <div class="orb orb3"><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet"><defs><radialGradient id="ocSun"><stop offset="0" stop-color="#E9C46A" stop-opacity=".35"/><stop offset="1" stop-color="#E9C46A" stop-opacity="0"/></radialGradient></defs><circle cx="${cx}" cy="${cy}" r="190" fill="url(#ocSun)"/><ellipse cx="${cx}" cy="${cy}" rx="360" ry="300" class="orb-ring"/>${svg}</svg>
+   <div class="orb orb3"><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet"><defs><radialGradient id="ocSun"><stop offset="0" stop-color="#E9C46A" stop-opacity=".35"/><stop offset="1" stop-color="#E9C46A" stop-opacity="0"/></radialGradient></defs><circle cx="${cx}" cy="${cy}" r="190" fill="url(#ocSun)"/><ellipse cx="${cx}" cy="${cy}" rx="470" ry="280" class="orb-ring"/>${svg}</svg>
     <div class="orb-sun" style="${P(cx,cy)}"><small>Directors</small><div class="orb-dirs"><span title="Darshan Soni · Managing Director"><i>DS</i><b>Darshan Soni</b><u class="orb-own">Managing Director</u></span><span title="Meetal Soni · Director"><i>MS</i><b>Meetal Soni</b><u class="orb-own">Director</u></span></div></div>
     ${html}</div><p class="og-note">Each glowing circle is one team: the team in the centre, its people around it, 👑 = team lead. Hover a team to light it up; tap anyone for their profile.</p></div>`};
  pOrg=function(){if((S.orgV||'orbit')==='pods'||isMob())return _o2.apply(this,arguments);try{_o2.apply(this,arguments)}catch(x){}return withActive(orbit3)()};
@@ -1093,6 +1093,6 @@ document.head.insertAdjacentHTML('beforeend',`<style>
  .orb3.dim .oc-halo{fill-opacity:.04;stroke-opacity:.2}.orb3.dim .oc-halo.hot{fill-opacity:.22;stroke-opacity:1}
  </style>`)}
 /* 26 Dec (Darshan): Orbit clusters — compact: drawn at a fixed size and scaled down to fit the screen (no longer fills the whole page) */
-{const fit=()=>{const o=document.querySelector('.orb3');if(!o)return;const w=(o.parentElement||document.body).clientWidth||1100,top=o.getBoundingClientRect().top+scrollY,z=Math.max(.45,Math.min(.68,w/1100,(innerHeight-Math.min(top,320)-50)/880));o.style.zoom=z};
+{const fit=()=>{const o=document.querySelector('.orb3');if(!o)return;const w=(o.parentElement||document.body).clientWidth||1100,z=Math.max(.5,Math.min(1.15,w/1400));o.style.zoom=z};
  const _r=render;render=function(){const x=_r.apply(this,arguments);try{fit()}catch(e){}return x};addEventListener('resize',()=>{try{fit()}catch(e){}});
- document.head.insertAdjacentHTML('beforeend',`<style>.orb.orb3{width:1100px;height:880px;aspect-ratio:auto;min-height:0;margin:0 auto}.orb-wrap .og-note{text-align:center}</style>`)}
+ document.head.insertAdjacentHTML('beforeend',`<style>.orb.orb3{width:1400px;height:820px;aspect-ratio:auto;min-height:0;margin:0 auto}.orb-wrap .og-note{text-align:center}</style>`)}
