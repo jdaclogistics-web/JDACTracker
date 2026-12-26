@@ -100,49 +100,85 @@ const glPath=()=>S.glP||(S.glP=[{id:'',n:'All'}]);
 const glCur=()=>glPath()[glPath().length-1];
 const GLK=[['','All files'],['image','Photos'],['video','Videos'],['pdf','PDF'],['other','Other']];
 const glQs=v=>String(v||'').replace(/['\\]/g,'');
-function glQuery(){const cur=glCur(),q=glQs((S.glQ||'').trim()),k=S.glK||'';
+function glQuery(){if(glCur().id==='★'&&!(S.glQ||'').trim())return 'shortcuts|'+(S.glK||'')+'|'+glSc().map(f=>f.id).join(',');const cur=glCur(),q=glQs((S.glQ||'').trim()),k=S.glK||'';
  const Q=[`mimeType!='${FOLDER}'`,'trashed=false'];
- if(q)Q.push(`name contains '${q}'`);else if(cur.id)Q.push(`'${cur.id}' in parents`);else Q.push(`'me' in owners`);
+ if(q)Q.push(`name contains '${q}'`);else Q.push(`'${cur.id||'none'}' in parents`);
  if(k==='image')Q.push(`mimeType contains 'image/'`);else if(k==='video')Q.push(`mimeType contains 'video/'`);else if(k==='pdf')Q.push(`mimeType='application/pdf'`);
  else if(k==='other')Q.push(`not mimeType contains 'image/'`,`not mimeType contains 'video/'`,`mimeType!='application/pdf'`);
  return Q.join(' and ')}
 const glKey=()=>glQuery();
 async function glPage(){const key=glKey(),e=GL.c[key]||(GL.c[key]={files:[],tok:'',done:false,busy:false,err:''});if(e.busy||e.done||!gdOn())return;
  e.busy=true;e.err='';render();
+ if(glCur().id==='★'&&!(S.glQ||'').trim()){const k=S.glK||'';try{const L=(await Promise.all(glSc().map(f=>gdApi('files/'+f.id+'?fields=id,name,mimeType,size,modifiedTime,thumbnailLink,iconLink,webViewLink,webContentLink,parents,trashed').catch(()=>null)))).filter(x=>x&&!x.trashed).map(x=>({...x,kind:gdKind(x.mimeType)}));
+  e.files=L.filter(x=>!k||(k==='pdf'?x.kind==='pdf':k==='other'?!['image','video','pdf'].includes(x.kind):x.kind===k))}catch(x){e.err=x.message}e.done=true;e.busy=false;render();return}
  try{const j=await gdApi('files?'+new URLSearchParams({q:key,fields:GDF,pageSize:String(GL_PG),orderBy:'modifiedTime desc',supportsAllDrives:'true',includeItemsFromAllDrives:'true',...(e.tok?{pageToken:e.tok}:{})}));
-  e.files=e.files.concat((j.files||[]).map(x=>({...x,kind:gdKind(x.mimeType)})));e.tok=j.nextPageToken||'';e.done=!e.tok}catch(x){e.err=x.message}
+  let got=(j.files||[]).map(x=>({...x,kind:gdKind(x.mimeType)}));
+  if((S.glQ||'').trim()){const set=new Set(glCo().map(f=>f.id)),sc=new Set(glSc().map(f=>f.id));const ok=await Promise.all(got.map(x=>sc.has(x.id)||glUnder((x.parents||[])[0],set)));got=got.filter((x,i)=>ok[i])}
+  e.files=e.files.concat(got);e.tok=j.nextPageToken||'';e.done=!e.tok}catch(x){e.err=x.message}
  e.busy=false;render()}
 async function glSubs(id){const k=id||'root';if(GL.sub[k]||!gdOn())return;GL.sub[k]={busy:true,list:[]};
  try{const L=await gdList(`'${k}' in parents and mimeType='${FOLDER}' and trashed=false`);GL.sub[k]={list:L.map(x=>({id:x.id,n:x.name})).sort((a,b)=>a.n.localeCompare(b.n))}}
  catch(x){GL.sub[k]={list:[],err:x.message}}render()}
+/* (26 Dec) Creative Library (TEST) shows ONLY company folders. Darshan picks them in the Google Drive section;
+   the list is kept in one small file in the Drive (“JDAC Tracker – company folders.json”), so every allowed login sees the
+   same list. Nothing outside those folders is ever shown: no whole-Drive "All", and search results are checked to sit
+   inside a company folder. Until folders are picked, the library shows nothing. */
+const GCF='JDAC Tracker – company folders.json';GL.cfg=null;GL.cfgId='';GL.par={};
+async function gdCfgLoad(force){if((GL.cfg&&!force)||GL.cfgBusy)return GL.cfg;GL.cfgBusy=1;
+ try{if(!gdOn()&&!(await gdEnsure()))return GL.cfg;}catch(e){return GL.cfg}finally{if(!gdOn())GL.cfgBusy=0}
+ try{const j=await gdApi('files?'+new URLSearchParams({q:`name='${GCF}' and trashed=false and 'me' in owners`,fields:'files(id)',pageSize:'1'}));const f=(j.files||[])[0];
+  if(!f){GL.cfg={folders:[]};GL.cfgId='';GL.cfgBusy=0;render();return GL.cfg}GL.cfgId=f.id;
+  const r=await fetch('https://www.googleapis.com/drive/v3/files/'+f.id+'?alt=media',{headers:{Authorization:'Bearer '+GD.tok}});const d=await r.json().catch(()=>({}));
+  GL.cfg={saved:1,folders:Array.isArray(d.folders)?d.folders.filter(x=>x&&x.id):[],files:Array.isArray(d.files)?d.files.filter(x=>x&&x.id):[]}}catch(e){GL.cfg={folders:[],err:e.message}}GL.cfgBusy=0;render();return GL.cfg}
+async function gdCfgSave(folders,files){files=files||glSc();if(!gdOn()&&!(await gdEnsure()))throw new Error('Google Drive is not connected');
+ const body=JSON.stringify({folders,files,by:'Darshan Soni',at:new Date().toISOString(),note:'Folders shown in the JDAC Tracker Creative Library. Edit only from the tracker.'});
+ let r;if(GL.cfgId)r=await fetch('https://www.googleapis.com/upload/drive/v3/files/'+GL.cfgId+'?uploadType=media',{method:'PATCH',headers:{Authorization:'Bearer '+GD.tok,'Content-Type':'application/json'},body});
+ else{const b='jdacb'+Date.now();r=await fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id',{method:'POST',headers:{Authorization:'Bearer '+GD.tok,'Content-Type':'multipart/related; boundary='+b},body:`--${b}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify({name:GCF,mimeType:'application/json',parents:['root']})}\r\n--${b}\r\nContent-Type: application/json\r\n\r\n${body}\r\n--${b}--`});const j=await r.clone().json().catch(()=>({}));if(j.id)GL.cfgId=j.id}
+ if(!r.ok)throw new Error('Could not save the company folders ('+r.status+')');GL.cfg={saved:1,folders,files};Object.keys(GL.c).forEach(k=>delete GL.c[k]);S.glP=null}
+/* the 4 companies: JDAC (HR, Logistics, Studios…), Govaa / Retailer Bazaar, Bahiram. Until sir saves his own list,
+   main folders whose name matches these are picked automatically; personal folders (trips, photos…) never match. */
+const GL_CO=/\b(jdac|govaa|retailer\s*bazaar|bahiram)/i;
+const glAuto=()=>(((GL.sub.root||{}).list)||[]).filter(f=>GL_CO.test(f.n)&&!/jupiter|personal|reunion|trip/i.test(f.n)).map(f=>({id:f.id,n:f.n}));
+const glSc=()=>((GL.cfg||{}).files||[]);
+const glCo=()=>{const s=((GL.cfg||{}).folders||[]);return s.length||(GL.cfg&&GL.cfg.saved)?s:glAuto()};
+/* is this file/folder inside one of the company folders? (walks parents, cached) */
+async function glUnder(id,set,g){if(set.has(id))return true;if(id==='root'||!id||(g=g||0)>40)return false;
+ let p=GL.par[id];if(p===undefined){try{const j=await gdApi('files/'+id+'?fields=parents');p=(j.parents||[])[0]||'';}catch(e){p=''}GL.par[id]=p}
+ return p?glUnder(p,set,g+1):false}
+const glUpTo=()=>{const c=glCur();return c.id&&c.id!=='★'?c.id:''};
 let glIO=null;
 function glWatch(){if(glIO){glIO.disconnect();glIO=null}const el=document.getElementById('glmore');if(!el||!('IntersectionObserver' in window))return;
  glIO=new IntersectionObserver(en=>{if(en.some(x=>x.isIntersecting))glPage()},{rootMargin:'600px'});glIO.observe(el)}
 const _renderGL=render;render=function(){const r=_renderGL.apply(this,arguments);try{if(S.v==='crlt')setTimeout(glWatch,0);else if(glIO){glIO.disconnect();glIO=null}}catch(x){}return r};
 function glView(on){
  if(!on)return `<div class="card note" style="margin:4px 0 18px">The library shows here once Google Drive is connected. The filters are your Drive folder names, and every card is a link to the file in Drive (nothing is copied).</div>`;
+ if(!GL.cfg){setTimeout(()=>gdCfgLoad(),0);return `<div class="card note" style="margin:4px 0 18px">Loading the company folders…</div>`}
+ if(!GL.cfg.saved&&!GL.sub.root){setTimeout(()=>glSubs(''),0);return `<div class="card note" style="margin:4px 0 18px">Loading the company folders…</div>`}
+ if(GL.sub.root&&GL.sub.root.busy)return `<div class="card note" style="margin:4px 0 18px">Loading the company folders…</div>`;
+ const CO=glCo();
+ if(!CO.length&&!glSc().length)return `<div class="card note" style="margin:4px 0 18px"><b>No company folders found.</b> Only folders of JDAC HR, JDAC Logistics, Govaa Bazaar and Bahiram are shown here — personal files and photos never are. ${gdrOk()?'<button class="btn" style="margin-left:8px" data-a="gdGoDrv">Pick company folders</button>':'Darshan sir picks them in the Google Drive section.'}</div>`;
+ const SC=glSc();if(glPath().length<2||!(CO.some(f=>f.id===glPath()[1].id)||(glPath()[1].id==='★'&&SC.length)))S.glP=CO.length?[{id:'',n:'Company'},{id:CO[0].id,n:CO[0].n}]:[{id:'',n:'Company'},{id:'★',n:'Shortcuts'}];
  const P=glPath(),cur=glCur(),q=(S.glQ||'').trim(),key=glKey(),e=GL.c[key];
  if(!e)setTimeout(glPage,0);
- if(!GL.sub.root)setTimeout(()=>glSubs(''),0);
- if(cur.id&&!GL.sub[cur.id])setTimeout(()=>glSubs(cur.id),0);
- const roots=(GL.sub.root||{}).list||[],kids=cur.id?((GL.sub[cur.id]||{}).list||[]):[];
- const r1=chips([['','All'],...roots.map(f=>[f.id,f.n])],P[1]?P[1].id:'','glT');
+ if(cur.id&&cur.id!=='★'&&!GL.sub[cur.id])setTimeout(()=>glSubs(cur.id),0);
+ const kids=cur.id&&cur.id!=='★'?((GL.sub[cur.id]||{}).list||[]):[];
+ const r1=chips([...(SC.length?[['★','⭐ Shortcuts ('+SC.length+')']]:[]),...CO.map(f=>[f.id,f.n])],P[1]?P[1].id:'','glT');
  const crumbs=P.length>2?`<div class="glcr">${P.map((p,i)=>i===P.length-1?`<b>${h(p.n)}</b>`:`<button class="lnk" data-a="glCr" data-i="${i}">${h(p.n)}</button><span class="mut"> › </span>`).join('')}</div>`:'';
- const r2=cur.id?(GL.sub[cur.id]&&GL.sub[cur.id].busy?`<div class="xs mut" style="margin-top:8px">Loading folders in ${h(cur.n)}…</div>`:kids.length?`<div class="xs mut" style="margin:10px 0 4px">Folders in ${h(cur.n)} · ${kids.length}</div>${chips(kids.map(f=>[f.id,'📁 '+f.n]),'','glIn')}`:''):'';
+ const r2=cur.id&&cur.id!=='★'?(GL.sub[cur.id]&&GL.sub[cur.id].busy?`<div class="xs mut" style="margin-top:8px">Loading folders in ${h(cur.n)}…</div>`:kids.length?`<div class="xs mut" style="margin:10px 0 4px">Folders in ${h(cur.n)} · ${kids.length}</div>${chips(kids.map(f=>[f.id,'📁 '+f.n]),'','glIn')}`:''):'';
  const r3=chips(GLK.map(([k,n])=>[k,n]),S.glK||'','glK');
  const L=e?e.files:[];
  const tile=x=>`<button class="crt" data-a="glPv" data-id="${x.id}" aria-label="${h(x.name)}"><div class="im gli">${x.thumbnailLink?`<img src="${h(x.thumbnailLink)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">`:''}<span class="glk">${GDI[x.kind]||GDI.file}</span>${x.kind==='video'?`<em>${ic('play')}</em>`:''}</div><div class="bd"><b>${h(x.name)}</b><small>${x.modifiedTime?new Date(x.modifiedTime).toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'}):''}${x.size?' · '+gdSize(+x.size):''}</small></div></button>`;
- const where=q?'Search results for “'+h(q)+'” in the whole Drive':cur.id?'Files in '+h(cur.n)+(kids.length?' (open a folder above to see its files)':''):'Newest files in the whole Drive';
+ const where=q?'Search results for “'+h(q)+'” in the company folders':cur.id==='★'?'Shortcuts added from Google Drive':cur.id?'Files in '+h(cur.n)+(kids.length?' (open a folder above to see its files)':''):'Files';
  const foot=!e||e.busy?`<div id="glmore" class="glld"><i></i>Loading files…</div>`:e.err?`<div class="gderr" style="margin-top:10px">⚠ ${h(e.err)} <button class="lnk" data-a="glRe">Try again</button></div>`:e.done?(L.length?`<div class="xs mut" style="text-align:center;margin-top:12px">All ${L.length} file${L.length===1?'':'s'} shown</div>`:''):`<div id="glmore" class="glld"><button class="btn sec" data-a="glMore">Load more</button></div>`;
  const none=e&&e.done&&!L.length?`<div style="grid-column:1/-1">${empty('No files here',q?'Nothing matches “'+h(q)+'”':kids.length?'This folder only has folders. Open one above.':'This folder is empty. Use “Add creatives”.')}</div>`:'';
- return `<div class="gldz" data-gldrop="1"><div class="gldh">Drop files or folders to upload into <b>${h(cur.id?cur.n:'My Drive')}</b></div><div class="row" style="gap:8px;margin:0 0 10px"><div class="search" style="flex:1;min-width:220px;margin:0"><span aria-hidden="true">${ic('search')}</span><label class="sr" for="glq">Search the Drive library</label><input id="glq" value="${h(S.glQ||'')}" placeholder="Search file name in the whole Drive, press Enter…"></div><label class="btn" style="cursor:pointer">${ic('up')}Add creatives<input type="file" multiple data-ch="glUp" hidden></label><label class="btn sec" style="cursor:pointer" title="Upload a whole folder">📁 Add folder<input type="file" webkitdirectory multiple data-ch="glUpD" hidden></label><button class="btn sec" data-a="glRe" title="Reload this folder">⟳</button></div>
+ return `<div class="gldz" data-gldrop="1"><div class="gldh">${cur.id==='★'?'Open a company folder to upload files':'Drop files or folders to upload into <b>'+h(cur.n)+'</b>'}</div><div class="row" style="gap:8px;margin:0 0 10px"><div class="search" style="flex:1;min-width:220px;margin:0"><span aria-hidden="true">${ic('search')}</span><label class="sr" for="glq">Search the Drive library</label><input id="glq" value="${h(S.glQ||'')}" placeholder="Search file name in the company folders, press Enter…"></div><label class="btn" style="cursor:pointer">${ic('up')}Add creatives<input type="file" multiple data-ch="glUp" hidden></label><label class="btn sec" style="cursor:pointer" title="Upload a whole folder">📁 Add folder<input type="file" webkitdirectory multiple data-ch="glUpD" hidden></label><button class="btn sec" data-a="glRe" title="Reload this folder">⟳</button></div>
  <div class="glw">${r1}</div>${crumbs}<div class="glw">${r2}</div>
  <div class="row" style="margin:10px 0 12px;gap:8px">${r3}<span class="sp"></span><span class="xs mut">${where}${L.length?' · '+L.length+(e&&!e.done?'+':''):''}</span></div>
  <div class="crg">${L.map(tile).join('')}${none}</div>${foot}</div>`}
 const glGo=P=>{S.glP=P;S.glQ='';const i=document.getElementById('glq');if(i)i.value='';render()};
-A.glT=e=>{const id=e.dataset.t;if(!id)return glGo([{id:'',n:'All'}]);const f=((GL.sub.root||{}).list||[]).find(x=>x.id===id);glGo([{id:'',n:'All'},{id,n:f?f.n:'Folder'}])};
+A.glT=e=>{const id=e.dataset.t;if(id==='★'&&glSc().length)return glGo([{id:'',n:'Company'},{id:'★',n:'Shortcuts'}]);const f=glCo().find(x=>x.id===id);if(!f)return;glGo([{id:'',n:'Company'},{id,n:f.n}])};
 A.glIn=e=>{const id=e.dataset.t,cur=glCur(),f=((GL.sub[cur.id]||{}).list||[]).find(x=>x.id===id);glGo([...glPath(),{id,n:f?f.n:'Folder'}])};
-A.glCr=e=>glGo(glPath().slice(0,+e.dataset.i+1));
+A.glCr=e=>glGo(glPath().slice(0,Math.max(2,+e.dataset.i+1)));
 A.glK=e=>{S.glK=e.dataset.t;render()};
 A.glMore=()=>glPage();
 A.glRe=()=>{const cur=glCur();delete GL.c[glKey()];delete GL.sub[cur.id||'root'];render()};
@@ -156,7 +192,7 @@ let glT0=null;
 document.addEventListener('input',e=>{if(e.target.id!=='glq')return;clearTimeout(glT0);const v=e.target.value;glT0=setTimeout(()=>{S.glQ=v;const p=(document.getElementById('glq')||{}).selectionStart;render();const i=document.getElementById('glq');if(i){i.focus();try{i.setSelectionRange(p,p)}catch(x){}}},600)});
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='glq'){e.preventDefault();clearTimeout(glT0);S.glQ=e.target.value;render();const i=document.getElementById('glq');if(i)i.focus()}});
 document.addEventListener('change',ev=>{const t=ev.target;if(!t||!['glUp','glUpD','gdUpD'].includes(t.dataset.ch)||!t.files||!t.files.length)return;
- const to=t.dataset.ch==='gdUpD'?GD.path[GD.path.length-1].id:(glCur().id||'root');gdUploadTree(gdFromPicker(t.files),to);t.value=''});
+ const to=t.dataset.ch==='gdUpD'?GD.path[GD.path.length-1].id:glUpTo();if(!to){t.value='';return toast('Open a company folder first, then upload')}gdUploadTree(gdFromPicker(t.files),to);t.value=''});
 V.gdrv=()=>{S._gdM='drive';const r=gdPageV();S._gdM='';return r};A.gdGoDrv=()=>{if(typeof go==='function')go('gdrv');else{S.v='gdrv';render()}};
 V.crlt=()=>{S._gdM='';return gdPageV()};
 function gdPageV(){if(!GD.srv){gdStatus().then(()=>{gdAuto();render()})}else if(GD.srv.connected&&!gdOn()&&!gdTokP)setTimeout(gdAuto,0);
@@ -173,13 +209,43 @@ function gdPageV(){if(!GD.srv){gdStatus().then(()=>{gdAuto();render()})}else if(
  const L=GD.items||[],F=L.filter(x=>x.mimeType===FOLDER),Fi=L.filter(x=>x.mimeType!==FOLDER);
  const crumbs=`<div class="gdcr">${GD.path.map((p,i)=>i===GD.path.length-1?`<b>${h(p.n)}</b>`:`<button class="lnk" data-a="gdCr" data-i="${i}">${h(p.n)}</button> <span class="mut">/</span> `).join('')}</div>`;
  const srch=`<div class="row" style="gap:8px;margin:10px 0"><input class="gdq" placeholder="Search the whole Drive by file name" value="${h(GD.q)}" data-ch="gdQ" aria-label="Search Drive"><button class="btn sec" data-a="gdFind">Search</button>${GD.q?`<button class="lnk" data-a="gdClr">Clear</button>`:''}</div>`;
- const card=x=>{const k=gdKind(x.mimeType);return k==='folder'?`<button class="gdf" data-a="gdIn" data-id="${x.id}" data-n="${h(x.name)}">📁<span>${h(x.name)}</span></button>`:
-  `<div class="gdc"><a href="${h(x.webViewLink||'#')}" target="_blank" rel="noopener" class="gdth2">${x.thumbnailLink?`<img src="${h(x.thumbnailLink)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">`:''}<span class="gdk">${GDI[k]}</span>${k==='video'?'<span class="gdplay">▶</span>':''}</a><div class="gdcb"><b title="${h(x.name)}">${h(x.name)}</b><small>${gdSize(+x.size)}${x.modifiedTime?' · '+fmt(x.modifiedTime.slice(0,10)):''}</small><div class="row" style="gap:10px"><a class="lnk xs" href="${h(x.webViewLink||'#')}" target="_blank" rel="noopener">Open</a><button class="lnk xs" data-a="gdCopy" data-u="${h(x.webViewLink||'')}">Copy link</button></div></div></div>`};
+ const inLib=new Set([...glCo(),...glSc()].map(f=>f.id));
+ const ck=x=>`<label class="gdck" title="Select"><input type="checkbox" data-gdsel="${h(x.id)}" ${GD.sel.has(x.id)?'checked':''}></label>${inLib.has(x.id)?'<span class="gdstar" title="In Creative Library (TEST)">⭐</span>':''}`;
+ const card=x=>{const k=gdKind(x.mimeType);return k==='folder'?`<div class="gdfw ${GD.sel.has(x.id)?'on':''}">${ck(x)}<button class="gdf" data-a="gdIn" data-id="${x.id}" data-n="${h(x.name)}">📁<span>${h(x.name)}</span></button></div>`:
+  `<div class="gdc ${GD.sel.has(x.id)?'on':''}">${ck(x)}<a href="${h(x.webViewLink||'#')}" target="_blank" rel="noopener" class="gdth2">${x.thumbnailLink?`<img src="${h(x.thumbnailLink)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">`:''}<span class="gdk">${GDI[k]}</span>${k==='video'?'<span class="gdplay">▶</span>':''}</a><div class="gdcb"><b title="${h(x.name)}">${h(x.name)}</b><small>${gdSize(+x.size)}${x.modifiedTime?' · '+fmt(x.modifiedTime.slice(0,10)):''}</small><div class="row" style="gap:10px"><a class="lnk xs" href="${h(x.webViewLink||'#')}" target="_blank" rel="noopener">Open</a><button class="lnk xs" data-a="gdCopy" data-u="${h(x.webViewLink||'')}">Copy link</button></div></div></div>`};
  const body=GD.items===null?'<div class="note">Loading…</div>':!L.length?`<div class="note">${GD.q?'No file matches “'+h(GD.q)+'”.':'This folder is empty. Use “Upload here” to add files.'}</div>`:
   `${F.length?`<div class="gdsec">Folders · ${F.length}</div><div class="gdfs">${F.map(card).join('')}</div>`:''}${Fi.length?`<div class="gdsec">Files · ${Fi.length}</div><div class="gdgrid">${Fi.slice(0,S.gdMax||120).map(card).join('')}</div>${Fi.length>(S.gdMax||120)?`<button class="btn sec w" style="margin-top:10px" data-a="gdMore">Show more (${Fi.length-(S.gdMax||120)} left)</button>`:''}`:''}`;
  if(lib)return head+mini+(GD.up.length?bar:'')+glView(true);
- return head+bar+`<div class="gdwrap ${GD.tree?'':'one'}">${gdTreeHtml()}<div class="gdmain" data-gddrop="1">${crumbs}${srch}${body}</div></div>`};
+ const selN=GD.sel.size,selIn=[...GD.sel.keys()].filter(id=>inLib.has(id)).length;
+ const selBar=L.length?`<div class="gdselb ${selN?'on':''}"><label class="xs" style="display:flex;gap:6px;align-items:center;cursor:pointer"><input type="checkbox" data-gdall="1" ${selN&&L.every(x=>GD.sel.has(x.id))?'checked':''}> Select all</label>${selN?`<b class="xs">${selN} selected</b><button class="btn" data-a="gdScAdd">⭐ Add shortcut to Creative Library (TEST)</button>${selIn?`<button class="btn sec" data-a="gdScRm">Remove from Creative Library (${selIn})</button>`:''}<button class="lnk" data-a="gdSelX">Clear</button>`:`<span class="xs mut">Tick files or folders, then add them as a shortcut to Creative Library (TEST). Nothing is copied.</span>`}</div>`:'';
+ return head+bar+gdCoCard()+`<div class="gdwrap ${GD.tree?'':'one'}">${gdTreeHtml()}<div class="gdmain" data-gddrop="1">${crumbs}${srch}${selBar}${body}</div></div>`};
 
+
+/* Google Drive section: Darshan picks which main folders are company folders */
+function gdCoCard(){if(!gdOn())return '';if(!GL.sub.root)setTimeout(()=>glSubs(''),0);if(!GL.cfg)setTimeout(()=>gdCfgLoad(),0);
+ const roots=(GL.sub.root||{}).list||[],sel=new Set(glCo().map(f=>f.id)),pick=S.gdPick||sel;
+ return `<div class="card" style="margin:12px 0"><div class="row" style="gap:8px;align-items:center"><b>Company folders shown in Creative Library (TEST)</b><span class="sp"></span><span class="xs mut">${sel.size} picked</span>${S.gdPickOpen?'':`<button class="btn sec" data-a="gdPick">Choose folders</button>`}</div>
+ <div class="xs mut" style="margin-top:4px">Only these folders (and the folders inside them) are shown in Creative Library (TEST)${GL.cfg&&GL.cfg.saved?'':' · picked automatically by name (JDAC, Govaa / Retailer Bazaar, Bahiram)'}. Everything else — personal files and photos — stays hidden.</div>
+ ${S.gdPickOpen?`<div class="gdpick">${!GL.sub.root||GL.sub.root.busy?'<div class="xs mut">Loading folders…</div>':roots.map(f=>`<label><input type="checkbox" data-gdpk="${h(f.id)}" ${pick.has(f.id)?'checked':''}> 📁 ${h(f.n)}</label>`).join('')}</div><div class="row" style="gap:8px;margin-top:10px"><button class="btn" data-a="gdPickSave">Save</button><button class="btn sec" data-a="gdPickX">Cancel</button></div>`:
+ (sel.size?`<div class="xs" style="margin-top:8px">${glCo().map(f=>'📁 '+h(f.n)).join(' · ')}</div>`:'<div class="xs" style="margin-top:8px;color:#B42318">None picked yet — Creative Library (TEST) shows nothing until you choose.</div>')}</div>`}
+A.gdPick=()=>{S.gdPickOpen=1;S.gdPick=new Set(glCo().map(f=>f.id));render()};A.gdPickX=()=>{S.gdPickOpen=0;S.gdPick=null;render()};
+document.addEventListener('change',e=>{const id=e.target&&e.target.dataset&&e.target.dataset.gdpk;if(!id||!S.gdPick)return;e.target.checked?S.gdPick.add(id):S.gdPick.delete(id)});
+A.gdPickSave=async()=>{const roots=(GL.sub.root||{}).list||[];const f=roots.filter(r=>S.gdPick&&S.gdPick.has(r.id)).map(r=>({id:r.id,n:r.n}));try{await gdCfgSave(f);S.gdPickOpen=0;S.gdPick=null;toast('Saved — '+f.length+' company folder'+(f.length===1?'':'s')+' shown in Creative Library');render()}catch(e){toast(e.message)}};
+/* checkboxes + "Add shortcut to Creative Library (TEST)" (26 Dec). A folder shortcut becomes a filter chip in the
+   library (with everything inside it); a file shortcut shows under "⭐ Shortcuts". Only links are saved, nothing is copied. */
+GD.sel=new Map();
+document.addEventListener('change',e=>{const t=e.target;if(!t||!t.dataset)return;
+ if(t.dataset.gdsel){const x=(GD.items||[]).find(i=>i.id===t.dataset.gdsel);if(t.checked&&x)GD.sel.set(x.id,{id:x.id,n:x.name,m:x.mimeType});else GD.sel.delete(t.dataset.gdsel);render()}
+ else if(t.dataset.gdall){if(t.checked)(GD.items||[]).forEach(x=>GD.sel.set(x.id,{id:x.id,n:x.name,m:x.mimeType}));else GD.sel.clear();render()}});
+A.gdSelX=()=>{GD.sel.clear();render()};
+async function gdScSave(fo,fi,msg){try{if(!GL.cfg)await gdCfgLoad();if(!GL.sub.root||GL.sub.root.busy){delete GL.sub.root;await glSubs('')}await gdCfgSave(fo,fi);GD.sel.clear();toast(msg);render()}catch(e){toast(e.message)}}
+A.gdScAdd=async()=>{if(!GL.cfg)await gdCfgLoad();if(!GL.cfg.saved&&!GL.sub.root)await glSubs('');
+ const S2=[...GD.sel.values()],fo=glCo().slice(),fi=glSc().slice();let n=0;
+ S2.forEach(x=>{const isF=x.m===FOLDER,L=isF?fo:fi;if(!L.some(y=>y.id===x.id)){L.push(isF?{id:x.id,n:x.n}:{id:x.id,n:x.n,m:x.m});n++}});
+ if(!n){GD.sel.clear();render();return toast('Already in Creative Library (TEST)')}
+ gdScSave(fo,fi,'⭐ '+n+' shortcut'+(n===1?'':'s')+' added to Creative Library (TEST)')};
+A.gdScRm=()=>{const ids=new Set(GD.sel.keys());const fo=glCo().filter(f=>!ids.has(f.id)),fi=glSc().filter(f=>!ids.has(f.id));
+ gdScSave(fo,fi,'Removed from Creative Library (TEST)')};
 A.gdMore=()=>{S.gdMax=(S.gdMax||120)+120;render()};A.gdConn=()=>gdConnect();A.gdSet=()=>gdSetup();A.gdSync=()=>gdSync();A.gdUpClr=()=>{GD.up=GD.up.filter(u=>u.st==='up');render()};
 A.gdSaveCid=async()=>{const v=val('gdcid').trim();if(!/\.apps\.googleusercontent\.com$/.test(v))return toast('That does not look like a Client ID (should end with .apps.googleusercontent.com)');try{await lapi('POST','/api/gdrive/client',{client_id:v});closeM();await gdStatus(true);gdConnect()}catch(e){toast(e.message)}};
 A.gdDisc=async()=>{try{await lapi('POST','/api/gdrive/disconnect');GD.tok=null;GD.items=null;closeM();await gdStatus(true);render();toast('Google Drive disconnected')}catch(e){toast(e.message)}};
@@ -191,9 +257,9 @@ A.gdFind=()=>{const i=document.querySelector('.gdq');GD.q=i?i.value:'';gdSearch(
 A.gdCopy=async e=>{try{await navigator.clipboard.writeText(e.dataset.u);toast('Link copied')}catch(x){sheet(`<h2>Link</h2><textarea rows="3" style="width:100%">${h(e.dataset.u)}</textarea>`)}};
 document.addEventListener('change',ev=>{const t=ev.target;if(!t||!t.dataset)return;if(t.dataset.ch==='gdUp'&&t.files&&t.files.length){gdUpload(t.files);t.value=''}});
 document.addEventListener('keydown',ev=>{const t=ev.target;if(ev.key==='Enter'&&t&&t.classList&&t.classList.contains('gdq')){ev.preventDefault();A.gdFind()}});
-['dragenter','dragover','dragleave','drop'].forEach(n=>document.addEventListener(n,ev=>{if(S.v!=='crlt')return;const z=ev.target&&ev.target.closest&&ev.target.closest('[data-gldrop],[data-gddrop]');document.querySelectorAll('.gdon').forEach(x=>{if(x!==z||n==='drop'||n==='dragleave')x.classList.remove('gdon')});if(!z)return;ev.preventDefault();
+['dragenter','dragover','dragleave','drop'].forEach(n=>document.addEventListener(n,ev=>{if(S.v!=='crlt'&&S.v!=='gdrv')return;const z=ev.target&&ev.target.closest&&ev.target.closest('[data-gldrop],[data-gddrop]');document.querySelectorAll('.gdon').forEach(x=>{if(x!==z||n==='drop'||n==='dragleave')x.classList.remove('gdon')});if(!z)return;ev.preventDefault();
  if(n!=='drop'){if(n!=='dragleave')z.classList.add('gdon');return}
- const to=z.dataset.gldrop?(glCur().id||'root'):GD.path[GD.path.length-1].id;gdReadDrop(ev.dataTransfer).then(L=>gdUploadTree(L,to))}));
+ const to=z.dataset.gldrop?glUpTo():GD.path[GD.path.length-1].id;if(!to)return toast('Open a company folder first, then drop files');gdReadDrop(ev.dataTransfer).then(L=>gdUploadTree(L,to))}));
 document.head.insertAdjacentHTML('beforeend',`<style>
 .gdbar{border:1.5px dashed #DC2626;background:#FFF9F9}.gdok{color:#1F9D55;font-size:12px;font-weight:700;margin-left:6px}.gdno{color:#98A2B3;font-size:12px;font-weight:700;margin-left:6px}
 .gderr{margin-top:10px;background:#FDECEC;color:#9B1C1C;border-radius:8px;padding:8px 12px;font-size:13px}.gdbusy{margin-top:10px;font-size:13px;color:#1E3A6E;display:flex;gap:8px;align-items:center}.gdbusy i{width:14px;height:14px;border:2px solid #C7D2FE;border-top-color:#2F6BE0;border-radius:50%;animation:gdsp .8s linear infinite}@keyframes gdsp{to{transform:rotate(360deg)}}
@@ -207,6 +273,6 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 .gdgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px}.gdc{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#fff}.gdth2{position:relative;display:block;aspect-ratio:4/3;background:#F1F5F9}.gdth2 img{width:100%;height:100%;object-fit:cover;position:relative;z-index:1}.gdk{position:absolute;inset:0;display:grid;place-items:center;font-size:34px}.gdplay{position:absolute;z-index:2;right:8px;top:8px;background:rgba(0,0,0,.55);color:#fff;border-radius:50%;width:26px;height:26px;display:grid;place-items:center;font-size:11px}
 .gdcb{padding:8px 10px}.gdcb b{display:block;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.gdcb small{color:#64748B;font-size:11.5px}
 /* gallery cards */
-.gli{background:#F1F5F9!important;padding:0!important;overflow:hidden}.gli img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:1}.gli .glk{position:absolute;inset:0;display:grid;place-items:center;font-size:34px}.gli em{z-index:2}.gldz{position:relative;margin:4px 0 22px;border:2px dashed transparent;border-radius:14px;transition:border-color .15s,background .15s}.gldz.gdon,.gdmain.gdon{border:2px dashed #2F6BE0;background:#EEF4FF}.gldh{display:none;position:absolute;inset:0;z-index:5;align-items:center;justify-content:center;font:600 16px Inter;color:#1E3A8A;background:rgba(238,244,255,.92);border-radius:12px;pointer-events:none}.gldz.gdon .gldh{display:flex}.glw .chips{flex-wrap:wrap;overflow:visible}.glcr{margin-top:10px;font-size:14px}.glld{display:flex;justify-content:center;align-items:center;gap:8px;margin-top:14px;font-size:13px;color:#1E3A6E;min-height:40px}.glld i{width:14px;height:14px;border:2px solid #C7D2FE;border-top-color:#2F6BE0;border-radius:50%;animation:gdsp .8s linear infinite}
+.gli{background:#F1F5F9!important;padding:0!important;overflow:hidden}.gli img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:1}.gli .glk{position:absolute;inset:0;display:grid;place-items:center;font-size:34px}.gli em{z-index:2}.gldz{position:relative;margin:4px 0 22px;border:2px dashed transparent;border-radius:14px;transition:border-color .15s,background .15s}.gldz.gdon,.gdmain.gdon{border:2px dashed #2F6BE0;background:#EEF4FF}.gldh{display:none;position:absolute;inset:0;z-index:5;align-items:center;justify-content:center;font:600 16px Inter;color:#1E3A8A;background:rgba(238,244,255,.92);border-radius:12px;pointer-events:none}.gldz.gdon .gldh{display:flex}.glw .chips{flex-wrap:wrap;overflow:visible}.gdfw,.gdc{position:relative}.gdck{position:absolute;z-index:3;left:6px;top:6px;background:#fff;border-radius:6px;padding:2px 4px;box-shadow:0 1px 3px rgba(0,0,0,.2);display:flex;cursor:pointer}.gdck input{width:16px;height:16px;cursor:pointer;margin:0}.gdfw .gdck{top:50%;transform:translateY(-50%);box-shadow:none}.gdfw .gdf{padding-left:34px;width:100%}.gdstar{position:absolute;z-index:3;right:6px;top:6px;font-size:13px}.gdfw .gdstar{top:50%;transform:translateY(-50%)}.gdfw.on .gdf,.gdc.on{outline:2px solid #2F6BE0;outline-offset:-2px}.gdselb input[type=checkbox],.gdpick input{width:16px;height:16px;min-height:0;padding:0;margin:0;flex:none}.gdselb label{white-space:nowrap}.gdselb{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:0 0 12px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:#F8FAFC}.gdselb.on{background:#EEF4FF;border-color:#BFD3FB}.gdpick{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:6px 14px;margin-top:10px;max-height:320px;overflow:auto;padding:4px}.gdpick label{display:flex;gap:8px;align-items:center;font-size:14px;cursor:pointer}.glcr{margin-top:10px;font-size:14px}.glld{display:flex;justify-content:center;align-items:center;gap:8px;margin-top:14px;font-size:13px;color:#1E3A6E;min-height:40px}.glld i{width:14px;height:14px;border:2px solid #C7D2FE;border-top-color:#2F6BE0;border-radius:50%;animation:gdsp .8s linear infinite}
 @media(max-width:820px){.gdwrap{grid-template-columns:1fr}.gdtree{position:static;max-height:260px}.gdu{grid-template-columns:1fr 90px}.gdu small{display:none}}
 </style>`);
