@@ -4504,3 +4504,22 @@ export async function walletCashfree26Dec(env, legacyPut, nowIso) {
     [['Wait for Snehal: Cashfree account activated'], ['Connect Cashfree to jdac.in (wallet recharge + booking payments)'], ['Test recharge, booking deduction and refund; check the wallet statement'], ['Switch live and stop new Razorpay payments']])
   return true
 }
+
+// 26 Dec (Darshan): Monday — pick up ready stock at Anurag Foods and forward to the Goa warehouse (Darshan + Mohin)
+export async function anuragPickup26Dec(env, legacyPut, nowIso) {
+  const DB = env.DB
+  if (await DB.prepare("SELECT 1 AS x FROM legacy_records WHERE tbl = 'tasks' AND json_extract(data, '$.cid') = 'm26-anurag-pickup'").first()) return true
+  const emp = (q) => DB.prepare('SELECT id, legacy_id FROM employees WHERE active = 1 AND name LIKE ? ORDER BY id LIMIT 1').bind(q).first()
+  const mo = await emp('Mohin%'), da = await DB.prepare("SELECT id, legacy_id FROM employees WHERE active = 1 AND (role = 'boss' OR name LIKE 'Darshan%') ORDER BY CASE WHEN role = 'boss' THEN 0 ELSE 1 END LIMIT 1").first()
+  if (!da) return false
+  const title = 'Pickup from Anurag Foods → Goa warehouse: 10 Litchi + 15 Black Currant + 9 Mango (34 boxes)'
+  const id = await legacyPut(env, 'tasks', { title, status: 'To do', type: 'One-time', priority: 'High', start: '2026-12-28', due: '2026-12-28',
+    notes: 'Darshan sir (26 Dec): stock is ready at Anurag Foods. Arrange the pickup on Monday and forward it to the Goa warehouse.\n• Litchi — 10 boxes\n• Black Currant — 15 boxes\n• Mango — 9 boxes\nTotal 34 boxes.',
+    assigneeId: da.legacy_id ?? null, assignee_emp: da.id, cid: 'm26-anurag-pickup', tags: [{ n: 'Pickup', c: '#24408E' }],
+    jp: { co: 'gb', by: 'darshan', o: 'darshan', cc: [], st: 'To do', tags: ['Pickup'], withEmp: mo ? [mo.id] : [] }, createdAt: nowIso(), createdBy_name: 'Darshan Soni' })
+  const m = mo || da
+  const steps = ['Call Anurag Foods: confirm 34 boxes ready (10 Litchi, 15 Black Currant, 9 Mango), pickup time, invoice + E-way bill', 'Book the pickup to the Goa warehouse (carrier / vehicle) and share AWB / vehicle no.', 'Pickup done — count 34 boxes and send photos', 'Goa warehouse receives and confirms all 34 boxes']
+  for (let k = 0; k < steps.length; k++) await legacyPut(env, 'task_checklist', { taskId: id, title: steps[k], done: 0, pos: k, due: '2026-12-28', assignee_emp: m.id, createdAt: nowIso() })
+  if (mo) await pushNewTask(env, { title, due: '2026-12-28', assignee_emp: mo.id, id: 'm26-anurag-pickup' }, 'Darshan sir')
+  return true
+}
