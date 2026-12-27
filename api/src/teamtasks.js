@@ -4523,3 +4523,26 @@ export async function anuragPickup26Dec(env, legacyPut, nowIso) {
   if (mo) await pushNewTask(env, { title, due: '2026-12-28', assignee_emp: mo.id, id: 'm26-anurag-pickup' }, 'Darshan sir')
   return true
 }
+
+// 27 Dec (Darshan): Nameera — Jupiter HR recruitment bill (likely the last one), check manually, re-verify, send final to Darshan
+export async function jupHrBill27Dec(env, legacyPut, nowIso) {
+  const DB = env.DB
+  if (await DB.prepare("SELECT 1 AS x FROM legacy_records WHERE tbl = 'tasks' AND json_extract(data, '$.cid') = 'm27-jup-hrbill'").first()) return true
+  const emp = (q) => DB.prepare('SELECT id, legacy_id FROM employees WHERE active = 1 AND name LIKE ? ORDER BY id LIMIT 1').bind(q).first()
+  const na = await emp('Nameera%') || await emp('Namira%'), da = await DB.prepare("SELECT id, legacy_id FROM employees WHERE active = 1 AND (role = 'boss' OR name LIKE 'Darshan%') ORDER BY CASE WHEN role = 'boss' THEN 0 ELSE 1 END LIMIT 1").first()
+  const own = na || da; if (!own) return false
+  const title = 'Jupiter: make the HR recruitment bill (likely the last one) — check manually, re-verify, send final to Darshan sir'
+  const id = await legacyPut(env, 'tasks', { title, status: 'To do', type: 'One-time', priority: 'High', start: '2026-12-28', due: '2026-12-28',
+    notes: 'Darshan sir (27 Dec): prepare the HR recruitment bill for Jupiter Equipment for the last period. This is probably the LAST HR recruitment bill, so check every line very carefully and manually, re-verify, then send the final bill to Darshan sir before it goes to Jupiter.',
+    assigneeId: own.legacy_id ?? null, assignee_emp: own.id, cid: 'm27-jup-hrbill', tags: [{ n: 'Billing', c: '#24408E' }],
+    jp: { co: 'jupiter', by: 'darshan', o: na ? 'nameera' : 'darshan', cc: ['darshan'], st: 'To do', tags: ['Billing'], withEmp: da && da.id !== own.id ? [da.id] : [] }, createdAt: nowIso(), createdBy_name: 'Darshan Soni' })
+  const steps = [
+    'Make the bill: every candidate placed since the last bill (name, role, joining date, salary, fee)',
+    'Check manually against offer letters / joining confirmations — nobody missed, nobody billed twice',
+    'Re-verify all amounts, GST and the total once more',
+    'Mark it as the final HR recruitment bill and send it to Darshan sir for approval',
+  ]
+  for (let k = 0; k < steps.length; k++) await legacyPut(env, 'task_checklist', { taskId: id, title: steps[k], done: 0, pos: k, due: '2026-12-28', assignee_emp: own.id, createdAt: nowIso() })
+  if (na) await pushNewTask(env, { title, due: '2026-12-28', assignee_emp: na.id, id: 'm27-jup-hrbill' }, 'Darshan sir')
+  return true
+}
