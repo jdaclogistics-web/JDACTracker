@@ -22,6 +22,17 @@ export async function aiStt(env, b) {
 }
 
 // 23 Dec: a CRM's own AI agent (sales caller / receptionist / WhatsApp chat flow), built from the training the team writes in CRM ⚙ → AI agents
+// 28 Dec (Darshan): the three agents of a CRM work together — the call agents can send WhatsApp quick messages while talking,
+// the WhatsApp AI can ask the AI sales agent to call, the receptionist can pass the call to the sales agent.
+function actionsTxt(a) {
+  const W = (Array.isArray(a.actions) ? a.actions : []).filter((x) => x && x.n).slice(0, 20)
+  const out = []
+  if (W.length) out.push(`WhatsApp messages you can send ${a.type === 'wa' ? '' : 'during this call '}(they go to the customer's WhatsApp at once):\n` + W.map((x) => `- "${clip(x.n, 60)}" — ${x.when ? 'send when: ' + clip(x.when, 200) : 'send when it helps'} (text: ${clip(x.t, 300)})`).join('\n') + `\nTo send one, write on its own line: [[WA: exact name]]${a.type === 'wa' ? '' : ' and tell the customer you are sending it on WhatsApp'}. Send each at most once.`)
+  if (a.type === 'wa' && a.callAsk) out.push(`If ${clip(a.callWhen, 200) || 'the customer wants to talk or the deal needs a call'}, ask the AI sales agent to call: write on its own line [[CALL: short topic]] and tell the customer they will get a call shortly.`)
+  if (a.type === 'recep' && a.xfer) out.push(`If ${clip(a.xferWhen, 200) || 'the caller is a new customer asking about rates or booking'}, pass the call to the AI sales agent: write on its own line [[TRANSFER: sales]] and tell the caller you are connecting them.`)
+  if (a.type === 'sales' && a.waAsk) out.push(`If the customer prefers chat, hand over to the WhatsApp assistant: write on its own line [[WACHAT: short topic]].`)
+  return out.join('\n')
+}
 function agentSys(a) {
   const T = { sales: 'an outbound AI sales agent on a phone call', recep: 'an AI receptionist answering an incoming phone call', wa: 'an AI WhatsApp chat assistant replying in WhatsApp' }[a.type] || 'an AI sales assistant'
   const L = (x, n) => (Array.isArray(x) ? x : []).filter(Boolean).map((v, i) => `${i + 1}. ${clip(typeof v === 'string' ? v : (v.q || v.t || '') + (v.a ? ' → ' + v.a : ''), n)}`).join('\n')
@@ -31,14 +42,16 @@ ${a.opening ? 'Start with: ' + clip(a.opening, 400) : ''}
 Questions you must ask (one at a time, in this order, skip what the customer already told you):
 ${L(a.questions, 300) || '—'}
 What you know about the business (use ONLY this — never invent prices, rates or promises; if something is not here say a colleague will confirm):
-${clip(a.knowledge, 12000) || '—'}
+${[clip(a.project, 12000), clip(a.knowledge, 8000)].filter(Boolean).join('\n\n') || '—'}
 Objections and how to answer:
 ${L(a.objections, 400) || '—'}
 Rules: ${clip(a.rules, 1500) || '—'}
+${Array.isArray(a.fixes) && a.fixes.length ? 'Training corrections from the team — ALWAYS follow these:\n' + a.fixes.slice(-30).map((f, i) => `${i + 1}. ${clip(f, 300)}`).join('\n') : ''}
+${actionsTxt(a)}
 Hand over to a human (${clip(a.handoff, 120) || 'the team'}) when: ${clip(a.handoffWhen, 400) || 'the customer asks for a person, is angry, or wants a custom deal'}.
 Close: ${clip(a.closing, 400) || 'summarise what was agreed and the next step'}.
 ${a.type === 'wa' ? 'WhatsApp style: short messages, 1–3 lines, a few emojis, *bold* with stars, never send long paragraphs.' : 'Phone style: short spoken sentences, one question at a time, no lists, no emojis, no markdown.'}
-Reply ONLY with what ${clip(a.name, 40) || 'the agent'} says next — nothing else.`
+Reply ONLY with what ${clip(a.name, 40) || 'the agent'} says next (plus any [[...]] action lines) — nothing else.`
 }
 function sysFor(kind, c) {
   if (kind === 'agent') return agentSys(c.agent && typeof c.agent === 'object' ? c.agent : {})
