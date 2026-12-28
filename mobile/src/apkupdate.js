@@ -4,7 +4,7 @@
 import { Capacitor, registerPlugin } from '@capacitor/core'
 
 const App = registerPlugin('App')
-const APK = 'https://ultimate-darkgoldenrod-elk-26.hostingersite.com/JDAC-Tracker.apk'
+const APK = 'https://jdac-tracker-api.jdaclogistics.workers.dev/app.apk'
 
 export async function needsApk() {
   if (!Capacitor.isNativePlatform()) return false
