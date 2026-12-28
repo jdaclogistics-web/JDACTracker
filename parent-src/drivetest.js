@@ -218,7 +218,7 @@ function gdPageV(){if(!GD.srv){gdStatus().then(()=>{gdAuto();render()})}else if(
  if(lib)return head+mini+(GD.up.length?bar:'')+(gdrOk()?(S.gdCoOpen||S.gdPickOpen?gdCoCard(1):`<button class="gdacc" data-a="gdCoT" aria-expanded="false"><span>☑ Folders kept in this library · ${glCo().length+glSc().length}</span><span class="gdacv">▸</span></button>`):'')+glView(true);
  const selN=GD.sel.size,selIn=[...GD.sel.keys()].filter(id=>inLib.has(id)).length;
  const selBar=L.length?`<div class="gdselb ${selN?'on':''}"><label class="xs" style="display:flex;gap:6px;align-items:center;cursor:pointer"><input type="checkbox" data-gdall="1" ${selN&&L.every(x=>GD.sel.has(x.id))?'checked':''}> Select all</label>${selN?`<b class="xs">${selN} selected</b><button class="btn" data-a="gdScAdd">⭐ Add shortcut to Creative Library (TEST)</button>${selIn?`<button class="btn sec" data-a="gdScRm">Remove from Creative Library (${selIn})</button>`:''}<button class="lnk" data-a="gdSelX">Clear</button>`:`<span class="xs mut">Tick files or folders, then add them as a shortcut to Creative Library (TEST). Nothing is copied.</span>`}</div>`:'';
- return head+bar+gdCoCard()+`<div class="gdwrap ${GD.tree?'':'one'}">${gdTreeHtml()}<div class="gdmain" data-gddrop="1">${crumbs}${srch}${selBar}${body}</div></div>`};
+ return head+bar+gdCoCard()+(typeof goCard==='function'?goCard():'')+`<div class="gdwrap ${GD.tree?'':'one'}">${gdTreeHtml()}<div class="gdmain" data-gddrop="1">${crumbs}${srch}${selBar}${body}</div></div>`};
 
 
 /* Google Drive section: Darshan picks which main folders are company folders */
