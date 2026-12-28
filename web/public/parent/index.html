@@ -907,7 +907,7 @@ html.in-frame #vbar{display:none!important}
 <body>
 <div id="app"></div>
 <script>
-const PANEL_BUILD='20261228120109';
+const PANEL_BUILD='20261228121021';
 
 'use strict';
 /* =================== helpers =================== */
@@ -18333,11 +18333,11 @@ document.head.insertAdjacentHTML('beforeend',`<style>
   </div>`};
   const panel=(t,i)=>`<div class="iso-open" data-i="${i}" style="--c:${t.c}"><div class="iso-oh"><div><b>${h(t.name)}</b><small>${h(t.d)} · ${t.m.length} ${t.m.length>1?'people':'person'}</small></div><button class="iso-x" data-a="isoT" data-i="-1" aria-label="Close">✕</button></div>
      <div class="iso-cards">${t.m.map((p,j)=>{const ld=j===t.lead||t.u==='__dir';return `<button class="iso-card${ld?' ld':''}" ${p.virt?'':`data-a="empView" data-id="${h(p.id)}"`}><span class="iso-av">${ini(p.n)}</span><span class="iso-t"><b>${h(p.n)}</b><small>${h(p.desig||'')}</small>${ld&&t.u!=='__dir'?'<u>Team lead</u>':p.id&&!p.virt?`<code>${h(p.id)}</code>`:''}</span></button>`}).join('')}</div></div>`;
-  return `<div class="orb-wrap"><div class="orb-top"><div class="orb-sw"><button class="on" data-a="orgV" data-v="layers">🧊 Layers</button><button data-a="orgV" data-v="orbit">🪐 Orbit</button><button data-a="orgV" data-v="pods">▦ Teams</button></div><div class="orb-st"><span><b>${A0.length}</b> people</span><span><b>${keys.length}</b> teams</span></div></div>
+  return `<div class="orb-wrap"><div class="orb-top"><div class="orb-sw"><button class="on" data-a="orgV" data-v="layers">🧊 Layers</button><button data-a="orgV" data-v="pods">▦ Teams</button></div><div class="orb-st"><span><b>${A0.length}</b> people</span><span><b>${keys.length}</b> teams</span></div></div>
    <div class="iso" data-open="-1">
     <div class="iso-scene"><div class="iso-stack">${teams.map(layer).join('')}</div>${teams.map(panel).join('')}</div>
     <div class="iso-leg">${teams.map((t,i)=>`<button class="iso-li" data-a="isoT" data-i="${i}" style="--c:${t.c}"><span class="iso-sw"></span><span><b>${h(t.name)}</b> <em>· ${t.m.length}</em><small>${t.m.map((p,j)=>(j===t.lead&&t.u!=='__dir')?`<strong>${h(p.n.split(' ').slice(0,2).join(' '))}</strong>`:h(p.n.split(' ').slice(0,2).join(' '))).join(', ')}</small></span></button>`).join('')}</div></div></div>`};
- pOrg=function(){const v=S.orgVL||'layers';if(v!=='layers'){S.orgV=v;return String(_o3.apply(this,arguments)).replace('<div class="orb-sw">','<div class="orb-sw"><button data-a="orgV" data-v="layers">🧊 Layers</button>')}try{_o3.apply(this,arguments)}catch(x){}return withActive(layers)()};
+ pOrg=function(){let v=S.orgVL||'layers';if(v==='orbit')v=S.orgVL='layers';if(v!=='layers'){S.orgV=v;return String(_o3.apply(this,arguments)).replace('<div class="orb-sw">','<div class="orb-sw"><button data-a="orgV" data-v="layers">🧊 Layers</button>').replace(/<button[^>]*data-v="orbit"[^>]*>[^<]*<\/button>/g,'')}try{_o3.apply(this,arguments)}catch(x){}return withActive(layers)()};
  A.orgV=e=>{S.orgVL=S.orgV=e.dataset.v;render()};
  A.isoT=e=>{const root=e.closest('.iso');if(!root)return;let i=+e.dataset.i;const cur=+root.dataset.open;if(i===cur)i=-1;root.dataset.open=i;
   root.querySelectorAll('.iso-l').forEach(l=>{const k=+l.dataset.i;l.classList.toggle('up',k===i);l.classList.toggle('dim',i>=0&&k!==i)});root.querySelectorAll('.iso-open').forEach(l=>l.classList.toggle('up',+l.dataset.i===i));root.classList.toggle('opened',i>=0);if(i>=0&&innerWidth<760)setTimeout(()=>{const u=root.querySelector('.iso-open.up');u&&u.scrollIntoView({block:'center',behavior:'smooth'})},80);root.querySelectorAll('.iso-li').forEach(l=>l.classList.toggle('on',+l.dataset.i===i))};
