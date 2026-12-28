@@ -4591,3 +4591,16 @@ export async function swapnilPrint28Dec(env, legacyPut, nowIso) {
   for (let k = 0; k < C.length; k++) await legacyPut(env, 'task_checklist', { taskId: tid, title: C[k], done: 0, pos: k, due: T, assignee_emp: sw.id, createdAt: nowIso() })
   return true
 }
+
+// 28 Dec (Darshan): reminder — call tomorrow 12:45–1:00 pm about social media management
+export async function smmCall28Dec(env, legacyPut, nowIso) {
+  const DB = env.DB
+  if (await DB.prepare("SELECT 1 AS x FROM legacy_records WHERE tbl = 'tasks' AND json_extract(data, '$.cid') = 'm28-smm-call'").first()) return true
+  const da = await DB.prepare("SELECT id, legacy_id FROM employees WHERE active = 1 AND (role = 'boss' OR name LIKE 'Darshan%') ORDER BY CASE WHEN role = 'boss' THEN 0 ELSE 1 END LIMIT 1").first()
+  if (!da) return false
+  await legacyPut(env, 'tasks', { title: 'Call at 12:45–1:00 pm — social media management', status: 'To do', type: 'One-time', priority: 'High', start: '2026-12-29', due: '2026-12-29', time: '12:45',
+    notes: 'Darshan sir (28 Dec): call tomorrow 12:45 to 1:00 pm about social media management.',
+    assigneeId: da.legacy_id ?? null, assignee_emp: da.id, cid: 'm28-smm-call', tags: [{ n: 'Call', c: '#24408E' }],
+    jp: { co: 'studios', by: 'darshan', o: 'darshan', cc: [], st: 'To do', tags: ['Call'], withEmp: [] }, createdAt: nowIso(), createdBy_name: 'Darshan Soni' })
+  return true
+}
