@@ -4569,3 +4569,25 @@ export async function cseWalkin28Dec(env, legacyPut, nowIso) {
   for (let k = 0; k < C.length; k++) await legacyPut(env, 'task_checklist', { taskId: tid, title: C[k], done: 0, pos: k, due: T, assignee_emp: nm.id, createdAt: nowIso() })
   return true
 }
+
+// 28 Dec (Darshan): Swapnil — offline marketing print template for JDAC sellers (printing from Jalgaon)
+export async function swapnilPrint28Dec(env, legacyPut, nowIso) {
+  const DB = env.DB, cid = 'd28-swapnil-seller-print-template'
+  if (await DB.prepare("SELECT 1 AS x FROM legacy_records WHERE tbl = 'tasks' AND json_extract(data, '$.cid') = ?").bind(cid).first()) return true
+  const sw = await DB.prepare("SELECT id, legacy_id FROM employees WHERE active = 1 AND name LIKE 'Swapnil%' ORDER BY id LIMIT 1").first()
+  if (!sw) return false
+  const { results: P } = await DB.prepare("SELECT legacy_id, data FROM legacy_records WHERE tbl = 'projects'").all()
+  const L = P.map((r) => ({ rid: r.legacy_id, d: JSON.parse(r.data) })).filter((x) => !/archiv|closed/i.test(String(x.d.status || '')) && !x.d.mergedInto)
+  const mk = L.find((x) => /^smm\b|marketing/i.test(String(x.d.name || '').trim()))
+  const S = '2026-12-28', T = '2026-12-30'
+  const title = 'Offline marketing template for JDAC sellers — to be printed in Jalgaon'
+  const notes = 'Create a print-ready offline marketing template (flyer / pamphlet) for JDAC sellers — to bring sellers on board offline.\n\n' +
+    'It will be printed from Jalgaon, so make the final file print-ready: CMYK, 300 DPI, 3 mm bleed, fonts outlined, PDF + source file.\n\n' +
+    'Show the draft to Darshan sir before sending it to the printer.'
+  const tid = await legacyPut(env, 'tasks', { title, status: 'To do', type: 'One-time', priority: 'High', start: S, due: T, notes,
+    projectId: mk ? (Number(mk.rid) || mk.rid) : null, assigneeId: sw.legacy_id ?? null, assignee_emp: sw.id, cid,
+    jp: { co: 'log', by: 'darshan', cc: ['darshan'], st: 'To do', tags: ['Offline marketing', 'Sellers', 'Print'], withEmp: [] }, createdAt: nowIso(), createdBy_name: 'Darshan Soni' })
+  const C = ['Confirm size and paper with the Jalgaon printer (A5 / A4 flyer)', 'Write the seller message: why ship with JDAC, rates, pay after pickup, contact / QR', 'Design the template in JDAC colours with logo and QR code', 'Show the draft to Darshan sir and make changes', 'Export print-ready PDF (CMYK, 300 DPI, 3 mm bleed) + source file', 'Send the final file to the Jalgaon printer']
+  for (let k = 0; k < C.length; k++) await legacyPut(env, 'task_checklist', { taskId: tid, title: C[k], done: 0, pos: k, due: T, assignee_emp: sw.id, createdAt: nowIso() })
+  return true
+}
