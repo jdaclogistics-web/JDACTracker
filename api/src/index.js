@@ -733,10 +733,12 @@ const ED_KEY = 'emp_docs'
 const EDC_SQL = 'CREATE TABLE IF NOT EXISTS emp_doc_chunks (fid TEXT NOT NULL, n INTEGER NOT NULL, data BLOB, PRIMARY KEY (fid, n))'
 const edList = async (env) => { const r = await env.DB.prepare('SELECT value FROM app_settings WHERE key = ?').bind(ED_KEY).first(); return r ? JSON.parse(r.value) : [] }
 const edSave = (env, L) => env.DB.prepare('INSERT INTO app_settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value').bind(ED_KEY, JSON.stringify(L)).run()
-const ED_KINDS = ['offer', 'appt', 'aadhaar', 'pan', 'other']
-on('GET', '/api/admin/emp-docs', async (env, req) => { const me = await authUser(env, req); needAdmin(me); return json({ docs: await edList(env) }) })
+const ED_KINDS = ['offer', 'appt', 'exp', 'appr', 'desig', 'reliev', 'hrl', 'aadhaar', 'pan', 'bank', 'photo', 'edu', 'other']
+// 28 Dec (Darshan): employee documents — only Darshan sir and Nameera
+const needDocs = (me) => { if (!(me.role === 'boss' || /^(darshan|nameera)\b/i.test(String(me.name || '')))) throw new HttpError(403, 'Only Darshan sir and Nameera can see employee documents') }
+on('GET', '/api/admin/emp-docs', async (env, req) => { const me = await authUser(env, req); needDocs(me); return json({ docs: await edList(env) }) })
 on('POST', '/api/admin/emp-docs', async (env, req, url) => {
-  const me = await authUser(env, req); needAdmin(me)
+  const me = await authUser(env, req); needDocs(me)
   const eid = String(url.searchParams.get('eid') || '').replace(/[^\w-]/g, '').slice(0, 30), kind = String(url.searchParams.get('kind') || 'other')
   if (!eid || !ED_KINDS.includes(kind)) throw bad('Pick the employee and the document type')
   const name = String(url.searchParams.get('name') || 'file').replace(/[^\w .()\-]/g, '_').slice(0, 120)
@@ -757,7 +759,7 @@ on('POST', '/api/admin/emp-docs', async (env, req, url) => {
   return json({ ok: true, doc: f })
 })
 on('GET', '/api/admin/emp-docs/:id', async (env, req, url, p) => {
-  const me = await authUser(env, req); needAdmin(me)
+  const me = await authUser(env, req); needDocs(me)
   const f = (await edList(env)).find((x) => x.id === p.id)
   if (!f) throw new HttpError(404, 'File not found')
   let body
@@ -769,7 +771,7 @@ on('GET', '/api/admin/emp-docs/:id', async (env, req, url, p) => {
   return new Response(body, { headers: { 'Content-Type': f.mime || 'application/octet-stream', 'Content-Disposition': `inline; filename="${f.name.replace(/"/g, '')}"`, 'Cache-Control': 'private, no-store' } })
 })
 on('POST', '/api/admin/emp-docs/:id/delete', async (env, req, url, p) => {
-  const me = await authUser(env, req); needAdmin(me)
+  const me = await authUser(env, req); needDocs(me)
   const L = await edList(env), f = L.find((x) => x.id === p.id)
   if (!f) throw new HttpError(404, 'File not found')
   try { if (f.store === 'db') { await env.DB.prepare(EDC_SQL).run(); await env.DB.prepare('DELETE FROM emp_doc_chunks WHERE fid = ?').bind(f.id).run() } else await deleteFile(env, f.key) } catch {}
