@@ -4546,3 +4546,26 @@ export async function jupHrBill27Dec(env, legacyPut, nowIso) {
   if (na) await pushNewTask(env, { title, due: '2026-12-28', assignee_emp: na.id, id: 'm27-jup-hrbill' }, 'Darshan sir')
   return true
 }
+
+// 28 Dec (Darshan): Nameera + Snehal B — start bulk CSE hiring through walk-in interviews (logistics & sales background only)
+export async function cseWalkin28Dec(env, legacyPut, nowIso) {
+  const DB = env.DB, cid = 'd28-cse-walkin-hiring'
+  if (await DB.prepare("SELECT 1 AS x FROM legacy_records WHERE tbl = 'tasks' AND json_extract(data, '$.cid') = ?").bind(cid).first()) return true
+  const nm = await DB.prepare("SELECT id, legacy_id FROM employees WHERE active = 1 AND name LIKE 'Nameera%' ORDER BY id LIMIT 1").first()
+  if (!nm) return false
+  const sb = await DB.prepare("SELECT id FROM employees WHERE active = 1 AND (name LIKE 'Snehal B%' OR (name LIKE 'Snehal%' AND (lower(COALESCE(department,'')) LIKE '%hr%' OR lower(COALESCE(designation,'')) LIKE '%recruit%'))) ORDER BY id LIMIT 1").first()
+  const { results: P } = await DB.prepare("SELECT legacy_id, data FROM legacy_records WHERE tbl = 'projects'").all()
+  const L = P.map((r) => ({ rid: r.legacy_id, d: JSON.parse(r.data) })).filter((x) => !/archiv|closed/i.test(String(x.d.status || '')) && !x.d.mergedInto)
+  const hr = L.find((x) => /^hr\b|human resource/i.test(String(x.d.name || '').trim())) || L.find((x) => /^admin$/i.test(String(x.d.name || '').trim()))
+  const S = '2026-12-28', T = '2027-01-04'
+  const title = 'Bulk CSE hiring — walk-in interviews (logistics & sales background only)'
+  const notes = 'Start hiring Customer Support Executives (CSE) in bulk, run as walk-in interviews.\n\n' +
+    'Who to hire: ONLY candidates with a logistics or sales background (courier, cargo, transport, field / inside sales, telecalling sales). Do not call others for interview.\n\n' +
+    'How: post the walk-in openings, fix the walk-in days and time at the office, shortlist on the spot, and share the selected list with Darshan sir.'
+  const tid = await legacyPut(env, 'tasks', { title, status: 'To do', type: 'One-time', priority: 'High', start: S, due: T, notes,
+    projectId: hr ? (Number(hr.rid) || hr.rid) : null, assigneeId: nm.legacy_id ?? null, assignee_emp: nm.id, cid,
+    jp: { co: 'log', by: 'darshan', cc: ['darshan'], st: 'To do', tags: ['Hiring', 'CSE', 'Walk-in'], withEmp: sb ? [sb.id] : [] }, createdAt: nowIso(), createdBy_name: 'Darshan Soni' })
+  const C = ['Write the walk-in job post: CSE — logistics / sales background only', 'Fix walk-in interview days, time and office address', 'Post on job portals, WhatsApp groups and social media', 'Screen calls: invite only logistics or sales background candidates', 'Run the walk-in interviews and shortlist on the spot', 'Share the selected candidates list with Darshan sir', 'Send offer letters and fix joining dates']
+  for (let k = 0; k < C.length; k++) await legacyPut(env, 'task_checklist', { taskId: tid, title: C[k], done: 0, pos: k, due: T, assignee_emp: nm.id, createdAt: nowIso() })
+  return true
+}
