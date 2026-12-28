@@ -3,11 +3,22 @@
 // because calling Firebase without its config file would crash the app.
 import { permLock } from './native.js'
 import { Capacitor, registerPlugin } from '@capacitor/core'
-import { post } from '@shared/api.js'
+import { post, LIVE_API } from '@shared/api.js'
 
 const PN = registerPlugin('PushNotifications')
 const App = registerPlugin('App')
 const LN = registerPlugin('LocalNotifications')
+/** 28 Dec: "received" / "opened" tick for this alert (works while the page is changing too) */
+export function receipt(k, e) { if (!k) return; const b = JSON.stringify({ k, e, v: 'phone' }); try { if (navigator.sendBeacon && navigator.sendBeacon(LIVE_API + '/api/alerts/r', b)) return } catch { /* */ } fetch(LIVE_API + '/api/alerts/r', { method: 'POST', mode: 'no-cors', keepalive: true, body: b }).catch(() => {}) }
+/** alerts already read on another device leave this phone's notification bar */
+let traySig = null
+async function clearTray(L) {
+  if (!Capacitor.isNativePlatform() || L.length >= 20) return
+  const sig = L.map((a) => a.id).join(); if (sig === traySig) return; traySig = sig
+  try { const keep = new Set(L.map((a) => (a.data || {}).tag).filter(Boolean)), r = await PN.getDeliveredNotifications()
+    const X = (r.notifications || []).filter((n) => /^(task-|brief-|team-|note-|app-update|lead)/.test(n.tag || '') && !keep.has(n.tag)).map((n) => ({ id: n.id, tag: n.tag }))
+    if (X.length) await PN.removeDeliveredNotifications({ notifications: X }) } catch { /* */ }
+}
 let started = false, onTap = null, onScreen = null, lastTok = ''
 /** fn(data) → true when that chat is open right now (then no banner) */
 export function onChatScreen(fn) { onScreen = fn }
@@ -34,11 +45,11 @@ export async function startPush(force) {
     await PN.addListener('registrationError', () => {})
     // App open: Android does not show the banner itself, so ring it as a local alert
     await PN.addListener('pushNotificationReceived', (n) => {
-      const dt = n.data || {}, isChat = dt.tab === 'chat'
+      const dt = n.data || {}, isChat = dt.tab === 'chat'; receipt(dt.k, 'got')
       if (isChat && onScreen && onScreen(dt)) return // already looking at this chat
       LN.schedule({ notifications: [{ id: Math.floor(Math.random() * 1e6) + 2_000_000, title: n.title || 'JDAC Tracker', body: n.body || '', channelId: isChat ? 'chat_msgs' : 'task_alerts', extra: { tab: dt.tab || 'tasks', group: dt.group || '' } }] }).catch(() => {})
     }).catch(() => {})
-    await PN.addListener('pushNotificationActionPerformed', (a) => { const dt = (a.notification && a.notification.data) || {}; if (onTap) onTap(dt.tab || 'tasks', dt.group || '', dt.taskId || '', dt.view || '') })
+    await PN.addListener('pushNotificationActionPerformed', (a) => { const dt = (a.notification && a.notification.data) || {}; receipt(dt.k, 'open'); if (onTap) onTap(dt.tab || 'tasks', dt.group || '', dt.taskId || '', dt.view || '') })
     await PN.register()
   } catch { /* never block the app */ }
 }
@@ -63,11 +74,12 @@ export async function webPush(ask) {
   return 'granted'
 }
 /** Pop-up fallback: every 40 s while the app is open, show alerts that were not seen yet. show(alert) draws it. */
-export function pollAlerts(show, count) {
+export function pollAlerts(show, count, gone) {
   const seen = new Set()
   const tick = async () => {
     if (document.hidden) return
-    try { const { get } = await import('@shared/api.js'); const r = await get('/api/alerts'); if (count) count((r.alerts || []).length); for (const a of (r.alerts || []).reverse()) if (!seen.has(a.id)) { seen.add(a.id); show(a) } } catch {}
+    try { const { get } = await import('@shared/api.js'); let d = ''; try { d = localStorage.getItem('jdac_phonedev') || '' } catch { /* */ }
+      const r = await get('/api/alerts' + (d ? '?d=' + encodeURIComponent(d) : '')); if (count) count((r.alerts || []).length); if (gone && (r.alerts || []).length < 20) gone(new Set((r.alerts || []).map((a) => String(a.id)))); clearTray(r.alerts || []); for (const a of (r.alerts || []).reverse()) if (!seen.has(a.id)) { seen.add(a.id); show(a) } } catch {}
   }
   setTimeout(tick, 3000); setInterval(tick, 8000); document.addEventListener('visibilitychange', () => { if (!document.hidden) tick() })
 }

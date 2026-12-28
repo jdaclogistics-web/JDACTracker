@@ -421,4 +421,36 @@ console.log('Task brief + alerts')
   ok(!(await call('GET', '/api/alerts/history', null, HR)).data.alerts.some((a) => /^NF /.test(a.title)), 'another login does not see these alerts')
   ok((await call('GET', '/api/alerts/history')).status === 401, 'list needs a login') }
 
+// 28 Dec: web + phone never clash, receipts, messages from HR
+{ const c = await call('POST', '/api/admin/employees', { name: 'Tick Test', phone: '9444444451', password: 'abcdef' }, HR), L = (await call('POST', '/api/login', { username: c.data.username, password: 'abcdef', device_id: 'tt' })).data, T = L.token, id = L.me.id
+  await call('POST', '/api/team/tasks', { tasks: [{ data: { cid: 'kT1', title: 'One time', status: 'To do', due: istDate(), assignee_emp: id } }, { data: { cid: 'kT2', title: 'Every day thing', status: 'To do', type: 'Daily', due: '2026-12-01', assignee_emp: id } }] }, HR)
+  const B = async () => (await call('GET', '/api/tasks/brief', null, T)).data
+  let b = await B(); const one = b.me.today.find((x) => x.t === 'One time'), dly = b.me.today.find((x) => x.t === 'Every day thing')
+  const plus = (n) => new Date(Date.now() + 5.5 * 36e5 + n * 864e5).toISOString().slice(0, 10)
+  await call('POST', '/api/tasks/move', { rid: one.rid, to: plus(3), v: one.v }, T) // desktop
+  const again = await call('POST', '/api/tasks/move', { rid: one.rid, to: 'tomorrow', v: one.v }, T) // old card on the phone
+  b = await B(); ok(again.data.already && b.me.later.find((x) => x.rid === one.rid).due === plus(3), 'a second move from an old card does not undo the first one')
+  await call('POST', '/api/tasks/move', { rid: dly.rid, to: 'tomorrow', v: dly.v }, T); b = await B()
+  ok(!b.me.today.some((x) => x.rid === dly.rid) && b.me.later.some((x) => x.rid === dly.rid && x.due === plus(1)), 'a daily task moved to tomorrow leaves today')
+  await call('POST', '/api/tasks/move', { rid: dly.rid, to: 'today', v: plus(1) }, T)
+  const dn = await call('POST', '/api/tasks/move', { rid: dly.rid, done: 1 }, T); b = await B()
+  ok(dn.data.next > istDate() && dn.data.status === 'To do' && !b.me.today.some((x) => x.rid === dly.rid), 'a daily task done today comes back on the next working day')
+  await call('POST', '/api/tasks/move', { rid: one.rid, done: 1 }, T)
+  ok((await call('POST', '/api/tasks/move', { rid: one.rid, to: 'today' }, T)).data.already, 'a task done on one device cannot be moved from another')
+  ok(!b.handled.am && (await call('POST', '/api/tasks/brief/done', { slot: 'am' }, T)).status === 200 && (await B()).handled.am && !(await call('GET', '/api/tasks/brief', null, HR)).data.handled.am, 'the card is remembered per person, on every device')
+  // receipts
+  const st = async () => (await call('GET', '/api/admin/alerts-log?emp=' + id, null, HR)).data.alerts
+  await call('POST', '/api/alerts/seen', { all: 1 }, T)
+  ok((await call('POST', '/api/admin/notify', { ids: [id], text: 'Call me now' }, HR)).data.people === 1 && (await call('POST', '/api/admin/notify', { ids: [id], text: 'x' }, T)).status === 403, 'HR can message a phone, staff cannot')
+  let a = (await st())[0]; ok(a.body === 'Call me now' && a.by_name && !a.sent_at && !a.got_at && !a.open_at && !a.rk, 'new message: not received yet')
+  const mine = (await call('GET', '/api/alerts?d=x', null, T)).data.alerts.find((x) => x.body === 'Call me now'); a = (await st())[0]
+  ok(mine && a.got_at && !a.open_at, 'received when the app shows it')
+  ok((await call('POST', '/api/alerts/r', { k: 'f'.repeat(32), e: 'open' })).status === 200 && !(await st())[0].open_at, 'a wrong receipt key changes nothing')
+  await call('POST', '/api/alerts/r', { k: mine.rk, e: 'open', v: 'phone' }); a = (await st())[0]
+  ok(a.open_at && a.read_at && !(await call('GET', '/api/alerts', null, T)).data.alerts.some((x) => x.id === mine.id), 'opened on the phone: tick turns blue and it stops showing elsewhere')
+  ok((await call('GET', '/api/admin/alerts-log', null, T)).status === 403, 'staff cannot see the alert log')
+  await call('POST', '/api/app/ping', { device_id: 'ph1', model: 'V2322', maker: 'vivo', os: 'android', os_ver: '14', apk: '1.0-push2', build: 'x', push: true, loc: 'precise' }, T)
+  const p = (await call('GET', '/api/admin/app-versions', null, HR)).data.people.find((x) => x.id === id)
+  ok(p.phone.model === 'vivo V2322' && p.receipts && p.trace.day === 'none' && p.trace.on === false, 'HR sees phone model, version and tracing state') }
+
 console.log(`\nALL ${pass} CHECKS PASSED`)

@@ -27,7 +27,7 @@ export function renderAlerts(v, X) {
     v.querySelector('.bk').onclick = X.home
     const ra = v.querySelector('.ra'); if (ra) ra.onclick = () => { X.post('/api/alerts/seen', { all: 1 }).catch(() => {}); L.forEach((a) => (a.unread = false)); document.querySelectorAll('.alpop').forEach((x) => x.remove()); setAlertCount(0); draw() }
     const m = v.querySelector('.alm'); if (m) m.onclick = () => { m.disabled = true; m.textContent = 'Loading…'; load(true) }
-    v.querySelectorAll('.alr').forEach((b) => (b.onclick = () => { const a = L.find((x) => String(x.id) === b.dataset.id); y = window.scrollY; if (a.unread) { a.unread = false; setAlertCount(n - 1); X.post('/api/alerts/seen', { ids: [a.id] }).catch(() => {}) } X.open(a) }))
+    v.querySelectorAll('.alr').forEach((b) => (b.onclick = () => { const a = L.find((x) => String(x.id) === b.dataset.id); y = window.scrollY; if (a.unread) { a.unread = false; setAlertCount(n - 1); X.post('/api/alerts/seen', { ids: [a.id], how: 'open' }).catch(() => {}) } X.open(a) }))
   }
   const load = async (older) => {
     try { const last = older && L?.length ? L[L.length - 1].id : 0, r = await X.get('/api/alerts/history' + (last ? '?before=' + last : ''))

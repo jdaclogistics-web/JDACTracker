@@ -6,6 +6,8 @@
 //  • runDigests(env) (every 5 min from the cron): 9:15 am "today's tasks" and 6:30 pm "still pending — move or close" to every person,
 //    and a team summary to Darshan + Nameera in the morning.
 import { pushToEmployees } from './push.js'
+import { inboxLog } from './webpush.js'
+import { nextCycle } from './repeat.js'
 
 const DONE = /done|closed|complete/i
 const TOP_RE = /^\W*(darshan|nameera|namira)/i
@@ -37,6 +39,15 @@ async function load(env) {
   const emps = E.filter((e) => e.active)
   return { tasks, sub, emps, byId: Object.fromEntries(E.map((e) => [e.id, e])), dirIds, dirMem }
 }
+// people whose alerts and phone a non-director does not see (Directors Team is private)
+async function hidden(env, me) {
+  const L = [], put = (r) => { try { L.push(JSON.parse(r.data)) } catch { /* */ } }
+  for (const r of (await env.DB.prepare("SELECT data FROM legacy_records WHERE tbl IN ('projects','project_members')").all()).results) put(r)
+  const dir = new Set(L.filter((x) => x.name && /^directors?(\s*team)?$/i.test(String(x.name).trim())).map((x) => String(x.id)))
+  const mem = new Set(L.filter((m) => m.projectId != null && dir.has(String(m.projectId)) && m.emp_id != null).map((m) => Number(m.emp_id)))
+  for (const e of (await env.DB.prepare("SELECT id FROM employees WHERE role = 'boss'").all()).results) mem.add(Number(e.id))
+  return mem.has(Number(me.id)) || me.role === 'boss' ? [] : [...mem]
+}
 const isDirE = (data, e) => !!e && (e.role === 'boss' || /^\W*darshan/i.test(String(e.name || '')) || data.dirMem.has(Number(e.id)))
 // what a non-director sees in a team summary: no Directors Team tasks, and no director-only people (Meetal)
 function forViewer(data, viewer) {
@@ -50,9 +61,11 @@ function people(t, sub) {
   for (const c of sub[String(t._rid)] || []) s.add(Number(c.assignee_emp))
   return s
 }
-const dueOf = (t, today) => (/daily/i.test(String(t.type || '')) ? today : d10(t.due))
+// 28 Dec fix: a daily task moved to a later day stays away until that day (it used to come back as "due today" at once)
+const isDaily = (t) => /daily/i.test(String(t.type || ''))
+const dueOf = (t, today) => (isDaily(t) ? (d10(t.due) > today ? d10(t.due) : today) : d10(t.due))
 const giver = (t) => String(t.createdBy_name || '').trim() || 'JDAC'
-const item = (t, today) => { const due = dueOf(t, today); return { rid: String(t._rid), cid: t.cid || '', t: String(t.title || 'Task').slice(0, 140), due: due || null, late: !!due && due < today, days: due && due < today ? Math.round((Date.parse(today) - Date.parse(due)) / 864e5) : 0, pri: t.priority || 'Normal', by: giver(t), at: t.createdAt || '' } }
+const item = (t, today) => { const due = dueOf(t, today); return { rid: String(t._rid), cid: t.cid || '', t: String(t.title || 'Task').slice(0, 140), due: due || null, late: !!due && due < today, days: due && due < today ? Math.round((Date.parse(today) - Date.parse(due)) / 864e5) : 0, v: d10(t.due), pri: t.priority || 'Normal', by: giver(t), at: t.createdAt || '' } }
 
 export function briefOf(data, empId, today, sinceIso) {
   const id = Number(empId), mine = data.tasks.filter((t) => people(t, data.sub).has(id))
@@ -126,9 +139,18 @@ export function registerBrief(on, X) {
     const me = await authUser(env, req), data = await load(env), today = istDay()
     const since = new Date(Date.now() - 864e5).toISOString()
     const b = briefOf(data, me.id, today, since)
-    const out = { today, name: first(me.name), me: b, top: isTop(me) }
+    const out = { today, name: first(me.name), me: b, top: isTop(me), handled: await handled(env, me.id, today) }
     if (out.top) { const dv = forViewer(data, me); out.team = teamOf(dv, today, new Set(dv.emps.filter(isTop).map((e) => e.id))) }
     return json(out)
+  })
+
+  // 28 Dec: the morning / evening card pops up by itself once per PERSON, not once per device
+  const hk = (id, day, slot) => `brief_done_${id}_${day}_${slot}`
+  const handled = async (env, id, day) => { const { results } = await env.DB.prepare('SELECT key, value FROM app_settings WHERE key IN (?, ?)').bind(hk(id, day, 'am'), hk(id, day, 'pm')).all(); const o = {}; for (const r of results) o[r.key.slice(-2)] = r.value; return o }
+  on('POST', '/api/tasks/brief/done', async (env, req) => {
+    const me = await authUser(env, req), b = await body(req), slot = b.slot === 'pm' ? 'pm' : 'am', day = istDay()
+    await env.DB.prepare('INSERT OR IGNORE INTO app_settings (key, value) VALUES (?, ?)').bind(hk(me.id, day, slot), nowIso()).run()
+    return json({ ok: true })
   })
 
   on('POST', '/api/tasks/move', async (env, req) => {
@@ -142,7 +164,16 @@ export function registerBrief(on, X) {
     if (!isTop(me) && !people({ ...d, _rid: rid }, data.sub).has(Number(me.id))) throw new HttpError(403, 'This task is not yours')
     const jp = d.jp || {}, log = Array.isArray(jp.log) ? jp.log : [], now = new Date(), by = first(me.name).toLowerCase()
     const ev = { id: 'lb' + now.getTime(), ts: now.getTime(), d: istDay(), at: ist().toISOString().slice(11, 16), by, k: 'ev' }
-    if (b.done) {
+    // 28 Dec: already done or moved on another device (web / phone) → nothing is changed twice, the newer change stays
+    const same = (x) => json({ ok: true, already: true, due: d10(d.due), status: d.status, msg: x })
+    if (d.deleted) return same('This task was removed')
+    if (DONE.test(String(d.status || ''))) return same('Already done')
+    if (!b.done && b.v != null && String(b.v) !== d10(d.due)) return same('Already moved to ' + d10(d.due))
+    if (b.done && isDaily(d) && !(jp.rep && typeof jp.rep === 'object') && jp.rep !== 'daily') {
+      // a daily task ticked on the card is done for today and comes back on the next working day
+      const nx = nextCycle({ f: 'daily' }, istDay()).due; d.due = nx; if (d.start && d10(d.start) > nx) d.start = nx; b.next = nx
+      log.push({ ...ev, e: 'due', t: `${first(me.name)} done for today · next ${nx}` })
+    } else if (b.done) {
       d.status = 'Done'; d.closedAt = nowIso(); jp.st = 'Done'; log.push({ ...ev, e: 'st', t: `${first(me.name)} marked it done (end-of-day card)` })
     } else {
       const to = b.to === 'tomorrow' ? addDay(istDay(), 1) : b.to === 'today' ? istDay() : /^\d{4}-\d{2}-\d{2}$/.test(String(b.to || '')) ? String(b.to) : null
@@ -153,18 +184,22 @@ export function registerBrief(on, X) {
     d.jp = { ...jp, log }; d.updatedAt = nowIso(); d.updatedBy_name = me.name
     await env.DB.prepare("UPDATE legacy_records SET data = ? WHERE tbl = 'tasks' AND legacy_id = ?").bind(JSON.stringify(d), rid).run()
     dropCache()
-    return json({ ok: true, due: d.due, status: d.status })
+    return json({ ok: true, due: d.due, status: d.status, ...(b.next ? { next: b.next } : {}) })
   })
 
   // who uses which version — phone (APK + live update) and web
   on('GET', '/api/admin/app-versions', async (env, req) => {
     const me = await authUser(env, req); if (!isTop(me) && !['boss', 'hr', 'developer'].includes(me.role)) throw new HttpError(403, 'Only Darshan sir / HR')
     const latest = await latestBuild()
-    const { results: E } = await env.DB.prepare('SELECT id, name, emp_code, designation, department, app_login_at FROM employees WHERE active = 1 ORDER BY name').all()
+    const { results: E } = await env.DB.prepare('SELECT id, name, emp_code, designation, department, app_login_at, team, live_track FROM employees WHERE active = 1 ORDER BY name').all()
     let D = [], K = []
     try { D = (await env.DB.prepare('SELECT * FROM app_devices ORDER BY last_seen DESC').all()).results } catch { /* */ }
     try { K = (await env.DB.prepare('SELECT emp_id, platform, updated_at FROM push_tokens').all()).results } catch { /* */ }
-    const people = E.map((e) => {
+    let SS = {}, LL = {}
+    try { for (const r of (await env.DB.prepare('SELECT emp_id, start_at, end_at FROM day_sessions WHERE date = ? ORDER BY id').bind(istDay()).all()).results) SS[r.emp_id] = r } catch { /* */ }
+    try { for (const r of (await env.DB.prepare('SELECT emp_id, recorded_at, kind FROM last_location').all()).results) LL[r.emp_id] = r } catch { /* */ }
+    const hide = new Set(await hidden(env, me))
+    const people = E.filter((e) => !hide.has(e.id)).map((e) => {
       const ph = D.filter((x) => x.emp_id === e.id && !/^web-/.test(x.device_id)), web = D.filter((x) => x.emp_id === e.id && /^web-/.test(x.device_id))
       const p = ph[0] || null, w = web[0] || null, tk = K.filter((k) => k.emp_id === e.id)
       const apkOk = p ? /push/i.test(p.apk || '') : null
@@ -175,18 +210,37 @@ export function registerBrief(on, X) {
       else { if (!apkOk) need.push('Install the new APK'); else if (!bundleOk) need.push('Open the app once on Wi-Fi to take the update') ; if (!alerts) need.push('Turn on notifications') ; if (p.loc === 'off') need.push('Turn on location') }
       const stale = p && Date.now() - Date.parse(p.last_seen) > 3 * 864e5
       if (stale) need.push(`App not opened for ${Math.round((Date.now() - Date.parse(p.last_seen)) / 864e5)} days`)
-      return { id: e.id, name: e.name, code: e.emp_code, role: e.designation || e.department || '',
+      const ss = SS[e.id], ll = LL[e.id], tr = e.team === 'Warehouse' || !!e.live_track
+      const trace = { on: tr, day: ss ? (ss.end_at ? 'closed' : 'open') : 'none', at: ll ? ll.recorded_at : null, start: ss ? ss.start_at : null }
+      return { id: e.id, name: e.name, code: e.emp_code, role: e.designation || e.department || '', trace, receipts: !!(p && /push2/i.test(p.apk || '')),
         phone: p && { model: [p.maker, p.model].filter(Boolean).join(' '), os: p.os_ver ? 'Android ' + p.os_ver : p.os, apk: p.apk, build: p.build, loc: p.loc, last: p.last_seen },
         web: w && { build: w.build, last: w.last_seen, model: w.model },
         alerts, phones: ph.length, ok: !need.length, need }
     })
     return json({ latest, people, at: nowIso() })
   })
+  // HR desk → Sent alerts: ✓ sent · ✓✓ received · ✓✓ opened, with times
+  const gate = (me) => { if (!isTop(me) && !['boss', 'hr', 'developer'].includes(me.role)) throw new HttpError(403, 'Only Darshan sir / HR') }
+  on('GET', '/api/admin/alerts-log', async (env, req) => {
+    const me = await authUser(env, req); gate(me); const q = new URL(req.url).searchParams
+    return json(await inboxLog(env, { emp: q.get('emp'), before: q.get('before'), kind: q.get('kind'), limit: Math.min(50, Number(q.get('n')) || 50), hide: await hidden(env, me) }))
+  })
+  // a short message from Darshan sir / HR straight to people's phones
+  on('POST', '/api/admin/notify', async (env, req) => {
+    const me = await authUser(env, req); gate(me)
+    const b = await body(req), text = String(b.text || '').trim().slice(0, 500), hide = await hidden(env, me)
+    let ids = [...new Set((Array.isArray(b.ids) ? b.ids : []).map(Number).filter(Boolean))].slice(0, 100).filter((x) => !hide.includes(x))
+    if (!text) throw bad('Write the message first')
+    const { results: ok } = await env.DB.prepare('SELECT id FROM employees WHERE active = 1').all(), act = new Set(ok.map((x) => x.id)); ids = ids.filter((x) => act.has(x))
+    if (!ids.length) throw bad('Nobody chosen')
+    const n = await pushToEmployees(env, ids, { title: `💬 Message from ${first(me.name)}`, body: text, data: { tab: 'home', view: 'note' }, tag: 'note-' + Date.now(), by: me.id })
+    return json({ ok: true, people: ids.length, phones: n })
+  })
   on('POST', '/api/admin/app-remind', async (env, req) => {
     const me = await authUser(env, req); if (!isTop(me) && !['boss', 'hr', 'developer'].includes(me.role)) throw new HttpError(403, 'Only Darshan sir / HR')
     const b = await body(req), ids = (Array.isArray(b.ids) ? b.ids : []).map(Number).filter(Boolean).slice(0, 100)
     if (!ids.length) throw bad('Nobody chosen')
-    const n = await pushToEmployees(env, ids, { title: '⬆️ Please update the JDAC Tracker app', body: `${first(me.name)} asks you to update: open the app, tap "Install update" if it shows, keep notifications ON. Every task now comes on your phone.`, data: { tab: 'home', view: 'update' }, tag: 'app-update' })
+    const n = await pushToEmployees(env, ids, { title: '⬆️ Please update the JDAC Tracker app', body: `${first(me.name)} asks you to update: open the app, tap "Install update" if it shows, keep notifications ON. Every task now comes on your phone.`, data: { tab: 'home', view: 'update' }, tag: 'app-update', by: me.id })
     return json({ ok: true, people: ids.length, phones: n })
   })
 }

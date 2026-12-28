@@ -11,6 +11,9 @@ export async function needsApk() {
   try { return !/push/i.test((await App.getInfo()).version || '') } catch { return false }
 }
 
+/** The newest APK also reports when an alert reaches the phone while the app is closed. */
+export async function hasNewestApk() { if (!Capacitor.isNativePlatform()) return true; try { return /push2/i.test((await App.getInfo()).version || '') } catch { return true } }
+
 /** Shows the card. Resolves when the person taps "Later" (the app then carries on). */
 export function showApkPrompt() {
   return new Promise((done) => {
@@ -37,6 +40,7 @@ export async function reportDevice(deviceId, post, build) {
     const [d, a] = await Promise.all([Device.getInfo().catch(() => ({})), App.getInfo().catch(() => ({}))])
     const pushOn = /push/i.test(a.version || '') ? await PN.checkPermissions().then((p) => p.receive === 'granted').catch(() => null) : false
     const loc = await Geo.checkPermissions().then((p) => p.location === 'granted' ? 'precise' : p.coarseLocation === 'granted' ? 'approx' : 'off').catch(() => null)
-    await post('/api/app/ping', { device_id: await deviceId(), model: d.model, maker: d.manufacturer, os: d.operatingSystem, os_ver: d.osVersion, apk: a.version, build, push: pushOn, loc })
+    const did = await deviceId(); try { localStorage.setItem('jdac_phonedev', did) } catch { /* */ }
+    await post('/api/app/ping', { device_id: did, model: d.model, maker: d.manufacturer, os: d.operatingSystem, os_ver: d.osVersion, apk: a.version, build, push: pushOn, loc })
   } catch { /* never block */ }
 }

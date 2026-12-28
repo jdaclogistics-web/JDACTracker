@@ -17,7 +17,7 @@ import { savePushToken, pushToEmployees, pushNewTask } from './push.js'
 import { registerBrief, runDigests } from './brief.js'
 import { registerEncRead, logErr } from './encread.js'
 import { cseNotes16Dec, seedKycDocTask18Dec } from './csenotes.js'
-import { vapidKeys, inboxList, inboxSeen, inboxHistory } from './webpush.js'
+import { vapidKeys, inboxList, inboxSeen, inboxHistory, inboxReceipt } from './webpush.js'
 import { registerPChat } from './pchat.js'
 import { registerLeads, pollMetaLeads, leadSummary } from './leads.js'
 import { jupOutstanding24Dec, bahiramFix24Dec, nayanCheckout24Dec, candFee24Dec, candFee24DecB, razorpaySms24Dec, delhiveryLp24Dec, recovery25Dec, cseToday26Dec, cseToday26DecFix, bigshipServices26Dec, mission60_26Dec, mission60Price26Dec, laptop26Dec, adminBooking26Dec, bigshipOtp26Dec, rzpSmsOff26Dec, franchiseBookUi26Dec, invoiceAuto26Dec, walletCashfree26Dec, anuragPickup26Dec, jupHrBill27Dec, smmCall28Dec } from './teamtasks.js'
@@ -1302,9 +1302,16 @@ on('POST', '/api/webpush/sub', async (env, req) => {
   return json({ ok: true })
 })
 // In-app alerts (fallback for phones without push): unseen alerts of the last 3 days
-on('GET', '/api/alerts', async (env, req) => { const me = await authUser(env, req); return json({ alerts: await inboxList(env, me.id) }) })
+on('GET', '/api/alerts', async (env, req) => {
+  const me = await authUser(env, req), dev = String(new URL(req.url).searchParams.get('d') || '').slice(0, 100)
+  // 28 Dec: this poll also shows HR that the app is open right now (one small write every 2½ minutes at most)
+  if (dev) { const now = Date.now(); try { await env.DB.prepare('UPDATE app_devices SET last_seen = ? WHERE emp_id = ? AND device_id = ? AND last_seen < ?').bind(new Date(now).toISOString(), me.id, dev, new Date(now - 150e3).toISOString()).run() } catch { /* */ } }
+  return json({ alerts: await inboxList(env, me.id) })
+})
+// receipt from the phone itself: "this alert reached me" / "it was opened". The key is random and only that phone has it, so no login is needed.
+on('POST', '/api/alerts/r', async (env, req) => { const b = await body(req); await inboxReceipt(env, b.k, b.e, b.v); return json({ ok: true }) })
 on('GET', '/api/alerts/history', async (env, req) => { const me = await authUser(env, req); return json(await inboxHistory(env, me.id, new URL(req.url).searchParams.get('before'))) })
-on('POST', '/api/alerts/seen', async (env, req) => { const me = await authUser(env, req); const b = await body(req); await inboxSeen(env, me.id, b.all ? 'all' : b.ids); return json({ ok: true }) })
+on('POST', '/api/alerts/seen', async (env, req) => { const me = await authUser(env, req); const b = await body(req); await inboxSeen(env, me.id, b.all ? 'all' : b.ids, b.how); return json({ ok: true }) })
 // Employee adds a task for themself (shows in their Tasks and on the admin Kanban)
 on('POST', '/api/my/task', async (env, req) => {
   const me = await authUser(env, req); const b = await body(req)

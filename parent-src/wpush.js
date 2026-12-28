@@ -26,13 +26,14 @@ function wpBar(){const old=document.querySelector('.wpbar');if(typeof LIVE==='un
  document.body.insertAdjacentHTML('beforeend',`<div class="wpbar" role="status">${html}<button class="wpx" data-a="wpOff" aria-label="Close">✕</button></div>`)}
 /* in-app pop-up for alerts (works on every phone, push or not) */
 function wpBeep(){try{const c=new (window.AudioContext||window.webkitAudioContext)(),o=c.createOscillator(),g=c.createGain();o.frequency.value=880;o.connect(g);g.connect(c.destination);g.gain.setValueAtTime(.001,c.currentTime);g.gain.exponentialRampToValueAtTime(.25,c.currentTime+.02);g.gain.exponentialRampToValueAtTime(.001,c.currentTime+.45);o.start();o.stop(c.currentTime+.5)}catch(x){}try{navigator.vibrate&&navigator.vibrate([120,60,120])}catch(x){}}
-async function wpPoll(){if(window.parent!==window)return;/* inside the phone app the app itself shows the pop-up */if(typeof LIVE==='undefined'||!LIVE||!LV.ok||document.hidden)return;let r;try{r=await lapi('GET','/api/alerts')}catch(x){return}
+async function wpPoll(){if(window.parent!==window)return;/* inside the phone app the app itself shows the pop-up */if(typeof LIVE==='undefined'||!LIVE||!LV.ok||document.hidden)return;let r;try{r=await lapi('GET','/api/alerts'+(phDev()?'?d='+encodeURIComponent(phDev()):''))}catch(x){return}
+ phClear(r.alerts||[]);
  nfSetN((r.alerts||[]).length);const L=(r.alerts||[]).filter(a=>!WP.shown.has(a.id));if(!L.length)return;L.forEach(a=>WP.shown.add(a.id));WP.last=(r.alerts||[]);wpBeep();
  let box=document.querySelector('.wpbox');if(!box){document.body.insertAdjacentHTML('beforeend','<div class="wpbox" aria-live="polite"></div>');box=document.querySelector('.wpbox')}
  L.slice(0,4).reverse().forEach(a=>box.insertAdjacentHTML('afterbegin',`<div class="wpcard" data-id="${a.id}"><button class="wpcx" data-a="wpSeen" data-id="${a.id}" aria-label="Dismiss">✕</button><button class="wpcb" data-a="wpOpen" data-id="${a.id}" data-t="${h(String((a.data||{}).taskId||''))}"><b>🔔 ${h(a.title||'JDAC')}</b><span>${h(a.body||'')}</span></button></div>`));
  if(L.length>4)toast(`+${L.length-4} more alerts`)}
-A.wpSeen=e=>{const id=e.dataset.id;lapi('POST','/api/alerts/seen',{ids:[id]}).catch(()=>{});const c=document.querySelector(`.wpcard[data-id="${id}"]`);c&&c.remove()};
-A.wpOpen=e=>{const a=(WP.last||[]).find(x=>String(x.id)===e.dataset.id);A.wpSeen(e);nfSetN(NF.n-1);if(a)nfOpen(a,document.querySelector('.wpcard')?()=>nfShow():null)};
+A.wpSeen=(e,how)=>{const id=e.dataset.id;lapi('POST','/api/alerts/seen',{ids:[id],how:how==='open'?'open':'x'}).catch(()=>{});const c=document.querySelector(`.wpcard[data-id="${id}"]`);c&&c.remove()};
+A.wpOpen=e=>{const a=(WP.last||[]).find(x=>String(x.id)===e.dataset.id);A.wpSeen(e,'open');nfSetN(NF.n-1);if(a)nfOpen(a,document.querySelector('.wpcard')?()=>nfShow():null)};
 try{navigator.serviceWorker&&navigator.serviceWorker.addEventListener('message',ev=>{const d=ev.data||{};if(d.jdacOpenTask){let n=0;const tr=()=>{if(!tkOpenFromAlert(d.jdacOpenTask)&&++n<10)setTimeout(tr,700)};tr()}})}catch(x){}
 setInterval(wpPoll,8000);document.addEventListener('visibilitychange',()=>{if(!document.hidden){wpPoll();try{navigator.clearAppBadge&&navigator.clearAppBadge()}catch(x){}}});
 setTimeout(()=>{wpPoll();wpBar();try{if(wpOk()&&Notification.permission==='granted')wpSub(false).catch(()=>{})}catch(x){}},4000);

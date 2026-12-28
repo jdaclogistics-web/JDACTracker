@@ -12,7 +12,7 @@ import { homeBlocks, bindHome, loadMyHome, myHomeData, renderTasks, renderChat, 
 import { flush, queueSize, onQueueChange, lastSyncAt } from './queue.js'
 import { onReminderTap } from './reminders.js'
 import { startPush, onPushTap, onChatScreen, webPush, webPushOk, isIOS, isStandalone, pollAlerts, forgetPush } from './push.js'
-import { needsApk, showApkPrompt, reportDevice } from './apkupdate.js'
+import { hasNewestApk, needsApk, showApkPrompt, reportDevice } from './apkupdate.js'
 import { homeBrief, eodCheck } from './brief.js'
 import { renderAlerts, alertBadge, setAlertCount, resetAlerts } from './alerts.js'
 let devPing = null
@@ -25,7 +25,7 @@ onQueueChange((n) => { pending = n; refreshSync() })
 onTracking((s) => { if (s?.error === 'denied') toast('Location permission is off — Allow it in Settings', 'bad'); refreshSync() })
 // task reminders: tap opens Tasks; re-plan every 10 min while the app runs (also during duty tracking in background)
 onReminderTap((t) => { if (me) go(t) })
-const pushTapGo = (t, g, tid, view) => { if (view && (!me || ADMIN_HOME.includes(me.role))) { try { localStorage.setItem('jdac_open_view', view) } catch {} } if (me && !ADMIN_HOME.includes(me.role) && (view === 'eod' || view === 'brief')) { go('home'); if (view === 'eod') setTimeout(() => eodCheck(get, post, toast), 600); return } if (tid) { window.__jdacTask = tid; try { localStorage.setItem('jdac_open_task', tid) } catch {} } if (me && !ADMIN_HOME.includes(me.role)) go(t, t === 'chat' && g ? g : null); if (tid) { const send = () => { try { pfr && pfr.contentWindow.postMessage({ jdacOpenTask: tid }, '*') } catch {} }; setTimeout(send, 600); setTimeout(send, 2500) } }
+const pushTapGo = (t, g, tid, view) => { if ((view === 'note' || view === 'update') && me && !ADMIN_HOME.includes(me.role)) return go('alerts'); if (view && (!me || ADMIN_HOME.includes(me.role))) { try { localStorage.setItem('jdac_open_view', view) } catch {} } if (me && !ADMIN_HOME.includes(me.role) && (view === 'eod' || view === 'brief')) { go('home'); if (view === 'eod') setTimeout(() => eodCheck(get, post, toast), 600); return } if (tid) { window.__jdacTask = tid; try { localStorage.setItem('jdac_open_task', tid) } catch {} } if (me && !ADMIN_HOME.includes(me.role)) go(t, t === 'chat' && g ? g : null); if (tid) { const send = () => { try { pfr && pfr.contentWindow.postMessage({ jdacOpenTask: tid }, '*') } catch {} }; setTimeout(send, 600); setTimeout(send, 2500) } }
 onPushTap(pushTapGo)
 // 28 Dec: open a task from Home or Notifications; closing it comes back to that same screen
 let backTab = null
@@ -33,7 +33,10 @@ function openTaskFrom(from, tid) { backTab = from; window.__jdacTask = tid; cons
   const send = () => { try { pfr && pfr.contentWindow.postMessage({ jdacOpenTask: tid, jdacBack: 1 }, '*') } catch {} }
   if (had && pready) setTimeout(send, 150); else { let n = 0; const w = () => { if (backTab !== from) return; if (pready) { try { localStorage.removeItem('jdac_open_task') } catch {} send() } else if (++n < 40) setTimeout(w, 400) }; w() } }
 window.addEventListener('message', (e) => { if (e.data?.jdacBack === 1 && !e.data.jdacOpenTask && backTab && tab === 'tasks') { const b = backTab; backTab = null; go(b); if (history.state?.tk) history.back() } })
-const openAlert = (a) => { const d = a.data || {}; if (d.taskId && d.kind !== 'lead') return openTaskFrom('alerts', String(d.taskId)); if (d.view === 'brief' || d.view === 'team') return go('home'); if (d.view === 'eod') { go('home'); return void setTimeout(() => eodCheck(get, post, toast), 600) } if (d.kind === 'lead' || d.tab === 'crm') return go('crm'); pushTapGo(d.tab === 'chat' ? 'chat' : 'tasks', d.group || '', d.taskId || '', '') }
+const noteBox = (a) => { const o = document.createElement('div'); o.className = 'ntb'; o.style.cssText = 'position:fixed;inset:0;z-index:99990;background:rgba(15,23,42,.6);display:flex;align-items:flex-end'
+  o.innerHTML = `<div style="background:#fff;width:100%;border-radius:20px 20px 0 0;padding:20px 18px calc(18px + env(safe-area-inset-bottom));max-height:80vh;overflow:auto"><h2 style="margin:0 0 8px;font-size:19px">${esc(String(a.title || '').replace(/^💬\s*/u, ''))}</h2><p style="font-size:16px;line-height:1.5;white-space:pre-line;overflow-wrap:anywhere;margin:0 0 16px">${esc(a.body || '')}</p><button type="button" style="width:100%;border:0;border-radius:12px;padding:14px;background:#1e3a8a;color:#fff;font:700 15px system-ui">OK</button></div>`
+  o.onclick = (e) => { if (e.target === o || e.target.tagName === 'BUTTON') o.remove() }; document.body.appendChild(o) }
+const openAlert = (a) => { const d = a.data || {}; if (d.view === 'update') { hasNewestApk().then((ok) => (ok ? noteBox(a) : showApkPrompt())); return } if (d.view === 'note') return noteBox(a); if (d.taskId && d.kind !== 'lead') return openTaskFrom('alerts', String(d.taskId)); if (d.view === 'brief' || d.view === 'team') return go('home'); if (d.view === 'eod') { go('home'); return void setTimeout(() => eodCheck(get, post, toast), 600) } if (d.kind === 'lead' || d.tab === 'crm') return go('crm'); pushTapGo(d.tab === 'chat' ? 'chat' : 'tasks', d.group || '', d.taskId || '', '') }
 // the phone's Back button: task → the list it came from → Home
 window.addEventListener('popstate', (e) => { if (e.state?.tk) return
   if (tab === 'tasks' && backTab) { const b = backTab; backTab = null; try { pfr.contentWindow.postMessage({ jdacCloseTask: 1 }, '*') } catch {} return go(b) }
@@ -43,7 +46,7 @@ let remAt = 0
 const remRefresh = () => { if (!me || Date.now() - remAt < 10 * 60_000) return; remAt = Date.now(); loadMyHome() }
 setInterval(remRefresh, 60_000)
 onTracking(() => remRefresh())
-document.addEventListener('visibilitychange', () => { if (!document.hidden) { remAt = 0; remRefresh() } })
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { remAt = 0; remRefresh(); if (me && tab === 'home' && document.getElementById('mbrief')) homeBrief(document.getElementById('mbrief').parentElement, get, post, toast, () => go('tasks'), (id) => openTaskFrom('home', id), true) /* 28 Dec: tasks finished on the web leave the phone's list */ } })
 window.addEventListener('online', () => flush())
 
 // ── Boot ────────────────────────────────────────────────────────────────
@@ -56,11 +59,12 @@ function alertsOn() {
     try { navigator.vibrate && navigator.vibrate([120, 60, 120]) } catch {}
     const d = document.createElement('button'); d.className = 'alpop'
     d.innerHTML = `<b>🔔 ${esc(a.title || 'JDAC')}</b><span>${esc(a.body || '')}</span>`
-    d.onclick = () => { post('/api/alerts/seen', { ids: [a.id] }).catch(() => {}); d.remove(); const dt = a.data || {}; pushTapGo(dt.tab === 'chat' ? 'chat' : 'tasks', dt.group || '', dt.taskId || '', dt.view || '') }
+    d.dataset.id = a.id; if ((a.data || {}).tab === 'chat') d.dataset.chat = 1
+    d.onclick = () => { post('/api/alerts/seen', { ids: [a.id], how: 'open' }).catch(() => {}); d.remove(); openAlert(a) }
     const x = document.createElement('i'); x.className = 'alx'; x.textContent = '✕'; x.onclick = (ev) => { ev.stopPropagation(); post('/api/alerts/seen', { ids: [a.id] }).catch(() => {}); d.remove() }; d.appendChild(x)
     try { const c = new (window.AudioContext || window.webkitAudioContext)(), o = c.createOscillator(), g = c.createGain(); o.frequency.value = 880; o.connect(g); g.connect(c.destination); g.gain.setValueAtTime(0.001, c.currentTime); g.gain.exponentialRampToValueAtTime(0.25, c.currentTime + 0.02); g.gain.exponentialRampToValueAtTime(0.001, c.currentTime + 0.45); o.start(); o.stop(c.currentTime + 0.5) } catch {}
     document.body.appendChild(d); setTimeout(() => d.classList.add('in'), 20)
-  }, setAlertCount)
+  }, setAlertCount, (ids) => document.querySelectorAll('.alpop[data-id]').forEach((x) => { if (!ids.has(x.dataset.id)) x.remove() }))
 }
 async function boot() {
   if (!auth.token) return renderLogin()

@@ -23,6 +23,7 @@ addEventListener('popstate',e=>{if(!NFB.g||(e.state&&e.state.ov))return;NFB.g=fa
 {const _o=lvOut;lvOut=function(){NF.L=null;NF.n=0;NF.more=false;NFB.st=[];NFB.seen.clear();TB.d=null;return _o.apply(this,arguments)}}
 /* ---- open one notification ---- */
 function nfOpen(a,back){const d=a.data||{},id=String(d.taskId||'');
+ if(d.view==='note'||d.view==='update'){if(!a.body)return nfShow();if(back)NFB.st.push(back);return phNote({...a,at:a.at||a.created_at})}
  if(d.view==='brief'||d.view==='eod'||d.view==='team'){if(back)NFB.st.push(back);return tbShow(d.view==='eod'?'eod':'am')}
  if(id){let n=0;const tr=()=>{const o=document.getElementById('ov');let ok=false;const was=S.v;try{ok=tkOpenFromAlert(id)}catch(x){}
    if(ok){const w=document.getElementById('ov');if(back&&w&&w!==o)NFB.st.push(back);else if(o&&o===w){NFB.st=[];closeM()}return}
@@ -34,7 +35,7 @@ function nfOpen(a,back){const d=a.data||{},id=String(d.taskId||'');
  S.v='tasks';render()}
 
 /* ---- the list ---- */
-function nfSetN(n){n=Math.max(0,n|0);if(n===NF.n&&document.querySelector('.nfbell'))return nfBadge();NF.n=n;nfBadge()}
+function nfSetN(n){n=Math.max(0,n|0);if(n!==NF.n&&document.querySelector('#ov .nfw'))setTimeout(()=>nfLoad(),300);if(n===NF.n&&document.querySelector('.nfbell'))return nfBadge();NF.n=n;nfBadge()}
 function nfBadge(){document.querySelectorAll('.nfbell').forEach(b=>{let e=b.querySelector('em');if(!NF.n){e&&e.remove();return}if(!e){e=document.createElement('em');b.appendChild(e)}e.textContent=NF.n>=20?'20+':NF.n;b.setAttribute('aria-label','Notifications, '+NF.n+' new')})}
 const nfBellHTML=()=>`<button class="nfbell" data-a="nfList" aria-label="Notifications${NF.n?', '+NF.n+' new':''}" title="Notifications">${typeof sfi==='function'?sfi('bell',22):'🔔'}${NF.n?`<em>${NF.n>=20?'20+':NF.n}</em>`:''}</button>`;
 const nfIst=t=>new Date(new Date(t).getTime()+5.5*36e5).toISOString();
@@ -59,7 +60,7 @@ A.nfList=()=>{const o=document.querySelector('#ov .tbw');if(o){const m=NFB.mode,
 A.nfRe=()=>{NF.err='';nfPaint();nfLoad()};A.nfMore=()=>nfLoad(true);A.nfF=e=>{NF.f=e.dataset.t;nfDraw()};
 A.nfToday=()=>{const y=nfY();NFB.st.push(()=>nfShow(y));tbShow('am')};
 A.nfAll=()=>{lapi('POST','/api/alerts/seen',{all:1}).then(()=>toast('All marked as read')).catch(x=>toast(x.message||'Could not save'));(NF.L||[]).forEach(a=>a.unread=false);document.querySelectorAll('.wpcard').forEach(x=>x.remove());nfSetN(0);nfPaint()};
-A.nfGo=e=>{const a=(NF.L||[]).find(x=>String(x.id)===e.dataset.id);if(!a)return;const y=nfY();if(a.unread){a.unread=false;nfSetN(NF.n-1);lapi('POST','/api/alerts/seen',{ids:[a.id]}).catch(()=>{});const c=document.querySelector(`.wpcard[data-id="${a.id}"]`);c&&c.remove()}nfOpen(a,()=>nfShow(y))};
+A.nfGo=e=>{const a=(NF.L||[]).find(x=>String(x.id)===e.dataset.id);if(!a)return;const y=nfY();if(a.unread){a.unread=false;nfSetN(NF.n-1);lapi('POST','/api/alerts/seen',{ids:[a.id],how:'open'}).catch(()=>{});const c=document.querySelector(`.wpcard[data-id="${a.id}"]`);c&&c.remove()}nfOpen(a,()=>nfShow(y))};
 
 /* ---- 🔔 on Home, web and phone ---- */
 {const _h=V.home;V.home=function(){const o=_h.apply(this,arguments);if(S.q)return o;try{const t=document.createElement('template');t.innerHTML=o;const c=t.content;if(c.querySelector('.nfbell'))return o;
@@ -67,7 +68,7 @@ A.nfGo=e=>{const a=(NF.L||[]).find(x=>String(x.id)===e.dataset.id);if(!a)return;
 /* inside the phone app: tasks opened from the app's own Home or Notifications go back there when closed */
 window.addEventListener('message',e=>{const d=e.data||{};if(d.jdacGo)NFB.shell=0;else if(d.jdacCloseTask){NFB.shell=0;NFB.st=[];closeM()}});
 /* phone alert tapped while the panel is already open (Darshan sir / Nameera), or just before it opened */
-function nfTap(d){d=d||{};let n=0;(function w(){if(typeof LV==='undefined'||!LV.ok||!S.me){if(++n<40)setTimeout(w,500);return}NF.L=null;nfOpen({data:d},()=>nfShow())})()}
+function nfTap(d){d=d||{};phReceipt(d.k,'open');let n=0;(function w(){if(typeof LV==='undefined'||!LV.ok||!S.me){if(++n<40)setTimeout(w,500);return}NF.L=null;nfOpen({data:d},()=>nfShow())})()}
 try{const P=window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.PushNotifications;if(P&&P.addListener&&!APPM)P.addListener('pushNotificationActionPerformed',a=>nfTap(a&&a.notification&&a.notification.data))}catch(x){}
 try{const v=localStorage.getItem('jdac_open_view');if(v&&!APPM){localStorage.removeItem('jdac_open_view');nfTap({view:v})}}catch(x){}
 document.head.insertAdjacentHTML('beforeend',`<style>

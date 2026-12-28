@@ -907,7 +907,7 @@ html.in-frame #vbar{display:none!important}
 <body>
 <div id="app"></div>
 <script>
-const PANEL_BUILD='20261228124956';
+const PANEL_BUILD='20261228151848';
 
 'use strict';
 /* =================== helpers =================== */
@@ -16378,13 +16378,14 @@ function wpBar(){const old=document.querySelector('.wpbar');if(typeof LIVE==='un
  document.body.insertAdjacentHTML('beforeend',`<div class="wpbar" role="status">${html}<button class="wpx" data-a="wpOff" aria-label="Close">✕</button></div>`)}
 /* in-app pop-up for alerts (works on every phone, push or not) */
 function wpBeep(){try{const c=new (window.AudioContext||window.webkitAudioContext)(),o=c.createOscillator(),g=c.createGain();o.frequency.value=880;o.connect(g);g.connect(c.destination);g.gain.setValueAtTime(.001,c.currentTime);g.gain.exponentialRampToValueAtTime(.25,c.currentTime+.02);g.gain.exponentialRampToValueAtTime(.001,c.currentTime+.45);o.start();o.stop(c.currentTime+.5)}catch(x){}try{navigator.vibrate&&navigator.vibrate([120,60,120])}catch(x){}}
-async function wpPoll(){if(window.parent!==window)return;/* inside the phone app the app itself shows the pop-up */if(typeof LIVE==='undefined'||!LIVE||!LV.ok||document.hidden)return;let r;try{r=await lapi('GET','/api/alerts')}catch(x){return}
+async function wpPoll(){if(window.parent!==window)return;/* inside the phone app the app itself shows the pop-up */if(typeof LIVE==='undefined'||!LIVE||!LV.ok||document.hidden)return;let r;try{r=await lapi('GET','/api/alerts'+(phDev()?'?d='+encodeURIComponent(phDev()):''))}catch(x){return}
+ phClear(r.alerts||[]);
  nfSetN((r.alerts||[]).length);const L=(r.alerts||[]).filter(a=>!WP.shown.has(a.id));if(!L.length)return;L.forEach(a=>WP.shown.add(a.id));WP.last=(r.alerts||[]);wpBeep();
  let box=document.querySelector('.wpbox');if(!box){document.body.insertAdjacentHTML('beforeend','<div class="wpbox" aria-live="polite"></div>');box=document.querySelector('.wpbox')}
  L.slice(0,4).reverse().forEach(a=>box.insertAdjacentHTML('afterbegin',`<div class="wpcard" data-id="${a.id}"><button class="wpcx" data-a="wpSeen" data-id="${a.id}" aria-label="Dismiss">✕</button><button class="wpcb" data-a="wpOpen" data-id="${a.id}" data-t="${h(String((a.data||{}).taskId||''))}"><b>🔔 ${h(a.title||'JDAC')}</b><span>${h(a.body||'')}</span></button></div>`));
  if(L.length>4)toast(`+${L.length-4} more alerts`)}
-A.wpSeen=e=>{const id=e.dataset.id;lapi('POST','/api/alerts/seen',{ids:[id]}).catch(()=>{});const c=document.querySelector(`.wpcard[data-id="${id}"]`);c&&c.remove()};
-A.wpOpen=e=>{const a=(WP.last||[]).find(x=>String(x.id)===e.dataset.id);A.wpSeen(e);nfSetN(NF.n-1);if(a)nfOpen(a,document.querySelector('.wpcard')?()=>nfShow():null)};
+A.wpSeen=(e,how)=>{const id=e.dataset.id;lapi('POST','/api/alerts/seen',{ids:[id],how:how==='open'?'open':'x'}).catch(()=>{});const c=document.querySelector(`.wpcard[data-id="${id}"]`);c&&c.remove()};
+A.wpOpen=e=>{const a=(WP.last||[]).find(x=>String(x.id)===e.dataset.id);A.wpSeen(e,'open');nfSetN(NF.n-1);if(a)nfOpen(a,document.querySelector('.wpcard')?()=>nfShow():null)};
 try{navigator.serviceWorker&&navigator.serviceWorker.addEventListener('message',ev=>{const d=ev.data||{};if(d.jdacOpenTask){let n=0;const tr=()=>{if(!tkOpenFromAlert(d.jdacOpenTask)&&++n<10)setTimeout(tr,700)};tr()}})}catch(x){}
 setInterval(wpPoll,8000);document.addEventListener('visibilitychange',()=>{if(!document.hidden){wpPoll();try{navigator.clearAppBadge&&navigator.clearAppBadge()}catch(x){}}});
 setTimeout(()=>{wpPoll();wpBar();try{if(wpOk()&&Notification.permission==='granted')wpSub(false).catch(()=>{})}catch(x){}},4000);
@@ -21106,13 +21107,14 @@ const tbFirst=n=>String(n||'').trim().split(/\s+/)[0]||'';
 async function tbLoad(force){if(!force&&TB.d&&Date.now()-TB.at<6e4)return TB.d;TB.d=await lapi('GET','/api/tasks/brief');TB.at=Date.now();return TB.d}
 const tbDay=d=>{if(!d)return 'No date';const t=new Date(d+'T12:00:00');return d===TODAY?'Today':d===addD(TODAY,1)?'Tomorrow':t.toLocaleDateString('en-IN',{day:'numeric',month:'short'})};
 function tbRow(x,eod){const late=x.late?`<em class="l">${x.days}d late</em>`:'',pri=/urgent|high/i.test(x.pri)?`<em class="p">${h(x.pri)}</em>`:'';
- const btns=eod||x.late?`<span class="tbb"><button data-a="tbMv" data-r="${h(x.rid)}" data-to="done" title="Mark done">✓ Done</button>${x.late?`<button data-a="tbMv" data-r="${h(x.rid)}" data-to="today">Today</button>`:''}<button data-a="tbMv" data-r="${h(x.rid)}" data-to="tomorrow">Tomorrow</button></span>`:'';
+ const btns=eod||x.late?`<span class="tbb"><button data-a="tbMv" data-r="${h(x.rid)}" data-v="${h(x.v||'')}" data-to="done" title="Mark done">✓ Done</button>${x.late?`<button data-a="tbMv" data-r="${h(x.rid)}" data-v="${h(x.v||'')}" data-to="today">Today</button>`:''}<button data-a="tbMv" data-r="${h(x.rid)}" data-v="${h(x.v||'')}" data-to="tomorrow">Tomorrow</button></span>`:'';
  return `<div class="tbr"><button class="tbt ${NFB.seen.has(x.rid)?'op':''}" data-a="tbOpen" data-r="${h(x.rid)}" data-id="${h(x.cid||'L'+x.rid)}"><b>${h(x.t)}</b><small>${NFB.seen.has(x.rid)?'<em class="o">✓ Opened</em>':''}${late}${pri}${h(tbDay(x.due))} · from ${h(x.by)}</small></button>${btns}</div>`}
 function tbTeam(T){if(!T||!T.length)return '';return `<div class="tbs">Team today · who is doing what</div><div class="tbtm">${T.map(p=>`<div class="tbp ${p.late?'bad':p.today?'':'ok'}"><b>${h(tbFirst(p.name))}</b><span>${p.today} today${p.late?` · <em>${p.late} late${p.worst>1?' ('+p.worst+'d)':''}</em>`:''} · ${p.open} open</span><small>${h(p.top||'')}</small></div>`).join('')}</div>`}
 async function tbShow(mode,quiet){let d;try{d=await tbLoad(true)}catch(e){if(!quiet)toast(e.message||'Could not load');return}
  const m=d.me;if(quiet&&!m.today.length&&!m.late.length&&!m.fresh.length&&!(d.team&&d.team.length))return;
+ if(quiet&&d.handled&&d.handled[tbHr()>=17?'pm':'am']){try{localStorage.setItem('tb_'+(tbHr()>=17?'pm':'am')+'_'+TODAY+'_'+S.me,'1')}catch(x){}return} /* 28 Dec: already used on another device */
  if(quiet&&document.getElementById('ov'))return; /* 28 Dec: the automatic card never draws over a task that was opened meanwhile */
- tbDraw(mode,d)}
+ tbDraw(mode,d);NFB.auto=!!quiet}
 /* 28 Dec: drawing is separate, so the card can come back exactly as it was after a task is closed */
 function tbDraw(mode,d){const m=d.me,eod=mode==='eod',n=m.today.length+m.late.length;NFB.mode=mode;try{localStorage.setItem('tb_'+(tbHr()>=17?'pm':'am')+'_'+TODAY+'_'+S.me,'1')}catch(x){}
  const greet=eod?`🌙 Before you close, ${h(d.name)}`:`☀️ Good ${tbHr()<12?'morning':'afternoon'}, ${h(d.name)}`;
@@ -21122,12 +21124,12 @@ function tbDraw(mode,d){const m=d.me,eod=mode==='eod',n=m.today.length+m.late.le
   :`${fresh}${m.late.length?`<div class="tbs l">Late</div>${m.late.map(x=>tbRow(x,false)).join('')}`:''}${(()=>{const fr=new Set(m.fresh.map(x=>x.rid)),T=m.today.filter(x=>!fr.has(x.rid));return T.length?`<div class="tbs">Due today</div>${T.map(x=>tbRow(x,false)).join('')}`:''})()}${!n&&!m.fresh.length?`<p class="tbn">Nothing due today.${m.later.length?' Next: '+h(m.later[0].t)+' · '+h(tbDay(m.later[0].due)):''}</p>`:''}`;
  sheet(`<div class="tbw" data-m="${mode}"><h2>${greet}</h2><div class="tbsum">${sum}</div>${d.top?tbTeam(d.team):''}${d.top&&(n||m.fresh.length)?'<div class="tbs">Your own tasks</div>':''}${body}
   <div class="tbf"><button class="btn w" data-a="tbGo">Open my tasks</button><button class="btn sec w" data-a="nfList">🔔 All notifications</button>${eod?'':`<button class="btn sec w" data-a="tbEod">End-of-day check</button>`}</div></div>`)}
-A.tbMv=async(b)=>{const rid=b.dataset.r,to=b.dataset.to;b.disabled=true;
- try{await lapi('POST','/api/tasks/move',to==='done'?{rid,done:1}:{rid,to});toast(to==='done'?'Marked done ✓':'Moved to '+to);const r=b.closest('.tbr');if(r)r.style.opacity='.35';r&&r.querySelectorAll('button').forEach(x=>x.disabled=true);try{TS.v=null;tsPull()}catch(e){}}
- catch(e){b.disabled=false;toast(e.message||'Could not move')}};
+A.tbMv=async(b)=>{const rid=b.dataset.r,to=b.dataset.to,row=b.closest('.tbr');row&&row.setAttribute('data-busy',1);row&&row.querySelectorAll('.tbb button').forEach(x=>x.disabled=true);tbDone();
+ try{const r=await lapi('POST','/api/tasks/move',to==='done'?{rid,done:1}:{rid,to,v:b.dataset.v});toast(r.already?(/moved/i.test(r.msg||'')?'Already moved to '+tbDay(r.due)+' on another device · kept that':r.msg||'Already done'):r.next?'Done for today ✓ · comes back '+tbDay(r.next):to==='done'?'Marked done ✓':'Moved to '+to);if(row){row.style.opacity='.35';row.removeAttribute('data-busy')}try{TS.v=null;tsPull()}catch(e){}setTimeout(tbLive,400)}
+ catch(e){if(row){row.removeAttribute('data-busy');row.querySelectorAll('.tbb button').forEach(x=>x.disabled=false)}toast(e.message||'Could not move')}};
 A.tbGo=()=>{closeM();S.v='tasks';render()};
 A.tbEod=()=>tbShow('eod');
-A.tbOpen=e=>{const mode=NFB.mode,y=nfY(),r=e.dataset.r;if(nfInto(()=>tbBack(mode,y),()=>A.tOpen(e)))NFB.seen.add(r);else toast('This task is still loading — try again in a moment')};
+A.tbOpen=e=>{const mode=NFB.mode,y=nfY(),r=e.dataset.r;tbDone();if(nfInto(()=>tbBack(mode,y),()=>A.tOpen(e)))NFB.seen.add(r);else toast('This task is still loading — try again in a moment')};
 function tbBack(mode,y){if(!TB.d)return tbShow(mode);tbDraw(mode,TB.d);nfY(y);tbLoad(true).then(d=>{if(!document.querySelector('#ov .tbw'))return;const k=nfY();tbDraw(mode,d);nfY(k)}).catch(()=>{})}
 A.tkRem=()=>tbShow(tbHr()>=17?'eod':'am');
 /* once a day in the morning, once in the evening — on web and inside the phone app */
@@ -21166,10 +21168,10 @@ A.tbvRe=()=>{TBV.d=null;render()};A.tbvF=el=>{TBV.f=el.dataset.t;render()};
 A.tbvSel=el=>{const id=Number(el.dataset.id);TBV.sel.has(id)?TBV.sel.delete(id):TBV.sel.add(id);setTimeout(render,0)};
 A.tbvRem=async()=>{const P=(TBV.d&&TBV.d.people)||[],ids=TBV.sel.size?[...TBV.sel]:P.filter(p=>!p.ok).map(p=>p.id);if(!ids.length)return;
  try{const r=await lapi('POST','/api/admin/app-remind',{ids});toast(`Reminder sent to ${r.people} · reached ${r.phones} phone(s)`);TBV.sel.clear();render()}catch(e){toast(e.message||'Could not send')}};
-{const _pv=V.people;V.people=function(){const isA=S.ptab==='apps';if(isA&&!(isTop()||isAdm()))S.ptab='today';if(!isA||!(isTop()||isAdm())){const o=_pv.apply(this,arguments);if(!(isTop()||isAdm()))return o;const t=document.createElement('template');t.innerHTML=o;const c=t.content.querySelector('.chips[role="tablist"]');if(!c)return o;c.insertAdjacentHTML('beforeend','<button role="tab" aria-selected="false" data-a="ptab" data-t="apps">App versions</button>');return t.innerHTML}
+{const _pv=V.people;V.people=function(){const isA=S.ptab==='apps';if(isA&&!(isTop()||isAdm()))S.ptab='today';if(!isA||!(isTop()||isAdm())){const o=_pv.apply(this,arguments);if(!(isTop()||isAdm()))return o;const t=document.createElement('template');t.innerHTML=o;const c=t.content.querySelector('.chips[role="tablist"]');if(!c)return o;c.insertAdjacentHTML('beforeend','<button role="tab" aria-selected="false" data-a="ptab" data-t="apps">Phones</button>');return t.innerHTML}
  S.ptab='today';const o=_pv.apply(this,arguments);S.ptab='apps';
  const t=document.createElement('template');t.innerHTML=o;const c=t.content.querySelector('.chips[role="tablist"]');
- if(c){c.querySelectorAll('button').forEach(b=>{b.classList.remove('on');b.setAttribute('aria-selected','false')});c.insertAdjacentHTML('beforeend','<button role="tab" aria-selected="true" class="on" data-a="ptab" data-t="apps">App versions</button>');
+ if(c){c.querySelectorAll('button').forEach(b=>{b.classList.remove('on');b.setAttribute('aria-selected','false')});c.insertAdjacentHTML('beforeend','<button role="tab" aria-selected="true" class="on" data-a="ptab" data-t="apps">Phones</button>');
   let n=c.nextSibling;while(n){const nx=n.nextSibling;n.remove();n=nx}c.insertAdjacentHTML('afterend','<div style="margin-top:12px">'+tbvPage()+'</div>')}
  return t.innerHTML}}
 
@@ -21407,6 +21409,7 @@ addEventListener('popstate',e=>{if(!NFB.g||(e.state&&e.state.ov))return;NFB.g=fa
 {const _o=lvOut;lvOut=function(){NF.L=null;NF.n=0;NF.more=false;NFB.st=[];NFB.seen.clear();TB.d=null;return _o.apply(this,arguments)}}
 /* ---- open one notification ---- */
 function nfOpen(a,back){const d=a.data||{},id=String(d.taskId||'');
+ if(d.view==='note'||d.view==='update'){if(!a.body)return nfShow();if(back)NFB.st.push(back);return phNote({...a,at:a.at||a.created_at})}
  if(d.view==='brief'||d.view==='eod'||d.view==='team'){if(back)NFB.st.push(back);return tbShow(d.view==='eod'?'eod':'am')}
  if(id){let n=0;const tr=()=>{const o=document.getElementById('ov');let ok=false;const was=S.v;try{ok=tkOpenFromAlert(id)}catch(x){}
    if(ok){const w=document.getElementById('ov');if(back&&w&&w!==o)NFB.st.push(back);else if(o&&o===w){NFB.st=[];closeM()}return}
@@ -21418,7 +21421,7 @@ function nfOpen(a,back){const d=a.data||{},id=String(d.taskId||'');
  S.v='tasks';render()}
 
 /* ---- the list ---- */
-function nfSetN(n){n=Math.max(0,n|0);if(n===NF.n&&document.querySelector('.nfbell'))return nfBadge();NF.n=n;nfBadge()}
+function nfSetN(n){n=Math.max(0,n|0);if(n!==NF.n&&document.querySelector('#ov .nfw'))setTimeout(()=>nfLoad(),300);if(n===NF.n&&document.querySelector('.nfbell'))return nfBadge();NF.n=n;nfBadge()}
 function nfBadge(){document.querySelectorAll('.nfbell').forEach(b=>{let e=b.querySelector('em');if(!NF.n){e&&e.remove();return}if(!e){e=document.createElement('em');b.appendChild(e)}e.textContent=NF.n>=20?'20+':NF.n;b.setAttribute('aria-label','Notifications, '+NF.n+' new')})}
 const nfBellHTML=()=>`<button class="nfbell" data-a="nfList" aria-label="Notifications${NF.n?', '+NF.n+' new':''}" title="Notifications">${typeof sfi==='function'?sfi('bell',22):'🔔'}${NF.n?`<em>${NF.n>=20?'20+':NF.n}</em>`:''}</button>`;
 const nfIst=t=>new Date(new Date(t).getTime()+5.5*36e5).toISOString();
@@ -21443,7 +21446,7 @@ A.nfList=()=>{const o=document.querySelector('#ov .tbw');if(o){const m=NFB.mode,
 A.nfRe=()=>{NF.err='';nfPaint();nfLoad()};A.nfMore=()=>nfLoad(true);A.nfF=e=>{NF.f=e.dataset.t;nfDraw()};
 A.nfToday=()=>{const y=nfY();NFB.st.push(()=>nfShow(y));tbShow('am')};
 A.nfAll=()=>{lapi('POST','/api/alerts/seen',{all:1}).then(()=>toast('All marked as read')).catch(x=>toast(x.message||'Could not save'));(NF.L||[]).forEach(a=>a.unread=false);document.querySelectorAll('.wpcard').forEach(x=>x.remove());nfSetN(0);nfPaint()};
-A.nfGo=e=>{const a=(NF.L||[]).find(x=>String(x.id)===e.dataset.id);if(!a)return;const y=nfY();if(a.unread){a.unread=false;nfSetN(NF.n-1);lapi('POST','/api/alerts/seen',{ids:[a.id]}).catch(()=>{});const c=document.querySelector(`.wpcard[data-id="${a.id}"]`);c&&c.remove()}nfOpen(a,()=>nfShow(y))};
+A.nfGo=e=>{const a=(NF.L||[]).find(x=>String(x.id)===e.dataset.id);if(!a)return;const y=nfY();if(a.unread){a.unread=false;nfSetN(NF.n-1);lapi('POST','/api/alerts/seen',{ids:[a.id],how:'open'}).catch(()=>{});const c=document.querySelector(`.wpcard[data-id="${a.id}"]`);c&&c.remove()}nfOpen(a,()=>nfShow(y))};
 
 /* ---- 🔔 on Home, web and phone ---- */
 {const _h=V.home;V.home=function(){const o=_h.apply(this,arguments);if(S.q)return o;try{const t=document.createElement('template');t.innerHTML=o;const c=t.content;if(c.querySelector('.nfbell'))return o;
@@ -21451,7 +21454,7 @@ A.nfGo=e=>{const a=(NF.L||[]).find(x=>String(x.id)===e.dataset.id);if(!a)return;
 /* inside the phone app: tasks opened from the app's own Home or Notifications go back there when closed */
 window.addEventListener('message',e=>{const d=e.data||{};if(d.jdacGo)NFB.shell=0;else if(d.jdacCloseTask){NFB.shell=0;NFB.st=[];closeM()}});
 /* phone alert tapped while the panel is already open (Darshan sir / Nameera), or just before it opened */
-function nfTap(d){d=d||{};let n=0;(function w(){if(typeof LV==='undefined'||!LV.ok||!S.me){if(++n<40)setTimeout(w,500);return}NF.L=null;nfOpen({data:d},()=>nfShow())})()}
+function nfTap(d){d=d||{};phReceipt(d.k,'open');let n=0;(function w(){if(typeof LV==='undefined'||!LV.ok||!S.me){if(++n<40)setTimeout(w,500);return}NF.L=null;nfOpen({data:d},()=>nfShow())})()}
 try{const P=window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.PushNotifications;if(P&&P.addListener&&!APPM)P.addListener('pushNotificationActionPerformed',a=>nfTap(a&&a.notification&&a.notification.data))}catch(x){}
 try{const v=localStorage.getItem('jdac_open_view');if(v&&!APPM){localStorage.removeItem('jdac_open_view');nfTap({view:v})}}catch(x){}
 document.head.insertAdjacentHTML('beforeend',`<style>
@@ -21467,5 +21470,97 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 .nfr time{flex:none;font-size:11.5px;color:#64748B;white-space:nowrap;padding-top:2px}
 .nfr.un{background:#EFF4FF;border-color:#C7D7FE}.nfr.un b{font-weight:800;color:#0F172A}.nfr.un time:after{content:'';display:block;width:9px;height:9px;border-radius:50%;background:#2F6BE0;margin:6px 0 0 auto}
 .tbt.op b{color:#64748B}.tbt em.o{background:#E7F6EC;color:#157A40}
+</style>`);
+/* ===== 28 Dec (Darshan): one person, many devices + WhatsApp-style ticks =====
+   1 · The morning / evening card is live: a task finished or moved on another device leaves it within seconds; once you used the
+       card on one device it does not pop up by itself on the others. Alerts read on one device disappear from the others.
+   2 · HR Desk → Employee Master → Phones: phone model, app version, online now, location tracing, and a message straight to the phone.
+   3 · Sent alerts: ✓ sent · ✓✓ received · ✓✓ (blue) opened, each with its time. ===== */
+const phDev=()=>{try{return (wpNative()?localStorage.getItem('jdac_phonedev'):localStorage.getItem('jdac_webdev'))||''}catch(x){return ''}};
+function phReceipt(k,e){if(!k)return;try{const b=JSON.stringify({k,e,v:wpNative()?'phone':'web'});if(!(navigator.sendBeacon&&navigator.sendBeacon(API+'/api/alerts/r',b)))fetch(API+'/api/alerts/r',{method:'POST',mode:'no-cors',keepalive:true,body:b}).catch(()=>{})}catch(x){}}
+/* ---- live card ---- */
+const TBL={done:{},sig:'',busy:false};
+const tbSlot=()=>tbHr()>=17?'pm':'am';
+function tbDone(){const s=tbSlot(),k=TODAY+s;if(TBL.done[k])return;TBL.done[k]=1;NFB.auto=false;lapi('POST','/api/tasks/brief/done',{slot:s}).catch(()=>{delete TBL.done[k]})}
+const tbSig=d=>JSON.stringify([d.me,d.team]);
+async function tbLive(){if(TBL.busy||document.hidden||!document.querySelector('#ov .tbw')||document.querySelector('.tbw [data-busy]'))return;TBL.busy=true;
+ try{const old=TB.d?tbSig(TB.d):'',d=await tbLoad(true);if(document.querySelector('#ov .tbw')&&!document.querySelector('.tbw [data-busy]')){
+  if(NFB.auto&&d.handled&&d.handled[tbSlot()]&&!TBL.done[TODAY+tbSlot()]){NFB.auto=false;TBL.done[TODAY+tbSlot()]=1;NFB.st=[];closeM();toast('Already checked on your other device ✓')}
+  else if(tbSig(d)!==old){const y=nfY();tbDraw(NFB.mode,d);nfY(y)}}}catch(x){}TBL.busy=false}
+setInterval(tbLive,20000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)tbLive()});
+{const _c=closeM;closeM=function(){if(!NFB.in&&document.querySelector('#ov .tbw'))tbDone();return _c.apply(this,arguments)}}
+/* ---- alerts read elsewhere leave this device ---- */
+let phTags='';
+function phClear(L){if(L.length>=20)return;const ids=new Set(L.map(a=>String(a.id)));document.querySelectorAll('.wpcard').forEach(c=>{if(!ids.has(c.dataset.id))c.remove()});
+ const tags=new Set(L.map(a=>(a.data||{}).tag).filter(Boolean)),keys=new Set(L.map(a=>a.rk)),sig=[...ids].join();if(sig===phTags)return;phTags=sig;
+ const mine=t=>/^(task-|brief-|team-|note-|app-update|lead)/.test(t||'');
+ try{if(wpNative()){const P=Capacitor.Plugins&&Capacitor.Plugins.PushNotifications;P&&P.getDeliveredNotifications().then(r=>{const X=(r.notifications||[]).filter(n=>mine(n.tag)&&!tags.has(n.tag)).map(n=>({id:n.id,tag:n.tag}));if(X.length)P.removeDeliveredNotifications({notifications:X})}).catch(()=>{})}
+  else if(navigator.serviceWorker)navigator.serviceWorker.getRegistration().then(g=>g&&g.getNotifications?g.getNotifications():[]).then(X=>X.forEach(n=>{if(n.data&&n.data.k&&!keys.has(n.data.k)&&(n.data.tab||'')!=='chat')n.close()})).catch(()=>{})}catch(x){}}
+/* ---- a message from Darshan sir / HR ---- */
+function phNote(a){const ap=a.data&&a.data.view==='update';sheet(`<div class="phn"><h2>${h(String(a.title||'Message').replace(/^💬\s*/u,''))}</h2><p>${h(a.body||'')}</p><small>${a.at?h(nfDayN(nfIst(a.at).slice(0,10)))+', '+h(nfTime(a.at)):''}</small>${ap&&/Android/i.test(navigator.userAgent)?'<a class="btn w" href="https://ultimate-darkgoldenrod-elk-26.hostingersite.com/JDAC-Tracker.apk" target="_blank" rel="noopener">Install update</a>':''}<button class="btn ${ap?'sec ':''}w" data-a="closeM">OK</button></div>`)}
+
+/* ---- ticks ---- */
+const phT=t=>{const d=nfIst(t).slice(0,10);return (d===TODAY?'':new Date(d+'T12:00:00').toLocaleDateString('en-IN',{day:'numeric',month:'short'})+', ')+nfTime(t)};
+function phTick(a){if(a.open_at)return ['b','✓✓','Opened'];if(a.read_at)return ['b','✓✓','Seen'];if(a.got_at)return ['g','✓✓','Received'];
+ if(!a.tracked)return ['o','·',a.seen?'Seen (no time saved)':'Sent before ticks started'];
+ if(a.sent_at)return ['s','✓','Sent, not received yet'];return a.devices?['w','!','Phone refused it']:['w','🕓','Waiting: no phone alerts']}
+function phLogRow(a,nm){const [c,m,t]=phTick(a);const st=[['Sent',a.sent_at||a.created_at],['Received',a.got_at],[a.open_at||!a.read_at?'Opened':'Seen',a.open_at||a.read_at]];
+ return `<div class="phl"><div class="phl1">${nm?`<b>${h(a.name)}</b>`:''}<span class="pht ${c}"><i>${m}</i> ${t}</span></div><div class="phl2">${h(String(a.title||''))}</div>${a.body?`<small>${h(a.body)}</small>`:''}<div class="phs">${st.map(([k,v])=>`<span class="${v?'':'no'}">${k} <b>${v?phT(v):'—'}</b></span>`).join('')}</div>${a.by_name?`<small>from ${h(a.by_name)}</small>`:''}</div>`}
+const PHL={d:null,more:false,k:'all',err:''};
+async function phLog(older){const L=PHL.d||[],q=[];if(PHL.k!=='all')q.push('kind='+PHL.k);if(older&&L.length)q.push('before='+L[L.length-1].id);
+ try{const r=await lapi('GET','/api/admin/alerts-log'+(q.length?'?'+q.join('&'):''));PHL.d=older?L.concat(r.alerts):r.alerts;PHL.more=r.more;PHL.err='';PHL.long=!!older||(PHL.long&&older)}catch(x){PHL.err=x.message||'Could not load'}phPaint()}
+const phOn=()=>S.v==='people'&&S.ptab==='apps';
+function phPaint(){if(!phOn()||S.phv!=='log')return;const b=document.getElementById('phlog');if(b)b.innerHTML=phLogHTML()}
+function phLogHTML(){if(!PHL.d)return `<p class="nfe">${PHL.err?h(PHL.err):'Loading…'}</p>`;if(!PHL.d.length)return '<p class="nfe">Nothing here.</p>';return `<div class="phgrid">${PHL.d.map(a=>phLogRow(a,true)).join('')}</div>${PHL.more?'<button class="btn sec w" data-a="phMore">Show older</button>':''}`}
+setInterval(()=>{if(document.hidden||!phOn())return;if(S.phv==='log'){if(!PHL.long)phLog()}},15000);
+
+/* ---- phone facts ---- */
+const phOnl=p=>{const t=Math.max(p.phone?Date.parse(p.phone.last):0,p.web?Date.parse(p.web.last):0);return t&&Date.now()-t<5*6e4};
+const phVer=p=>{const x=p.phone;if(!x)return ['r','No phone app'];if(!/push/i.test(x.apk||''))return ['r','Old APK · install new one'];const old=TBV.d&&TBV.d.latest&&x.build&&String(x.build)<TBV.d.latest;return p.receipts?[old?'a':'g',old?'New APK · update waiting':'New APK · up to date']:['a','Older APK · works, no exact received time']};
+function phTrace(p){const t=p.trace||{},m=t.at?(Date.now()-Date.parse(t.at))/6e4:1e9;
+ if(!t.on)return ['n','Not live-traced · '+(t.start?'marked in '+nfTime(t.start):'not marked in today')];
+ if(t.day==='none')return ['n','Not traced now · day not started'];if(t.day==='closed')return ['n','Not traced now · day closed'];
+ return m<=15?['g','Traced now · '+tbAgo(t.at)]:['r','Day is open but no location · last '+(t.at?tbAgo(t.at):'never')]}
+const phLn=(k,[c,t])=>`<div class="phk"><span>${k}</span><b class="${c}">${h(t)}</b></div>`;
+function phFacts(p){const x=p.phone;return phLn('Phone',x?['',(x.model||'Android')+(x.os?' · '+x.os:'')]:['r','Not installed'])+phLn('App',phVer(p))+phLn('Alerts',p.alerts?['g','On']:['r','Off'])+phLn('Tracing',phTrace(p))+phLn('Last open',[phOnl(p)?'g':'',phOnl(p)?'Open now':x?tbAgo(x.last)+' on phone':p.web?tbAgo(p.web.last)+' on web':'—'])}
+tbvPage=function(){const d=TBV.d;S.phv=S.phv||'ppl';if(!d){tbvLoad();return '<div class="card" style="padding:18px">Loading phones…</div>'}if(d.err)return `<div class="card" style="padding:18px">${h(d.err)} <button class="lnk" data-a="tbvRe">Try again</button></div>`;
+ const tabs=`<div class="nft phtabs"><button class="${S.phv==='ppl'?'on':''}" data-a="phV" data-t="ppl">People & phones</button><button class="${S.phv==='log'?'on':''}" data-a="phV" data-t="log">Sent alerts ✓✓</button><span></span><button class="phre" data-a="tbvRe" aria-label="Refresh">↻</button></div>`;
+ if(S.phv==='log'){if(!PHL.d&&!PHL.err)setTimeout(()=>phLog(),0);return tabs+`<p class="phhelp"><span class="pht s"><i>✓</i> sent</span> <span class="pht g"><i>✓✓</i> received by the phone</span> <span class="pht b"><i>✓✓</i> opened or seen</span> <span class="pht w"><i>🕓</i> phone alerts are off, shows when they open the app</span></p>${chips([['all','All'],['msg','Messages'],['wait','Not received yet']],PHL.k,'phK')}<div id="phlog" style="margin-top:10px">${phLogHTML()}</div>`}
+ const P=d.people||[],need=P.filter(p=>!p.ok),onl=P.filter(phOnl),ex=P.filter(p=>p.phone&&!p.receipts),F={need,on:onl,old:ex,all:P},f=F[TBV.f]?TBV.f:'all',L=F[f],n=TBV.sel.size;
+ return tabs+chips([['all','Everyone',P.length],['on','Open now',onl.length],['need','Needs action',need.length],['old','Older APK',ex.length]],f,'tbvF')+
+  `<div class="phact"><button class="btn sm" data-a="phMsg">💬 Message ${n?n+' selected':'these '+L.length}</button><button class="btn sm sec" data-a="tbvRem">⬆️ Ask ${n?n+' selected':'these '+L.length} to update</button>${n?'<button class="lnk" data-a="phNone">Clear</button>':''}</div>
+  <div class="phgrid">${L.map(p=>`<div class="phc ${p.ok?'':'bad'}"><label class="phh"><input type="checkbox" data-a="tbvSel" data-id="${p.id}" ${TBV.sel.has(p.id)?'checked':''}><span><b>${h(p.name)}</b><small>${h(p.role||'')}</small></span>${phOnl(p)?'<em>● Open now</em>':''}</label>${phFacts(p)}${p.need.length?`<p class="phneed">${p.need.map(h).join(' · ')}</p>`:''}<div class="phb"><button class="btn sm sec" data-a="phMsg" data-id="${p.id}">💬 Message</button><button class="btn sm sec" data-a="phPer" data-id="${p.id}">✓✓ Alerts</button></div></div>`).join('')||'<p class="nfe">Nobody here.</p>'}</div>
+  <p class="xs mut">Latest phone update ${h(String(d.latest||'—').replace(/^(\d{4})(\d{2})(\d{2})(\d{2})(\d{2}).*/,'$3/$2 $4:$5'))}. "Open now" means the app or web page was open in the last 5 minutes. Only warehouse and field staff are traced, and only between starting and closing their day.</p>`};
+TBV.f='all';
+A.phV=e=>{S.phv=e.dataset.t;render()};A.phK=e=>{PHL.k=e.dataset.t;PHL.d=null;PHL.long=false;render()};A.phMore=()=>phLog(true);A.phNone=()=>{TBV.sel.clear();render()};
+const phCur=()=>{const P=(TBV.d&&TBV.d.people)||[];if(TBV.sel.size)return [...TBV.sel];const f=TBV.f;return P.filter(p=>f==='need'?!p.ok:f==='on'?phOnl(p):f==='old'?p.phone&&!p.receipts:true).map(p=>p.id)};
+const phAsk=(ids,what)=>ids.length<4||confirm(`Send ${what} to ${ids.length} people?`);
+A.tbvRem=async()=>{const ids=phCur();if(!ids.length||!phAsk(ids,'the update reminder'))return;try{const r=await lapi('POST','/api/admin/app-remind',{ids});toast(`Reminder sent to ${r.people} · ${r.phones} phone(s)`);TBV.sel.clear();render()}catch(e){toast(e.message||'Could not send')}};
+{const _re=A.tbvRe;A.tbvRe=function(){PHL.d=null;PHL.err='';PHL.long=false;return _re.apply(this,arguments)}}
+let phTo=[];
+A.phMsg=e=>{phTo=e.dataset.id?[+e.dataset.id]:phCur();const P=((TBV.d||{}).people||[]).filter(p=>phTo.includes(p.id));if(!phTo.length)return toast('Choose someone first');
+ sheet(`<div class="phn"><h2>Message to ${P.length===1?h(P[0].name):P.length+' people'}</h2>${P.length===1?phFacts(P[0]):`<p class="xs mut">${P.map(p=>h(tbFirst(p.name))).join(', ')}</p>`}<textarea id="phtx" rows="4" maxlength="500" placeholder="Write the message. It rings on the phone."></textarea><button class="btn w" data-a="phSend">Send now</button></div>`);setTimeout(()=>{const t=document.getElementById('phtx');t&&t.focus()},80)};
+A.phSend=async b=>{const t=(val('phtx')||'').trim();if(!t)return toast('Write the message first');if(!phAsk(phTo,'this message'))return;b.disabled=true;try{const r=await lapi('POST','/api/admin/notify',{ids:phTo,text:t});toast(`Sent to ${r.people} · ${r.phones} phone(s)`);TBV.sel.clear();PHL.d=null;if(phTo.length===1)A.phPer({dataset:{id:phTo[0]}});else{NFB.st=[];closeM();S.phv='log';if(phOn())render()}}catch(x){b.disabled=false;toast(x.message||'Could not send')}};
+A.phPer=async e=>{const id=+e.dataset.id;const p=((TBV.d||{}).people||[]).find(x=>x.id===id)||{name:'',need:[]};const draw=o=>sheet(`<div class="phn" data-per="${id}"><h2>${h(p.name)}</h2>${p.trace?phFacts(p):''}<button class="btn sm sec" style="margin:10px 0" data-a="phMsg" data-id="${id}">💬 Message</button><div class="nfd">Last alerts</div>${o}</div>`);draw('<p class="nfe">Loading…</p>');
+ const pull=async()=>{const r=await lapi('GET','/api/admin/alerts-log?n=15&emp='+id);if(!document.querySelector(`#ov [data-per="${id}"]`))return false;const y=nfY();draw(r.alerts.map(a=>phLogRow(a)).join('')||'<p class="nfe">No alerts yet.</p>');nfY(y);return true};
+ try{if(!await pull())return;const t=setInterval(async()=>{if(document.hidden)return;try{if(!await pull())clearInterval(t)}catch(x){}},6000)}catch(x){draw(`<p class="nfe">${h(x.message||'Could not load')}</p>`)}};
+
+/* ---- Employee Master: the App column and the profile show the phone ---- */
+const phRid=id=>{const x=(D.emp||[]).find(y=>String(y.id)===String(id));return x&&((TBV.d||{}).people||[]).find(p=>p.id===x.rid)};
+const phCan=()=>typeof LV!=='undefined'&&LV.ok&&(isTop()||isAdm());
+function phMaster(){if(S.v!=='people'||!phCan())return;const T=document.querySelector('.master');if(!T)return;if(!TBV.d){if(!TBV.w){TBV.w=1;lapi('GET','/api/admin/app-versions').then(d=>{TBV.d=d;phMaster()}).catch(()=>{}).finally(()=>{TBV.w=0})}return}
+ T.querySelectorAll('tbody tr').forEach(tr=>{const b=tr.querySelector('[data-a="empHist"][data-id],[data-a="empEdit"][data-id]'),td=b&&b.closest('td')&&b.closest('td').previousElementSibling;if(!td||td.dataset.ph)return;const p=phRid(b.dataset.id);if(!p)return;td.dataset.ph=1;const [c,t]=phVer(p),x=p.phone;
+  td.innerHTML=`<button class="phm" data-a="phPer" data-id="${p.id}" title="Phone, tracing and alerts"><b class="${c}">${h(t.split(' · ')[0])}</b><small>${h(x?x.model||'Android':'')}</small><small class="${phOnl(p)?'g':''}">${phOnl(p)?'● Open now':x?tbAgo(x.last):''}</small></button>`})}
+{const _r=render;render=function(){const o=_r.apply(this,arguments);try{phMaster()}catch(x){}return o}}
+{const _e=A.empView;A.empView=function(e){const o=_e.apply(this,arguments);try{if(phCan()){const id=e.dataset.id,put=()=>{const s=document.querySelector('#ov .sheet'),p=phRid(id);if(s&&p&&!s.querySelector('.phpro')){const l=s.querySelector('.list');l&&l.insertAdjacentHTML('afterend',`<div class="phpro"><div class="nfd">Phone & alerts</div>${phFacts(p)}<div class="phb"><button class="btn sm sec" data-a="phMsg" data-id="${p.id}">💬 Message</button><button class="btn sm sec" data-a="phPer" data-id="${p.id}">✓✓ Alerts</button></div></div>`)}};if(TBV.d)put();else lapi('GET','/api/admin/app-versions').then(d=>{TBV.d=d;put()}).catch(()=>{})}}catch(x){}return o}}
+document.head.insertAdjacentHTML('beforeend',`<style>
+.phtabs .phre{padding:7px 12px}.phact{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0;align-items:center}.phgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:10px;margin-bottom:10px}
+.phc,.phl{background:#fff;border:1px solid #E5E7EB;border-radius:14px;padding:12px 14px;min-width:0}.phh{display:flex;gap:10px;align-items:flex-start;cursor:pointer;margin-bottom:6px}.phh input{width:18px!important;height:18px!important;min-height:0!important;margin:2px 0 0;flex:0 0 18px;padding:0}.phh span{flex:1;min-width:0}.phh b{display:block;font-size:15px;color:#0F172A}.phh small{font-size:12px;color:#64748B}.phh em{font:700 12px Inter,sans-serif;color:#157A40;white-space:nowrap}
+.phk{display:flex;gap:10px;font-size:13px;padding:4px 0;border-top:1px solid #F1F5F9}.phk span{flex:0 0 70px;color:#64748B}.phk b{flex:1;min-width:0;font-weight:600;color:#0F172A;overflow-wrap:anywhere}.phk b.g,.phm .g{color:#157A40}.phk b.r,.phm .r{color:#B42318}.phk b.a,.phm .a{color:#93590A}.phk b.n{color:#475569}
+.phneed{margin:6px 0 0;font-size:12.5px;color:#B42318}.phb{display:flex;gap:8px;margin-top:10px}.phb .btn{flex:1}
+.phhelp{display:flex;flex-wrap:wrap;gap:6px 14px;margin:4px 0 10px;font-size:12.5px;color:#475569}.phl1{display:flex;justify-content:space-between;gap:8px;font-size:14px}.pht{font:600 12.5px Inter,sans-serif;color:#64748B}.pht i{font-style:normal;font-weight:800;letter-spacing:-3px;margin-right:4px}.pht.b{color:#1D5FD1}.pht.w{color:#B42318}.pht.w i{letter-spacing:0}
+.phl2{font-size:13.5px;font-weight:600;color:#0F172A;margin-top:3px;overflow-wrap:anywhere}.phl small{display:block;font-size:12px;color:#64748B;white-space:pre-line;overflow-wrap:anywhere}.phs{display:flex;flex-wrap:wrap;gap:4px 14px;margin:6px 0 2px;font-size:12px;color:#64748B}.phs b{color:#0F172A;font-weight:600}.phs .no b{color:#94A3B8}
+.phn h2{margin:0 0 8px;font-size:19px}.phn>p{font-size:15.5px;line-height:1.5;white-space:pre-line;overflow-wrap:anywhere;margin:0 0 8px}.phn .btn.w{margin-top:10px}.phn textarea{width:100%;margin-top:10px;font-size:16px}.phn .phl{margin-bottom:8px}
+.phm{border:0;background:none;text-align:left;cursor:pointer;font:inherit;padding:2px 0;max-width:170px}.phm b{display:block;font-size:12.5px}.phm small{display:block;font-size:11.5px;color:#64748B}.phpro{margin:4px 0 12px}
 </style>`);
 </script></body></html>

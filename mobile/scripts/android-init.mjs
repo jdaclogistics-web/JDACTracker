@@ -64,7 +64,20 @@ try {
 if (existsSync('google-services.json')) {
   writeFileSync('android/app/google-services.json', readFileSync('google-services.json'))
   const bg = 'android/app/build.gradle'; let g = readFileSync(bg, 'utf8')
-  if (!/versionName "[^"]*push/.test(g)) { g = g.replace(/versionName "([^"]*)"/, 'versionName "$1-push"'); writeFileSync(bg, g) }
+  if (!/versionName "[^"]*push/.test(g)) { g = g.replace(/versionName "([^"]*)"/, 'versionName "$1-push2"'); writeFileSync(bg, g) }
+  // 28 Dec: our own Firebase service (same as the plugin's, plus a "received" tick). "push2" in the version = this phone can send it.
+  if (!g.includes('firebase-messaging')) { g = readFileSync(bg, 'utf8') + '\n\ndependencies { implementation "com.google.firebase:firebase-messaging:24.1.0" }\n'; writeFileSync(bg, g) }
+  writeFileSync('android/app/src/main/java/com/jdac/tracker/JdacMessagingService.java', readFileSync('native/JdacMessagingService.java'))
+  let m = readFileSync(mf, 'utf8')
+  if (!m.includes('JdacMessagingService')) {
+    if (!m.includes('xmlns:tools')) m = m.replace('<manifest ', '<manifest xmlns:tools="http://schemas.android.com/tools" ')
+    m = m.replace('</application>', `    <service android:name="com.capacitorjs.plugins.pushnotifications.MessagingService" tools:node="remove" />
+        <service android:name=".JdacMessagingService" android:exported="false">
+            <intent-filter><action android:name="com.google.firebase.MESSAGING_EVENT" /></intent-filter>
+        </service>
+    </application>`)
+    writeFileSync(mf, m)
+  }
   console.log('✔ Firebase push on (google-services.json)')
 }
 

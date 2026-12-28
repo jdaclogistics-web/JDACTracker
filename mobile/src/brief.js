@@ -14,22 +14,22 @@ const CSS = `<style id="mbrief-css">
 </style>`
 const css = () => { if (!document.getElementById('mbrief-css')) document.head.insertAdjacentHTML('beforeend', CSS) }
 function row(x, today, btns) {
-  return `<div class="mbr" data-r="${esc(x.rid)}"><button class="mbt" data-open="${esc(x.cid || x.rid)}"><b>${esc(x.t)}</b><small>${x.late ? `<em>${x.days}d late</em> · ` : ''}${/urgent|high/i.test(x.pri) ? `<em>${esc(x.pri)}</em> · ` : ''}${esc(day(x.due, today))} · from ${esc(x.by)}</small></button>${btns ? `<div class="mbb"><button class="ok" data-mv="done">✓ Done</button>${x.late ? '<button data-mv="today">Today</button>' : ''}<button data-mv="tomorrow">Tomorrow</button></div>` : ''}</div>`
+  return `<div class="mbr" data-r="${esc(x.rid)}" data-v="${esc(x.v || '')}"><button class="mbt" data-open="${esc(x.cid || x.rid)}"><b>${esc(x.t)}</b><small>${x.late ? `<em>${x.days}d late</em> · ` : ''}${/urgent|high/i.test(x.pri) ? `<em>${esc(x.pri)}</em> · ` : ''}${esc(day(x.due, today))} · from ${esc(x.by)}</small></button>${btns ? `<div class="mbb"><button class="ok" data-mv="done">✓ Done</button>${x.late ? '<button data-mv="today">Today</button>' : ''}<button data-mv="tomorrow">Tomorrow</button></div>` : ''}</div>`
 }
 function wire(root, post, toast) {
   root.querySelectorAll('[data-mv]').forEach((b) => b.addEventListener('click', async () => {
     const r = b.closest('[data-r]'), to = b.dataset.mv; r.querySelectorAll('button').forEach((x) => (x.disabled = true))
-    try { await post('/api/tasks/move', to === 'done' ? { rid: r.dataset.r, done: 1 } : { rid: r.dataset.r, to }); r.style.opacity = '.35'; toast && toast(to === 'done' ? 'Marked done ✓' : 'Moved to ' + to) }
+    try { const z = await post('/api/tasks/move', to === 'done' ? { rid: r.dataset.r, done: 1 } : { rid: r.dataset.r, to, v: r.dataset.v }); r.style.opacity = '.35'; toast && toast(z.already ? z.msg || 'Already done' : z.next ? 'Done for today ✓ comes back ' + day(z.next, '') : to === 'done' ? 'Marked done ✓' : 'Moved to ' + to) }
     catch (e) { r.querySelectorAll('button').forEach((x) => (x.disabled = false)); toast && toast(e.message || 'Could not move', 'bad') }
   }))
 }
 
 /** Home: compact card — new tasks and who gave them, due today, late. */
-export async function homeBrief(v, get, post, toast, openTasks, openTask) {
+export async function homeBrief(v, get, post, toast, openTasks, openTask, quiet) {
   css()
   let box = v.querySelector('#mbrief'); if (!box) { box = document.createElement('section'); box.id = 'mbrief'; box.className = 'mb'; const first = v.querySelector('section'); first ? first.after(box) : v.prepend(box) }
-  box.innerHTML = '<p class="sm">Loading your tasks…</p>'
-  let d; try { d = await get('/api/tasks/brief') } catch { box.remove(); return }
+  if (!quiet) box.innerHTML = '<p class="sm">Loading your tasks…</p>'
+  let d; try { d = await get('/api/tasks/brief') } catch { if (!quiet) box.remove(); return }
   if (!box.isConnected) return
   const m = d.me, n = m.today.length + m.late.length
   const sum = [m.fresh.length ? `<b>${m.fresh.length}</b> new` : '', `<b>${m.today.length}</b> due today`, m.late.length ? `<b class="l">${m.late.length}</b> late` : '', `<b>${m.open}</b> open`].filter(Boolean).join(' · ')

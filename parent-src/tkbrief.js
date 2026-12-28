@@ -10,13 +10,14 @@ const tbFirst=n=>String(n||'').trim().split(/\s+/)[0]||'';
 async function tbLoad(force){if(!force&&TB.d&&Date.now()-TB.at<6e4)return TB.d;TB.d=await lapi('GET','/api/tasks/brief');TB.at=Date.now();return TB.d}
 const tbDay=d=>{if(!d)return 'No date';const t=new Date(d+'T12:00:00');return d===TODAY?'Today':d===addD(TODAY,1)?'Tomorrow':t.toLocaleDateString('en-IN',{day:'numeric',month:'short'})};
 function tbRow(x,eod){const late=x.late?`<em class="l">${x.days}d late</em>`:'',pri=/urgent|high/i.test(x.pri)?`<em class="p">${h(x.pri)}</em>`:'';
- const btns=eod||x.late?`<span class="tbb"><button data-a="tbMv" data-r="${h(x.rid)}" data-to="done" title="Mark done">✓ Done</button>${x.late?`<button data-a="tbMv" data-r="${h(x.rid)}" data-to="today">Today</button>`:''}<button data-a="tbMv" data-r="${h(x.rid)}" data-to="tomorrow">Tomorrow</button></span>`:'';
+ const btns=eod||x.late?`<span class="tbb"><button data-a="tbMv" data-r="${h(x.rid)}" data-v="${h(x.v||'')}" data-to="done" title="Mark done">✓ Done</button>${x.late?`<button data-a="tbMv" data-r="${h(x.rid)}" data-v="${h(x.v||'')}" data-to="today">Today</button>`:''}<button data-a="tbMv" data-r="${h(x.rid)}" data-v="${h(x.v||'')}" data-to="tomorrow">Tomorrow</button></span>`:'';
  return `<div class="tbr"><button class="tbt ${NFB.seen.has(x.rid)?'op':''}" data-a="tbOpen" data-r="${h(x.rid)}" data-id="${h(x.cid||'L'+x.rid)}"><b>${h(x.t)}</b><small>${NFB.seen.has(x.rid)?'<em class="o">✓ Opened</em>':''}${late}${pri}${h(tbDay(x.due))} · from ${h(x.by)}</small></button>${btns}</div>`}
 function tbTeam(T){if(!T||!T.length)return '';return `<div class="tbs">Team today · who is doing what</div><div class="tbtm">${T.map(p=>`<div class="tbp ${p.late?'bad':p.today?'':'ok'}"><b>${h(tbFirst(p.name))}</b><span>${p.today} today${p.late?` · <em>${p.late} late${p.worst>1?' ('+p.worst+'d)':''}</em>`:''} · ${p.open} open</span><small>${h(p.top||'')}</small></div>`).join('')}</div>`}
 async function tbShow(mode,quiet){let d;try{d=await tbLoad(true)}catch(e){if(!quiet)toast(e.message||'Could not load');return}
  const m=d.me;if(quiet&&!m.today.length&&!m.late.length&&!m.fresh.length&&!(d.team&&d.team.length))return;
+ if(quiet&&d.handled&&d.handled[tbHr()>=17?'pm':'am']){try{localStorage.setItem('tb_'+(tbHr()>=17?'pm':'am')+'_'+TODAY+'_'+S.me,'1')}catch(x){}return} /* 28 Dec: already used on another device */
  if(quiet&&document.getElementById('ov'))return; /* 28 Dec: the automatic card never draws over a task that was opened meanwhile */
- tbDraw(mode,d)}
+ tbDraw(mode,d);NFB.auto=!!quiet}
 /* 28 Dec: drawing is separate, so the card can come back exactly as it was after a task is closed */
 function tbDraw(mode,d){const m=d.me,eod=mode==='eod',n=m.today.length+m.late.length;NFB.mode=mode;try{localStorage.setItem('tb_'+(tbHr()>=17?'pm':'am')+'_'+TODAY+'_'+S.me,'1')}catch(x){}
  const greet=eod?`🌙 Before you close, ${h(d.name)}`:`☀️ Good ${tbHr()<12?'morning':'afternoon'}, ${h(d.name)}`;
@@ -26,12 +27,12 @@ function tbDraw(mode,d){const m=d.me,eod=mode==='eod',n=m.today.length+m.late.le
   :`${fresh}${m.late.length?`<div class="tbs l">Late</div>${m.late.map(x=>tbRow(x,false)).join('')}`:''}${(()=>{const fr=new Set(m.fresh.map(x=>x.rid)),T=m.today.filter(x=>!fr.has(x.rid));return T.length?`<div class="tbs">Due today</div>${T.map(x=>tbRow(x,false)).join('')}`:''})()}${!n&&!m.fresh.length?`<p class="tbn">Nothing due today.${m.later.length?' Next: '+h(m.later[0].t)+' · '+h(tbDay(m.later[0].due)):''}</p>`:''}`;
  sheet(`<div class="tbw" data-m="${mode}"><h2>${greet}</h2><div class="tbsum">${sum}</div>${d.top?tbTeam(d.team):''}${d.top&&(n||m.fresh.length)?'<div class="tbs">Your own tasks</div>':''}${body}
   <div class="tbf"><button class="btn w" data-a="tbGo">Open my tasks</button><button class="btn sec w" data-a="nfList">🔔 All notifications</button>${eod?'':`<button class="btn sec w" data-a="tbEod">End-of-day check</button>`}</div></div>`)}
-A.tbMv=async(b)=>{const rid=b.dataset.r,to=b.dataset.to;b.disabled=true;
- try{await lapi('POST','/api/tasks/move',to==='done'?{rid,done:1}:{rid,to});toast(to==='done'?'Marked done ✓':'Moved to '+to);const r=b.closest('.tbr');if(r)r.style.opacity='.35';r&&r.querySelectorAll('button').forEach(x=>x.disabled=true);try{TS.v=null;tsPull()}catch(e){}}
- catch(e){b.disabled=false;toast(e.message||'Could not move')}};
+A.tbMv=async(b)=>{const rid=b.dataset.r,to=b.dataset.to,row=b.closest('.tbr');row&&row.setAttribute('data-busy',1);row&&row.querySelectorAll('.tbb button').forEach(x=>x.disabled=true);tbDone();
+ try{const r=await lapi('POST','/api/tasks/move',to==='done'?{rid,done:1}:{rid,to,v:b.dataset.v});toast(r.already?(/moved/i.test(r.msg||'')?'Already moved to '+tbDay(r.due)+' on another device · kept that':r.msg||'Already done'):r.next?'Done for today ✓ · comes back '+tbDay(r.next):to==='done'?'Marked done ✓':'Moved to '+to);if(row){row.style.opacity='.35';row.removeAttribute('data-busy')}try{TS.v=null;tsPull()}catch(e){}setTimeout(tbLive,400)}
+ catch(e){if(row){row.removeAttribute('data-busy');row.querySelectorAll('.tbb button').forEach(x=>x.disabled=false)}toast(e.message||'Could not move')}};
 A.tbGo=()=>{closeM();S.v='tasks';render()};
 A.tbEod=()=>tbShow('eod');
-A.tbOpen=e=>{const mode=NFB.mode,y=nfY(),r=e.dataset.r;if(nfInto(()=>tbBack(mode,y),()=>A.tOpen(e)))NFB.seen.add(r);else toast('This task is still loading — try again in a moment')};
+A.tbOpen=e=>{const mode=NFB.mode,y=nfY(),r=e.dataset.r;tbDone();if(nfInto(()=>tbBack(mode,y),()=>A.tOpen(e)))NFB.seen.add(r);else toast('This task is still loading — try again in a moment')};
 function tbBack(mode,y){if(!TB.d)return tbShow(mode);tbDraw(mode,TB.d);nfY(y);tbLoad(true).then(d=>{if(!document.querySelector('#ov .tbw'))return;const k=nfY();tbDraw(mode,d);nfY(k)}).catch(()=>{})}
 A.tkRem=()=>tbShow(tbHr()>=17?'eod':'am');
 /* once a day in the morning, once in the evening — on web and inside the phone app */
@@ -70,10 +71,10 @@ A.tbvRe=()=>{TBV.d=null;render()};A.tbvF=el=>{TBV.f=el.dataset.t;render()};
 A.tbvSel=el=>{const id=Number(el.dataset.id);TBV.sel.has(id)?TBV.sel.delete(id):TBV.sel.add(id);setTimeout(render,0)};
 A.tbvRem=async()=>{const P=(TBV.d&&TBV.d.people)||[],ids=TBV.sel.size?[...TBV.sel]:P.filter(p=>!p.ok).map(p=>p.id);if(!ids.length)return;
  try{const r=await lapi('POST','/api/admin/app-remind',{ids});toast(`Reminder sent to ${r.people} · reached ${r.phones} phone(s)`);TBV.sel.clear();render()}catch(e){toast(e.message||'Could not send')}};
-{const _pv=V.people;V.people=function(){const isA=S.ptab==='apps';if(isA&&!(isTop()||isAdm()))S.ptab='today';if(!isA||!(isTop()||isAdm())){const o=_pv.apply(this,arguments);if(!(isTop()||isAdm()))return o;const t=document.createElement('template');t.innerHTML=o;const c=t.content.querySelector('.chips[role="tablist"]');if(!c)return o;c.insertAdjacentHTML('beforeend','<button role="tab" aria-selected="false" data-a="ptab" data-t="apps">App versions</button>');return t.innerHTML}
+{const _pv=V.people;V.people=function(){const isA=S.ptab==='apps';if(isA&&!(isTop()||isAdm()))S.ptab='today';if(!isA||!(isTop()||isAdm())){const o=_pv.apply(this,arguments);if(!(isTop()||isAdm()))return o;const t=document.createElement('template');t.innerHTML=o;const c=t.content.querySelector('.chips[role="tablist"]');if(!c)return o;c.insertAdjacentHTML('beforeend','<button role="tab" aria-selected="false" data-a="ptab" data-t="apps">Phones</button>');return t.innerHTML}
  S.ptab='today';const o=_pv.apply(this,arguments);S.ptab='apps';
  const t=document.createElement('template');t.innerHTML=o;const c=t.content.querySelector('.chips[role="tablist"]');
- if(c){c.querySelectorAll('button').forEach(b=>{b.classList.remove('on');b.setAttribute('aria-selected','false')});c.insertAdjacentHTML('beforeend','<button role="tab" aria-selected="true" class="on" data-a="ptab" data-t="apps">App versions</button>');
+ if(c){c.querySelectorAll('button').forEach(b=>{b.classList.remove('on');b.setAttribute('aria-selected','false')});c.insertAdjacentHTML('beforeend','<button role="tab" aria-selected="true" class="on" data-a="ptab" data-t="apps">Phones</button>');
   let n=c.nextSibling;while(n){const nx=n.nextSibling;n.remove();n=nx}c.insertAdjacentHTML('afterend','<div style="margin-top:12px">'+tbvPage()+'</div>')}
  return t.innerHTML}}
 
