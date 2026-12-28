@@ -14,6 +14,7 @@ import { onReminderTap } from './reminders.js'
 import { startPush, onPushTap, onChatScreen, webPush, webPushOk, isIOS, isStandalone, pollAlerts, forgetPush } from './push.js'
 import { needsApk, showApkPrompt, reportDevice } from './apkupdate.js'
 import { homeBrief, eodCheck } from './brief.js'
+import { renderAlerts, alertBadge, setAlertCount, resetAlerts } from './alerts.js'
 let devPing = null
 
 const app = document.getElementById('app')
@@ -24,8 +25,19 @@ onQueueChange((n) => { pending = n; refreshSync() })
 onTracking((s) => { if (s?.error === 'denied') toast('Location permission is off — Allow it in Settings', 'bad'); refreshSync() })
 // task reminders: tap opens Tasks; re-plan every 10 min while the app runs (also during duty tracking in background)
 onReminderTap((t) => { if (me) go(t) })
-const pushTapGo = (t, g, tid, view) => { if (me && !ADMIN_HOME.includes(me.role) && (view === 'eod' || view === 'brief')) { go('home'); if (view === 'eod') setTimeout(() => eodCheck(get, post, toast), 600); return } if (tid) { window.__jdacTask = tid; try { localStorage.setItem('jdac_open_task', tid) } catch {} } if (me && !ADMIN_HOME.includes(me.role)) go(t, t === 'chat' && g ? g : null); if (tid) { const send = () => { try { pfr && pfr.contentWindow.postMessage({ jdacOpenTask: tid }, '*') } catch {} }; setTimeout(send, 600); setTimeout(send, 2500) } }
+const pushTapGo = (t, g, tid, view) => { if (view && (!me || ADMIN_HOME.includes(me.role))) { try { localStorage.setItem('jdac_open_view', view) } catch {} } if (me && !ADMIN_HOME.includes(me.role) && (view === 'eod' || view === 'brief')) { go('home'); if (view === 'eod') setTimeout(() => eodCheck(get, post, toast), 600); return } if (tid) { window.__jdacTask = tid; try { localStorage.setItem('jdac_open_task', tid) } catch {} } if (me && !ADMIN_HOME.includes(me.role)) go(t, t === 'chat' && g ? g : null); if (tid) { const send = () => { try { pfr && pfr.contentWindow.postMessage({ jdacOpenTask: tid }, '*') } catch {} }; setTimeout(send, 600); setTimeout(send, 2500) } }
 onPushTap(pushTapGo)
+// 28 Dec: open a task from Home or Notifications; closing it comes back to that same screen
+let backTab = null
+function openTaskFrom(from, tid) { backTab = from; window.__jdacTask = tid; const had = !!pfr; if (!had) { try { localStorage.setItem('jdac_open_task', tid) } catch {} } go('tasks'); backTab = from; history.pushState({ tk: 1 }, '')
+  const send = () => { try { pfr && pfr.contentWindow.postMessage({ jdacOpenTask: tid, jdacBack: 1 }, '*') } catch {} }
+  if (had && pready) setTimeout(send, 150); else { let n = 0; const w = () => { if (backTab !== from) return; if (pready) { try { localStorage.removeItem('jdac_open_task') } catch {} send() } else if (++n < 40) setTimeout(w, 400) }; w() } }
+window.addEventListener('message', (e) => { if (e.data?.jdacBack === 1 && !e.data.jdacOpenTask && backTab && tab === 'tasks') { const b = backTab; backTab = null; go(b); if (history.state?.tk) history.back() } })
+const openAlert = (a) => { const d = a.data || {}; if (d.taskId && d.kind !== 'lead') return openTaskFrom('alerts', String(d.taskId)); if (d.view === 'brief' || d.view === 'team') return go('home'); if (d.view === 'eod') { go('home'); return void setTimeout(() => eodCheck(get, post, toast), 600) } if (d.kind === 'lead' || d.tab === 'crm') return go('crm'); pushTapGo(d.tab === 'chat' ? 'chat' : 'tasks', d.group || '', d.taskId || '', '') }
+// the phone's Back button: task → the list it came from → Home
+window.addEventListener('popstate', (e) => { if (e.state?.tk) return
+  if (tab === 'tasks' && backTab) { const b = backTab; backTab = null; try { pfr.contentWindow.postMessage({ jdacCloseTask: 1 }, '*') } catch {} return go(b) }
+  if (tab === 'alerts' && !e.state?.al) go('home') })
 onChatScreen((dt) => tab === 'chat' && document.visibilityState === 'visible' && String(tabArg || 'general') === String(dt.group || 'general'))
 let remAt = 0
 const remRefresh = () => { if (!me || Date.now() - remAt < 10 * 60_000) return; remAt = Date.now(); loadMyHome() }
@@ -48,7 +60,7 @@ function alertsOn() {
     const x = document.createElement('i'); x.className = 'alx'; x.textContent = '✕'; x.onclick = (ev) => { ev.stopPropagation(); post('/api/alerts/seen', { ids: [a.id] }).catch(() => {}); d.remove() }; d.appendChild(x)
     try { const c = new (window.AudioContext || window.webkitAudioContext)(), o = c.createOscillator(), g = c.createGain(); o.frequency.value = 880; o.connect(g); g.connect(c.destination); g.gain.setValueAtTime(0.001, c.currentTime); g.gain.exponentialRampToValueAtTime(0.25, c.currentTime + 0.02); g.gain.exponentialRampToValueAtTime(0.001, c.currentTime + 0.45); o.start(); o.stop(c.currentTime + 0.5) } catch {}
     document.body.appendChild(d); setTimeout(() => d.classList.add('in'), 20)
-  })
+  }, setAlertCount)
 }
 async function boot() {
   if (!auth.token) return renderLogin()
@@ -97,6 +109,7 @@ function iosGuide() {
 }
 if (IOS_WEB && location.hash === '#install') setTimeout(iosGuide, 600)
 function renderLogin(err = '', user = '') {
+  if (!me) resetAlerts() // the next person on this phone must not see the last person's alerts
   // 15 Dec: keep what the person is typing if the login screen is drawn again (background checks used to wipe it)
   const _pu = document.getElementById('lm'), _pp = document.getElementById('lp'), _fa = document.activeElement && document.activeElement.id, _keep = { u: _pu ? _pu.value : '', p: _pp ? _pp.value : '', f: _fa, s: document.activeElement && document.activeElement.selectionStart }
   if (!user && _keep.u) user = _keep.u
@@ -144,11 +157,12 @@ function header() {
     <div class="bt"><b>${esc((me?.name || '').split(' ')[0])}</b><span>${fmtDate(istDate(), { day: 'numeric', month: 'short', year: 'numeric' })}</span></div>
     <div class="wk-hc"><b>${h ? `${h.tasks_done}/${h.tasks_total}` : '–'}</b><span>tasks</span></div><div class="wk-hc"><b>${h ? h.entries : '–'}</b><span>entries</span></div>
     ${!session ? `<button class="wk-st mark" id="hmark">📸 Mark in</button>` : `<span class="wk-st ${open ? 'on' : ''}">${open ? '● Open' : '✅ Closed'}</span>`}
+    <button class="ibtn" id="hbell" aria-label="Notifications">${ic('bell', 19)}${alertBadge()}</button>
     <button class="ibtn" id="hout" aria-label="Logout">${ic('logout', 18)}</button></header>`
 }
 // quick "Mark in" from the top bar (and from the Tasks screen) — opens the selfie camera straight away
 function quickMark() { if (session) return go('home'); if (tab !== 'home') { tab = 'home'; render() } setTimeout(() => document.getElementById('start')?.click(), 60) }
-function bindMark() { const b = document.getElementById('hmark'); if (b) b.onclick = quickMark }
+function bindMark() { const b = document.getElementById('hmark'); if (b) b.onclick = quickMark; const n = document.getElementById('hbell'); if (n) n.onclick = () => go('alerts') }
 function tellPanelDay() { try { pfr?.contentWindow?.postMessage({ jdacDay: !session ? 'none' : session.end_at ? 'closed' : 'open' }, '*') } catch { /* */ } }
 window.addEventListener('message', (e) => { if (e.data?.jdacMark) quickMark(); if (e.data?.jdacPanel === 'ready') tellPanelDay() })
 function nav() {
@@ -163,7 +177,7 @@ async function headerLogout() {
 function go(t, a = null, b = null, c = null) {
   if (t === 'start') { document.getElementById('day')?.scrollIntoView({ behavior: 'smooth' }); return }
   if (t === 'desks') { document.getElementById('desks')?.scrollIntoView({ behavior: 'smooth' }); return }
-  tab = t; tabArg = a; tabArg2 = b; tabArg3 = c; render(); window.scrollTo(0, 0)
+  if (t !== 'tasks') backTab = null; if (t === 'alerts' && tab !== 'alerts' && !history.state?.al) history.pushState({ al: 1 }, ''); tab = t; tabArg = a; tabArg2 = b; tabArg3 = c; render(); window.scrollTo(0, 0)
 }
 // ── Tasks = the same JDAC Parent panel as the website (panel.html, bundled in the app; login shared) ──
 var pfr = null, pready = false
@@ -197,6 +211,7 @@ function render() {
   document.getElementById('hout').onclick = headerLogout
   bindMark()
   const v = document.getElementById('view')
+  if (tab === 'alerts') return renderAlerts(v, { get, post, toast, open: openAlert, home: () => (history.state?.al ? history.back() : go('home')) })
   if (tab === 'leave') return renderLeave(v)
   if (tab === 'month') return renderMonth(v)
   if (tab === 'me') return renderMe(v)
@@ -255,7 +270,7 @@ async function fillSelfies(v) {
   })
   v.querySelectorAll('.sfi').forEach((b) => { b.onclick = () => { const src = b.querySelector('img')?.src; if (!src) return; const o = document.createElement('div'); o.className = 'sfbig'; o.innerHTML = `<img alt="Selfie" src="${src}"><button aria-label="Close">✕</button>`; o.onclick = () => o.remove(); document.body.appendChild(o) } })
 }
-function renderHome(v) { renderHome0(v); try { homeBrief(v, get, post, toast, () => go('tasks')) } catch { /* */ } }
+function renderHome(v) { renderHome0(v); try { homeBrief(v, get, post, toast, () => go('tasks'), (id) => openTaskFrom('home', id)) } catch { /* */ } }
 function renderHome0(v) {
   const open = session && !session.end_at
   const t = trackingState()

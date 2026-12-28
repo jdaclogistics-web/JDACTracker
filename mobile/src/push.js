@@ -63,11 +63,11 @@ export async function webPush(ask) {
   return 'granted'
 }
 /** Pop-up fallback: every 40 s while the app is open, show alerts that were not seen yet. show(alert) draws it. */
-export function pollAlerts(show) {
+export function pollAlerts(show, count) {
   const seen = new Set()
   const tick = async () => {
     if (document.hidden) return
-    try { const { get } = await import('@shared/api.js'); const r = await get('/api/alerts'); for (const a of (r.alerts || []).reverse()) if (!seen.has(a.id)) { seen.add(a.id); show(a) } } catch {}
+    try { const { get } = await import('@shared/api.js'); const r = await get('/api/alerts'); if (count) count((r.alerts || []).length); for (const a of (r.alerts || []).reverse()) if (!seen.has(a.id)) { seen.add(a.id); show(a) } } catch {}
   }
   setTimeout(tick, 3000); setInterval(tick, 8000); document.addEventListener('visibilitychange', () => { if (!document.hidden) tick() })
 }

@@ -88,7 +88,7 @@ new MutationObserver(()=>{try{document.querySelectorAll('#ov .tkw .tkb:not([data
   tkMenPpl().concat([S.me]).filter(Boolean).forEach(k=>{const n=nmF(k);el.querySelectorAll('*').forEach(()=>{});el.innerHTML=el.innerHTML.split('@'+h(n)).join(`<b class="tkmen-at${k===S.me?' me':''}">@${h(n)}</b>`)})})}catch(x){}}).observe(document.body,{childList:true,subtree:true});
 /* open a task straight from an alert (phone app → panel, or ?task= link) */
 function tkOpenFromAlert(id){if(!id)return false;const t=(D.tasks||[]).find(x=>String(x.id)===String(id)||String(x.rid||'')===String(id));if(!t)return false;S.v='tasks';try{render()}catch(x){}A.tOpen({dataset:{id:t.id}});return true}
-window.addEventListener('message',e=>{const d=e.data||{};if(d.jdacOpenTask){let n=0;const tr=()=>{if(!tkOpenFromAlert(d.jdacOpenTask)&&++n<10)setTimeout(tr,700)};tr()}});
+window.addEventListener('message',e=>{const d=e.data||{};if(d.jdacOpenTask){if(d.jdacBack)NFB.shell=1;let n=0;const tr=()=>{if(!tkOpenFromAlert(d.jdacOpenTask)&&++n<10)setTimeout(tr,700)};tr()}});
 setTimeout(function chk(){let id=null;try{id=new URLSearchParams(location.search).get('task')||localStorage.getItem('jdac_open_task')}catch(x){}if(!id)return;let n=0;const tr=()=>{if(tkOpenFromAlert(id)){try{localStorage.removeItem('jdac_open_task')}catch(x){}}else if(++n<12)setTimeout(tr,800)};tr()},900);
 /* ---- one-time clean-ups asked for on 9 Dec ---- */
 function tkFix9(){let ch=0;const once=(k,f)=>{try{if(localStorage.getItem('fx9_'+k))return;if(f()){localStorage.setItem('fx9_'+k,1)}}catch(x){}};

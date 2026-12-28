@@ -408,4 +408,17 @@ console.log('Task brief + alerts')
   ok(am && am.people >= 1 && again === undefined && pm && pm.people >= 1, 'morning + evening task alerts go out once a day')
 }
 
+// 28 Dec: 🔔 notification list — read ones stay, pages work, nobody sees another person's list
+{ const { inboxAdd } = await import('../src/webpush.js')
+  const c = await call('POST', '/api/admin/employees', { name: 'Noti List', phone: '9444444449', password: 'abcdef' }, HR)
+  const lg = (await call('POST', '/api/login', { username: c.data.username, password: 'abcdef', device_id: 'nf' })).data, tok = lg.token, E = lg.me
+  for (let k = 0; k < 45; k++) await inboxAdd(env, [E.id], 'NF ' + k, 'body', { tab: 'tasks', taskId: 'x' + k })
+  await call('POST', '/api/alerts/seen', { all: 1 }, tok)
+  const p1 = await call('GET', '/api/alerts/history', null, tok), L = p1.data.alerts
+  ok(p1.status === 200 && L.length === 40 && p1.data.more && L[0].title === 'NF 44' && L[0].data.taskId === 'x44' && L.every((a) => !a.unread), 'notification list keeps read alerts, newest first')
+  const p2 = await call('GET', '/api/alerts/history?before=' + L[39].id, null, tok)
+  ok(p2.data.alerts.length >= 5 && p2.data.alerts[0].title === 'NF 4' && p2.data.alerts.every((a) => a.id < L[39].id), 'Show older gives the next page')
+  ok(!(await call('GET', '/api/alerts/history', null, HR)).data.alerts.some((a) => /^NF /.test(a.title)), 'another login does not see these alerts')
+  ok((await call('GET', '/api/alerts/history')).status === 401, 'list needs a login') }
+
 console.log(`\nALL ${pass} CHECKS PASSED`)

@@ -11,23 +11,28 @@ async function tbLoad(force){if(!force&&TB.d&&Date.now()-TB.at<6e4)return TB.d;T
 const tbDay=d=>{if(!d)return 'No date';const t=new Date(d+'T12:00:00');return d===TODAY?'Today':d===addD(TODAY,1)?'Tomorrow':t.toLocaleDateString('en-IN',{day:'numeric',month:'short'})};
 function tbRow(x,eod){const late=x.late?`<em class="l">${x.days}d late</em>`:'',pri=/urgent|high/i.test(x.pri)?`<em class="p">${h(x.pri)}</em>`:'';
  const btns=eod||x.late?`<span class="tbb"><button data-a="tbMv" data-r="${h(x.rid)}" data-to="done" title="Mark done">✓ Done</button>${x.late?`<button data-a="tbMv" data-r="${h(x.rid)}" data-to="today">Today</button>`:''}<button data-a="tbMv" data-r="${h(x.rid)}" data-to="tomorrow">Tomorrow</button></span>`:'';
- return `<div class="tbr"><button class="tbt" data-a="tOpen" data-id="${h(x.cid||'L'+x.rid)}"><b>${h(x.t)}</b><small>${late}${pri}${h(tbDay(x.due))} · from ${h(x.by)}</small></button>${btns}</div>`}
+ return `<div class="tbr"><button class="tbt ${NFB.seen.has(x.rid)?'op':''}" data-a="tbOpen" data-r="${h(x.rid)}" data-id="${h(x.cid||'L'+x.rid)}"><b>${h(x.t)}</b><small>${NFB.seen.has(x.rid)?'<em class="o">✓ Opened</em>':''}${late}${pri}${h(tbDay(x.due))} · from ${h(x.by)}</small></button>${btns}</div>`}
 function tbTeam(T){if(!T||!T.length)return '';return `<div class="tbs">Team today · who is doing what</div><div class="tbtm">${T.map(p=>`<div class="tbp ${p.late?'bad':p.today?'':'ok'}"><b>${h(tbFirst(p.name))}</b><span>${p.today} today${p.late?` · <em>${p.late} late${p.worst>1?' ('+p.worst+'d)':''}</em>`:''} · ${p.open} open</span><small>${h(p.top||'')}</small></div>`).join('')}</div>`}
 async function tbShow(mode,quiet){let d;try{d=await tbLoad(true)}catch(e){if(!quiet)toast(e.message||'Could not load');return}
- const m=d.me,eod=mode==='eod',n=m.today.length+m.late.length;
- if(quiet&&!n&&!m.fresh.length&&!(d.team&&d.team.length))return;
+ const m=d.me;if(quiet&&!m.today.length&&!m.late.length&&!m.fresh.length&&!(d.team&&d.team.length))return;
+ if(quiet&&document.getElementById('ov'))return; /* 28 Dec: the automatic card never draws over a task that was opened meanwhile */
+ tbDraw(mode,d)}
+/* 28 Dec: drawing is separate, so the card can come back exactly as it was after a task is closed */
+function tbDraw(mode,d){const m=d.me,eod=mode==='eod',n=m.today.length+m.late.length;NFB.mode=mode;try{localStorage.setItem('tb_'+(tbHr()>=17?'pm':'am')+'_'+TODAY+'_'+S.me,'1')}catch(x){}
  const greet=eod?`🌙 Before you close, ${h(d.name)}`:`☀️ Good ${tbHr()<12?'morning':'afternoon'}, ${h(d.name)}`;
  const sum=[m.fresh.length?`<b>${m.fresh.length}</b> new`:'',`<b>${m.today.length}</b> due today`,m.late.length?`<b class="l">${m.late.length}</b> late`:'',`<b>${m.open}</b> open`].filter(Boolean).join('<i>·</i>');
  const fresh=!eod&&m.fresh.length?`<div class="tbs">New for you</div>${m.fresh.map(x=>tbRow(x,false)).join('')}`:'';
  const body=eod?(n?`<p class="tbn">These are still open. Mark them done, or move them to today / tomorrow so nothing is forgotten.</p>${m.late.map(x=>tbRow(x,true)).join('')}${m.today.map(x=>tbRow(x,true)).join('')}`:'<p class="tbn">🎉 Nothing pending for today. Well done.</p>')
   :`${fresh}${m.late.length?`<div class="tbs l">Late</div>${m.late.map(x=>tbRow(x,false)).join('')}`:''}${(()=>{const fr=new Set(m.fresh.map(x=>x.rid)),T=m.today.filter(x=>!fr.has(x.rid));return T.length?`<div class="tbs">Due today</div>${T.map(x=>tbRow(x,false)).join('')}`:''})()}${!n&&!m.fresh.length?`<p class="tbn">Nothing due today.${m.later.length?' Next: '+h(m.later[0].t)+' · '+h(tbDay(m.later[0].due)):''}</p>`:''}`;
- sheet(`<div class="tbw"><h2>${greet}</h2><div class="tbsum">${sum}</div>${d.top?tbTeam(d.team):''}${d.top&&(n||m.fresh.length)?'<div class="tbs">Your own tasks</div>':''}${body}
-  <div class="tbf"><button class="btn w" data-a="tbGo">Open my tasks</button>${eod?'':`<button class="btn sec w" data-a="tbEod">End-of-day check</button>`}</div></div>`)}
+ sheet(`<div class="tbw" data-m="${mode}"><h2>${greet}</h2><div class="tbsum">${sum}</div>${d.top?tbTeam(d.team):''}${d.top&&(n||m.fresh.length)?'<div class="tbs">Your own tasks</div>':''}${body}
+  <div class="tbf"><button class="btn w" data-a="tbGo">Open my tasks</button><button class="btn sec w" data-a="nfList">🔔 All notifications</button>${eod?'':`<button class="btn sec w" data-a="tbEod">End-of-day check</button>`}</div></div>`)}
 A.tbMv=async(b)=>{const rid=b.dataset.r,to=b.dataset.to;b.disabled=true;
  try{await lapi('POST','/api/tasks/move',to==='done'?{rid,done:1}:{rid,to});toast(to==='done'?'Marked done ✓':'Moved to '+to);const r=b.closest('.tbr');if(r)r.style.opacity='.35';r&&r.querySelectorAll('button').forEach(x=>x.disabled=true);try{TS.v=null;tsPull()}catch(e){}}
  catch(e){b.disabled=false;toast(e.message||'Could not move')}};
 A.tbGo=()=>{closeM();S.v='tasks';render()};
 A.tbEod=()=>tbShow('eod');
+A.tbOpen=e=>{const mode=NFB.mode,y=nfY(),r=e.dataset.r;if(nfInto(()=>tbBack(mode,y),()=>A.tOpen(e)))NFB.seen.add(r);else toast('This task is still loading — try again in a moment')};
+function tbBack(mode,y){if(!TB.d)return tbShow(mode);tbDraw(mode,TB.d);nfY(y);tbLoad(true).then(d=>{if(!document.querySelector('#ov .tbw'))return;const k=nfY();tbDraw(mode,d);nfY(k)}).catch(()=>{})}
 A.tkRem=()=>tbShow(tbHr()>=17?'eod':'am');
 /* once a day in the morning, once in the evening — on web and inside the phone app */
 function tbAuto(){try{if(!S.me||!LV.ok||document.querySelector('.ov'))return;const eod=tbHr()>=17,k='tb_'+(eod?'pm':'am')+'_'+TODAY+'_'+S.me;if(tbHr()<7||localStorage.getItem(k))return;

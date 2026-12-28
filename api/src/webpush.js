@@ -77,6 +77,16 @@ export async function inboxList(env, empId) {
   const { results } = await env.DB.prepare("SELECT id, title, body, data, created_at FROM alert_inbox WHERE emp_id = ? AND seen = 0 AND created_at > ? ORDER BY id DESC LIMIT 20").bind(empId, new Date(Date.now() - 3 * 86400e3).toISOString()).all()
   return results.map((r) => ({ ...r, data: JSON.parse(r.data || '{}') }))
 }
+/** 28 Dec: the full list for the 🔔 Notifications screen — read and unread, last 30 days, newest first */
+let histIx = false
+export async function inboxHistory(env, empId, before) {
+  await inbox(env)
+  if (!histIx) { await env.DB.prepare('CREATE INDEX IF NOT EXISTS alert_inbox_hist ON alert_inbox (emp_id, id)').run(); histIx = true }
+  const N = 40, since = new Date(Date.now() - 30 * 86400e3).toISOString(), fresh = new Date(Date.now() - 3 * 86400e3).toISOString(), b = Number(before) || 0
+  const { results } = await env.DB.prepare('SELECT id, title, body, data, created_at, seen FROM alert_inbox WHERE emp_id = ? AND id < ? AND created_at > ? ORDER BY id DESC LIMIT ?').bind(empId, b > 0 ? b : 9e15, since, N + 1).all()
+  const L = results.slice(0, N).map((r) => { let data = {}; try { data = JSON.parse(r.data || '{}') } catch { /* */ } return { id: r.id, title: r.title, body: r.body, data, at: r.created_at, unread: !r.seen && r.created_at > fresh } })
+  return { alerts: L, more: results.length > N }
+}
 export async function inboxSeen(env, empId, ids) {
   await inbox(env)
   if (ids === 'all') return env.DB.prepare('UPDATE alert_inbox SET seen = 1 WHERE emp_id = ?').bind(empId).run()
