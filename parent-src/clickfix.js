@@ -1129,7 +1129,7 @@ document.head.insertAdjacentHTML('beforeend',`<style>
   const panel=(t,i)=>`<div class="iso-open" data-i="${i}" style="--c:${t.c}"><div class="iso-oh"><div><b>${h(t.name)}</b><small>${h(t.d)} · ${t.m.length} ${t.m.length>1?'people':'person'}</small></div><button class="iso-x" data-a="isoT" data-i="-1" aria-label="Close">✕</button></div>
      <div class="iso-cards">${t.m.map((p,j)=>{const ld=j===t.lead||t.u==='__dir';return `<button class="iso-card${ld?' ld':''}" ${p.virt?'':`data-a="empView" data-id="${h(p.id)}"`}><span class="iso-av">${ini(p.n)}</span><span class="iso-t"><b>${h(p.n)}</b><small>${h(p.desig||'')}</small>${ld&&t.u!=='__dir'?'<u>Team lead</u>':p.id&&!p.virt?`<code>${h(p.id)}</code>`:''}</span></button>`}).join('')}</div></div>`;
   return `<div class="orb-wrap"><div class="orb-top"><div class="orb-sw"><button class="on" data-a="orgV" data-v="layers">🧊 Layers</button><button data-a="orgV" data-v="orbit">🪐 Orbit</button><button data-a="orgV" data-v="pods">▦ Teams</button></div><div class="orb-st"><span><b>${A0.length}</b> people</span><span><b>${keys.length}</b> teams</span></div></div>
-   <div class="iso" data-open="-1"><div class="iso-hd"><small>JDAC · ORGANISATION</small><b>Each team a floating glass layer</b><span>Tap a team to open it · tap again to lay it back down</span></div>
+   <div class="iso" data-open="-1">
     <div class="iso-scene"><div class="iso-stack">${teams.map(layer).join('')}</div>${teams.map(panel).join('')}</div>
     <div class="iso-leg">${teams.map((t,i)=>`<button class="iso-li" data-a="isoT" data-i="${i}" style="--c:${t.c}"><span class="iso-sw"></span><span><b>${h(t.name)}</b> <em>· ${t.m.length}</em><small>${t.m.map((p,j)=>(j===t.lead&&t.u!=='__dir')?`<strong>${h(p.n.split(' ').slice(0,2).join(' '))}</strong>`:h(p.n.split(' ').slice(0,2).join(' '))).join(', ')}</small></span></button>`).join('')}</div></div></div>`};
  pOrg=function(){const v=S.orgV||'layers';if(v!=='layers')return _o3.apply(this,arguments);try{_o3.apply(this,arguments)}catch(x){}return withActive(layers)()};
@@ -1150,7 +1150,7 @@ document.head.insertAdjacentHTML('beforeend',`<style>
  .iso-l.dim{opacity:.32;filter:saturate(.5)}
  .iso-l.up{transform:translateZ(calc(var(--z) + 46px));box-shadow:0 0 70px 0 var(--c),0 0 0 2px var(--c)}
  .iso.opened .iso-stack{left:36%;transition:left .6s cubic-bezier(.2,.8,.2,1)}.iso-stack{transition:left .6s cubic-bezier(.2,.8,.2,1)}
- .iso-open{position:absolute;right:26px;top:110px;width:min(440px,52%);padding:18px;border-radius:22px;color:#fff;
+ .iso-open{position:absolute;right:26px;top:40px;width:min(440px,52%);padding:18px;border-radius:22px;color:#fff;
   background:linear-gradient(160deg,color-mix(in srgb,var(--c) 40%,#0A0E24),#0A0E24 80%);box-shadow:0 30px 80px -20px #000,0 0 0 1px var(--c),0 0 50px -12px var(--c);
   transform-origin:50% 100%;transform:perspective(1200px) rotateX(82deg) translateY(40px);opacity:0;pointer-events:none;
   transition:transform .7s cubic-bezier(.2,.8,.2,1),opacity .45s;will-change:transform}
@@ -1164,7 +1164,7 @@ document.head.insertAdjacentHTML('beforeend',`<style>
  .iso-card.ld .iso-av{background:linear-gradient(135deg,#FDE68A,#CA8A04);color:#0A0E24;box-shadow:0 0 0 2px #FDE68A,0 0 16px rgba(253,230,138,.6)}
  .iso-t{min-width:0;display:flex;flex-direction:column}.iso-t b{font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.iso-t small{font-size:10.5px;color:#C7D2FE;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
  .iso-t u{text-decoration:none;font-size:8.5px;font-weight:900;letter-spacing:.12em;text-transform:uppercase;color:#FDE68A}.iso-t code{font-size:9.5px;color:#8EA0D6;background:none;padding:0}
- .iso-leg{padding:90px 22px 20px 0;display:flex;flex-direction:column;gap:2px;overflow:auto}
+ .iso-leg{padding:24px 22px 20px 0;display:flex;flex-direction:column;gap:2px;overflow:auto}
  .iso-li{display:flex;gap:11px;align-items:flex-start;text-align:left;border:0;background:none;color:#fff;padding:9px 10px;border-radius:12px;cursor:pointer;border-bottom:1px solid rgba(255,255,255,.07);transition:background .2s}
  .iso-li:hover,.iso-li.on{background:color-mix(in srgb,var(--c) 22%,transparent)}.iso-li.on{box-shadow:inset 3px 0 0 var(--c)}
  .iso-sw{width:11px;height:11px;border-radius:3px;background:var(--c);margin-top:4px;box-shadow:0 0 10px var(--c);flex:none}
@@ -1173,5 +1173,5 @@ document.head.insertAdjacentHTML('beforeend',`<style>
   .iso-scene{height:360px;overflow:hidden}.iso-stack{width:220px;height:220px;margin:-110px 0 0 -110px;top:62%}.iso.opened .iso-stack{left:50%}
   .iso-nm{font-size:12px}.iso-nm em{font-size:10px}.iso-dots{gap:5px;margin-top:6px}.iso-dots i{width:24px;height:24px;font-size:9px}.iso-face{left:12px;top:9px}
   .iso-open{position:fixed;left:12px;right:12px;top:auto;bottom:96px;width:auto;padding:14px;z-index:999;transform:perspective(900px) rotateX(82deg) translateY(40px)}.iso-open.up{transform:perspective(900px) rotateX(0)}.iso-cards{grid-template-columns:1fr 1fr;max-height:52vh}.iso-card{padding:8px}.iso-av{width:30px;height:30px;font-size:11px}
-  .iso-leg{padding:0 12px 14px}.iso-li{padding:10px 8px}}
+  .iso-leg{padding:0 12px 14px}.iso-scene{height:330px}.iso-li{padding:10px 8px}}
  </style>`)}
