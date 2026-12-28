@@ -907,7 +907,7 @@ html.in-frame #vbar{display:none!important}
 <body>
 <div id="app"></div>
 <script>
-const PANEL_BUILD='20261228035421';
+const PANEL_BUILD='20261228094051';
 
 'use strict';
 /* =================== helpers =================== */
@@ -18295,6 +18295,19 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 {const fit=()=>{const o=document.querySelector('.orb3');if(!o)return;const w=(o.parentElement||document.body).clientWidth||1100,z=Math.max(.5,Math.min(1.15,w/1400));o.style.zoom=z};
  const _r=render;render=function(){const x=_r.apply(this,arguments);try{fit()}catch(e){}return x};addEventListener('resize',()=>{try{fit()}catch(e){}});
  document.head.insertAdjacentHTML('beforeend',`<style>.orb.orb3{width:1400px;height:820px;aspect-ratio:auto;min-height:0;margin:0 auto}.orb-wrap .og-note{text-align:center}</style>`)}
+/* 28 Dec (Darshan): Tasks list scrolls smoothly —
+   1) every dropdown in the list carries only its chosen value; the full option list is filled the moment you tap it (far fewer elements on the page)
+   2) background refreshes wait until you stop scrolling (no re-draw mid-scroll) */
+{const LZ=[];
+ const lazy=html=>html.replace(/(<select\b[^>]*class="tkg-ed[^"]*"[^>]*>)([\s\S]*?)(<\/select>)/g,(m,a,opts,c)=>{if(opts.length<150)return m;const id=LZ.push(opts)-1;const sel=(opts.match(/<option\b[^>]*\bselected\b[^>]*>[\s\S]*?<\/option>/)||opts.match(/<option\b[^>]*>[\s\S]*?<\/option>/)||[''])[0];return a.replace('<select','<select data-lzo="'+id+'"')+sel+c});
+ const _tl=tkList;tkList=function(){LZ.length=0;const o=_tl.apply(this,arguments);try{return typeof o==='string'?lazy(o):o}catch(x){return o}};
+ const fill=e=>{const s=e.target&&e.target.closest&&e.target.closest('select[data-lzo]');if(!s)return;const o=LZ[+s.dataset.lzo];s.removeAttribute('data-lzo');if(o!=null){const v=s.value;s.innerHTML=o;s.value=v}};
+ ['pointerdown','mousedown','touchstart','focusin','keydown'].forEach(t=>document.addEventListener(t,fill,true));
+ let lastScroll=0,lastAct=0,pend=0;
+ addEventListener('scroll',()=>{lastScroll=Date.now()},{passive:true,capture:true});addEventListener('wheel',()=>{lastScroll=Date.now()},{passive:true});addEventListener('touchmove',()=>{lastScroll=Date.now()},{passive:true});
+ ['pointerdown','keydown','change','input'].forEach(t=>addEventListener(t,()=>{lastAct=Date.now()},true));
+ const _r=render;render=function(){if(S.v==='tasks'&&Date.now()-lastScroll<900&&lastAct<lastScroll-50){clearTimeout(pend);pend=setTimeout(()=>render(),1000);return}return _r.apply(this,arguments)};
+ document.head.insertAdjacentHTML('beforeend',`<style>.tkg-r td{transition:none!important}.tkg-r .tkg-open{transition:none!important}html{scroll-behavior:auto!important}</style>`)}
 /* ===================== Exit plan (Darshan, 18 Dec) =====================
    When someone leaves, their work is settled BEFORE the login is switched off — the same way as a leave plan.
    Employee Master → Status → "Exited" opens the Exit plan when the person still has work:
