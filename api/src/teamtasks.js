@@ -4604,3 +4604,18 @@ export async function smmCall28Dec(env, legacyPut, nowIso) {
     jp: { co: 'studios', by: 'darshan', o: 'darshan', cc: [], st: 'To do', tags: ['Call'], withEmp: [] }, createdAt: nowIso(), createdBy_name: 'Darshan Soni' })
   return true
 }
+
+// 28 Dec (Darshan): ACPL meeting with Sunaina at 11 am — negotiate rates and onboard at once
+export async function acpl28Dec(env, legacyPut, nowIso) {
+  const DB = env.DB
+  if (await DB.prepare("SELECT 1 AS x FROM legacy_records WHERE tbl = 'tasks' AND json_extract(data, '$.cid') = 'm28-acpl'").first()) return true
+  const da = await DB.prepare("SELECT id, legacy_id FROM employees WHERE active = 1 AND (role = 'boss' OR name LIKE 'Darshan%') ORDER BY CASE WHEN role = 'boss' THEN 0 ELSE 1 END LIMIT 1").first()
+  if (!da) return false
+  const id = await legacyPut(env, 'tasks', { title: 'ACPL meeting 11 am with Sunaina — negotiate rates and onboard', status: 'To do', type: 'One-time', priority: 'High', start: '2026-12-29', due: '2026-12-29', time: '11:00',
+    notes: 'Darshan sir (28 Dec): mail already sent to Sunaina (ACPL). Meeting at 11 am — call her, negotiate the rates and onboard ACPL straight away.',
+    assigneeId: da.legacy_id ?? null, assignee_emp: da.id, cid: 'm28-acpl', tags: [{ n: 'Carrier', c: '#24408E' }],
+    jp: { co: 'log', by: 'darshan', o: 'darshan', cc: [], st: 'To do', tags: ['Carrier'], withEmp: [] }, createdAt: nowIso(), createdBy_name: 'Darshan Soni' })
+  const steps = ['11 am: call Sunaina (mail already sent)', 'Negotiate the rates — get the final rate card in writing', 'Onboard ACPL right away (agreement, account / API, rates loaded)']
+  for (let k = 0; k < steps.length; k++) await legacyPut(env, 'task_checklist', { taskId: id, title: steps[k], done: 0, pos: k, due: '2026-12-29', assignee_emp: da.id, createdAt: nowIso() })
+  return true
+}
