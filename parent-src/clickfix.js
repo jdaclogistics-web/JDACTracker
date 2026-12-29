@@ -680,12 +680,12 @@ body.payv #main .card,body.payv #main .kpi,body.payv #main .stat{transition:tran
  const actT=c=>{let m=0;const f=(d,t)=>{const v=Date.parse((d||'')+'T'+((t||'00:00').match(/\d{1,2}:\d{2}/)||['00:00'])[0]+':00+05:30');if(v>m)m=v};(c.log||[]).forEach(l=>f(l.at,l.tm));(c.ms||[]).forEach(x=>f(x.d,x.at));f(c.at);return m};
  const live=()=>typeof cmLive==='function'&&cmLive();
  const keep=()=>{try{localStorage.setItem(HK,JSON.stringify(H));localStorage.setItem(SK,CS.since)}catch(x){}};
- async function sync(){if(!live()||CS.busy||document.hidden&&CS.boss!==null)return;CS.busy=1;try{
+ async function sync(){if(!live()||CS.busy||document.hidden&&CS.boss!==null||(typeof WAI!=='undefined'&&!WAI.ok))return;CS.busy=1;try{
    const up=[];for(const c of (D.wa||[])){if(c.id==null)continue;const k=String(c.id),hv=hashOf(c);if(H[k]===hv)continue;
     c.mt=H[k]===undefined?(c.mt||actT(c)||1):Date.now();const h2=hashOf(c);up.push({...strip(c),mt:c.mt});H[k]=h2}
    for(const r of (D.waTrash||[])){const c=r&&r.c;if(!c||c.id==null)continue;const k=String(c.id);if(H[k]==='del')continue;up.push({id:c.id,metaId:c.metaId,del:1,mt:Date.parse(r.at)||Date.now()});H[k]='del'}
    let first=true;do{const part=up.splice(0,300);const res=await lapi('POST','/api/crm/sync',{up:part,since:CS.since});CS.boss=!!res.boss;
-    if(first&&res.rows&&res.rows.length){apply(res.rows)}CS.since=res.next||CS.since;first=false;if(res.rows&&res.rows.length>=400&&!up.length){const more=await lapi('POST','/api/crm/sync',{up:[],since:CS.since});apply(more.rows||[]);CS.since=more.next||CS.since}}while(up.length);
+    if(first&&res.rows&&res.rows.length){apply(res.rows)}CS.since=res.next||CS.since;first=false;if((res.more||res.rows&&res.rows.length>=400)&&!up.length){let more,k=0;do{more=await lapi('POST','/api/crm/sync',{up:[],since:CS.since});apply(more.rows||[]);CS.since=more.next||CS.since}while((more.more||(more.rows||[]).length>=400)&&++k<40)}}while(up.length);
    keep()}catch(x){/* offline — tries again shortly */}finally{CS.busy=0}}
  function apply(rows){let ch=0;D.wa=D.wa||[];const idx=new Map(D.wa.map((c,i)=>[String(c.id),i]));
   for(const r of rows){const k=String(r.id);const i=idx.get(k);const mine=i!=null?D.wa[i]:null;
@@ -1239,3 +1239,11 @@ document.head.insertAdjacentHTML('beforeend',`<style>
   .ag-body{grid-template-columns:1fr;min-height:0}.ag-scene{min-height:330px}.ag-stack{width:210px;height:210px;margin:-120px 0 0 -105px}.ag-l{transform:translateZ(calc(var(--z) * .6))}.ag-l.on{transform:translateZ(calc(var(--z) * .6 + 26px))}.ag-l:hover{transform:translateZ(calc(var(--z) * .6))}
   .ag-ln{font-size:12px;left:12px;top:9px}.ag-dots{top:30px;gap:4px}.ag-dots i{width:20px;height:20px;font-size:7.5px}.ag-pans{min-height:0}.ag-cards{max-height:none}}
  </style>`)}
+/* 29 Dec (Darshan): "🆕 Today N" chip in every CRM — how many new leads came in today in this CRM (by the date the lead came in).
+   Tap it to show only today's leads on the board / list; tap again for all time. */
+{const _vc=V.crm;V.crm=function(){const o=_vc.apply(this,arguments);try{const k=(S.cmDt||{}).k,sv=S.cmDt;let n=0;S.cmDt={k:'today'};try{n=cmList().length}finally{S.cmDt=sv}
+  const on=k==='today',chip=`<button class="cmtd ${on?'on':''}" data-a="cmToday" title="New leads that came in today">🆕 Today <b>${n}</b></button>`;
+  if(o.includes('<button class="btn sm sec cmdb'))return o.replace('<button class="btn sm sec cmdb',chip+'<button class="btn sm sec cmdb');
+  if(o.includes('<button class="cmdm'))return o.replace('<button class="cmdm',chip+'<button class="cmdm');return o}catch(x){return o}};
+ A.cmToday=()=>{S.cmDt=(S.cmDt||{}).k==='today'?{k:'all'}:{k:'today'};try{saveS()}catch(x){}render()};
+ document.head.insertAdjacentHTML('beforeend',`<style>.cmtd{display:inline-flex!important;flex-direction:row!important;align-items:center;gap:4px;text-transform:none!important;border:1px solid #BFD3FF;background:#EEF4FF;color:#1B2A6B;border-radius:99px;padding:5px 12px;font:600 12.5px Inter,sans-serif;cursor:pointer;white-space:nowrap;margin-right:6px;transition:background .15s,box-shadow .15s}.cmtd b{color:#2F6BE0;margin-left:2px}.cmtd:hover{background:#E0EBFF}.cmtd.on{background:#2F6BE0;color:#fff;border-color:#2F6BE0;box-shadow:0 4px 12px -4px rgba(47,107,224,.6)}.cmtd.on b{color:#fff}</style>`)}

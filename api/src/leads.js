@@ -261,11 +261,25 @@ export function registerLeads(on, X) {
       for (let i = 0; i < st.length; i += 50) await env.DB.batch(st.slice(i, i + 50))
     }
     const boss = me.role === 'boss' || /^(darshan|nameera)\b/i.test(String(me.name || ''))
-    if (!boss) return json({ rows: [], next: b.since || '', boss: false })
     const since = String(b.since || '')
+    // 29 Dec (Darshan): CRM staff (e.g. Snehal B in HR Consultancy) also receive changes — but only for the CRMs whose team
+    // they are in, plus leads given to them. Before, only Darshan / Nameera received any, so leads added, moved or assigned
+    // on their screens never reached the team member's board.
+    let mine = null
+    if (!boss) {
+      const keys = new Set(nmKeys(me.name)), cfg = await crmCfg(env), fks = new Set()
+      for (const fk of new Set([...Object.keys(CRM_TEAM0), ...Object.keys(cfg)])) {
+        const t = (cfg[fk] && Array.isArray(cfg[fk].team) && cfg[fk].team.length) ? cfg[fk].team : (CRM_TEAM0[fk] || [])
+        if (t.some((k) => keys.has(k))) fks.add(fk)
+      }
+      if (!fks.size) return json({ rows: [], next: since, boss: false })
+      mine = (r) => { const co = String(r.co || ''), fk = co + (r.seg ? ':' + r.seg : ''); return fks.has(fk) || fks.has(co) || (r.to && keys.has(String(r.to))) }
+    }
     const { results } = await env.DB.prepare('SELECT data, srv FROM crm_state WHERE srv > ? ORDER BY srv LIMIT 400').bind(since).all()
-    const rows = results.map((r) => { try { return JSON.parse(r.data) } catch { return null } }).filter(Boolean)
-    return json({ rows, next: results.length ? results[results.length - 1].srv : since, boss: true })
+    let rows = results.map((r) => { try { return JSON.parse(r.data) } catch { return null } }).filter(Boolean)
+    if (mine) rows = rows.filter(mine)
+    // `more` tells the panel a full page was read, so it keeps reading even when filtering left fewer rows
+    return json({ rows, next: results.length ? results[results.length - 1].srv : since, boss, more: results.length >= 400 })
   })
 
   // 16 Dec (Darshan): remove test leads made while building the panel. Only Darshan / Nameera.

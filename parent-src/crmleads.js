@@ -23,10 +23,10 @@ function mlAdd(x){if(!Array.isArray(D.wa))D.wa=[];if(x.hidden){const n0=D.wa.len
  D.wa.unshift({id:nid('w'),metaId:x.id,co:x.co||'',n:x.n,ph:ph?ph.replace(/(\d{5})(\d{5})/,'$1 $2'):'',email:x.email||'',city:x.city||'',team,seg:x.seg||'',to:x.to&&P[x.to]?x.to:null,stg:'New lead',tags:[x.platform==='web'?'Website lead':'Meta lead'],lab:[],unread:1,
   at:d,created:d,ctm:tm,src:x.platform==='web'?'Website · '+(x.formName||'form'):x.platform==='ig'?'Instagram lead ad':'Facebook lead ad',campName:x.camp||'',adset:x.adset||'',ad:x.ad||'',plat:x.platform||'',organic:!!x.organic,page:x.page||'',form:x.formName||'',qa:x.qa||[],desc,
   log:[{at:d,t:(x.platform==='web'?'Lead from website form':'Lead from Meta form')+(x.camp?' · '+x.camp:'')}],ms:[{f:'note',by:'darshan',t:desc,at:tm,d}]});return true}
-async function mlPull(){if(ML.busy||!(typeof cmLive==='function'&&cmLive()))return;ML.busy=true;try{
- const r=await lapi('GET','/api/crm/leads?since='+encodeURIComponent(D.mlSince||''));let n=0,fr=0;
+async function mlPull(){if(ML.busy||!(typeof cmLive==='function'&&cmLive())||(typeof WAI!=='undefined'&&!WAI.ok))return;ML.busy=true;try{
+ let r,n=0,fr=0,last,pg=0;do{r=await lapi('GET','/api/crm/leads?since='+encodeURIComponent(D.mlSince||''));
  (r.leads||[]).forEach(x=>{if(mlAdd(x)){n++;if(x.seg==='fr')fr++}});
- const last=(r.leads||[]).map(x=>x.srv).sort().pop();if(last)D.mlSince=last;D.mlPoll=r.poll||{};
+ last=(r.leads||[]).map(x=>x.srv).sort().pop();if(last)D.mlSince=last;D.mlPoll=r.poll||{}}while((r.leads||[]).length>=500&&++pg<30);/* 29 Dec: catch up in one go, not 500 a minute */
  if(n){save();if(!document.querySelector('.sheet'))render();toast(`${n} new lead${n>1?'s':''}${fr?` · ${fr} franchisee`:''}`)}else if(last)save()}catch(x){}ML.busy=false}
 A.mlPullNow=async()=>{if(!cmLive())return toast('Log in to the server first');toast('Checking Meta for new leads…');try{const r=await lapi('POST','/api/crm/leads/pull');await mlPull();toast(r.added?`${r.added} new lead${r.added>1?'s':''} from Meta`:'No new leads from Meta');const e=(D.mlPoll.log||{}).err;if(e)toast('Meta said: '+e)}catch(x){toast('Could not check: '+x.message)}};
 /* "Fetch leads now" + last-check status on the Franchisee leads board (admins) */

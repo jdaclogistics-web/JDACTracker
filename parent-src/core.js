@@ -232,7 +232,19 @@ function seed(){
 }
 let D;try{D=JSON.parse(localStorage.getItem(KEY))}catch(e){}
 if(!D||!D.targets)D=seed();
-function save(){try{localStorage.setItem(KEY,JSON.stringify(D))}catch(e){}}
+/* 29 Dec (Darshan): CRM leads (D.wa, thousands of them) are kept in the browser's IndexedDB, not localStorage. localStorage holds
+   only ~5 MB: with 10,000+ leads every save failed silently, so after each reload the panel fell back to an old copy and the
+   lead counts jumped (1049 → 494 → 765 …) while leads were fetched again. Everything else stays in localStorage as before. */
+const WAI={ok:!(D&&D._waIdb),done:!!(D&&D._waIdb),db:null,t:0};
+function waDb(){return WAI.db||(WAI.db=new Promise((ok,no)=>{try{const r=indexedDB.open('jdac_state',1);r.onupgradeneeded=()=>r.result.createObjectStore('s');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)}catch(e){no(e)}}))}
+async function waPut(){if(!WAI.ok)return;try{const db=await waDb();await new Promise((ok,no)=>{const tx=db.transaction('s','readwrite'),st=tx.objectStore('s');st.put(D.wa||[],'wa');st.put(D.waTrash||[],'waTrash');tx.oncomplete=ok;tx.onerror=()=>no(tx.error);tx.onabort=()=>no(tx.error)});if(!WAI.done){WAI.done=true;save()}}catch(e){}}
+if(D&&D._waIdb&&window.indexedDB){D.wa=Array.isArray(D.wa)?D.wa:[];D.waTrash=Array.isArray(D.waTrash)?D.waTrash:[];
+ waDb().then(db=>new Promise(ok=>{const tx=db.transaction('s'),st=tx.objectStore('s'),a=st.get('wa'),b=st.get('waTrash');tx.oncomplete=()=>ok([a.result,b.result]);tx.onerror=()=>ok(null)})).then(r=>{if(!r)return;
+  const [wa,wt]=r,ids=new Set((wa||[]).map(c=>String(c.id)));D.wa=[...D.wa.filter(c=>!ids.has(String(c.id))),...(wa||[])];D.waTrash=[...(wt||[]),...D.waTrash];WAI.ok=true;try{render()}catch(e){}}).catch(()=>{})}
+function save(){if(!window.indexedDB||!D){try{localStorage.setItem(KEY,JSON.stringify(D))}catch(e){}return}
+ if(WAI.ok){clearTimeout(WAI.t);WAI.t=setTimeout(waPut,300)}
+ const wa=D.wa,wt=D.waTrash;if(WAI.done){D._waIdb=1;delete D.wa;delete D.waTrash}
+ try{localStorage.setItem(KEY,JSON.stringify(D))}catch(e){}finally{if(WAI.done){D.wa=wa;D.waTrash=wt}}}
 
 
 /* person filter: owner, working with, cc, or has a subtask */
