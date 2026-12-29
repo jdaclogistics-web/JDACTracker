@@ -4664,3 +4664,17 @@ export async function meetal29Dec(env, legacyPut, nowIso) {
   }
   return true
 }
+
+// 29 Dec (Darshan): attach the explainer presentation to the AI-CRM task
+export async function aiCrmDeck29Dec(env, legacyPut, nowIso) {
+  const r = await env.DB.prepare("SELECT legacy_id, data FROM legacy_records WHERE tbl = 'tasks' AND json_extract(data, '$.cid') = 'm29-ai-crm'").first()
+  if (!r) return false
+  const url = 'https://claude.ai/artifact/HeKY9YRWnBxyxm5F1tV5Qi'
+  const d = JSON.parse(r.data); if (String(d.notes || '').includes(url)) return true
+  d.notes = `📽 Presentation — read this first: ${url}\n(14 slides: who Darshan is today, what the AI needs access to, the 10-second lead flow, one timeline, WhatsApp 24-hour rule, clean stages/tags, AI dashboard, giving the AI orders in the CRM, the redesigned Performance Marketing tab, who does what, what is live.)\n\n` + String(d.notes || '')
+  const jp = d.jp || {}, log = Array.isArray(jp.log) ? jp.log : [], now = new Date(), ist = new Date(now.getTime() + 5.5 * 3600e3).toISOString()
+  log.push({ id: 'lb' + now.getTime(), ts: now.getTime(), d: ist.slice(0, 10), at: ist.slice(11, 16), by: 'darshan', k: 'ev', e: 'note', t: 'Presentation attached: ' + url })
+  d.jp = { ...jp, log }; d.updatedAt = nowIso()
+  await env.DB.prepare("UPDATE legacy_records SET data = ? WHERE tbl = 'tasks' AND legacy_id = ?").bind(JSON.stringify(d), r.legacy_id).run()
+  return true
+}

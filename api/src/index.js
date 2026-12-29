@@ -2159,6 +2159,7 @@ async function runMigrations(env) {
   if (!(await done('mig_acpl_28dec'))) { try { if (await acpl28Dec(env, legacyPut, nowIso)) { await mark('mig_acpl_28dec'); dropCache() } } catch (e) { console.error('acpl', e) } }
   if (!(await done('mig_meetal_29dec'))) { try { if (await meetal29Dec(env, legacyPut, nowIso)) { await mark('mig_meetal_29dec'); dropCache() } } catch (e) { console.error('meetal 29 dec', e?.message) } }
   if (!(await done('mig_aicrm_29dec'))) { try { if (await aiCrmManager29Dec(env, legacyPut, nowIso)) { await mark('mig_aicrm_29dec'); dropCache() } } catch (e) { console.error('aicrm', e) } }
+  if (!(await done('mig_aicrmdeck_29dec'))) { try { if (await aiCrmDeck29Dec(env, legacyPut, nowIso)) { await mark('mig_aicrmdeck_29dec'); dropCache() } } catch (e) { console.error('aicrmdeck', e) } }
   if (!(await done('mig_call_23dec'))) { try { if (await call23Dec(env, legacyPut, nowIso)) { await mark('mig_call_23dec'); dropCache() } } catch (e) { console.error('call 23 dec', e?.message) } }
   // 22 Dec (Darshan): pivot task — the profitability model (sheet) is built; attach it and add the next steps (live dashboard, targets via CSE)
   if (!(await done('mig_pivot_sheet_22dec'))) { try {
