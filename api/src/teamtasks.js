@@ -4641,3 +4641,26 @@ export async function aiCrmManager29Dec(env, legacyPut, nowIso) {
   for (let k = 0; k < steps.length; k++) await legacyPut(env, 'task_checklist', { taskId: id, title: steps[k], done: 0, pos: k, due: k === 0 ? '2026-12-29' : null, assignee_emp: da.id, createdAt: nowIso() })
   return true
 }
+
+// 29 Dec (Darshan): three tasks for Meetal in the Directors Team, all due today
+export async function meetal29Dec(env, legacyPut, nowIso) {
+  const DB = env.DB
+  if (await DB.prepare("SELECT 1 AS x FROM legacy_records WHERE tbl = 'tasks' AND json_extract(data, '$.cid') = 'm29-meetal-shirt'").first()) return true
+  const me = await DB.prepare("SELECT id, legacy_id FROM employees WHERE phone = '9137032085' OR lower(name) LIKE 'meetal%' OR lower(name) LIKE 'mital%' ORDER BY active DESC LIMIT 1").first()
+  const da = await DB.prepare("SELECT id, legacy_id FROM employees WHERE active = 1 AND (role = 'boss' OR name LIKE 'Darshan%') ORDER BY CASE WHEN role = 'boss' THEN 0 ELSE 1 END LIMIT 1").first()
+  const { results: pr } = await DB.prepare("SELECT data FROM legacy_records WHERE tbl = 'projects'").all()
+  const pj = pr.map((r) => JSON.parse(r.data)).find(isDirPj)
+  if (!me || !da || !pj) return false
+  const T = [
+    ['m29-meetal-shirt', 'Get the brown shirt bought for Darshan, in 2 different options', 'Darshan sir (29 Dec): make sure the brown shirt is bought for him, with 2 different options/variants as well.'],
+    ['m29-meetal-vu-tv', 'Call Vu customer care (or arrange someone) for the TV repair', 'Darshan sir (29 Dec): call Vu TV customer care, or arrange the repair through any other call, and get the TV repair done. Must be done today.'],
+    ['m29-meetal-rian', 'Call the brand manager for Rian: portfolio updates and how we proceed', 'Darshan sir (29 Dec): call the brand manager for Rian, ask for the updates on the portfolio and how we can proceed with it.'],
+  ]
+  for (const [cid, title, notes] of T) {
+    if (await DB.prepare("SELECT 1 AS x FROM legacy_records WHERE tbl = 'tasks' AND json_extract(data, '$.cid') = ?").bind(cid).first()) continue
+    await legacyPut(env, 'tasks', { title, status: 'To do', type: 'One-time', priority: 'High', start: '2026-12-29', due: '2026-12-29', notes,
+      projectId: pj.id, assigneeId: me.legacy_id ?? null, assignee_emp: me.id, cid,
+      jp: { by: 'darshan', cc: [], st: 'To do', tags: [], withEmp: [] }, createdAt: nowIso(), createdBy_name: 'Darshan Soni', createdBy_emp: da.id })
+  }
+  return true
+}
