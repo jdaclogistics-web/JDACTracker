@@ -453,4 +453,28 @@ console.log('Task brief + alerts')
   const p = (await call('GET', '/api/admin/app-versions', null, HR)).data.people.find((x) => x.id === id)
   ok(p.phone.model === 'vivo V2322' && p.receipts && p.trace.day === 'none' && p.trace.on === false, 'HR sees phone model, version and tracing state') }
 
+console.log('Business knowledge files')
+{ const up = async (q, text, tok, ct = 'text/plain') => { const r = await worker.fetch(new Request('https://api.test/api/kb?' + q, { method: 'POST', headers: { 'Content-Type': ct, Authorization: 'Bearer ' + tok }, body: text }), env); return { status: r.status, data: await r.json() } }
+  const a = await up('co=log&name=Terms.txt&cat=Terms%20%26%20conditions', 'Pickup is free in Pune. Insurance 2% of invoice value. Pay after pickup.', HR)
+  ok(a.status === 200 && a.data.file.read && a.data.file.cat === 'Terms & conditions', 'admin uploads a business file and the AI text is read from it')
+  const S = (await call('POST', '/api/login', { username: 'jdac-cse1', password: 'JDAC1234', device_id: 'kb-d' })).data.token
+  if (S) ok((await up('co=log&name=x.txt', 'x', S)).status === 403, 'staff cannot upload business files')
+  const L = await call('GET', '/api/kb?co=log', null, HR)
+  ok(L.status === 200 && L.data.files.length === 1 && L.data.canEdit, 'business files are listed per CRM')
+  const v2 = await up('co=log&name=Terms.txt&replace=' + a.data.file.id, 'Pickup is free in Pune and PCMC. Insurance 2%.', HR)
+  const L2 = await call('GET', '/api/kb?co=log', null, HR)
+  ok(v2.data.file.ver === 2 && L2.data.files.length === 1 && L2.data.files[0].id === v2.data.file.id, 'a new version replaces the old one')
+  const { kbContext, kbPrompt } = await import('../src/bizkb.js')
+  let k = await kbContext(env, 'log'); ok(/PCMC/.test(k.text) && !/Pay after pickup/.test(k.text), 'the AI reads only the latest version')
+  const id = v2.data.file.id
+  ok((await call('PATCH', '/api/kb/' + id, { send: true }, HR)).status === 200, 'mark a file as "can send to customers"')
+  const L3 = await call('GET', '/api/kb?co=log', null, HR), tk = L3.data.files[0].tok
+  const pubr = await worker.fetch(new Request('https://api.test/kb/' + tk), env)
+  ok(tk && pubr.status === 200 && /PCMC/.test(await pubr.text()), 'customers can open a "can send" file by its link')
+  k = await kbContext(env, 'log'); ok(k.send.length === 1 && /\[\[FILE:/.test(kbPrompt(k)), 'the AI knows which files it may send')
+  await call('PATCH', '/api/kb/' + id, { send: false }, HR)
+  ok((await worker.fetch(new Request('https://api.test/kb/' + tk), env)).status === 404, 'link stops when sharing is switched off')
+  ok((await call('POST', '/api/kb/' + id + '/delete', {}, HR)).status === 200 && (await call('GET', '/api/kb?co=log', null, HR)).data.files.length === 0, 'remove a business file')
+}
+
 console.log(`\nALL ${pass} CHECKS PASSED`)

@@ -1,6 +1,7 @@
 // 23 Dec (Darshan): one AI helper for CRM leads and Tasks — like Claude: type or speak, attach files,
 // it reads the lead / task and writes the quotation, mail, WhatsApp, reply, plan or summary.
 // Uses Claude when the server has a Claude API key (secret ANTHROPIC_API_KEY); otherwise Cloudflare Workers AI.
+import { kbContext, kbPrompt } from './bizkb.js'
 const LLM = '@cf/meta/llama-3.3-70b-instruct-fp8-fast'
 const VISION = '@cf/meta/llama-3.2-11b-vision-instruct'
 const STT = '@cf/openai/whisper-large-v3-turbo'
@@ -111,7 +112,7 @@ export async function aiAsk(env, b) {
   const F = await readFiles(env, files, claude)
   const hist = (Array.isArray(c.msgs) ? c.msgs : []).slice(-40).map((m) => `${clip(m.who, 40)}: ${clip(m.t, 500)}`).join('\n')
   const prev = (Array.isArray(b.chat) ? b.chat : []).slice(-10).map((m) => ({ role: m.r === 'ai' ? 'assistant' : 'user', content: clip(m.t, 2000) || '…' }))
-  const sys = sysFor(kind, c)
+  const sys = sysFor(kind, c) + (c.co ? kbPrompt(await kbContext(env, c.co, claude ? 30000 : 9000)) : '')
   const ctxMsg = kind === 'agent' ? 'This is a practice conversation. I am the customer; you are the agent. ' + (c.lead ? 'What the CRM knows about me: ' + clip(c.lead, 600) : '') : (kind === 'task' ? 'Comments and history of this task:\n' : 'Recent chat with this customer:\n') + (hist || '(nothing yet)')
   const userText = (ask || 'Please read the attached file(s) and tell me what to do.') + (F.text ? '\n\nAttached:\n' + F.text : '')
   if (claude) {

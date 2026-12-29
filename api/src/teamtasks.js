@@ -4678,3 +4678,36 @@ export async function aiCrmDeck29Dec(env, legacyPut, nowIso) {
   await env.DB.prepare("UPDATE legacy_records SET data = ? WHERE tbl = 'tasks' AND legacy_id = ?").bind(JSON.stringify(d), r.legacy_id).run()
   return true
 }
+
+// 29 Dec (Darshan, voice): AI-CRM task — add the team (Nameera, Nayan, Krisam, Om Parvate) and the new parts of the plan
+export async function aiCrmTeam29Dec(env, legacyPut, nowIso) {
+  const DB = env.DB
+  const r = await DB.prepare("SELECT legacy_id, data FROM legacy_records WHERE tbl = 'tasks' AND json_extract(data, '$.cid') = 'm29-ai-crm'").first()
+  if (!r) return false
+  const d = JSON.parse(r.data); if (d.jp && d.jp.teamAdded29) return true
+  const emp = (q) => DB.prepare('SELECT id, legacy_id, name FROM employees WHERE active = 1 AND name LIKE ? ORDER BY id LIMIT 1').bind(q).first()
+  const na = await emp('Nameera%') || await emp('Namira%'), ny = await emp('Nayan%'), kr = await emp('Krisam%') || await emp('Krisham%'), om = await emp('Om Parvate%') || await emp('Om P%')
+  const add = [na, ny, kr, om].filter(Boolean)
+  const jp = d.jp || {}, w = new Set((jp.withEmp || []).map(Number)); add.forEach((e) => w.add(e.id))
+  const log = Array.isArray(jp.log) ? jp.log : [], now = new Date(), ist = new Date(now.getTime() + 5.5 * 3600e3).toISOString()
+  log.push({ id: 'lb' + now.getTime(), ts: now.getTime(), d: ist.slice(0, 10), at: ist.slice(11, 16), by: 'darshan', k: 'ev', e: 'with', t: 'Added to the task: ' + add.map((e) => e.name.split(' ')[0]).join(', ') })
+  d.jp = { ...jp, withEmp: [...w], log, teamAdded29: true }
+  d.notes = String(d.notes || '').replace('(14 slides:', '(17 slides:') + `\n\nAdded 29 Dec (Darshan, voice):\n• One AI on calls + WhatsApp, connected to the jdac.in company CRM — gives status / tracking from the customer ID, hands anything else to a person.\n• Hand-over alert: when the AI transfers, the CSE is notified and the lead opens with the AI's summary.\n• Business knowledge per company (⚙ CRM → 📚 Business knowledge): upload terms, agreements, rate cards, policies, images; the AI reads them and sends "can send" files to customers. LIVE now.\n• CRM sub-panels like Orders → FMCG: JDAC Logistics with Sellers / Vendors / Franchisee as sub-teams on ONE number and ONE AI; the AI routes each call to the right sub-team; each sub-team sees only its own leads; All-companies view for Darshan.\n• Lead stages move automatically (AI) and by hand; every move is in the lead's history with who and when.`
+  d.updatedAt = nowIso()
+  await DB.prepare("UPDATE legacy_records SET data = ? WHERE tbl = 'tasks' AND legacy_id = ?").bind(JSON.stringify(d), r.legacy_id).run()
+  const da = await DB.prepare("SELECT id FROM employees WHERE active = 1 AND (role = 'boss' OR name LIKE 'Darshan%') LIMIT 1").first()
+  const steps = [
+    ['One AI on calls + WhatsApp, connected to the jdac.in CRM (status + tracking by customer ID)', ny],
+    ['Hand-over alert: CSE notified, lead opens with the AI summary', kr || ny],
+    ['Business knowledge: upload each company\'s terms, agreements, rate cards, policies, brochures (section is live)', na],
+    ['CRM sub-panels on one number: JDAC Logistics → Sellers · Vendors · Franchisee; AI routes calls to the right sub-team', ny],
+    ['AI moves lead stages + tags automatically; every move in the history (who, when)', kr || ny],
+    ['Redesigned Performance Marketing tab + suggestions inbox from the CRM AI', om],
+    ['Team walk-through of the presentation, then daily review', na],
+  ]
+  const { results: C } = await DB.prepare("SELECT COUNT(*) AS n FROM legacy_records WHERE tbl = 'task_checklist' AND CAST(json_extract(data, '$.taskId') AS TEXT) = ?").bind(String(r.legacy_id)).all()
+  let pos = (C[0] && C[0].n) || 6
+  for (const [t, e] of steps) await legacyPut(env, 'task_checklist', { taskId: r.legacy_id, title: t, done: 0, pos: pos++, due: null, assignee_emp: (e || da || {}).id ?? null, createdAt: nowIso() })
+  for (const e of add) await pushNewTask(env, { title: d.title, due: d.due, assignee_emp: e.id, id: 'm29-ai-crm' }, 'Darshan sir')
+  return true
+}

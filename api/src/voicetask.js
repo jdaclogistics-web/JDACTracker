@@ -1,3 +1,4 @@
+import { kbContext, kbPrompt } from './bizkb.js'
 // Voice → task. Audio (base64) is turned into text with Whisper, then an LLM fills the task fields.
 // Uses Cloudflare Workers AI (binding AI). Nothing is stored here; the panel shows the result and the person confirms.
 const STT = '@cf/openai/whisper-large-v3-turbo'
@@ -74,7 +75,8 @@ Use only numbers that appear in the chat or the user's request. If a rate, pinco
 You see the customer's full history across every channel (WhatsApp, email, AI sales agent calls, AI receptionist calls, telecaller / CSE calls, notes). Use all of it.
 When asked to ANALYSE: reply with short headed lines — What they want · Where we stand · Interest (hot / warm / cold, one reason) · Objections · What each channel shows (only the channels used) · Next best step (what, which channel, when).
 Keep answers short and ready to copy. No explanations around the draft unless asked.`
-  const messages = [{ role: 'system', content: sys }, { role: 'user', content: (H && H.length ? 'Full history with this customer, every channel, oldest first:\n' : 'Recent chat with this customer:\n') + (hist || '(no messages yet)') }, { role: 'assistant', content: 'Understood.' }, ...prev, { role: 'user', content: ask }]
+  const kb = L.co ? kbPrompt(await kbContext(env, L.co, 9000)) : ''
+  const messages = [{ role: 'system', content: sys + kb }, { role: 'user', content: (H && H.length ? 'Full history with this customer, every channel, oldest first:\n' : 'Recent chat with this customer:\n') + (hist || '(no messages yet)') }, { role: 'assistant', content: 'Understood.' }, ...prev, { role: 'user', content: ask }]
   let r
   try { r = await env.AI.run(LLM, { messages, max_tokens: 900, temperature: 0.3 }) }
   catch (e) { try { r = await env.AI.run('@cf/meta/llama-3.1-8b-instruct', { messages, max_tokens: 900, temperature: 0.3 }) } catch (e2) { throw Object.assign(new Error('AI failed: ' + String(e?.message || e).slice(0, 160)), { status: 502 }) } }
