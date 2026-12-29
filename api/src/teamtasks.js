@@ -4619,3 +4619,25 @@ export async function acpl28Dec(env, legacyPut, nowIso) {
   for (let k = 0; k < steps.length; k++) await legacyPut(env, 'task_checklist', { taskId: id, title: steps[k], done: 0, pos: k, due: '2026-12-29', assignee_emp: da.id, createdAt: nowIso() })
   return true
 }
+
+// 29 Dec (Darshan): priority — an AI "CRM manager" for each CRM with full access: stages, tags, summaries, calls + WhatsApp aligned, lead potential
+export async function aiCrmManager29Dec(env, legacyPut, nowIso) {
+  const DB = env.DB
+  if (await DB.prepare("SELECT 1 AS x FROM legacy_records WHERE tbl = 'tasks' AND json_extract(data, '$.cid') = 'm29-ai-crm'").first()) return true
+  const da = await DB.prepare("SELECT id, legacy_id FROM employees WHERE active = 1 AND (role = 'boss' OR name LIKE 'Darshan%') ORDER BY CASE WHEN role = 'boss' THEN 0 ELSE 1 END LIMIT 1").first()
+  if (!da) return false
+  const id = await legacyPut(env, 'tasks', { title: 'AI with full access to each CRM: keeps stages, tags and summaries right, lines up calls + WhatsApp, shows lead potential', status: 'To do', type: 'One-time', priority: 'Urgent', start: '2026-12-29', due: '2026-12-29',
+    notes: 'Darshan sir (29 Dec) — priority. Work out how the AI gets full access to every CRM and knows everything going on: which customer wants what, what each person said, where we are lacking.\n• It keeps every lead in the right stage and with the right tags, and writes the summaries.\n• It lines up the calls (AI sales agent + our CRM team) and the WhatsApp for each lead.\n• WhatsApp: inside the 24-hour window it uses quick messages; outside the window it uses an approved template.\n• The CRM team keeps working in the same CRM at the same time; the AI sees all of it.\n• Goal: know the real potential of the leads we are getting.\nToday: start the WhatsApp API onboarding, and start on how the AI can do this.',
+    assigneeId: da.legacy_id ?? null, assignee_emp: da.id, cid: 'm29-ai-crm', tags: [{ n: 'AI', c: '#7C3AED' }, { n: 'Priority', c: '#D92D20' }],
+    jp: { co: 'log', by: 'darshan', o: 'darshan', cc: [], st: 'To do', tags: ['AI', 'Priority'], withEmp: [] }, createdAt: nowIso(), createdBy_name: 'Darshan Soni' })
+  const steps = [
+    'Today: start the WhatsApp Business API onboarding',
+    'Decide what the AI can read and change in each CRM (leads, stages, tags, notes, calls, WhatsApp, email)',
+    'AI keeps lead stages and tags correct and writes a summary after every call / chat',
+    'AI lines up calls (AI sales agent + CRM team) and WhatsApp per lead — quick messages inside 24 h, templates outside',
+    'Daily AI report per CRM: lead potential (hot / warm / cold), what customers want, where the team is lacking',
+    'Test on one CRM with the team, then roll out to every CRM',
+  ]
+  for (let k = 0; k < steps.length; k++) await legacyPut(env, 'task_checklist', { taskId: id, title: steps[k], done: 0, pos: k, due: k === 0 ? '2026-12-29' : null, assignee_emp: da.id, createdAt: nowIso() })
+  return true
+}
