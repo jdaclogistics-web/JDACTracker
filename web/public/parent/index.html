@@ -907,7 +907,7 @@ html.in-frame #vbar{display:none!important}
 <body>
 <div id="app"></div>
 <script>
-const PANEL_BUILD='20261229120400';
+const PANEL_BUILD='20261229120747';
 
 'use strict';
 /* =================== helpers =================== */
@@ -10374,7 +10374,8 @@ function crmAuto(){if(CRM_BUSY||!Array.isArray(D.wa))return;CRM_BUSY=1;let ch=0;
   const r2=(cfg.cols||{})[col];if(r2&&+r2.days>0&&!c._rem&&c.colAt&&c.colAt<=addD(TODAY,-(+r2.days))&&c.to&&P[c.to]){c._rem=1;ch=1;const lbl=(cols.find(x=>x[0]===col)||[])[1]||col;
    D.tasks.push({id:nid('k'),t:`Follow up: ${c.n}`,desc:`${c.n} has been in “${lbl}” for ${r2.days}+ days. Move it forward or mark it lost.`,o:c.to,by:CRM_ADM[0],co:fk.split(':')[0],due:TODAY,pri:'Normal',type:'One-time',tags:['CRM','Reminder'],st:'To do',lead:c.id});waLog(c,'Reminder task for '+nmF(c.to))}
  });if(first){D.crmAutoInit=1;ch=1}if(ch)save()}catch(x){console.warn('crmAuto',x)}CRM_BUSY=0}
-const _rCRM=render;render=function(){try{crmAuto()}catch(x){}return _rCRM.apply(this,arguments)};
+/* 29 Dec: was run on every redraw (loops all leads) — now at most every 20 s, after the redraw */
+let _caT=0;const _rCRM=render;render=function(){const o=_rCRM.apply(this,arguments);if(Date.now()-_caT>20000){_caT=Date.now();setTimeout(()=>{try{crmAuto()}catch(x){}},400)}return o};
 /* people a lead was handed to (e.g. Mohin for pickups) see it in their CRM too */
 {const _cl=cmList;cmList=function(){const L=_cl.apply(this,arguments);if(isAdm())return L;const ids=new Set(L.map(c=>c.id)),co=cmCo();
  return L.concat(D.wa.filter(c=>c.hand===S.me&&!ids.has(c.id)&&(CM_CO.find(x=>x[0]===co)||[,,[]])[2].includes(c.team)))}}
@@ -21707,4 +21708,18 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 .kbs{display:flex;align-items:center;gap:4px;font-size:12px;color:#344054;white-space:nowrap}.kbs input{width:15px!important;height:15px!important;min-height:0!important;margin:0!important;padding:0!important}
 .kbx .lnk{font-size:12px}.kbx .lnk.bad{color:#B42318}@media(max-width:640px){.kbr{flex-wrap:wrap}.kbx{max-width:100%;justify-content:flex-start;width:100%}}
 </style>`);
+/* 29 Dec (Darshan): "the tracker scrolls slowly". While you scroll, background redraws (CRM sync every 8 s, new leads,
+   task refresh) used to rebuild the whole page mid-scroll (~130 ms each) — that is the stutter. Now any redraw that was not
+   caused by your own tap / key waits until 0.8 s after you stop scrolling. Blur effects on sticky bars (repainted on every
+   scroll frame, heavy on phones) are switched off; the pop-up backdrop keeps its blur. */
+{let lastScroll=0,lastAct=0,t=0,pending=0;
+ addEventListener('scroll',()=>{lastScroll=Date.now()},{capture:true,passive:true});
+ addEventListener('wheel',()=>{lastScroll=Date.now()},{capture:true,passive:true});
+ addEventListener('touchmove',()=>{lastScroll=Date.now()},{capture:true,passive:true});
+ ['pointerdown','keydown','click','input','change'].forEach(ev=>addEventListener(ev,()=>{lastAct=Date.now()},{capture:true,passive:true}));
+ const _r=render;
+ const flush=()=>{t=0;if(!pending)return;if(Date.now()-lastScroll<800){t=setTimeout(flush,400);return}pending=0;_r()};
+ render=function(){const busy=Date.now()-lastScroll<800,mine=lastAct>lastScroll-50&&Date.now()-lastAct<1500;
+  if(busy&&!mine){pending=1;if(!t)t=setTimeout(flush,500);return}pending=0;return _r.apply(this,arguments)};
+ document.head.insertAdjacentHTML('beforeend',`<style>body *:not(#ov):not(.ov):not(.sheet-bg){-webkit-backdrop-filter:none!important;backdrop-filter:none!important}</style>`)}
 </script></body></html>

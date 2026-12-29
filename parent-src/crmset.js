@@ -37,7 +37,8 @@ function crmAuto(){if(CRM_BUSY||!Array.isArray(D.wa))return;CRM_BUSY=1;let ch=0;
   const r2=(cfg.cols||{})[col];if(r2&&+r2.days>0&&!c._rem&&c.colAt&&c.colAt<=addD(TODAY,-(+r2.days))&&c.to&&P[c.to]){c._rem=1;ch=1;const lbl=(cols.find(x=>x[0]===col)||[])[1]||col;
    D.tasks.push({id:nid('k'),t:`Follow up: ${c.n}`,desc:`${c.n} has been in “${lbl}” for ${r2.days}+ days. Move it forward or mark it lost.`,o:c.to,by:CRM_ADM[0],co:fk.split(':')[0],due:TODAY,pri:'Normal',type:'One-time',tags:['CRM','Reminder'],st:'To do',lead:c.id});waLog(c,'Reminder task for '+nmF(c.to))}
  });if(first){D.crmAutoInit=1;ch=1}if(ch)save()}catch(x){console.warn('crmAuto',x)}CRM_BUSY=0}
-const _rCRM=render;render=function(){try{crmAuto()}catch(x){}return _rCRM.apply(this,arguments)};
+/* 29 Dec: was run on every redraw (loops all leads) — now at most every 20 s, after the redraw */
+let _caT=0;const _rCRM=render;render=function(){const o=_rCRM.apply(this,arguments);if(Date.now()-_caT>20000){_caT=Date.now();setTimeout(()=>{try{crmAuto()}catch(x){}},400)}return o};
 /* people a lead was handed to (e.g. Mohin for pickups) see it in their CRM too */
 {const _cl=cmList;cmList=function(){const L=_cl.apply(this,arguments);if(isAdm())return L;const ids=new Set(L.map(c=>c.id)),co=cmCo();
  return L.concat(D.wa.filter(c=>c.hand===S.me&&!ids.has(c.id)&&(CM_CO.find(x=>x[0]===co)||[,,[]])[2].includes(c.team)))}}
