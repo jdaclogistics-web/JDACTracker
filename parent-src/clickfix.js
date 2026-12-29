@@ -1247,3 +1247,57 @@ document.head.insertAdjacentHTML('beforeend',`<style>
   if(o.includes('<button class="cmdm'))return o.replace('<button class="cmdm',chip+'<button class="cmdm');return o}catch(x){return o}};
  A.cmToday=()=>{S.cmDt=(S.cmDt||{}).k==='today'?{k:'all'}:{k:'today'};try{saveS()}catch(x){}render()};
  document.head.insertAdjacentHTML('beforeend',`<style>.cmtd{display:inline-flex!important;flex-direction:row!important;align-items:center;gap:4px;text-transform:none!important;border:1px solid #BFD3FF;background:#EEF4FF;color:#1B2A6B;border-radius:99px;padding:5px 12px;font:600 12.5px Inter,sans-serif;cursor:pointer;white-space:nowrap;margin-right:6px;transition:background .15s,box-shadow .15s}.cmtd b{color:#2F6BE0;margin-left:2px}.cmtd:hover{background:#E0EBFF}.cmtd.on{background:#2F6BE0;color:#fff;border-color:#2F6BE0;box-shadow:0 4px 12px -4px rgba(47,107,224,.6)}.cmtd.on b{color:#fff}</style>`)}
+/* 29 Dec (Darshan): HR Consultancy — candidates go to Employees, real companies stay in Company.
+   Each HR lead is read from its form name, campaign/ad and form answers: job-seeker words (experience, qualification,
+   salary, notice period, resume, "looking for job"…) → Employees; company words (company name, staff needed, requirement,
+   manpower, GST…) → Company. A lead that gives no clue stays and gets a "❓ Company or candidate?" tag. A lead moved by
+   hand is never moved again. Repeated leads (same Meta form entry, or same number in the same list) show once — nothing
+   is deleted, the extra copy is only hidden from the board and list. */
+{const JS=/experience|exp\.?\s*(in|yrs|years)|qualification|education|degree|graduat|salary|ctc|notice\s*period|resume|\bcv\b|fresher|job\s*(role|profile|title|type|seeker|search|you|prefer)|looking\s*for\s*(a\s*)?(job|work)|position\s*(you|applying)|apply(ing)?\s*for|candidate|current\s*(job|company|designation|location)|preferred\s*(job|location|role)|\bage\b|gender|skills?/gi,
+  CL=/company\s*name|business\s*name|organi[sz]ation|firm\s*name|\bgst|how\s*many\s*(employees|staff|people|candidates|positions|openings)|no\.?\s*of\s*(employees|staff|positions|openings)|requirement|manpower|vacanc|staff\s*(needed|required)|hiring\s*(need|for\s*your)|recruit(ment)?\s*(service|partner|agency)|industry|employer/gi;
+ const txt=c=>[c.form,c.campName,c.adset,c.ad,...(c.qa||[]).map(x=>Array.isArray(x)?x.join(' '):String(x))].filter(Boolean).join(' \n ');
+ const kind=c=>{const t=txt(c);if(!t)return null;const j=(t.match(JS)||[]).length,k=(t.match(CL)||[]).length;return j>k?'js':k>j?'cl':null};
+ window.hrLeadKind=kind;
+ const isHr=c=>c&&(c.co==='hr'||String(c.team||'').toLowerCase()==='hr');
+ const run=()=>{if(!Array.isArray(D.wa)||(typeof WAI!=='undefined'&&!WAI.ok))return;let ch=0;
+  for(const c of D.wa){if(!isHr(c)||c.segHand||c.hrSorted)continue;const cur=c.seg||'';if(cur&&cur!=='cl'&&cur!=='js')continue;const k=kind(c);
+   if(k==='js'&&cur!=='js'){c.seg='js';c.hrSorted=1;try{waLog(c,'Moved to HR Consultancy · Employees (form answers are a job seeker’s)')}catch(x){}ch=1}
+   else if(k==='cl'&&!cur){c.seg='cl';c.hrSorted=1;ch=1}}
+  if(ch)save()};
+ setTimeout(run,5000);setInterval(run,60000);
+ const _mv=window.cmSegMove;if(_mv){window.cmSegMove=function(id){const c=(D.wa||[]).find(x=>String(x.id)===String(id));if(c)c.segHand=1;return _mv.apply(this,arguments)};A.cmSegMv=e=>window.cmSegMove(e.dataset.id)}
+ /* show each lead once */
+ const score=c=>(c.ms||[]).length+(c.log||[]).length+(c.stg&&c.stg!=='New lead'?50:0);
+ const _cl=cmList;cmList=function(){const L=_cl.apply(this,arguments);if(!Array.isArray(L)||L.length<2)return L;const best=new Map(),kOf=c=>{const p=String(c.ph||'').replace(/\D/g,'').slice(-10);return [c.metaId?'m:'+c.metaId:null,p.length===10?'p:'+(c.co||c.team||'')+':'+(c.seg||'')+':'+p:null].filter(Boolean)};
+  const grp=new Map();L.forEach(c=>{kOf(c).forEach(k=>{const o=grp.get(k);if(!o||score(c)>score(o)||(score(c)===score(o)&&String(c.id)<String(o.id)))grp.set(k,c)})});
+  return L.filter(c=>kOf(c).every(k=>grp.get(k)===c))};
+ const tag=c=>isHr(c)&&(c.seg||'cl')==='cl'&&!c.segHand&&!kind(c)?`<span class="hrq" title="No company or job details in this lead — call or open it to check, then move it if it is a candidate">❓ Company or candidate?</span>`:'';
+ const paint=()=>{if(S.v!=='crm')return;document.querySelectorAll('#main .cmc2[data-cid]:not([data-hq])').forEach(el=>{el.dataset.hq=1;const c=(D.wa||[]).find(x=>String(x.id)===el.dataset.cid);const t=c&&tag(c);if(t){const top=el.querySelector('.cmt2');top?top.insertAdjacentHTML('afterend',t):el.insertAdjacentHTML('afterbegin',t)}})};
+ {const _r=render;render=function(){const o=_r.apply(this,arguments);try{paint()}catch(x){}return o}}
+ document.head.insertAdjacentHTML('beforeend',`<style>.cmc2 .hrq,.hrq{display:block!important;width:max-content;max-width:100%;white-space:nowrap;align-self:flex-start;margin:6px 0 2px!important;font:700 10.5px Inter,sans-serif;color:#9A3412;background:#FFF7ED;border:1px solid #FDBA74;border-radius:99px;padding:2px 8px}</style>`)}
+/* 29 Dec (Darshan): CRMs → Connections → Facebook & Instagram lead ads: a company with two CRMs (HR Consultancy · Company /
+   · Employees, Logistics · Sellers / · Vendors) gets one "Lead form IDs" box per CRM. They are saved separately and sent to
+   the server, which puts every lead from a listed form into that CRM only. Leads already in the tracker follow too. */
+{const m=CMH_CONN.find(x=>x.k==='meta');if(m){const base=m.f.filter(f=>f[0]!=='forms'),one=m.f.find(f=>f[0]==='forms');
+ const segN=(co,k)=>(typeof SEG_NM!=='undefined'&&SEG_NM[co]&&SEG_NM[co][k]?SEG_NM[co][k][0]:k);
+ const segsOf=co=>{const L=co&&typeof cmSegs==='function'&&cmSegs(co);return L&&L.length>1?L:null};
+ Object.defineProperty(m,'f',{configurable:true,get(){const L=segsOf(S.cmhK);return L?[...base,...L.map(([k])=>['forms_'+k,'Lead form IDs → '+segN(S.cmhK,k),'txt','Form IDs, comma separated — leads from these forms go only to '+segN(S.cmhK,k).split(' · ').pop()])]:[...base,one]}});
+ const _sv=A.cmhConnSave;A.cmhConnSave=async e=>{const co=e.dataset.k,L=e.dataset.t==='meta'&&segsOf(co);
+  if(L){const v=cmhConn(co,'meta'),all=L.map(([k])=>{const el=document.getElementById('cf_forms_'+k);return [k,el?el.value.split(/[\s,;]+/).filter(Boolean):[]]});
+   const seen={};for(const [k,ids] of all)for(const id of ids){if(seen[id]&&seen[id]!==k)return toast(`Form ${id} is in both boxes — keep it in one CRM only`);seen[id]=k}
+   await _sv(e);if(cmLive()){try{await lapi('POST','/api/cm/keys',{co,type:'meta',secrets:Object.fromEntries(all.map(([k,ids])=>['forms_'+k,ids.join(',')]))});toast('Saved · each form now feeds its own CRM')}catch(x){toast('Form IDs not saved on the server: '+x.message)}}
+   reroute(co);return}
+  return _sv(e)};
+ /* leads already here: move them to the CRM their form belongs to (not if someone moved the lead by hand) */
+ const reroute=co=>{const v=((D.cmConn||{})[co]||{}).meta||{},L=segsOf(co);if(!L)return;const map={};L.forEach(([k])=>String(v['forms_'+k]||'').split(/[\s,;]+/).filter(Boolean).forEach(id=>map[id]=k));if(!Object.keys(map).length)return;let ch=0;
+  (D.wa||[]).forEach(c=>{if(c.co!==co||c.segHand||!c.metaForm)return;const k=map[c.metaForm];if(k&&(c.seg||'')!==k){c.seg=k;c.hrSorted=1;try{waLog(c,'Moved to '+segN(co,k)+' (its Meta form belongs to this CRM)')}catch(x){}ch=1}});if(ch)save()};
+ setTimeout(()=>Object.keys(D.cmConn||{}).forEach(reroute),6000);setInterval(()=>Object.keys(D.cmConn||{}).forEach(reroute),120000)}}
+/* 29 Dec (Darshan): the "Drop here to move to …" strip sometimes stayed on screen after a drag (and followed to Tasks).
+   It now always goes away when the drag ends, on any drop, on Esc, on leaving the CRM, and when nothing is being dragged. */
+{let dragging=0;const clear=()=>document.querySelectorAll('.cmsegdrop').forEach(x=>x.remove());
+ document.addEventListener('dragstart',()=>{dragging=1},true);
+ ['dragend','drop'].forEach(t=>document.addEventListener(t,()=>{dragging=0;setTimeout(clear,30)},true));
+ ['pointerup','mouseup','touchend','blur','visibilitychange'].forEach(t=>(t==='blur'?window:document).addEventListener(t,()=>setTimeout(()=>{if(!dragging)clear()},120),true));
+ document.addEventListener('keydown',e=>{if(e.key==='Escape'){dragging=0;clear()}});
+ const _r=render;render=function(){const o=_r.apply(this,arguments);try{if(S.v!=='crm'||!dragging)clear()}catch(x){}return o};
+ setInterval(()=>{if(!dragging&&document.querySelector('.cmsegdrop'))clear()},2000)}

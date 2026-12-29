@@ -64,6 +64,18 @@ async function store(env, row) {
   const old = await env.DB.prepare('SELECT data FROM legacy_records WHERE tbl = ? AND legacy_id = ?').bind(TBL, row.id).first()
   if (old) return false
   row.srv = nowIso()
+  // 29 Dec (Darshan): a company with two CRMs (HR Consultancy · Company / · Employees) lists each CRM's Meta form IDs in
+  // CRMs → Connections → Facebook & Instagram lead ads; a lead from a listed form goes only to that CRM.
+  if (row.form && row.platform !== 'web') {
+    try {
+      const k = await env.DB.prepare("SELECT data FROM legacy_records WHERE tbl = 'cm_keys' AND legacy_id = ?").bind(row.co + ':meta').first()
+      const sx = k ? (JSON.parse(k.data).s || {}) : {}
+      for (const [key, v] of Object.entries(sx)) {
+        const m = /^forms_([a-z]{1,6})$/.exec(key)
+        if (m && String(v).split(/[\s,;]+/).filter(Boolean).includes(String(row.form))) { row.seg = m[1]; break }
+      }
+    } catch (e) { console.error('form route', e?.message) }
+  }
   try { const a = await assignLead(env, row); if (a) { row.to = a.k; row.toEmp = a.e.id } } catch (e) { console.error('lead assign', e?.message) }
   await env.DB.prepare('INSERT INTO legacy_records (tbl, legacy_id, data) VALUES (?, ?, ?)').bind(TBL, row.id, JSON.stringify(row)).run()
   await notifyLead(env, row)
