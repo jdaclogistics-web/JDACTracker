@@ -907,7 +907,7 @@ html.in-frame #vbar{display:none!important}
 <body>
 <div id="app"></div>
 <script>
-const PANEL_BUILD='20261229120807';
+const PANEL_BUILD='20261230113533';
 
 'use strict';
 /* =================== helpers =================== */
@@ -3896,7 +3896,7 @@ function lvOlder(ms,get){setTimeout(()=>{Promise.all(ms.map(m=>get(m).catch(()=>
 async function lvLoad(){LV.busy=true;LV.err='';render();try{
  const me=LV.me,adm=['boss','hr','developer'].includes(me.role),mons=[0,1,2].map(i=>{const d=new Date(TODAY+'T12:00:00');d.setDate(1);d.setMonth(d.getMonth()-i);return d.toISOString().slice(0,7)});
  if(adm){const [em,td,lr,...rp]=await Promise.all([lapi('GET','/api/admin/employees'),lapi('GET','/api/admin/today'),lapi('GET','/api/admin/leaves'),lapi('GET','/api/admin/report?month='+mons[0])]);
-  em.employees.forEach(lvKey);const E=em.employees.filter(e=>!['developer','boss'].includes(e.role)).map(lvEmp);D.emp=E;D.attx=D.attx||{};
+  em.employees.forEach(lvKey);const E=em.employees.filter(e=>!['developer','boss'].includes(e.role)).map(lvEmp);D.emp=E;window.LV_ALL=em.employees.map(e=>Object.assign(lvEmp(e),{role:e.role}));D.attx=D.attx||{};
   rp.forEach(r=>lvFill(E,r.month,r.sessions,r.marks,r.leaves));lvOlder(mons.slice(1),m=>lapi('GET','/api/admin/report?month='+m).then(r=>lvFill(D.emp,r.month,r.sessions,r.marks,r.leaves)));
   D.att=td.rows.map(r=>{const e=E.find(x=>x.rid===r.emp.id);if(!e)return null;const s=r.session;const st=r.status==='leave'?'Leave':r.status==='off'?'Week off':r.status==='marked'?({Present:'In','Half Day':'In',Absent:'Not in',Leave:'Leave','Week Off':'Week off'}[r.mark.status]||'Not in'):s?(r.late?'Late':'In'):'Not in';
    return {k:e.k,in:s?istHM(s.start_at):(r.status==='marked'&&r.mark&&/^(Present|Half Day)$/.test(r.mark.status)?'10:00':''),out:s&&s.end_at?istHM(s.end_at):'',st,gps:r.last?(r.status==='no_signal'?'No signal '+r.last_min+' min':'Live · '+(r.last_min!=null?r.last_min+' min ago':'')):(s?(e.city||''):''),rid:r.emp.id,sid:s?s.id:null,ph:s&&s.start_photo||'',ph2:s&&s.end_photo||'',la:s&&s.start_lat,lo:s&&s.start_lng,la2:s&&s.end_lat,lo2:s&&s.end_lng}}).filter(Boolean);
@@ -5872,12 +5872,12 @@ document.addEventListener('input',e=>{if(e.target.id==='lgq'){S.lgQ=e.target.val
 const lcPh=e=>String(e.ph||'').replace(/\D/g,'').slice(-10);
 const lcPw=e=>(S.lcPw||{})[e.id]||lcPh(e)||'—';
 const lcMsg=e=>`JDAC Team App login\n\nName: ${e.n}\nUser ID: ${e.id}\nPassword: ${lcPw(e)}\n\nOpen on computer: ${LG_URL}\nPhone app: ${LG_APK}`;
-function pLogin(){if(!['darshan','nameera'].includes(S.me))return empty('Only Darshan and Nameera can see login credentials');const q=(S.lcQ||'').toLowerCase(),L=D.emp.filter(e=>e.st==='Active'&&(!q||(e.n+' '+e.id+' '+e.ph).toLowerCase().includes(q))).sort((a,b)=>String(a.id).localeCompare(String(b.id)));
+function pLogin(){if(!['darshan','nameera'].includes(S.me))return empty('Only Darshan and Nameera can see login credentials');const q=(S.lcQ||'').toLowerCase(),M=(q?(e=>(e.n+' '+e.id+' '+e.ph).toLowerCase().includes(q)):(()=>1)),ALL=(window.LV_ALL&&LV_ALL.length?LV_ALL:D.emp),L=ALL.filter(e=>e.st==='Active'&&M(e)).sort((a,b)=>String(a.id).localeCompare(String(b.id))),L2=ALL.filter(e=>e.st==='Inactive'&&M(e)).sort((a,b)=>String(a.id).localeCompare(String(b.id)));/* 30 Dec (Darshan): show everyone — also staff with the developer/boss role, and a separate list of logins that are switched off */
  return `<div class="row" style="gap:8px;margin-bottom:10px"><div class="sfq" style="background:#fff;border:1px solid var(--line);min-width:260px">${sfi('search',15)}<label class="sr" for="lcq">Search</label><input id="lcq" value="${h(S.lcQ||'')}" placeholder="Search name, ID or phone"></div><span class="sp"></span><button class="btn sm sec" data-a="lcAll">${ic('dl')}Copy all</button></div>
  <div class="xsheet"><table><thead><tr><th class="stk">Employee</th><th>User ID</th><th>Password</th><th>Share</th><th>Change</th></tr></thead><tbody>${L.map(e=>`<tr><td class="stk"><b>${h(e.n)}</b><span>${h(e.desig||'')}</span></td><td><code class="jwid">${h(e.id)}</code></td><td><code class="jwid">${h(lcPw(e))}</code>${(S.lcPw||{})[e.id]?' <span class="xs" style="color:#1F9D55">new</span>':' <span class="xs mut">mobile no.</span>'}</td>
-  <td><div class="row nw" style="gap:6px"><button class="btn sm sec" data-a="lcCopy" data-id="${e.id}">Copy</button>${lcPh(e)?`<button class="btn sm sec" data-a="lcWa" data-id="${e.id}">WhatsApp</button>`:''}</div></td><td><button class="btn sm sec" data-a="lcSet" data-id="${e.id}">Change password</button></td></tr>`).join('')}</tbody></table></div>
+  <td><div class="row nw" style="gap:6px"><button class="btn sm sec" data-a="lcCopy" data-id="${e.id}">Copy</button>${lcPh(e)?`<button class="btn sm sec" data-a="lcWa" data-id="${e.id}">WhatsApp</button>`:''}</div></td><td><button class="btn sm sec" data-a="lcSet" data-id="${e.id}">Change password</button></td></tr>`).join('')}${L2.length?`<tr><td colspan="5" style="background:#FFF7ED;color:#9A3412;font-weight:700">Login switched off · ${L2.length} — these staff cannot sign in right now</td></tr>`+L2.map(e=>`<tr style="opacity:.7"><td class="stk"><b>${h(e.n)}</b><span>${h(e.desig||'')} · login off</span></td><td><code class="jwid">${h(e.id)}</code></td><td><code class="jwid">${h(lcPw(e))}</code></td><td></td><td><button class="btn sm sec" data-a="lcSet" data-id="${e.id}">Change password</button></td></tr>`).join(''):''}</tbody></table></div>
  <p class="xs mut" style="margin-top:8px">Staff can't change their own password — only Darshan and Nameera can, from here.</p>`}
-const lcE=id=>D.emp.find(e=>e.id===id);
+const lcE=id=>D.emp.find(e=>e.id===id)||(window.LV_ALL||[]).find(e=>e.id===id);
 A.lcCopy=async e=>{const x=lcE(e.dataset.id);try{await navigator.clipboard.writeText(lcMsg(x));toast('Copied · '+x.n)}catch(err){sheet(`<h2>Copy login</h2><textarea rows="9" style="width:100%">${h(lcMsg(x))}</textarea>`)}};
 A.lcAll=async()=>{const t=D.emp.filter(e=>e.st==='Active').map(e=>`${e.n} — User ID: ${e.id} · Password: ${lcPw(e)}`).join('\n');try{await navigator.clipboard.writeText('JDAC Team App logins\n'+LG_URL+'\n\n'+t);toast('All logins copied')}catch(err){sheet(`<h2>All logins</h2><textarea rows="14" style="width:100%">${h(t)}</textarea>`)}};
 A.lcWa=e=>{const x=lcE(e.dataset.id);window.open('https://wa.me/91'+lcPh(x)+'?text='+encodeURIComponent(lcMsg(x)),'_blank')};
