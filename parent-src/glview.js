@@ -158,3 +158,12 @@ const GL_SWAP=true;const glSwap=()=>GL_SWAP&&crlOk();
 const _tabsSW=tabsFor;tabsFor=function(who){let T=_tabsSW(who);if(!glSwap())return T;
  const i=T.findIndex(x=>x[0]==='crlt');if(i<0)return T;T=T.filter(x=>x[0]!=='crl').map(x=>x[0]==='crlt'?['crlt','Creative Library',x[2]]:x);return T};
 const _renderSW=render;render=function(){if(glSwap()&&S.v==='crl'&&!S.glOld)S.v='crlt';return _renderSW.apply(this,arguments)};
+
+/* (31 Dec) ＋ New folder — creates an empty folder inside the folder that is open. */
+A.glNf=()=>{const cur=glCur();if(!cur.id||cur.id==='★')return toast('Open a folder first');
+ sheet(`<h2>New folder</h2><p class="xs mut">Inside <b>${h(cur.n)}</b></p><label class="sr" for="glnfn">Folder name</label><input id="glnfn" placeholder="Folder name" maxlength="120" style="width:100%;margin:8px 0 14px"><div class="row glpvb"><button class="btn" data-a="glNfGo">Create</button><button class="btn sec" data-a="closeM">Cancel</button></div>`);
+ setTimeout(()=>{const i=document.getElementById('glnfn');if(i){i.focus();i.addEventListener('keydown',e=>{if(e.key==='Enter')A.glNfGo()})}},50)};
+A.glNfGo=async()=>{const i=document.getElementById('glnfn'),n=((i&&i.value)||'').trim(),cur=glCur();if(!n)return toast('Type a folder name');
+ if(((GL.sub[cur.id]||{}).list||[]).some(x=>x.n.toLowerCase()===n.toLowerCase()))return toast('A folder with this name is already here');
+ try{await gdApi('files?supportsAllDrives=true&fields=id',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:n,mimeType:FOLDER,parents:[cur.id]})});
+  delete GL.sub[cur.id];closeM();toast('Folder created ✓');await glSubs(cur.id);render()}catch(e){toast(e.message)}};
