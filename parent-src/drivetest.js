@@ -45,7 +45,9 @@ async function gdApi(path,opt={},again){if(!gdOn()&&!(await gdEnsure()))throw ne
  const r=await fetch('https://www.googleapis.com/drive/v3/'+path,{...opt,headers:{Authorization:'Bearer '+GD.tok,...(opt.headers||{})}});
  if(r.status===401){GD.tok=null;if(!again)return gdApi(path,opt,true);throw new Error('Google Drive access was refused — Darshan sir may need to connect again.')}
  const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error((j.error&&j.error.message)||('Google Drive error '+r.status));return j}
-const GDF='nextPageToken,files(id,name,mimeType,size,modifiedTime,createdTime,thumbnailLink,iconLink,webViewLink,webContentLink,parents)';
+/* (31 Dec) video quality from Google Drive: 4K = short side 2160 or more */
+const gdRes=x=>{const v=x&&x.videoMediaMetadata;if(!v||!v.width||!v.height)return '';const m=Math.min(v.width,v.height);return ' · '+v.width+'×'+v.height+' '+(m>=2160?'4K ✓':m>=1440?'2K':m>=1080?'Full HD (not 4K)':m>=720?'HD (not 4K)':'low (not 4K)')};
+const GDF='nextPageToken,files(id,name,mimeType,size,modifiedTime,createdTime,videoMediaMetadata(width,height),thumbnailLink,iconLink,webViewLink,webContentLink,parents)';
 async function gdList(q){let out=[],pt='';do{const j=await gdApi('files?'+new URLSearchParams({q,fields:GDF,pageSize:'1000',orderBy:'folder,name',supportsAllDrives:'true',includeItemsFromAllDrives:'true',...(pt?{pageToken:pt}:{})}));out=out.concat(j.files||[]);pt=j.nextPageToken||''}while(pt);return out}
 async function gdOpen(id,keep){S.gdMax=0;GD.busy='Loading files…';GD.err='';if(!keep)GD.q='';render();
  try{GD.items=await gdList(`'${id}' in parents and trashed=false`)}catch(e){GD.err=e.message;GD.items=GD.items||[]}GD.busy='';render()}
@@ -174,7 +176,7 @@ function glView(on){
  const r2=cur.id&&cur.id!=='★'?(GL.sub[cur.id]&&GL.sub[cur.id].busy?`<div class="xs mut" style="margin-top:8px">Loading folders in ${h(cur.n)}…</div>`:kids.length?glFolders(cur,kids):''):'';
  const r3=chips(GLK.map(([k,n])=>[k,n]),S.glK||'','glK');
  const L=e?e.files:[];
- const tile=x=>`<button class="crt" data-a="glPv" data-id="${x.id}" aria-label="${h(x.name)}"><div class="im gli">${x.thumbnailLink?`<img src="${h(x.thumbnailLink)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">`:''}<span class="glk">${GDI[x.kind]||GDI.file}</span>${x.kind==='video'?`<em>${ic('play')}</em>`:''}</div><div class="bd"><b>${h(x.name)}</b><small>${x.modifiedTime?new Date(x.modifiedTime).toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'}):''}${x.size?' · '+gdSize(+x.size):''}</small></div></button>`;
+ const tile=x=>`<button class="crt" data-a="glPv" data-id="${x.id}" aria-label="${h(x.name)}"><div class="im gli">${x.thumbnailLink?`<img src="${h(x.thumbnailLink)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">`:''}<span class="glk">${GDI[x.kind]||GDI.file}</span>${x.kind==='video'?`<em>${ic('play')}</em>`:''}</div><div class="bd"><b>${h(x.name)}</b><small>${x.modifiedTime?new Date(x.modifiedTime).toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'}):''}${x.size?' · '+gdSize(+x.size):''}${gdRes(x)}</small></div></button>`;
  const where=q?'Search results for “'+h(q)+'” in the company folders':cur.id==='★'?'Shortcuts added from Google Drive':cur.id?'Files in '+h(cur.n)+(kids.length?' (open a folder above to see its files)':''):'Files';
  const foot=!e||e.busy?`<div id="glmore" class="glld"><i></i>Loading files…</div>`:e.err?`<div class="gderr" style="margin-top:10px">⚠ ${h(e.err)} <button class="lnk" data-a="glRe">Try again</button></div>`:e.done?(L.length?`<div class="xs mut" style="text-align:center;margin-top:12px">All ${L.length} file${L.length===1?'':'s'} shown</div>`:''):`<div id="glmore" class="glld"><button class="btn sec" data-a="glMore">Load more</button></div>`;
  const none=e&&e.done&&!L.length?`<div style="grid-column:1/-1">${empty('No files here',q?'Nothing matches “'+h(q)+'”':kids.length?'This folder only has folders. Open one above.':'This folder is empty. Use “Add creatives”.')}</div>`:'';
@@ -193,7 +195,7 @@ A.glMore=()=>glPage();
 A.glRe=()=>{const cur=glCur();delete GL.c[glKey()];delete GL.sub[cur.id||'root'];render()};
 A.glPv=e=>{const id=e.dataset.id;let x=null;Object.values(GL.c).some(c=>(x=c.files.find(r=>r.id===id)));if(!x)return;const big=x.thumbnailLink?x.thumbnailLink.replace(/=s\d+$/,'=s1600'):'';
  const dl=x.webContentLink||('https://drive.google.com/uc?export=download&id='+x.id);
- sheet(`<h2 style="word-break:break-word">${h(x.name)}</h2><p class="xs mut">${x.size?gdSize(+x.size):''}${x.modifiedTime?' · '+fmt(x.modifiedTime.slice(0,10)):''}</p>
+ sheet(`<h2 style="word-break:break-word">${h(x.name)}</h2><p class="xs mut">${x.size?gdSize(+x.size):''}${x.modifiedTime?' · '+fmt(x.modifiedTime.slice(0,10)):''}${gdRes(x)}</p>
  ${big?`<img src="${h(big)}" alt="" referrerpolicy="no-referrer" style="width:100%;max-height:60vh;object-fit:contain;border-radius:12px;background:#F1F5F9;margin:8px 0">`:`<div class="note" style="text-align:center;font-size:40px;margin:8px 0">${GDI[x.kind]||GDI.file}</div>`}
  <div class="row glpvb"><a class="btn" href="${h(x.webViewLink||'#')}" target="_blank" rel="noopener">Open in Drive</a><a class="btn sec" href="${h(dl)}" target="_blank" rel="noopener">Download</a><button class="btn sec" data-a="gdCopy" data-u="${h(x.webViewLink||'')}">Copy link</button></div>
  <p class="xs mut" style="margin-top:10px">This opens the file in Google Drive. Nothing is copied to the tracker.</p>`)};
