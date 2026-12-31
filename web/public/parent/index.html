@@ -907,7 +907,7 @@ html.in-frame #vbar{display:none!important}
 <body>
 <div id="app"></div>
 <script>
-const PANEL_BUILD='20261231093552';
+const PANEL_BUILD='20261231094154';
 
 'use strict';
 /* =================== helpers =================== */
@@ -13570,16 +13570,20 @@ function glBar(){const v=glVw(),z=glSz();
 function glPeek(id){if(GLV.pv[id]||!gdOn())return;GLV.pv[id]={busy:true,files:[],n:0};GLV.q.push(id);glPeekRun()}
 function glPeekRun(){while(GLV.run<4&&GLV.q.length){const id=GLV.q.shift();GLV.run++;
  gdApi('files?'+new URLSearchParams({q:`'${id}' in parents and trashed=false`,fields:'nextPageToken,files(id,name,mimeType,thumbnailLink)',pageSize:'100',orderBy:'folder,name',supportsAllDrives:'true',includeItemsFromAllDrives:'true'}))
- .then(j=>{const F=j.files||[];GLV.pv[id]={files:F.filter(x=>x.mimeType!==FOLDER),dirs:F.filter(x=>x.mimeType===FOLDER).length,more:!!j.nextPageToken}})
+ .then(async j=>{const F=j.files||[],D=F.filter(x=>x.mimeType===FOLDER),P={files:F.filter(x=>x.mimeType!==FOLDER),dirs:D.length,more:!!j.nextPageToken};
+  /* a folder that only holds folders (e.g. Classic PNG + Liquor PNG): look one level down for the cover and the count */
+  if(!P.files.length&&D.length){const R=await Promise.all(D.slice(0,6).map(d=>gdApi('files?'+new URLSearchParams({q:`'${d.id}' in parents and trashed=false and mimeType!='${FOLDER}'`,fields:'nextPageToken,files(id,name,mimeType,thumbnailLink)',pageSize:'100',orderBy:'name',supportsAllDrives:'true',includeItemsFromAllDrives:'true'})).then(r=>({n:d.name,files:r.files||[],more:!!r.nextPageToken})).catch(()=>({n:d.name,files:[]}))));
+   P.subs=R;P.in=R.reduce((a,r)=>a+r.files.length,0);P.inMore=R.some(r=>r.more)||D.length>6;const C=[];for(let i=0;i<4&&C.length<4;i++)R.forEach(r=>{const T=r.files.filter(x=>x.thumbnailLink);if(T[i]&&C.length<4)C.push(T[i])});P.cover=C}
+  GLV.pv[id]=P})
  .catch(x=>{GLV.pv[id]={files:[],dirs:0,err:x.message}})
  .finally(()=>{GLV.run--;glPeekRun();clearTimeout(GLV.t);GLV.t=setTimeout(()=>{if(S.v==='crlt')render()},150)})}}
-const glCnt=p=>!p||p.busy?'Loading…':p.err?'Could not load':[(p.files.length||!p.dirs)?p.files.length+(p.more?'+':'')+' file'+(p.files.length===1?'':'s'):'',p.dirs?p.dirs+' folder'+(p.dirs===1?'':'s'):''].filter(Boolean).join(' · ');
+const glCnt=p=>!p||p.busy?'Loading…':p.err?'Could not load':[(p.files.length||!p.dirs)?p.files.length+(p.more?'+':'')+' file'+(p.files.length===1?'':'s'):'',p.dirs?p.dirs+' folder'+(p.dirs===1?'':'s'):'',p.subs?p.in+(p.inMore?'+':'')+' file'+(p.in===1?'':'s')+' inside':''].filter(Boolean).join(' · ');
 const glShort=n=>String(n).replace(/\.[a-z0-9]{2,5}$/i,'').replace(/^Packaging - /,'').split(' - ').pop();
 function glFolders(cur,kids){kids.forEach(f=>glPeek(f.id));const v=glVw(),z=glSz(),px=z==='l'?400:220;
  const head=`<div class="xs mut" style="margin:10px 0 6px">Folders in ${h(cur.n)} · ${kids.length}</div>`;
  if(v==='list')return head+`<div class="gllf">${kids.map(f=>{const p=GLV.pv[f.id],N=p&&p.files?p.files.map(x=>glShort(x.name)):[];
-  return `<button class="gllr" data-a="glIn" data-t="${f.id}"><span class="gllt"><b>📁 ${h(f.n)}</b><small>${glCnt(p)}</small></span><span class="glln">${N.length?h(N.slice(0,14).join(' · '))+(N.length>14||(p&&p.more)?' …':''):p&&!p.busy&&p.dirs?'Open to see the folders inside':''}</span></button>`}).join('')}</div>`;
- return head+`<div class="crg glz${z} glfg">${kids.map(f=>{const p=GLV.pv[f.id],T=p&&p.files?p.files.filter(x=>x.thumbnailLink).slice(0,4):[];
+  return `<button class="gllr" data-a="glIn" data-t="${f.id}"><span class="gllt"><b>📁 ${h(f.n)}</b><small>${glCnt(p)}</small></span><span class="glln">${N.length?h(N.slice(0,14).join(' · '))+(N.length>14||(p&&p.more)?' …':''):p&&p.subs?h(p.subs.map(r=>'📁 '+r.n.trim()+' ('+r.files.length+(r.more?'+':'')+')').join(' · ')):''}</span></button>`}).join('')}</div>`;
+ return head+`<div class="crg glz${z} glfg">${kids.map(f=>{const p=GLV.pv[f.id],T=p&&p.cover&&p.cover.length?p.cover:p&&p.files?p.files.filter(x=>x.thumbnailLink).slice(0,4):[];
   return `<button class="crt glfc" data-a="glIn" data-t="${f.id}" aria-label="Open folder ${h(f.n)}"><div class="im gli glcv n${T.length}">${T.length?T.map(x=>`<img src="${h(x.thumbnailLink.replace(/=s\d+$/,'=s'+px))}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.style.visibility='hidden'">`).join(''):'<span class="glk">📁</span>'}</div><div class="bd"><b title="${h(f.n)}">📁 ${h(f.n)}</b><small>${glCnt(p)}</small></div></button>`}).join('')}</div>`}
 function glFiles(L,tile,none){const v=glVw(),z=glSz();
  if(v==='list')return `<div class="gllf">${L.map(x=>`<button class="gllr glfr" data-a="glPv" data-id="${x.id}"><span class="glth">${x.thumbnailLink?`<img src="${h(x.thumbnailLink)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">`:(GDI[x.kind]||GDI.file)}</span><span class="gllt"><b>${h(x.name)}</b><small>${x.modifiedTime?new Date(x.modifiedTime).toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'}):''}${x.size?' · '+gdSize(+x.size):''}</small></span></button>`).join('')}${none}</div>`;
