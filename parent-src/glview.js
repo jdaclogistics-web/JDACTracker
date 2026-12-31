@@ -150,3 +150,11 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 .gsho{flex:1 1 150px;border:1.5px solid #E2E8F0;background:#fff;border-radius:12px;padding:10px 12px;text-align:left;cursor:pointer;font:inherit;display:flex;flex-direction:column;gap:2px}.gsho b{font-size:14.5px;color:#0F172A}.gsho small{font-size:12px;color:#64748B}.gsho.on{border-color:#24408E;background:#EEF2FF}
 .gshd{border:1.5px solid #E2E8F0;background:#fff;border-radius:999px;padding:8px 14px;font:600 13px Inter;color:#334155;cursor:pointer}.gshd.on{border-color:#24408E;background:#24408E;color:#fff}.gshd.on input::placeholder{color:#C7D2FE}
 </style>`);
+
+/* (31 Dec) SWAP — TEST SITE. For the logins in CRL_WHO the menu entry "Creative Library" now opens the new Drive
+   library. The original Creative Library (studio.js, V.crl) is NOT changed: it is kept as the backup and hidden
+   from their menu. Everyone else still gets the original. To switch back: set GL_SWAP=false (one word). */
+const GL_SWAP=true;const glSwap=()=>GL_SWAP&&crlOk();
+const _tabsSW=tabsFor;tabsFor=function(who){let T=_tabsSW(who);if(!glSwap())return T;
+ const i=T.findIndex(x=>x[0]==='crlt');if(i<0)return T;T=T.filter(x=>x[0]!=='crl').map(x=>x[0]==='crlt'?['crlt','Creative Library',x[2]]:x);return T};
+const _renderSW=render;render=function(){if(glSwap()&&S.v==='crl'&&!S.glOld)S.v='crlt';return _renderSW.apply(this,arguments)};
