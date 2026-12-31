@@ -191,7 +191,7 @@ A.glPv=e=>{const id=e.dataset.id;let x=null;Object.values(GL.c).some(c=>(x=c.fil
  const dl=x.webContentLink||('https://drive.google.com/uc?export=download&id='+x.id);
  sheet(`<h2 style="word-break:break-word">${h(x.name)}</h2><p class="xs mut">${x.size?gdSize(+x.size):''}${x.modifiedTime?' · '+fmt(x.modifiedTime.slice(0,10)):''}</p>
  ${big?`<img src="${h(big)}" alt="" referrerpolicy="no-referrer" style="width:100%;max-height:60vh;object-fit:contain;border-radius:12px;background:#F1F5F9;margin:8px 0">`:`<div class="note" style="text-align:center;font-size:40px;margin:8px 0">${GDI[x.kind]||GDI.file}</div>`}
- <div class="row" style="gap:8px;flex-wrap:wrap"><a class="btn" href="${h(x.webViewLink||'#')}" target="_blank" rel="noopener">Open in Drive</a><a class="btn sec" href="${h(dl)}" target="_blank" rel="noopener">Download</a><button class="btn sec" data-a="gdCopy" data-u="${h(x.webViewLink||'')}">Copy link</button></div>
+ <div class="row glpvb"><a class="btn" href="${h(x.webViewLink||'#')}" target="_blank" rel="noopener">Open in Drive</a><a class="btn sec" href="${h(dl)}" target="_blank" rel="noopener">Download</a><button class="btn sec" data-a="gdCopy" data-u="${h(x.webViewLink||'')}">Copy link</button></div>
  <p class="xs mut" style="margin-top:10px">This opens the file in Google Drive. Nothing is copied to the tracker.</p>`)};
 let glT0=null;
 document.addEventListener('input',e=>{if(e.target.id!=='glq')return;clearTimeout(glT0);const v=e.target.value;glT0=setTimeout(()=>{S.glQ=v;const p=(document.getElementById('glq')||{}).selectionStart;render();const i=document.getElementById('glq');if(i){i.focus();try{i.setSelectionRange(p,p)}catch(x){}}},600)});

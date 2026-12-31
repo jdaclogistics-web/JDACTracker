@@ -33,6 +33,7 @@ function glFiles(L,tile,none){const v=glVw(),z=glSz();
  const big=z==='l'?s=>s.replace(/(<img src="[^"]*?)=s\d+"/,'$1=s400"'):s=>s;
  return `<div class="crg glz${z}">${L.map(x=>big(tile(x))).join('')}${none}</div>`}
 document.head.insertAdjacentHTML('beforeend',`<style>
+.sheet .glpvb{display:flex;gap:8px;flex-wrap:wrap;align-items:stretch}.sheet .glpvb .btn{flex:1 1 0;min-width:120px;display:inline-flex!important;align-items:center;justify-content:center;text-align:center;margin:0!important;min-height:46px;height:46px;padding:0 12px;box-sizing:border-box;text-decoration:none;line-height:1.2;font:inherit;font-weight:700;font-size:15px}
 .glvb{display:inline-flex;border:1px solid #D6DEEA;border-radius:10px;overflow:hidden;background:#fff;flex:none}.glvb button{border:0;background:none;padding:7px 12px;font:600 12.5px Inter;color:#24408E;cursor:pointer;white-space:nowrap}.glvb button+button{border-left:1px solid #D6DEEA}.glvb button.on{background:#24408E;color:#fff}.glvz button{padding:7px 11px;min-width:34px}
 .crg.glzs{grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px}.crg.glzm{grid-template-columns:repeat(auto-fill,minmax(170px,1fr))}.crg.glzl{grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:14px}
 .crg.glzs .crt .bd{padding:6px 8px}.crg.glzs .crt .bd b{font-size:12px}.crg.glzs .crt .bd small{font-size:10.5px}
