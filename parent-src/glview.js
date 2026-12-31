@@ -1,0 +1,40 @@
+/* Creative Library (TEST) — List / Grid switch with S · M · L size, and folders shown with what is inside
+   (Darshan, 31 Dec 2026). Grid: every folder is a card with a cover made of its first 4 pictures + file count.
+   List: every folder is a row with the names of its files. The choice is remembered on this device.
+   To go back to the old look, remove the three gl* calls in glView (drivetest.js) and this file from build.sh. */
+const GLV={pv:{},q:[],run:0};
+const glVw=()=>{try{return localStorage.getItem('jdac_glv')||'grid'}catch(e){return 'grid'}};
+const glSz=()=>{try{return localStorage.getItem('jdac_glz')||'m'}catch(e){return 'm'}};
+A.glVw=e=>{try{localStorage.setItem('jdac_glv',e.dataset.t)}catch(x){}render()};
+A.glSz=e=>{try{localStorage.setItem('jdac_glz',e.dataset.t)}catch(x){}render()};
+function glBar(){const v=glVw(),z=glSz();
+ return `<div class="glvb" role="group" aria-label="View"><button class="${v==='list'?'on':''}" data-a="glVw" data-t="list" aria-pressed="${v==='list'}" title="List view">☰ List</button><button class="${v==='grid'?'on':''}" data-a="glVw" data-t="grid" aria-pressed="${v==='grid'}" title="Grid view">▦ Grid</button></div>${v==='grid'?`<div class="glvb glvz" role="group" aria-label="Thumbnail size">${[['s','S','Small'],['m','M','Medium'],['l','L','Large']].map(([k,n,t])=>`<button class="${z===k?'on':''}" data-a="glSz" data-t="${k}" aria-pressed="${z===k}" title="${t} thumbnails">${n}</button>`).join('')}</div>`:''}`}
+/* what is inside a folder: first 100 items, loaded 4 folders at a time, kept in memory */
+function glPeek(id){if(GLV.pv[id]||!gdOn())return;GLV.pv[id]={busy:true,files:[],n:0};GLV.q.push(id);glPeekRun()}
+function glPeekRun(){while(GLV.run<4&&GLV.q.length){const id=GLV.q.shift();GLV.run++;
+ gdApi('files?'+new URLSearchParams({q:`'${id}' in parents and trashed=false`,fields:'nextPageToken,files(id,name,mimeType,thumbnailLink)',pageSize:'100',orderBy:'folder,name',supportsAllDrives:'true',includeItemsFromAllDrives:'true'}))
+ .then(j=>{const F=j.files||[];GLV.pv[id]={files:F.filter(x=>x.mimeType!==FOLDER),dirs:F.filter(x=>x.mimeType===FOLDER).length,more:!!j.nextPageToken}})
+ .catch(x=>{GLV.pv[id]={files:[],dirs:0,err:x.message}})
+ .finally(()=>{GLV.run--;glPeekRun();clearTimeout(GLV.t);GLV.t=setTimeout(()=>{if(S.v==='crlt')render()},150)})}}
+const glCnt=p=>!p||p.busy?'Loading…':p.err?'Could not load':[(p.files.length||!p.dirs)?p.files.length+(p.more?'+':'')+' file'+(p.files.length===1?'':'s'):'',p.dirs?p.dirs+' folder'+(p.dirs===1?'':'s'):''].filter(Boolean).join(' · ');
+const glShort=n=>String(n).replace(/\.[a-z0-9]{2,5}$/i,'').replace(/^Packaging - /,'').split(' - ').pop();
+function glFolders(cur,kids){kids.forEach(f=>glPeek(f.id));const v=glVw(),z=glSz(),px=z==='l'?400:220;
+ const head=`<div class="xs mut" style="margin:10px 0 6px">Folders in ${h(cur.n)} · ${kids.length}</div>`;
+ if(v==='list')return head+`<div class="gllf">${kids.map(f=>{const p=GLV.pv[f.id],N=p&&p.files?p.files.map(x=>glShort(x.name)):[];
+  return `<button class="gllr" data-a="glIn" data-t="${f.id}"><span class="gllt"><b>📁 ${h(f.n)}</b><small>${glCnt(p)}</small></span><span class="glln">${N.length?h(N.slice(0,14).join(' · '))+(N.length>14||(p&&p.more)?' …':''):p&&!p.busy&&p.dirs?'Open to see the folders inside':''}</span></button>`}).join('')}</div>`;
+ return head+`<div class="crg glz${z} glfg">${kids.map(f=>{const p=GLV.pv[f.id],T=p&&p.files?p.files.filter(x=>x.thumbnailLink).slice(0,4):[];
+  return `<button class="crt glfc" data-a="glIn" data-t="${f.id}" aria-label="Open folder ${h(f.n)}"><div class="im gli glcv n${T.length}">${T.length?T.map(x=>`<img src="${h(x.thumbnailLink.replace(/=s\d+$/,'=s'+px))}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.style.visibility='hidden'">`).join(''):'<span class="glk">📁</span>'}</div><div class="bd"><b title="${h(f.n)}">📁 ${h(f.n)}</b><small>${glCnt(p)}</small></div></button>`}).join('')}</div>`}
+function glFiles(L,tile,none){const v=glVw(),z=glSz();
+ if(v==='list')return `<div class="gllf">${L.map(x=>`<button class="gllr glfr" data-a="glPv" data-id="${x.id}"><span class="glth">${x.thumbnailLink?`<img src="${h(x.thumbnailLink)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">`:(GDI[x.kind]||GDI.file)}</span><span class="gllt"><b>${h(x.name)}</b><small>${x.modifiedTime?new Date(x.modifiedTime).toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'}):''}${x.size?' · '+gdSize(+x.size):''}</small></span></button>`).join('')}${none}</div>`;
+ const big=z==='l'?s=>s.replace(/(<img src="[^"]*?)=s\d+"/,'$1=s400"'):s=>s;
+ return `<div class="crg glz${z}">${L.map(x=>big(tile(x))).join('')}${none}</div>`}
+document.head.insertAdjacentHTML('beforeend',`<style>
+.glvb{display:inline-flex;border:1px solid #D6DEEA;border-radius:10px;overflow:hidden;background:#fff;flex:none}.glvb button{border:0;background:none;padding:7px 12px;font:600 12.5px Inter;color:#24408E;cursor:pointer;white-space:nowrap}.glvb button+button{border-left:1px solid #D6DEEA}.glvb button.on{background:#24408E;color:#fff}.glvz button{padding:7px 11px;min-width:34px}
+.crg.glzs{grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px}.crg.glzm{grid-template-columns:repeat(auto-fill,minmax(170px,1fr))}.crg.glzl{grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:14px}
+.crg.glzs .crt .bd{padding:6px 8px}.crg.glzs .crt .bd b{font-size:12px}.crg.glzs .crt .bd small{font-size:10.5px}
+html.mob #main[data-v="crl"] .crg.glzs,html.mob #main[data-v="crlt"] .crg.glzs{grid-template-columns:repeat(4,1fr);gap:6px}html.mob #main[data-v="crl"] .crg.glzm,html.mob #main[data-v="crlt"] .crg.glzm{grid-template-columns:repeat(3,1fr);gap:8px}html.mob #main[data-v="crl"] .crg.glzl,html.mob #main[data-v="crlt"] .crg.glzl{grid-template-columns:repeat(2,1fr);gap:10px}
+.glfg{margin-bottom:6px}.glcv{display:grid!important;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:2px;align-items:stretch!important}.glcv img{position:static!important;width:100%;height:100%;min-height:0;object-fit:cover}.glcv.n1{grid-template-columns:1fr;grid-template-rows:1fr}.glcv.n2{grid-template-rows:1fr}.glcv.n3 img:first-child{grid-row:1/3}.glfc .bd b{color:#24408E}
+.gllf{display:grid;gap:6px;margin-bottom:8px}.gllr{display:grid;grid-template-columns:minmax(200px,300px) minmax(0,1fr);gap:4px 14px;align-items:center;width:100%;text-align:left;border:1px solid var(--line);background:#fff;border-radius:10px;padding:9px 12px;font:inherit;cursor:pointer}.gllr:hover{background:#F8FAFC}.gllt{min-width:0}.gllt b{display:block;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.gllt small{display:block;font-size:11.5px;color:var(--mut)}.glln{font-size:12.5px;color:#475569;line-height:1.45}
+.gllr.glfr{grid-template-columns:44px minmax(0,1fr)}.glth{width:44px;height:44px;border-radius:8px;background:#F1F5F9;overflow:hidden;display:grid;place-items:center;font-size:20px}.glth img{width:100%;height:100%;object-fit:cover}
+@media(max-width:820px){.gllr{grid-template-columns:1fr}.gllr.glfr{grid-template-columns:44px minmax(0,1fr)}}
+</style>`);

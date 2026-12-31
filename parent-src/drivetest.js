@@ -167,7 +167,7 @@ function glView(on){
  const kids=cur.id&&cur.id!=='★'?((GL.sub[cur.id]||{}).list||[]):[];
  const r1=chips([...(SC.length?[['★','⭐ Shortcuts ('+SC.length+')']]:[]),...CO.map(f=>[f.id,f.n])],P[1]?P[1].id:'','glT');
  const crumbs=P.length>2?`<div class="glcr">${P.map((p,i)=>i===P.length-1?`<b>${h(p.n)}</b>`:`<button class="lnk" data-a="glCr" data-i="${i}">${h(p.n)}</button><span class="mut"> › </span>`).join('')}</div>`:'';
- const r2=cur.id&&cur.id!=='★'?(GL.sub[cur.id]&&GL.sub[cur.id].busy?`<div class="xs mut" style="margin-top:8px">Loading folders in ${h(cur.n)}…</div>`:kids.length?`<div class="xs mut" style="margin:10px 0 4px">Folders in ${h(cur.n)} · ${kids.length}</div>${chips(kids.map(f=>[f.id,'📁 '+f.n]),'','glIn')}`:''):'';
+ const r2=cur.id&&cur.id!=='★'?(GL.sub[cur.id]&&GL.sub[cur.id].busy?`<div class="xs mut" style="margin-top:8px">Loading folders in ${h(cur.n)}…</div>`:kids.length?glFolders(cur,kids):''):'';
  const r3=chips(GLK.map(([k,n])=>[k,n]),S.glK||'','glK');
  const L=e?e.files:[];
  const tile=x=>`<button class="crt" data-a="glPv" data-id="${x.id}" aria-label="${h(x.name)}"><div class="im gli">${x.thumbnailLink?`<img src="${h(x.thumbnailLink)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">`:''}<span class="glk">${GDI[x.kind]||GDI.file}</span>${x.kind==='video'?`<em>${ic('play')}</em>`:''}</div><div class="bd"><b>${h(x.name)}</b><small>${x.modifiedTime?new Date(x.modifiedTime).toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'}):''}${x.size?' · '+gdSize(+x.size):''}</small></div></button>`;
@@ -177,8 +177,8 @@ function glView(on){
  return `<div class="gldz" data-gldrop="1"><div class="gldh">${cur.id==='★'?'Open a company folder to upload files':'Drop files or folders to upload into <b>'+h(cur.n)+'</b>'}</div><div class="row" style="gap:8px;margin:0 0 10px"><div class="search" style="flex:1;min-width:220px;margin:0"><span aria-hidden="true">${ic('search')}</span><label class="sr" for="glq">Search the Drive library</label><input id="glq" value="${h(S.glQ||'')}" placeholder="Search file name in the company folders, press Enter…"></div><label class="btn" style="cursor:pointer">${ic('up')}Add creatives<input type="file" multiple data-ch="glUp" hidden></label><label class="btn sec" style="cursor:pointer" title="Upload a whole folder">📁 Add folder<input type="file" webkitdirectory multiple data-ch="glUpD" hidden></label><button class="btn sec" data-a="glRe" title="Reload this folder">⟳</button></div>
  <div class="gltg" role="group" aria-label="Quick search tags">${GL_TAGS.map(t=>`<button class="${q.toLowerCase()===t.toLowerCase()?'on':''}" data-a="glTag" data-t="${h(t)}">#${h(t)}</button>`).join('')}</div>
  <div class="glw">${r1}</div>${crumbs}<div class="glw">${r2}</div>
- <div class="row" style="margin:10px 0 12px;gap:8px">${r3}<span class="sp"></span><span class="xs mut">${where}${L.length?' · '+L.length+(e&&!e.done?'+':''):''}</span></div>
- <div class="crg">${L.map(tile).join('')}${none}</div>${foot}</div>`}
+ <div class="row" style="margin:10px 0 12px;gap:8px">${r3}<span class="sp"></span>${glBar()}<span class="xs mut">${where}${L.length?' · '+L.length+(e&&!e.done?'+':''):''}</span></div>
+ ${glFiles(L,tile,none)}${foot}</div>`}
 const glGo=P=>{S.glP=P;S.glQ='';const i=document.getElementById('glq');if(i)i.value='';render()};
 A.glT=e=>{const id=e.dataset.t;if(id==='★'&&glSc().length)return glGo([{id:'',n:'Company'},{id:'★',n:'Shortcuts'}]);const f=glCo().find(x=>x.id===id);if(!f)return;glGo([{id:'',n:'Company'},{id,n:f.n}])};
 A.glIn=e=>{const id=e.dataset.t,cur=glCur(),f=((GL.sub[cur.id]||{}).list||[]).find(x=>x.id===id);glGo([...glPath(),{id,n:f?f.n:'Folder'}])};
