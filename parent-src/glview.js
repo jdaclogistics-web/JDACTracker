@@ -7,8 +7,8 @@ const glVw=()=>{try{return localStorage.getItem('jdac_glv')||'grid'}catch(e){ret
 const glSz=()=>{try{return localStorage.getItem('jdac_glz')||'m'}catch(e){return 'm'}};
 A.glVw=e=>{try{localStorage.setItem('jdac_glv',e.dataset.t)}catch(x){}render()};
 A.glSz=e=>{try{localStorage.setItem('jdac_glz',e.dataset.t)}catch(x){}render()};
-function glBar(){const v=glVw(),z=glSz();
- return `<div class="glvb" role="group" aria-label="View"><button class="${v==='list'?'on':''}" data-a="glVw" data-t="list" aria-pressed="${v==='list'}" title="List view">☰ List</button><button class="${v==='grid'?'on':''}" data-a="glVw" data-t="grid" aria-pressed="${v==='grid'}" title="Grid view">▦ Grid</button></div>${v==='grid'?`<div class="glvb glvz" role="group" aria-label="Thumbnail size">${[['s','S','Small'],['m','M','Medium'],['l','L','Large']].map(([k,n,t])=>`<button class="${z===k?'on':''}" data-a="glSz" data-t="${k}" aria-pressed="${z===k}" title="${t} thumbnails">${n}</button>`).join('')}</div>`:''}`}
+function glBar(){const v=glVw(),z=glSz(),ar=glAr();
+ return `<div class="glvb" role="group" aria-label="Refresh"><button data-a="glNow" title="Refresh this folder now">⟳ Refresh</button><button class="${ar?'on':''}" data-a="glArT" aria-pressed="${ar}" title="Check Google Drive every 20 seconds and when you come back to this tab">Auto ${ar?'on':'off'}</button></div><div class="glvb" role="group" aria-label="View"><button class="${v==='list'?'on':''}" data-a="glVw" data-t="list" aria-pressed="${v==='list'}" title="List view">☰ List</button><button class="${v==='grid'?'on':''}" data-a="glVw" data-t="grid" aria-pressed="${v==='grid'}" title="Grid view">▦ Grid</button></div>${v==='grid'?`<div class="glvb glvz" role="group" aria-label="Thumbnail size">${[['s','S','Small'],['m','M','Medium'],['l','L','Large']].map(([k,n,t])=>`<button class="${z===k?'on':''}" data-a="glSz" data-t="${k}" aria-pressed="${z===k}" title="${t} thumbnails">${n}</button>`).join('')}</div>`:''}`}
 /* what is inside a folder: first 100 items, loaded 4 folders at a time, kept in memory */
 function glPeek(id){if(GLV.pv[id]||!gdOn())return;GLV.pv[id]={busy:true,files:[],n:0};GLV.q.push(id);glPeekRun()}
 function glPeekRun(){while(GLV.run<4&&GLV.q.length){const id=GLV.q.shift();GLV.run++;
@@ -44,3 +44,31 @@ html.mob #main[data-v="crl"] .crg.glzs,html.mob #main[data-v="crlt"] .crg.glzs{g
 .gllr.glfr{grid-template-columns:44px minmax(0,1fr)}.glth{width:44px;height:44px;border-radius:8px;background:#F1F5F9;overflow:hidden;display:grid;place-items:center;font-size:20px}.glth img{width:100%;height:100%;object-fit:cover}
 @media(max-width:820px){.gllr{grid-template-columns:1fr}.gllr.glfr{grid-template-columns:44px minmax(0,1fr)}}
 </style>`);
+
+/* (31 Dec) Auto refresh: every 20 s, and when the tab gets focus, the open folder is checked against Google Drive.
+   The screen is redrawn only when folders or files were added, removed, renamed or moved. Switch: "Auto on/off". */
+const glAr=()=>{try{return localStorage.getItem('jdac_glar')!=='0'}catch(e){return true}};
+A.glArT=()=>{try{localStorage.setItem('jdac_glar',glAr()?'0':'1')}catch(x){}render()};
+A.glNow=()=>{glSync(true)};
+let glSyB=0;
+async function glSync(force){if(glSyB||S.v!=='crlt'||!gdOn()||(!force&&(document.hidden||!glAr())))return;
+ if(document.querySelector('.sheet'))return;
+ const cur=glCur(),id=cur&&cur.id,key=glKey(),e=GL.c[key];if(!id||id==='★'||(e&&e.busy))return;
+ glSyB=1;let ch=false;
+ try{const L=(await gdList(`'${id}' in parents and mimeType='${FOLDER}' and trashed=false`)).map(x=>({id:x.id,n:x.name,c:x.createdTime||''})).sort((a,b)=>(glNew(b)-glNew(a))||(glNew(a)?b.c.localeCompare(a.c):a.n.localeCompare(b.n)));
+  const sig=l=>l.map(f=>f.id+'|'+f.n).join(','),old=(GL.sub[id]||{}).list||[];
+  if(glCur().id===id&&sig(L)!==sig(old)){GL.sub[id]={list:L};ch=true}
+  if(e&&!(S.glQ||'').trim()&&glKey()===key){const j=await gdApi('files?'+new URLSearchParams({q:key,fields:GDF,pageSize:String(GL_PG),orderBy:'modifiedTime desc',supportsAllDrives:'true',includeItemsFromAllDrives:'true'}));
+   const got=(j.files||[]).map(x=>({...x,kind:gdKind(x.mimeType)})),fs=l=>l.map(x=>x.id+'|'+x.name+'|'+(x.modifiedTime||'')).join(',');
+   if(fs(got)!==fs(e.files.slice(0,got.length))||(!j.nextPageToken&&e.files.length!==got.length)){GL.c[key]={files:got,tok:j.nextPageToken||'',done:!j.nextPageToken,busy:false,err:''};ch=true}}
+  /* what sits inside each folder card: re-read quietly, swap in only when different */
+  const kids=((GL.sub[id]||{}).list||[]).slice(0,60);
+  for(let i=0;i<kids.length;i+=6){await Promise.all(kids.slice(i,i+6).map(async f=>{const p=GLV.pv[f.id];if(!p||p.busy||p.subs)return;
+   try{const r=await gdApi('files?'+new URLSearchParams({q:`'${f.id}' in parents and trashed=false`,fields:'nextPageToken,files(id,name,mimeType,thumbnailLink)',pageSize:'100',orderBy:'folder,name',supportsAllDrives:'true',includeItemsFromAllDrives:'true'}));
+    const F=r.files||[],fl=F.filter(x=>x.mimeType!==FOLDER),D=F.filter(x=>x.mimeType===FOLDER).length,k=l=>l.map(x=>x.id+x.name).join(',');
+    if(k(fl)!==k(p.files||[])||D!==(p.dirs||0)){if(!fl.length&&D){delete GLV.pv[f.id]}else GLV.pv[f.id]={files:fl,dirs:D,more:!!r.nextPageToken};ch=true}}catch(x){}}))}
+ }catch(x){}
+ glSyB=0;if(ch&&S.v==='crlt'&&!document.querySelector('.sheet')){render();if(force)toast('Updated from Google Drive ✓')}else if(force)toast('Already up to date ✓')}
+setInterval(()=>glSync(false),20000);
+window.addEventListener('focus',()=>setTimeout(()=>glSync(false),400));
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(()=>glSync(false),400)});
