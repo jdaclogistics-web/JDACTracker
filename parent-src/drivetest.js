@@ -2,7 +2,7 @@
    Test branch only. Only the people in CRL_WHO: Darshan sir, Himanshu, Swapnil, Om Parvate (Performance Marketing).
    Browser-only: Google sign-in gives a 1-hour access token; files go straight between the browser and Google Drive.
    Nothing is sent to the JDAC server. The Client ID (not secret) is kept in this browser. */
-const CRL_WHO=['darshan','himanshu','swapnil','omparvate'];const crlOk=()=>CRL_WHO.includes(S.me);
+const CRL_WHO=['darshan','himanshu']/* 31 Dec: only Darshan sir + Himanshu for now; add 'swapnil','omparvate' back later */;const crlOk=()=>CRL_WHO.includes(S.me);
 /* (26 Dec) separate "Google Drive" section (connection, sync, folder browser, uploads) only for Darshan Soni */
 const gdrOk=()=>S.me==='darshan';
 const _tabsCT=tabsFor;tabsFor=function(who){let T=_tabsCT(who);if(crlOk()&&!T.some(x=>x[0]==='crlt')){const i=T.findIndex(x=>x[0]==='crl');T.splice(i>=0?i+1:T.length,0,['crlt','Creative Library (TEST)','pic'])}if(gdrOk()&&!T.some(x=>x[0]==='gdrv')){const i=T.findIndex(x=>x[0]==='crlt');T.splice(i>=0?i+1:T.length,0,['gdrv','Google Drive','folder'])}return T};
