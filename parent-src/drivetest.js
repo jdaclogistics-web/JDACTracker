@@ -45,7 +45,7 @@ async function gdApi(path,opt={},again){if(!gdOn()&&!(await gdEnsure()))throw ne
  const r=await fetch('https://www.googleapis.com/drive/v3/'+path,{...opt,headers:{Authorization:'Bearer '+GD.tok,...(opt.headers||{})}});
  if(r.status===401){GD.tok=null;if(!again)return gdApi(path,opt,true);throw new Error('Google Drive access was refused — Darshan sir may need to connect again.')}
  const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error((j.error&&j.error.message)||('Google Drive error '+r.status));return j}
-const GDF='nextPageToken,files(id,name,mimeType,size,modifiedTime,thumbnailLink,iconLink,webViewLink,webContentLink,parents)';
+const GDF='nextPageToken,files(id,name,mimeType,size,modifiedTime,createdTime,thumbnailLink,iconLink,webViewLink,webContentLink,parents)';
 async function gdList(q){let out=[],pt='';do{const j=await gdApi('files?'+new URLSearchParams({q,fields:GDF,pageSize:'1000',orderBy:'folder,name',supportsAllDrives:'true',includeItemsFromAllDrives:'true',...(pt?{pageToken:pt}:{})}));out=out.concat(j.files||[]);pt=j.nextPageToken||''}while(pt);return out}
 async function gdOpen(id,keep){S.gdMax=0;GD.busy='Loading files…';GD.err='';if(!keep)GD.q='';render();
  try{GD.items=await gdList(`'${id}' in parents and trashed=false`)}catch(e){GD.err=e.message;GD.items=GD.items||[]}GD.busy='';render()}
@@ -116,8 +116,10 @@ async function glPage(){const key=glKey(),e=GL.c[key]||(GL.c[key]={files:[],tok:
   if((S.glQ||'').trim()){const set=new Set(glCo().map(f=>f.id)),sc=new Set(glSc().map(f=>f.id));const ok=await Promise.all(got.map(x=>sc.has(x.id)||glUnder((x.parents||[])[0],set)));got=got.filter((x,i)=>ok[i])}
   e.files=e.files.concat(got);e.tok=j.nextPageToken||'';e.done=!e.tok}catch(x){e.err=x.message}
  e.busy=false;render()}
+/* (31 Dec) folders added in the last 24 hours come first (newest first) and carry a NEW tag */
+const glNew=f=>f&&f.c&&Date.now()-new Date(f.c).getTime()<864e5?1:0;
 async function glSubs(id){const k=id||'root';if(GL.sub[k]||!gdOn())return;GL.sub[k]={busy:true,list:[]};
- try{const L=await gdList(`'${k}' in parents and mimeType='${FOLDER}' and trashed=false`);GL.sub[k]={list:L.map(x=>({id:x.id,n:x.name})).sort((a,b)=>a.n.localeCompare(b.n))}}
+ try{const L=await gdList(`'${k}' in parents and mimeType='${FOLDER}' and trashed=false`);GL.sub[k]={list:L.map(x=>({id:x.id,n:x.name,c:x.createdTime||''})).sort((a,b)=>(glNew(b)-glNew(a))||(glNew(a)?b.c.localeCompare(a.c):a.n.localeCompare(b.n)))}}
  catch(x){GL.sub[k]={list:[],err:x.message}}render()}
 /* (26 Dec) Creative Library (TEST) shows ONLY company folders. Darshan picks them in the Google Drive section;
    the list is kept in one small file in the Drive (“JDAC Tracker – company folders.json”), so every allowed login sees the
