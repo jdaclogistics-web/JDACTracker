@@ -55,7 +55,7 @@ async function glSync(force){if(glSyB||S.v!=='crlt'||!gdOn()||(!force&&(document
  if(document.querySelector('.sheet'))return;
  const cur=glCur(),id=cur&&cur.id,key=glKey(),e=GL.c[key];if(!id||id==='★'||(e&&e.busy))return;
  glSyB=1;let ch=false;
- try{const L=(await gdList(`'${id}' in parents and mimeType='${FOLDER}' and trashed=false`)).map(x=>({id:x.id,n:x.name,c:x.createdTime||''})).sort((a,b)=>(glNew(b)-glNew(a))||(glNew(a)?b.c.localeCompare(a.c):a.n.localeCompare(b.n)));
+ try{const L=(await gdList(`'${id}' in parents and mimeType='${FOLDER}' and trashed=false`)).map(x=>({id:x.id,n:x.name,c:x.createdTime||'',m:x.modifiedTime||x.createdTime||''})).sort((a,b)=>b.m.localeCompare(a.m)||a.n.localeCompare(b.n))/* 31 Dec: last changed folder first */;
   const sig=l=>l.map(f=>f.id+'|'+f.n).join(','),old=(GL.sub[id]||{}).list||[];
   if(glCur().id===id&&sig(L)!==sig(old)){GL.sub[id]={list:L};ch=true}
   if(e&&!(S.glQ||'').trim()&&glKey()===key){const j=await gdApi('files?'+new URLSearchParams({q:key,fields:GDF,pageSize:String(GL_PG),orderBy:'modifiedTime desc',supportsAllDrives:'true',includeItemsFromAllDrives:'true'}));

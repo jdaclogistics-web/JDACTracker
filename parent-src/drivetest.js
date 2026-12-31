@@ -121,7 +121,7 @@ async function glPage(){const key=glKey(),e=GL.c[key]||(GL.c[key]={files:[],tok:
 /* (31 Dec) folders added in the last 24 hours come first (newest first) and carry a NEW tag */
 const glNew=f=>f&&f.c&&Date.now()-new Date(f.c).getTime()<864e5?1:0;
 async function glSubs(id){const k=id||'root';if(GL.sub[k]||!gdOn())return;GL.sub[k]={busy:true,list:[]};
- try{const L=await gdList(`'${k}' in parents and mimeType='${FOLDER}' and trashed=false`);GL.sub[k]={list:L.map(x=>({id:x.id,n:x.name,c:x.createdTime||''})).sort((a,b)=>(glNew(b)-glNew(a))||(glNew(a)?b.c.localeCompare(a.c):a.n.localeCompare(b.n)))}}
+ try{const L=await gdList(`'${k}' in parents and mimeType='${FOLDER}' and trashed=false`);GL.sub[k]={list:L.map(x=>({id:x.id,n:x.name,c:x.createdTime||'',m:x.modifiedTime||x.createdTime||''})).sort((a,b)=>b.m.localeCompare(a.m)||a.n.localeCompare(b.n))/* 31 Dec: last changed folder first */}}
  catch(x){GL.sub[k]={list:[],err:x.message}}render()}
 /* (26 Dec) Creative Library (TEST) shows ONLY company folders. Darshan picks them in the Google Drive section;
    the list is kept in one small file in the Drive (“JDAC Tracker – company folders.json”), so every allowed login sees the
