@@ -142,7 +142,9 @@ const glAuto=()=>(((GL.sub.root||{}).list)||[]).filter(f=>GL_CO.test(f.n)&&!/jup
 const glSc=()=>((GL.cfg||{}).files||[]);
 const GL_PKF={id:'1G3AQRj8ZRooufAcf1otBUNuhfbi5rEww',n:'Packaging Portfolio'};
 const glCo0=()=>{const s=((GL.cfg||{}).folders||[]);return s.length||(GL.cfg&&GL.cfg.saved)?s:glAuto()};
-const glCo=()=>{const L=glCo0();return L.some(f=>f.id===GL_PKF.id)?L:[...L,GL_PKF]};
+/* (31 Dec) pinned folders: always shown as a company chip, even when sir's saved list does not have them */
+const GL_PINS=[GL_PKF,{id:'1PPXqpad6m3BLS2KWdBPoU_vOcsqEboHd',n:'Jupiter Mumbai Shoot'}];
+const glCo=()=>{const L=glCo0();return [...L,...GL_PINS.filter(p=>!L.some(f=>f.id===p.id))]};
 const GL_TAGS=['Packaging','Govaa','Five Seasons','Madgaonkar','Nutty Treat','Snack Ups','Silky','Bhavnagari','Box','Pouch','Jar','Label','Dieline'];
 /* is this file/folder inside one of the company folders? (walks parents, cached) */
 async function glUnder(id,set,g){if(set.has(id))return true;if(id==='root'||!id||(g=g||0)>40)return false;
