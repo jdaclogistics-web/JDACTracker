@@ -907,7 +907,7 @@ html.in-frame #vbar{display:none!important}
 <body>
 <div id="app"></div>
 <script>
-const PANEL_BUILD='20261231103719';
+const PANEL_BUILD='20261231103845';
 
 'use strict';
 /* =================== helpers =================== */
@@ -13453,7 +13453,6 @@ function glView(on){
  const foot=!e||e.busy?`<div id="glmore" class="glld"><i></i>Loading files…</div>`:e.err?`<div class="gderr" style="margin-top:10px">⚠ ${h(e.err)} <button class="lnk" data-a="glRe">Try again</button></div>`:e.done?(L.length?`<div class="xs mut" style="text-align:center;margin-top:12px">All ${L.length} file${L.length===1?'':'s'} shown</div>`:''):`<div id="glmore" class="glld"><button class="btn sec" data-a="glMore">Load more</button></div>`;
  const none=e&&e.done&&!L.length?`<div style="grid-column:1/-1">${empty('No files here',q?'Nothing matches “'+h(q)+'”':kids.length?'This folder only has folders. Open one above.':'This folder is empty. Use “Add creatives”.')}</div>`:'';
  return `<div class="gldz" data-gldrop="1"><div class="gldh">${cur.id==='★'?'Open a company folder to upload files':'Drop files or folders to upload into <b>'+h(cur.n)+'</b>'}</div><div class="row" style="gap:8px;margin:0 0 10px"><div class="search" style="flex:1;min-width:220px;margin:0"><span aria-hidden="true">${ic('search')}</span><label class="sr" for="glq">Search the Drive library</label><input id="glq" value="${h(S.glQ||'')}" placeholder="Search file name in the company folders, press Enter…"></div><label class="btn" style="cursor:pointer">${ic('up')}Add creatives<input type="file" multiple data-ch="glUp" hidden></label><label class="btn sec" style="cursor:pointer" title="Upload a whole folder">📁 Add folder<input type="file" webkitdirectory multiple data-ch="glUpD" hidden></label><button class="btn sec" data-a="glRe" title="Reload this folder">⟳</button></div>
- <div class="gltg" role="group" aria-label="Quick search tags">${GL_TAGS.map(t=>`<button class="${q.toLowerCase()===t.toLowerCase()?'on':''}" data-a="glTag" data-t="${h(t)}">#${h(t)}</button>`).join('')}</div>
  <div class="glw">${r1}</div>${crumbs}<div class="glw">${r2}</div>
  <div class="row" style="margin:10px 0 12px;gap:8px">${r3}<span class="sp"></span>${glBar()}<span class="xs mut">${where}${L.length?' · '+L.length+(e&&!e.done?'+':''):''}</span></div>
  ${glFiles(L,tile,none)}${foot}</div>`}
