@@ -907,7 +907,7 @@ html.in-frame #vbar{display:none!important}
 <body>
 <div id="app"></div>
 <script>
-const PANEL_BUILD='20261231100738';
+const PANEL_BUILD='20261231101215';
 
 'use strict';
 /* =================== helpers =================== */
@@ -13674,21 +13674,22 @@ async function goUndo(){const L=GO.log.filter(x=>!x.undone).reverse();GO.run='un
  await goSaveLog().catch(()=>{});GO.run='';render();toast('Undo finished — the new company folders that are now empty can be removed by hand')}
 function goCard(){if(!gdOn()||!gdrOk())return '';if(!GO.plan&&!GO.busy&&!GO.msg)setTimeout(goLoad,0);
  const P=GO.plan,d=goDone(),nf=P?(P.folders||[]).filter(f=>d.has('f:'+f.id)).length:0,nr=P?(P.renames||[]).filter(r=>d.has('r:'+r[0])).length:0;
- const pct=GO.total?Math.round(GO.done*100/GO.total):0;
+ const pct=GO.total?Math.round(GO.done*100/GO.total):0;const nu=GO.log.filter(x=>!x.undone).length;
  const body=!P?`<div class="xs mut" style="margin-top:6px">${h(GO.msg||'Loading…')}</div>`:`
   <div class="xs mut" style="margin-top:4px">Plan made ${h(P.made||'')} · ${(P.folders||[]).length} folders to move into the company structure · ${(P.renames||[]).length} files to rename (format Company_Type_Topic_Date). Nothing is deleted. Every change can be undone.</div>
+  <div class="xs" style="margin-top:4px;color:#24408E"><b>Reset point:</b> ${nu?nu+' change'+(nu===1?'':'s')+' made from here so far. The Reset button puts each one back — old folder, old name.':'your Drive as it was before step 1. Nothing has been changed from here yet, so there is nothing to reset.'}</div>
   <div class="goTop">${Object.values(P.top||{}).map(t=>`<span>📁 ${h(t)}</span>`).join('')}</div>
   ${GO.run?`<div class="gobar"><i style="width:${pct}%"></i></div><div class="xs" style="margin:4px 0 8px">${GO.run==='folders'?'Moving folders':GO.run==='renames'?'Renaming files':'Undoing'} · ${GO.done} of ${GO.total} (${pct}%) <button class="lnk" data-a="goStop">Pause</button></div>`:''}
   <div class="row" style="gap:8px;margin-top:10px;flex-wrap:wrap">
    <button class="btn" data-a="goS1" ${GO.run?'disabled':''}>1 · Create company folders &amp; move (${nf}/${(P.folders||[]).length})</button>
    <button class="btn" data-a="goS2" ${GO.run?'disabled':''}>2 · Rename files (${nr}/${(P.renames||[]).length})</button>
-   ${GO.log.some(x=>!x.undone)?`<button class="btn sec" data-a="goUndo" ${GO.run?'disabled':''}>↩ Undo everything</button>`:''}
+   <button class="btn sec" data-a="goUndo" ${GO.run||!nu?'disabled':''} style="${nu?'':'opacity:.55'}">↩ Reset — put everything back${nu?' ('+nu+')':''}</button>
    <button class="lnk" data-a="goRe">Reload plan</button></div>
   ${GO.err.length?`<details style="margin-top:8px"><summary class="xs" style="color:#B42318;cursor:pointer">${GO.err.length} item${GO.err.length===1?'':'s'} could not be changed — they were skipped</summary><div class="xs mut" style="max-height:160px;overflow:auto">${GO.err.slice(0,200).map(e=>h(e)).join('<br>')}</div></details>`:''}`;
  return `<div class="card" style="margin:12px 0;border:1px solid #BFD3FB"><div class="row" style="gap:8px;align-items:center"><b>🗂 Organise Drive — rename plan</b><span class="sp"></span><span class="xs mut">only you see this</span></div>${body}</div>`}
 A.goS1=()=>{if(confirmGo('Step 1 creates the company folders and moves '+(GO.plan.folders||[]).length+' folders into them.'))goStep1()};
 A.goS2=()=>{if(confirmGo('Step 2 renames '+(GO.plan.renames||[]).length+' files.'))goStep2()};
-A.goUndo=()=>{if(confirmGo('Undo puts every renamed file and moved folder back the way it was.'))goUndo()};
+A.goUndo=()=>{if(confirmGo('Reset puts every renamed file and moved folder back the way it was.'))goUndo()};
 A.goStop=()=>{GO.stop=1;toast('Pausing after the current item…')};A.goRe=()=>{GO.plan=null;GO.msg='';goLoad()};
 function confirmGo(t){return window.confirm(t+'\n\nEvery change is logged and can be undone. Continue?')}
 window.addEventListener('beforeunload',e=>{if(GO.run){e.preventDefault();e.returnValue=''}});
