@@ -173,7 +173,7 @@ function glView(on){
  const kids=cur.id&&cur.id!=='★'?((GL.sub[cur.id]||{}).list||[]):[];
  const r1=chips([...(SC.length?[['★','⭐ Shortcuts ('+SC.length+')']]:[]),...CO.map(f=>[f.id,f.n])],P[1]?P[1].id:'','glT');
  const crumbs=P.length>2?`<div class="glcr">${P.map((p,i)=>i===P.length-1?`<b>${h(p.n)}</b>`:`<button class="lnk" data-a="glCr" data-i="${i}">${h(p.n)}</button><span class="mut"> › </span>`).join('')}</div>`:'';
- const r2=cur.id&&cur.id!=='★'?(GL.sub[cur.id]&&GL.sub[cur.id].busy?`<div class="xs mut" style="margin-top:8px">Loading folders in ${h(cur.n)}…</div>`:kids.length?glFolders(cur,kids):''):'';
+ const r2=q&&typeof glFolderHits==='function'?glFolderHits(q):cur.id&&cur.id!=='★'?(GL.sub[cur.id]&&GL.sub[cur.id].busy?`<div class="xs mut" style="margin-top:8px">Loading folders in ${h(cur.n)}…</div>`:kids.length?glFolders(cur,kids):''):'';
  const r3=chips(GLK.map(([k,n])=>[k,n]),S.glK||'','glK');
  const L=e?e.files:[];
  const tile=x=>`<button class="crt" data-a="glPv" data-id="${x.id}" aria-label="${h(x.name)}"><div class="im gli">${x.thumbnailLink?`<img src="${h(x.thumbnailLink)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">`:''}<span class="glk">${GDI[x.kind]||GDI.file}</span>${x.kind==='video'?`<em>${ic('play')}</em>`:''}</div><div class="bd"><b>${h(x.name)}</b><small>${x.modifiedTime?new Date(x.modifiedTime).toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'}):''}${x.size?' · '+gdSize(+x.size):''}${gdRes(x)}</small></div></button>`;
@@ -219,7 +219,7 @@ function gdPageV(){if(!GD.srv){gdStatus().then(()=>{gdAuto();render()})}else if(
  if(!on)return lib?head+mini+glView(false):head+bar+(GD.tree?`<div class="gdwrap">${gdTreeHtml()}<div class="gdmain"><div class="note">Connect to open files. The folder list above was synced earlier.</div></div></div>`:'')+`<div class="note" style="margin-top:12px">Everything here talks straight to Google Drive from your browser. Nothing is copied to the JDAC server, and other staff can't see this section.</div>`;
  const L=GD.items||[],F=L.filter(x=>x.mimeType===FOLDER),Fi=L.filter(x=>x.mimeType!==FOLDER);
  const crumbs=`<div class="gdcr">${GD.path.map((p,i)=>i===GD.path.length-1?`<b>${h(p.n)}</b>`:`<button class="lnk" data-a="gdCr" data-i="${i}">${h(p.n)}</button> <span class="mut">/</span> `).join('')}</div>`;
- const srch=`<div class="row" style="gap:8px;margin:10px 0"><input class="gdq" placeholder="Search the whole Drive by file name" value="${h(GD.q)}" data-ch="gdQ" aria-label="Search Drive"><button class="btn sec" data-a="gdFind">Search</button>${GD.q?`<button class="lnk" data-a="gdClr">Clear</button>`:''}</div>`;
+ const srch=`<div class="row" style="gap:8px;margin:10px 0"><input class="gdq" placeholder="Search the whole Drive by file name" value="${h(GD.q)}" data-ch="gdQ" aria-label="Search Drive"><button class="btn sec" data-a="gdFind">Search</button><button class="btn sec" data-a="gdRf" title="Read this folder again from Google Drive">⟳ Refresh</button>${GD.q?`<button class="lnk" data-a="gdClr">Clear</button>`:''}</div>`;
  const inLib=new Set([...glCo(),...glSc()].map(f=>f.id));
  const ck=x=>`<label class="gdck" title="Select"><input type="checkbox" data-gdsel="${h(x.id)}" ${GD.sel.has(x.id)?'checked':''}></label>${inLib.has(x.id)?'<span class="gdstar" title="In Creative Library (TEST)">⭐</span>':''}`;
  const card=x=>{const k=gdKind(x.mimeType);return k==='folder'?`<div class="gdfw ${GD.sel.has(x.id)?'on':''}">${ck(x)}<button class="gdf" data-a="gdIn" data-id="${x.id}" data-n="${h(x.name)}">📁<span>${h(x.name)}</span></button></div>`:
@@ -229,7 +229,7 @@ function gdPageV(){if(!GD.srv){gdStatus().then(()=>{gdAuto();render()})}else if(
  if(lib)return head+mini+(GD.up.length?bar:'')+(gdrOk()?(S.gdCoOpen||S.gdPickOpen?gdCoCard(1):`<button class="gdacc" data-a="gdCoT" aria-expanded="false"><span>☑ Folders kept in this library · ${glCo().length+glSc().length}</span><span class="gdacv">▸</span></button>`):'')+glView(true);
  const selN=GD.sel.size,selIn=[...GD.sel.keys()].filter(id=>inLib.has(id)).length;
  const selBar=L.length?`<div class="gdselb ${selN?'on':''}"><label class="xs" style="display:flex;gap:6px;align-items:center;cursor:pointer"><input type="checkbox" data-gdall="1" ${selN&&L.every(x=>GD.sel.has(x.id))?'checked':''}> Select all</label>${selN?`<b class="xs">${selN} selected</b><button class="btn" data-a="gdScAdd">⭐ Add shortcut to Creative Library (TEST)</button>${selIn?`<button class="btn sec" data-a="gdScRm">Remove from Creative Library (${selIn})</button>`:''}<button class="lnk" data-a="gdSelX">Clear</button>`:`<span class="xs mut">Tick files or folders, then add them as a shortcut to Creative Library (TEST). Nothing is copied.</span>`}</div>`:'';
- return head+bar+gdCoCard()+(typeof goCard==='function'?goCard():'')+`<div class="gdwrap ${GD.tree?'':'one'}">${gdTreeHtml()}<div class="gdmain" data-gddrop="1">${crumbs}${srch}${selBar}${body}</div></div>`};
+ return head+bar+gdCoCard()+(typeof gd4kCard==='function'?gd4kCard():'')+(typeof goCard==='function'?goCard():'')+`<div class="gdwrap ${GD.tree?'':'one'}">${gdTreeHtml()}<div class="gdmain" data-gddrop="1">${crumbs}${srch}${selBar}${body}</div></div>`};
 
 
 /* Google Drive section: Darshan picks which main folders are company folders */
@@ -261,6 +261,7 @@ A.gdScRm=()=>{const ids=new Set(GD.sel.keys());const fo=glCo().filter(f=>!ids.ha
  gdScSave(fo,fi,'Removed from Creative Library (TEST)')};
 A.gdMore=()=>{S.gdMax=(S.gdMax||120)+120;render()};A.gdConn=()=>gdConnect();A.gdSet=()=>gdSetup();A.gdSync=()=>gdSync();A.gdUpClr=()=>{GD.up=GD.up.filter(u=>u.st==='up');render()};
 A.gdSaveCid=async()=>{const v=val('gdcid').trim();if(!/\.apps\.googleusercontent\.com$/.test(v))return toast('That does not look like a Client ID (should end with .apps.googleusercontent.com)');try{await lapi('POST','/api/gdrive/client',{client_id:v});closeM();await gdStatus(true);gdConnect()}catch(e){toast(e.message)}};
+A.gdRf=async()=>{if((GD.q||'').trim())await gdSearch();else await gdOpen(GD.path[GD.path.length-1].id,true);toast('Updated from Google Drive ✓')};
 A.gdDisc=async()=>{try{await lapi('POST','/api/gdrive/disconnect');GD.tok=null;GD.items=null;closeM();await gdStatus(true);render();toast('Google Drive disconnected')}catch(e){toast(e.message)}};
 A.gdIn=e=>{GD.path.push({id:e.dataset.id,n:e.dataset.n});GD.q='';gdOpen(e.dataset.id)};
 A.gdCr=e=>{GD.path=GD.path.slice(0,+e.dataset.i+1);gdOpen(GD.path[GD.path.length-1].id)};

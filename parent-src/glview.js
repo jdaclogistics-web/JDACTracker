@@ -22,12 +22,12 @@ function glPeekRun(){while(GLV.run<4&&GLV.q.length){const id=GLV.q.shift();GLV.r
  .finally(()=>{GLV.run--;glPeekRun();clearTimeout(GLV.t);GLV.t=setTimeout(()=>{if(S.v==='crlt')render()},150)})}}
 const glCnt=p=>!p||p.busy?'Loading…':p.err?'Could not load':[(p.files.length||!p.dirs)?p.files.length+(p.more?'+':'')+' file'+(p.files.length===1?'':'s'):'',p.dirs?p.dirs+' folder'+(p.dirs===1?'':'s'):'',p.subs?p.in+(p.inMore?'+':'')+' file'+(p.in===1?'':'s')+' inside':''].filter(Boolean).join(' · ');
 const glShort=n=>String(n).replace(/\.[a-z0-9]{2,5}$/i,'').replace(/^Packaging - /,'').split(' - ').pop();
-function glFolders(cur,kids){kids.forEach(f=>glPeek(f.id));const v=glVw(),z=glSz(),px=z==='l'?400:220;
+function glFolders(cur,kids,act){act=act||'glIn';kids.forEach(f=>glPeek(f.id));const v=glVw(),z=glSz(),px=z==='l'?400:220;
  const head=`<div class="xs mut" style="margin:10px 0 6px">Folders in ${h(cur.n)} · ${kids.length}</div>`;
  if(v==='list')return head+`<div class="gllf">${kids.map(f=>{const p=GLV.pv[f.id],N=p&&p.files?p.files.map(x=>glShort(x.name)):[];
-  return `<button class="gllr" data-a="glIn" data-t="${f.id}"><span class="gllt"><b>📁 ${h(f.n)}${glNew(f)?' <i class="glnw">NEW</i>':''}</b><small>${glCnt(p)}</small></span><span class="glln">${N.length?h(N.slice(0,14).join(' · '))+(N.length>14||(p&&p.more)?' …':''):p&&p.subs?h(p.subs.map(r=>'📁 '+r.n.trim()+' ('+r.files.length+(r.more?'+':'')+')').join(' · ')):''}</span></button>`}).join('')}</div>`;
+  return `<button class="gllr" data-a="${act}" data-t="${f.id}"><span class="gllt"><b>📁 ${h(f.n)}${glNew(f)?' <i class="glnw">NEW</i>':''}</b><small>${glCnt(p)}</small></span><span class="glln">${N.length?h(N.slice(0,14).join(' · '))+(N.length>14||(p&&p.more)?' …':''):p&&p.subs?h(p.subs.map(r=>'📁 '+r.n.trim()+' ('+r.files.length+(r.more?'+':'')+')').join(' · ')):''}</span></button>`}).join('')}</div>`;
  return head+`<div class="crg glz${z} glfg">${kids.map(f=>{const p=GLV.pv[f.id],T=p&&p.cover&&p.cover.length?p.cover:p&&p.files?p.files.filter(x=>x.thumbnailLink).slice(0,4):[];
-  return `<button class="crt glfc${glNew(f)?' glnf':''}" data-a="glIn" data-t="${f.id}" aria-label="Open folder ${h(f.n)}"><div class="im gli glcv n${T.length}">${T.length?T.map(x=>`<img src="${h(x.thumbnailLink.replace(/=s\d+$/,'=s'+px))}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.style.visibility='hidden'">`).join(''):'<span class="glk">📁</span>'}</div><div class="bd"><b title="${h(f.n)}">📁 ${h(f.n)}</b>${glNew(f)?'<i class="glnw glnwc">NEW</i>':''}<small>${glCnt(p)}</small></div></button>`}).join('')}</div>`}
+  return `<button class="crt glfc${glNew(f)?' glnf':''}" data-a="${act}" data-t="${f.id}" aria-label="Open folder ${h(f.n)}"><div class="im gli glcv n${T.length}">${T.length?T.map(x=>`<img src="${h(x.thumbnailLink.replace(/=s\d+$/,'=s'+px))}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.style.visibility='hidden'">`).join(''):'<span class="glk">📁</span>'}</div><div class="bd"><b title="${h(f.n)}">📁 ${h(f.n)}</b>${glNew(f)?'<i class="glnw glnwc">NEW</i>':''}<small>${glCnt(p)}</small></div></button>`}).join('')}</div>`}
 function glFiles(L,tile,none){const v=glVw(),z=glSz();
  if(v==='list')return `<div class="gllf">${L.map(x=>`<button class="gllr glfr" data-a="glPv" data-id="${x.id}"><span class="glth">${x.thumbnailLink?`<img src="${h(x.thumbnailLink)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">`:(GDI[x.kind]||GDI.file)}</span><span class="gllt"><b>${h(x.name)}</b><small>${x.modifiedTime?new Date(x.modifiedTime).toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'}):''}${x.size?' · '+gdSize(+x.size):''}${gdRes(x)}</small></span></button>`).join('')}${none}</div>`;
  const big=z==='l'?s=>s.replace(/(<img src="[^"]*?)=s\d+"/,'$1=s400"'):s=>s;
@@ -72,3 +72,37 @@ async function glSync(force){if(glSyB||S.v!=='crlt'||!gdOn()||(!force&&(document
 setInterval(()=>glSync(false),20000);
 window.addEventListener('focus',()=>setTimeout(()=>glSync(false),400));
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(()=>glSync(false),400)});
+
+/* (31 Dec) Search also finds FOLDERS by name: "govaa cookies" shows the folder "Govaa - Cookies", "khari" shows
+   "Snack Ups - Khari". Every word typed must be in the folder name ("goa" also matches "govaa"). Looks in the
+   company folders and the folders one level inside them. */
+const glNorm=t=>String(t).toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
+function glFolderHits(q){const T=glNorm(q).split(' ').filter(Boolean);if(!T.length)return '';
+ const CO=glCo();CO.forEach(f=>{if(!GL.sub[f.id])setTimeout(()=>glSubs(f.id),0)});
+ const seen=new Set(),H=[];const add=(f,par)=>{if(seen.has(f.id))return;const n=' '+glNorm(f.n)+' ';
+  if(T.every(t=>n.includes(t)||(t==='goa'&&n.includes('govaa'))||(t.endsWith('s')&&t.length>3&&n.includes(t.slice(0,-1))))){seen.add(f.id);H.push({id:f.id,n:f.n,c:f.c||'',par})}};
+ CO.forEach(f=>add(f,''));Object.keys(GL.sub).forEach(k=>((GL.sub[k]||{}).list||[]).forEach(f=>add(f,k)));
+ GLV.hit={};H.forEach(f=>GLV.hit[f.id]=f);
+ return H.length?glFolders({n:'your search “'+q+'”'},H.slice(0,40),'glHit'):''}
+A.glHit=e=>{const f=(GLV.hit||{})[e.dataset.t];if(!f)return;const CO=glCo(),P=[{id:f.id,n:f.n}];let k=f.par,g=0;
+ while(k&&g++<8){const c=CO.find(x=>x.id===k);if(c){P.unshift({id:c.id,n:c.n});k='';break}
+  let up='',nm='Folder';Object.keys(GL.sub).some(pk=>{const m=((GL.sub[pk]||{}).list||[]).find(x=>x.id===k);if(m){up=pk;nm=m.n;return true}});P.unshift({id:k,n:nm});k=up}
+ glGo([{id:'',n:'Company'},...P])};
+
+/* (31 Dec) Google Drive section: "Find all 4K videos". Reads every video in the Drive with its real resolution
+   from Google and lists the ones whose short side is 2160 or more. The list is kept on this device until re-run. */
+const G4={run:0,n:0,list:null,low:0,unk:0,err:'',at:''};
+try{const j=JSON.parse(localStorage.getItem('jdac_g4k')||'null');if(j&&j.list){G4.list=j.list;G4.low=j.low||0;G4.unk=j.unk||0;G4.at=j.at||'';G4.n=j.n||0}}catch(e){}
+async function gd4kScan(){if(G4.run||!gdOn())return;G4.run=1;G4.n=0;G4.err='';const L=[];let low=0,unk=0,pt='';render();
+ try{do{const j=await gdApi('files?'+new URLSearchParams({q:"mimeType contains 'video/' and trashed=false",fields:'nextPageToken,files(id,name,size,modifiedTime,webViewLink,videoMediaMetadata(width,height))',pageSize:'1000',supportsAllDrives:'true',includeItemsFromAllDrives:'true',...(pt?{pageToken:pt}:{})}));
+   (j.files||[]).forEach(x=>{G4.n++;const v=x.videoMediaMetadata;if(!v||!v.width||!v.height){unk++;return}if(Math.min(v.width,v.height)>=2160)L.push({id:x.id,n:x.name,w:v.width,h:v.height,s:+x.size||0,d:(x.modifiedTime||'').slice(0,10),u:x.webViewLink||''});else low++});
+   pt=j.nextPageToken||'';render()}while(pt);
+  L.sort((a,b)=>b.d.localeCompare(a.d));G4.list=L;G4.low=low;G4.unk=unk;G4.at=new Date().toISOString();
+  try{localStorage.setItem('jdac_g4k',JSON.stringify({list:L.slice(0,800),low,unk,at:G4.at,n:G4.n}))}catch(e){}}catch(e){G4.err=e.message}
+ G4.run=0;render()}
+A.gd4k=()=>gd4kScan();A.gd4kX=()=>{G4.open=!G4.open;render()};
+function gd4kCard(){if(!gdOn()||!gdrOk())return '';const L=G4.list;
+ return `<div class="card" style="margin:12px 0;border:1px solid #BFD3FB"><div class="row" style="gap:8px;align-items:center;flex-wrap:wrap"><b>🎬 4K videos in the Drive</b><span class="sp"></span>${L?`<button class="lnk" data-a="gd4kX">${G4.open?'Hide list':'Show list'}</button>`:''}<button class="btn sec" data-a="gd4k" ${G4.run?'disabled':''}>${G4.run?'Checking… '+G4.n+' videos':L?'Check again':'Find all 4K videos'}</button></div>
+  ${G4.err?`<div class="xs" style="color:#B42318;margin-top:6px">⚠ ${h(G4.err)}</div>`:''}
+  ${L?`<div class="xs mut" style="margin-top:4px"><b style="color:#16794C">${L.length} video${L.length===1?'':'s'} in real 4K</b> · ${G4.low} below 4K · ${G4.unk} Google has not measured yet · ${G4.n} checked${G4.at?' · '+new Date(G4.at).toLocaleString('en-IN',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}):''}</div>`:`<div class="xs mut" style="margin-top:4px">Checks the real resolution of every video (not the file name). 4K = 2160 pixels or more on the short side.</div>`}
+  ${L&&G4.open?`<div style="max-height:340px;overflow:auto;margin-top:8px;border-top:1px solid var(--line)">${L.map(x=>`<div class="row" style="gap:8px;padding:6px 0;border-bottom:1px solid var(--line);flex-wrap:nowrap"><span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${h(x.n)}">${h(x.n)}</span><span class="xs mut" style="white-space:nowrap">${x.w}×${x.h} · ${gdSize(x.s)} · ${h(x.d)}</span><a class="lnk xs" href="${h(x.u||'#')}" target="_blank" rel="noopener">Open</a></div>`).join('')||'<div class="xs mut" style="padding:8px 0">No 4K video found.</div>'}</div>`:''}</div>`}
