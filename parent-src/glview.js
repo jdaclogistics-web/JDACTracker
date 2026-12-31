@@ -106,3 +106,47 @@ function gd4kCard(){if(!gdOn()||!gdrOk())return '';const L=G4.list;
   ${G4.err?`<div class="xs" style="color:#B42318;margin-top:6px">⚠ ${h(G4.err)}</div>`:''}
   ${L?`<div class="xs mut" style="margin-top:4px"><b style="color:#16794C">${L.length} video${L.length===1?'':'s'} in real 4K</b> · ${G4.low} below 4K · ${G4.unk} Google has not measured yet · ${G4.n} checked${G4.at?' · '+new Date(G4.at).toLocaleString('en-IN',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}):''}</div>`:`<div class="xs mut" style="margin-top:4px">Checks the real resolution of every video (not the file name). 4K = 2160 pixels or more on the short side.</div>`}
   ${L&&G4.open?`<div style="max-height:340px;overflow:auto;margin-top:8px;border-top:1px solid var(--line)">${L.map(x=>`<div class="row" style="gap:8px;padding:6px 0;border-bottom:1px solid var(--line);flex-wrap:nowrap"><span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${h(x.n)}">${h(x.n)}</span><span class="xs mut" style="white-space:nowrap">${x.w}×${x.h} · ${gdSize(x.s)} · ${h(x.d)}</span><a class="lnk xs" href="${h(x.u||'#')}" target="_blank" rel="noopener">Open</a></div>`).join('')||'<div class="xs mut" style="padding:8px 0">No 4K video found.</div>'}</div>`:''}</div>`}
+
+/* (31 Dec) SHARE — TEST PREVIEW. Right-click (or long-press) a folder or file → Share. Pick an employee from the
+   tracker's own list, an access level and a time period. For now the shares are kept on this device only, to show
+   how it will work: nothing is changed in Google Drive and no real access is given yet. */
+const GSH={q:'',who:new Set(),lvl:'limited',days:14,item:null};
+const gshAll=()=>{try{return JSON.parse(localStorage.getItem('jdac_glsh')||'[]')}catch(e){return []}};
+const gshSave=L=>{try{localStorage.setItem('jdac_glsh',JSON.stringify(L))}catch(e){}};
+const gshLive=id=>gshAll().filter(s=>s.id===id&&s.until>Date.now());
+const gshDur=[[2,'2 days'],[14,'2 weeks'],[60,'2 months']];
+function gshMenu(x,y,item){document.querySelectorAll('.gshm').forEach(e=>e.remove());const m=document.createElement('div');m.className='gshm';
+ m.innerHTML=`<button data-gm="open">${item.f?'Open folder':'Preview'}</button><button data-gm="share">Share…</button>`;
+ m.style.left=Math.min(x,innerWidth-190)+'px';m.style.top=Math.min(y,innerHeight-110)+'px';document.body.appendChild(m);
+ m.addEventListener('click',e=>{const k=e.target.dataset.gm;m.remove();if(k==='share')gshOpen(item);else if(k==='open'){const b=document.querySelector(`[data-t="${item.id}"],[data-id="${item.id}"]`);if(b)b.click()}});
+ setTimeout(()=>document.addEventListener('click',()=>m.remove(),{once:true}),0)}
+document.addEventListener('contextmenu',e=>{if(S.v!=='crlt')return;const b=e.target.closest&&e.target.closest('.glfc,.gllr,.crt[data-a="glPv"]');if(!b)return;e.preventDefault();
+ const id=b.dataset.t||b.dataset.id,t=b.querySelector('b');gshMenu(e.clientX,e.clientY,{id,n:(t?t.textContent:'Item').replace(/^📁\s*/,'').replace(/\s*NEW$/,''),f:!!b.dataset.t})});
+function gshOpen(item){GSH.item=item;GSH.q='';GSH.who=new Set();GSH.lvl='limited';GSH.days=14;gshDraw()}
+function gshBody(){const it=GSH.item,q=GSH.q.trim().toLowerCase();
+ const L=Object.keys(P).filter(k=>k!==S.me).map(k=>({k,n:P[k].n||k,r:P[k].r||''})).filter(p=>!q||(p.n+' '+p.r).toLowerCase().includes(q)).sort((a,b)=>a.n.localeCompare(b.n));
+ const live=gshLive(it.id);
+ return `<h2 style="word-break:break-word;margin-bottom:2px">Share “${h(it.n)}”</h2><p class="xs mut" style="margin:0 0 12px">${it.f?'Folder':'File'} · test preview — no real access is given yet</p>
+ <input id="gshq" class="gshq" placeholder="Search employee name" value="${h(GSH.q)}" aria-label="Search employee">
+ <div class="gshl">${L.map(p=>`<button class="gshp ${GSH.who.has(p.k)?'on':''}" data-a="gshW" data-k="${p.k}"><i>${h(p.n.slice(0,1).toUpperCase())}</i><span><b>${h(p.n)}</b><small>${h(p.r)}</small></span><em>${GSH.who.has(p.k)?'✓':''}</em></button>`).join('')||'<div class="xs mut" style="padding:12px">No employee matches.</div>'}</div>
+ <div class="gshh">Access</div><div class="gshr">${[['limited','Limited','View and download'],['full','Full','Also upload and share a link']].map(([k,n,d])=>`<button class="gsho ${GSH.lvl===k?'on':''}" data-a="gshL" data-k="${k}"><b>${n}</b><small>${d}</small></button>`).join('')}</div>
+ <div class="gshh">For how long</div><div class="gshr">${gshDur.map(([d,n])=>`<button class="gshd ${GSH.days===d?'on':''}" data-a="gshD" data-k="${d}">${n}</button>`).join('')}<label class="gshd ${gshDur.some(x=>x[0]===GSH.days)?'':'on'}" style="display:flex;gap:6px;align-items:center"><input id="gshc" type="number" min="1" max="365" value="${gshDur.some(x=>x[0]===GSH.days)?'':GSH.days}" placeholder="days" style="width:56px;border:0;background:none;font:inherit;color:inherit;outline:0"></label></div>
+ <button class="btn w" style="margin-top:16px" data-a="gshGo" ${GSH.who.size?'':'disabled'}>Share with ${GSH.who.size||''} ${GSH.who.size===1?'person':'people'}</button>
+ ${live.length?`<div class="gshh" style="margin-top:18px">Shared with</div>${live.map(s=>`<div class="gshs"><i>${h(((P[s.who]||{}).n||s.who).slice(0,1).toUpperCase())}</i><span><b>${h((P[s.who]||{}).n||s.who)}</b><small>${s.lvl==='full'?'Full':'Limited'} · ends ${new Date(s.until).toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'})}</small></span><button class="lnk xs" data-a="gshX" data-k="${s.who}">Remove</button></div>`).join('')}`:''}`}
+function gshDraw(){const s=document.querySelector('.sheet .gshw');if(s){s.innerHTML=gshBody()}else sheet(`<div class="gshw">${gshBody()}</div>`)}
+A.gshW=e=>{const k=e.dataset.k;GSH.who.has(k)?GSH.who.delete(k):GSH.who.add(k);gshDraw()};
+A.gshL=e=>{GSH.lvl=e.dataset.k;gshDraw()};A.gshD=e=>{GSH.days=+e.dataset.k;gshDraw()};
+A.gshX=e=>{gshSave(gshAll().filter(s=>!(s.id===GSH.item.id&&s.who===e.dataset.k)));gshDraw();toast('Access removed')};
+A.gshGo=()=>{const it=GSH.item,L=gshAll().filter(s=>!(s.id===it.id&&GSH.who.has(s.who)));GSH.who.forEach(k=>L.push({id:it.id,n:it.n,who:k,lvl:GSH.lvl,until:Date.now()+GSH.days*864e5,by:S.me}));gshSave(L);
+ const n=GSH.who.size;GSH.who=new Set();gshDraw();toast('Shared with '+n+(n===1?' person':' people')+' for '+GSH.days+' day'+(GSH.days===1?'':'s')+' (test)')};
+document.addEventListener('input',e=>{if(e.target.id==='gshq'){GSH.q=e.target.value;const p=e.target.selectionStart;gshDraw();const i=document.getElementById('gshq');if(i){i.focus();try{i.setSelectionRange(p,p)}catch(x){}}}
+ else if(e.target.id==='gshc'){const v=Math.max(1,Math.min(365,+e.target.value||0));if(v){GSH.days=v;document.querySelectorAll('.gshd').forEach(b=>b.classList.remove('on'));e.target.closest('.gshd').classList.add('on');const g=document.querySelector('[data-a="gshGo"]');}}});
+document.head.insertAdjacentHTML('beforeend',`<style>
+.gshm{position:fixed;z-index:9999;background:#fff;border:1px solid #E2E8F0;border-radius:12px;box-shadow:0 12px 32px rgba(15,23,42,.18);padding:6px;min-width:170px}.gshm button{display:block;width:100%;text-align:left;border:0;background:none;padding:10px 12px;border-radius:8px;font:500 14px Inter;color:#0F172A;cursor:pointer}.gshm button:hover{background:#F1F5F9}
+.gshq{width:100%;box-sizing:border-box;border:1px solid #E2E8F0;border-radius:12px;padding:12px 14px;font:inherit;font-size:15px;background:#F8FAFC;outline:0}.gshq:focus{border-color:#24408E;background:#fff}
+.gshl{max-height:230px;overflow:auto;margin:8px 0 4px;border:1px solid #EEF2F6;border-radius:12px}.gshp,.gshs{display:flex;align-items:center;gap:12px;width:100%;border:0;background:none;padding:9px 12px;text-align:left;cursor:pointer;font:inherit}.gshp+.gshp{border-top:1px solid #F1F5F9}.gshp:hover{background:#F8FAFC}.gshp.on{background:#EEF2FF}
+.gshp i,.gshs i{flex:none;width:34px;height:34px;border-radius:50%;background:#24408E;color:#fff;display:grid;place-items:center;font:700 14px Inter;font-style:normal}.gshp span,.gshs span{flex:1;min-width:0;display:flex;flex-direction:column}.gshp b,.gshs b{font-size:14.5px;color:#0F172A}.gshp small,.gshs small{font-size:12px;color:#64748B;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.gshp em{font-style:normal;color:#24408E;font-weight:700;width:18px}
+.gshs{cursor:default;padding:8px 0}.gshh{font:700 12px Inter;color:#64748B;letter-spacing:.04em;text-transform:uppercase;margin:14px 0 8px}.gshr{display:flex;gap:8px;flex-wrap:wrap}
+.gsho{flex:1 1 150px;border:1.5px solid #E2E8F0;background:#fff;border-radius:12px;padding:10px 12px;text-align:left;cursor:pointer;font:inherit;display:flex;flex-direction:column;gap:2px}.gsho b{font-size:14.5px;color:#0F172A}.gsho small{font-size:12px;color:#64748B}.gsho.on{border-color:#24408E;background:#EEF2FF}
+.gshd{border:1.5px solid #E2E8F0;background:#fff;border-radius:999px;padding:8px 14px;font:600 13px Inter;color:#334155;cursor:pointer}.gshd.on{border-color:#24408E;background:#24408E;color:#fff}.gshd.on input::placeholder{color:#C7D2FE}
+</style>`);
