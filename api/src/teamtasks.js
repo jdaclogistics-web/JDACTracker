@@ -4711,3 +4711,24 @@ export async function aiCrmTeam29Dec(env, legacyPut, nowIso) {
   for (const e of add) await pushNewTask(env, { title: d.title, due: d.due, assignee_emp: e.id, id: 'm29-ai-crm' }, 'Darshan sir')
   return true
 }
+
+// 1 Jan 2027 (Darshan): task for 2 Jan — start the emailer to the Google Extractor emails; build a Mail tab in the CRM where replies become leads
+export async function mailCrm1Jan(env, legacyPut, nowIso) {
+  const DB = env.DB
+  if (await DB.prepare("SELECT 1 AS x FROM legacy_records WHERE tbl = 'tasks' AND json_extract(data, '$.cid') = 'j01-mail-crm'").first()) return true
+  const da = await DB.prepare("SELECT id, legacy_id FROM employees WHERE active = 1 AND (role = 'boss' OR name LIKE 'Darshan%') ORDER BY CASE WHEN role = 'boss' THEN 0 ELSE 1 END LIMIT 1").first()
+  if (!da) return false
+  const id = await legacyPut(env, 'tasks', { title: 'Start the emailer to the Google Extractor emails + build a Mail tab in the CRM (replies become leads)', status: 'To do', type: 'One-time', priority: 'High', start: '2027-01-02', due: '2027-01-02',
+    notes: 'Darshan sir (1 Jan): start sending mails to the emails we have from Google Extractor.\n• Build the mailing inside the CRM itself: a new Mail tab / Mail view, next to WhatsApp and calling.\n• Extract a list (e.g. local transporters for Logistics, companies for HR Consultancy) and send one mail to everyone on it.\n• Whoever replies to the mail becomes a lead automatically in that CRM, with the mail thread in the lead\'s timeline.\n• Each CRM (Logistics, HR Consultancy, …) sends to its own lists.',
+    assigneeId: da.legacy_id ?? null, assignee_emp: da.id, cid: 'j01-mail-crm', tags: [{ n: 'Email', c: '#2D5BD3' }, { n: 'CRM', c: '#7C3AED' }],
+    jp: { co: 'log', by: 'darshan', o: 'darshan', cc: [], st: 'To do', tags: ['Email', 'CRM'], withEmp: [] }, createdAt: nowIso(), createdBy_name: 'Darshan Soni' })
+  const steps = [
+    'Collect the Google Extractor email lists (local transporters, HR Consultancy companies) and import them per CRM',
+    'Set up the sending email ID and domain (SPF / DKIM) so mails land in the inbox, not spam',
+    'Build the Mail tab in the CRM: pick a list, write or AI-draft the mail, send to all, see sent / opened / replied',
+    'Replies come back into the CRM: each reply creates a lead (or joins the existing one) with the mail in its timeline',
+    'Send the first campaign and check the replies coming in as leads',
+  ]
+  for (let k = 0; k < steps.length; k++) await legacyPut(env, 'task_checklist', { taskId: id, title: steps[k], done: 0, pos: k, due: '2027-01-02', assignee_emp: da.id, createdAt: nowIso() })
+  return true
+}
