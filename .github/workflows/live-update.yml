@@ -22,6 +22,8 @@ jobs:
       - name: Publish to branch live
         run: |
           mkdir -p /tmp/live && cd mobile/dist && zip -qr /tmp/live/bundle-$VER.zip . && cd /tmp/live
-          echo "{\"version\":\"$VER\",\"url\":\"https://raw.githubusercontent.com/${GITHUB_REPOSITORY}/live/bundle-$VER.zip\"}" > version.json
+          # 2 Jan 2027: older phone apps read this file and then download from its url; GitHub's file server fails on some Indian
+          # networks ("Update failed: Failed to download"), so point them at our Cloudflare mirror, which serves the same zip
+          echo "{\"version\":\"$VER\",\"url\":\"https://jdac-tracker-api.jdaclogistics.workers.dev/app/bundle-$VER.zip\"}" > version.json
           git init -q -b live && git add . && git -c user.name=jdac-bot -c user.email=bot@users.noreply.github.com commit -qm "live $VER"
           git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${GITHUB_REPOSITORY}.git" live
