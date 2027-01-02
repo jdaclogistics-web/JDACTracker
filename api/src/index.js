@@ -729,6 +729,37 @@ on('GET', '/api/task-files/:id', async (env, req, url, p) => {
   } else { const o = await readFile(env, f.key); if (!o) throw new HttpError(404, 'File not found in storage'); body = o.body }
   return new Response(body, { headers: { 'Content-Type': f.mime || 'application/octet-stream', 'Content-Disposition': `inline; filename="${String(f.name).replace(/"/g, '')}"`, 'Cache-Control': 'private, max-age=3600' } })
 })
+// ── 2 Jan 2027 (Darshan): Daily reports — CSE end-of-day report (Neetu, Balaji, Imran, Mohin) and HR recruiter report
+// (Snehal B). Staff save / edit only their own; Darshan sir and Nameera (boss) read everyone's and edit the CSE lead stages.
+const EOD_SQL = 'CREATE TABLE IF NOT EXISTS daily_reports (id TEXT PRIMARY KEY, emp_id INTEGER NOT NULL, kind TEXT NOT NULL, date TEXT NOT NULL, data TEXT NOT NULL, at TEXT NOT NULL)'
+const eodBoss = (me) => /^(darshan|nameera|namira)\b/i.test(String(me.name || '')) // only Darshan sir and Nameera see everyone's reports (not other boss-role logins)
+const EOD_KINDS = ['cse', 'hr']
+on('GET', '/api/eod', async (env, req) => {
+  const me = await authUser(env, req); await env.DB.prepare(EOD_SQL).run()
+  const u = new URL(req.url), from = String(u.searchParams.get('from') || '0000'), to = String(u.searchParams.get('to') || '9999')
+  const all = eodBoss(me) && u.searchParams.get('all') === '1'
+  const q = all ? env.DB.prepare('SELECT r.*, e.name AS emp_name FROM daily_reports r LEFT JOIN employees e ON e.id = r.emp_id WHERE r.date >= ? AND r.date <= ? ORDER BY r.date DESC, r.at DESC LIMIT 2000').bind(from, to)
+    : env.DB.prepare('SELECT r.*, ? AS emp_name FROM daily_reports r WHERE r.emp_id = ? AND r.date >= ? AND r.date <= ? ORDER BY r.date DESC LIMIT 400').bind(me.name, me.id, from, to)
+  const { results } = await q.all()
+  const cfg = await env.DB.prepare('SELECT value FROM app_settings WHERE key = ?').bind('eod_cfg').first()
+  return json({ rows: results.map((r) => ({ id: r.id, emp_id: r.emp_id, emp: r.emp_name || '', kind: r.kind, date: r.date, at: r.at, data: (() => { try { return JSON.parse(r.data) } catch { return {} } })() })), cfg: cfg ? JSON.parse(cfg.value) : {}, boss: eodBoss(me) })
+})
+on('POST', '/api/eod', async (env, req) => {
+  const me = await authUser(env, req); await env.DB.prepare(EOD_SQL).run(); const b = await body(req)
+  const kind = String(b.kind || ''), date = String(b.date || '')
+  if (!EOD_KINDS.includes(kind)) throw new HttpError(400, 'Unknown report')
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || date > istDate()) throw new HttpError(400, 'Choose a date that is today or earlier')
+  const data = JSON.stringify(b.data || {}); if (data.length > 20000) throw new HttpError(400, 'Report is too long')
+  const id = me.id + ':' + kind + ':' + date
+  await env.DB.prepare('INSERT INTO daily_reports (id, emp_id, kind, date, data, at) VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT(id) DO UPDATE SET data = excluded.data, at = excluded.at').bind(id, me.id, kind, date, data, nowIso()).run()
+  return json({ ok: true, id })
+})
+on('POST', '/api/eod/cfg', async (env, req) => {
+  const me = await authUser(env, req); if (!eodBoss(me)) throw new HttpError(403, 'Only Darshan sir and Nameera can change the report')
+  const b = await body(req), stages = (Array.isArray(b.stages) ? b.stages : []).slice(0, 20).map((x) => ({ id: String(x.id || '').slice(0, 12), label: String(x.label || '').slice(0, 40), off: !!x.off })).filter((x) => x.id && x.label)
+  await env.DB.prepare('INSERT INTO app_settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value').bind('eod_cfg', JSON.stringify({ stages })).run()
+  return json({ ok: true })
+})
 // ── Employee documents: offer letter, appointment letter, Aadhaar, PAN, other. HR / Boss only (never shown to staff) ──
 const ED_KEY = 'emp_docs'
 const EDC_SQL = 'CREATE TABLE IF NOT EXISTS emp_doc_chunks (fid TEXT NOT NULL, n INTEGER NOT NULL, data BLOB, PRIMARY KEY (fid, n))'
