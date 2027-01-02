@@ -4732,3 +4732,72 @@ export async function mailCrm1Jan(env, legacyPut, nowIso) {
   for (let k = 0; k < steps.length; k++) await legacyPut(env, 'task_checklist', { taskId: id, title: steps[k], done: 0, pos: k, due: '2027-01-02', assignee_emp: da.id, createdAt: nowIso() })
   return true
 }
+
+// 2 Jan 2027 (Darshan, voice call): (1) Swapnil — Retailer Bazaar videos for the new CSE, today;
+// (2) Om + Swapnil + Himanshu — Bahiram Meal Express landing page + campaign on party orders
+export async function call2Jan(env, legacyPut, nowIso) {
+  const DB = env.DB
+  const has = (cid) => DB.prepare("SELECT 1 AS x FROM legacy_records WHERE tbl = 'tasks' AND json_extract(data, '$.cid') = ?").bind(cid).first()
+  const emp = (q) => DB.prepare('SELECT id, legacy_id FROM employees WHERE active = 1 AND name LIKE ? ORDER BY id LIMIT 1').bind(q).first()
+  const om = (await emp('Om Parvate%')) || (await emp('Om P%')), sw = await emp('Swapnil%'), hi = await emp('Himanshu%')
+  if (!om || !sw || !hi) return false
+  const { results: P } = await DB.prepare("SELECT legacy_id, data FROM legacy_records WHERE tbl = 'projects'").all()
+  const L = P.map((r) => ({ rid: r.legacy_id, d: JSON.parse(r.data) })).filter((x) => !/archiv|closed/i.test(String(x.d.status || '')) && !x.d.mergedInto)
+  const mk = L.find((x) => /^(marketing|smm)/i.test(String(x.d.name || '').trim()))
+  const pid = mk ? (Number(mk.rid) || mk.rid) : null
+  const subs = async (tid, C) => { for (let k = 0; k < C.length; k++) await legacyPut(env, 'task_checklist', { taskId: tid, title: C[k][0], done: 0, pos: k, due: C[k][1], assignee_emp: C[k][2], createdAt: nowIso() }) }
+  const T = '2027-01-02'
+
+  if (!(await has('j02-rb-cse-videos'))) {
+    const title = 'Retailer Bazaar videos for the new CSE — make them today'
+    const notes = 'Darshan sir (2 Jan): a new CSE is joining for Retailer Bazaar and starts work on Monday 4 Jan. Make the Retailer Bazaar videos today, so they are ready before she starts.\n\n' +
+      'The videos are for the new CSE to work with: what Retailer Bazaar is, the products and offers for retailers, and how a retailer places an order.\n\n' +
+      'Put the finished videos in Drive and share the links in this task today.'
+    const tid = await legacyPut(env, 'tasks', { title, status: 'To do', type: 'One-time', priority: 'Urgent', start: T, due: T, notes,
+      projectId: pid, assigneeId: sw.legacy_id ?? null, assignee_emp: sw.id, cid: 'j02-rb-cse-videos', tags: [{ n: 'Retailer Bazaar', c: '#B54708' }],
+      jp: { co: 'gb', by: 'darshan', o: 'swapnil', cc: ['darshan'], st: 'To do', tags: ['Retailer Bazaar', 'CSE', 'Video'], withEmp: [] }, createdAt: nowIso(), createdBy_name: 'Darshan Soni' })
+    await subs(tid, [
+      ['List the videos needed and write the scripts', T, sw.id],
+      ['Shoot the videos', T, sw.id],
+      ['Edit and check the final videos', T, sw.id],
+      ['Upload to Drive and share the links in this task', T, sw.id],
+    ])
+    await pushNewTask(env, { title, due: T, assignee_emp: sw.id, id: 'j02-rb-cse-videos' }, 'Darshan sir')
+  }
+
+  if (!(await has('j02-bahiram-meal-express'))) {
+    const D = '2027-01-05'
+    const title = 'Bahiram Meal Express — landing page + campaign on party orders'
+    const notes = 'Darshan sir (2 Jan): create a Meal Express landing page for Bahiram and run a campaign on it. The campaign is on party orders.\n\n' +
+      'Who does what: Om owns the campaign and the result, Swapnil makes the creatives and videos, Himanshu builds the landing page.'
+    const tid = await legacyPut(env, 'tasks', { title, status: 'To do', type: 'One-time', priority: 'High', start: T, due: D, notes,
+      projectId: pid, assigneeId: om.legacy_id ?? null, assignee_emp: om.id, cid: 'j02-bahiram-meal-express', tags: [{ n: 'Bahiram', c: '#B54708' }],
+      jp: { co: 'studios', by: 'darshan', o: 'omparvate', cc: ['darshan'], st: 'To do', tags: ['Bahiram', 'Meal Express', 'Party orders', 'Landing page', 'Meta ads'], with: ['swapnil', 'himanshu'], withEmp: [sw.id, hi.id] }, createdAt: nowIso(), createdBy_name: 'Darshan Soni' })
+    await subs(tid, [
+      ['Plan the party-orders offer, audience and campaign structure', '2027-01-04', om.id],
+      ['Build the Meal Express landing page for party orders', '2027-01-04', hi.id],
+      ['Creatives and videos for the party-orders campaign', '2027-01-04', sw.id],
+      ['Campaign live with the landing page', D, om.id],
+    ])
+    for (const e of [om, sw, hi]) await pushNewTask(env, { title, due: D, assignee_emp: e.id, id: 'j02-bahiram-meal-express' }, 'Darshan sir')
+  }
+
+  // (3) Nameera — remind Darshan next week about the pending company SIM card (Airtel postpaid, billing running)
+  const na = (await emp('Nameera%')) || (await emp('Namira%'))
+  if (na && !(await has('j02-sim-card'))) {
+    const D = '2027-01-04'
+    const hr = L.find((x) => /^hr\b|human resource/i.test(String(x.d.name || '').trim())) || L.find((x) => /^admin$/i.test(String(x.d.name || '').trim()))
+    const title = 'Pending SIM card (Airtel postpaid) — ask Darshan sir who gets it'
+    const notes = 'Darshan sir (2 Jan): one company SIM card is lying with us unused — the one Om Adsul had. It is Airtel postpaid, so the bill keeps running.\n\n' +
+      'Next week, ask Darshan sir who to give it to. It will probably go to one of the new CSEs who are joining, not decided yet. Then hand it over and note who has it.'
+    const tid = await legacyPut(env, 'tasks', { title, status: 'To do', type: 'One-time', priority: 'Medium', start: D, due: D, notes,
+      projectId: hr ? (Number(hr.rid) || hr.rid) : null, assigneeId: na.legacy_id ?? null, assignee_emp: na.id, cid: 'j02-sim-card', tags: [{ n: 'SIM card', c: '#24408E' }],
+      jp: { co: 'none', by: 'darshan', o: 'nameera', cc: ['darshan'], st: 'To do', tags: ['SIM card', 'Assets'], withEmp: [] }, createdAt: nowIso(), createdBy_name: 'Darshan Soni' })
+    await subs(tid, [
+      ['Ask Darshan sir who gets the SIM card', D, na.id],
+      ['Hand it over and note who has it', D, na.id],
+    ])
+    await pushNewTask(env, { title, due: D, assignee_emp: na.id, id: 'j02-sim-card' }, 'Darshan sir')
+  }
+  return true
+}
