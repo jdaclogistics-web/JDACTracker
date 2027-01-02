@@ -907,7 +907,7 @@ html.in-frame #vbar{display:none!important}
 <body>
 <div id="app"></div>
 <script>
-const PANEL_BUILD='20270102121951';
+const PANEL_BUILD='20270102123807';
 
 'use strict';
 /* =================== helpers =================== */
@@ -5871,12 +5871,17 @@ document.addEventListener('input',e=>{if(e.target.id==='lgq'){S.lgQ=e.target.val
    User ID = Emp ID (JD1001), password = their mobile number. Only Darshan and Nameera can change a password. */
 const lcPh=e=>String(e.ph||'').replace(/\D/g,'').slice(-10);
 const lcPw=e=>(S.lcPw||{})[e.id]||lcPh(e)||'—';
-const lcMsg=e=>`JDAC Team App login\n\nName: ${e.n}\nUser ID: ${e.id}\nPassword: ${lcPw(e)}\n\nOpen on computer: ${LG_URL}\nPhone app: ${LG_APK}`;
+/* 2 Jan 2027 (Darshan): Nameera and Om use iPhones — their login message carries the iPhone link; everyone else keeps the Android app */
+const lcIph=e=>/^(nameera|namira|om)\b/i.test(String(e&&e.n||''));
+const lcMsg=e=>lcIph(e)?`JDAC Team App login\n\nName: ${e.n}\nUser ID: ${e.id}\nPassword: ${lcPw(e)}\n\niPhone link: ${LG_URL}\nOpen it in Safari, log in, then tap Share → Add to Home Screen.`:`JDAC Team App login\n\nName: ${e.n}\nUser ID: ${e.id}\nPassword: ${lcPw(e)}\n\nOpen on computer: ${LG_URL}\nPhone app: ${LG_APK}`;
 function pLogin(){if(!['darshan','nameera'].includes(S.me))return empty('Only Darshan and Nameera can see login credentials');const q=(S.lcQ||'').toLowerCase(),M=(q?(e=>(e.n+' '+e.id+' '+e.ph).toLowerCase().includes(q)):(()=>1)),ALL=(window.LV_ALL&&LV_ALL.length?LV_ALL:D.emp),L=ALL.filter(e=>e.st==='Active'&&M(e)).sort((a,b)=>String(a.id).localeCompare(String(b.id))),L2=ALL.filter(e=>e.st==='Inactive'&&M(e)).sort((a,b)=>String(a.id).localeCompare(String(b.id)));/* 30 Dec (Darshan): show everyone — also staff with the developer/boss role, and a separate list of logins that are switched off */
  return `<div class="row" style="gap:8px;margin-bottom:10px"><div class="sfq" style="background:#fff;border:1px solid var(--line);min-width:260px">${sfi('search',15)}<label class="sr" for="lcq">Search</label><input id="lcq" value="${h(S.lcQ||'')}" placeholder="Search name, ID or phone"></div><span class="sp"></span><button class="btn sm sec" data-a="lcAll">${ic('dl')}Copy all</button></div>
- <div class="xsheet"><table><thead><tr><th class="stk">Employee</th><th>User ID</th><th>Password</th><th>Share</th><th>Change</th></tr></thead><tbody>${L.map(e=>`<tr><td class="stk"><b>${h(e.n)}</b><span>${h(e.desig||'')}</span></td><td><code class="jwid">${h(e.id)}</code></td><td><code class="jwid">${h(lcPw(e))}</code>${(S.lcPw||{})[e.id]?' <span class="xs" style="color:#1F9D55">new</span>':' <span class="xs mut">mobile no.</span>'}</td>
+ <div class="xsheet"><table><thead><tr><th class="stk">Employee</th><th>User ID</th><th>Password</th><th>Share</th><th>Change</th></tr></thead><tbody>${L.map(e=>`<tr><td class="stk"><b>${h(e.n)}</b><span>${h(e.desig||'')}${lcIph(e)?' · <em class="lciph">📱 iPhone link</em>':''}</span></td><td><code class="jwid">${h(e.id)}</code></td><td><code class="jwid">${h(lcPw(e))}</code>${(S.lcPw||{})[e.id]?' <span class="xs" style="color:#1F9D55">new</span>':' <span class="xs mut">mobile no.</span>'}</td>
   <td><div class="row nw" style="gap:6px"><button class="btn sm sec" data-a="lcCopy" data-id="${e.id}">Copy</button>${lcPh(e)?`<button class="btn sm sec" data-a="lcWa" data-id="${e.id}">WhatsApp</button>`:''}</div></td><td><button class="btn sm sec" data-a="lcSet" data-id="${e.id}">Change password</button></td></tr>`).join('')}${L2.length?`<tr><td colspan="5" style="background:#FFF7ED;color:#9A3412;font-weight:700">Login switched off · ${L2.length} — these staff cannot sign in right now</td></tr>`+L2.map(e=>`<tr style="opacity:.7"><td class="stk"><b>${h(e.n)}</b><span>${h(e.desig||'')} · login off</span></td><td><code class="jwid">${h(e.id)}</code></td><td><code class="jwid">${h(lcPw(e))}</code></td><td></td><td><button class="btn sm sec" data-a="lcSet" data-id="${e.id}">Change password</button></td></tr>`).join(''):''}</tbody></table></div>
  <p class="xs mut" style="margin-top:8px">Staff can't change their own password — only Darshan and Nameera can, from here.</p>`}
+A.lcLink=async()=>{try{await navigator.clipboard.writeText(LG_URL);toast('Link copied')}catch(x){sheet(`<h2>Tracker link</h2><textarea rows="2" style="width:100%">${LG_URL}</textarea>`)}};
+A.lcLinkWa=()=>open('https://wa.me/?text='+encodeURIComponent('JDAC Team App\n\nComputer & iPhone: '+LG_URL+'\n(iPhone: open in Safari → Share → Add to Home Screen)\nAndroid phone app: '+LG_APK),'_blank');
+document.head.insertAdjacentHTML('beforeend',`<style>.lclink{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 12px;padding:12px 14px;border-radius:14px;background:linear-gradient(135deg,#EEF4FF,#fff);border:1px solid #C9DAFF}.lclink>div{flex:1;min-width:220px}.lclink b{display:block;font-size:14px;color:#0F1B3D}.lclink small{display:block;font-size:12px;color:#5B6785;margin:2px 0 6px}.lciph{font-style:normal;color:#2446A8;font-weight:700}</style>`);
 const lcE=id=>D.emp.find(e=>e.id===id)||(window.LV_ALL||[]).find(e=>e.id===id);
 A.lcCopy=async e=>{const x=lcE(e.dataset.id);try{await navigator.clipboard.writeText(lcMsg(x));toast('Copied · '+x.n)}catch(err){sheet(`<h2>Copy login</h2><textarea rows="9" style="width:100%">${h(lcMsg(x))}</textarea>`)}};
 A.lcAll=async()=>{const t=D.emp.filter(e=>e.st==='Active').map(e=>`${e.n} — User ID: ${e.id} · Password: ${lcPw(e)}`).join('\n');try{await navigator.clipboard.writeText('JDAC Team App logins\n'+LG_URL+'\n\n'+t);toast('All logins copied')}catch(err){sheet(`<h2>All logins</h2><textarea rows="14" style="width:100%">${h(t)}</textarea>`)}};
